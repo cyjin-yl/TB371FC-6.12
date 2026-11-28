@@ -1,0 +1,21 @@
+name: PS5169 driver transitions
+on:
+  push:
+    paths:
+      - mainline-port/drivers/usb/typec/mux/ps5169.c
+      - scripts/research/usb/**
+      - .github/workflows/ps5169.yml
+  pull_request:
+    paths:
+      - mainline-port/drivers/usb/typec/mux/ps5169.c
+      - scripts/research/usb/**
+      - .github/workflows/ps5169.yml
+permissions:
+  contents: read
+jobs:
+  register-transitions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test actual C source with register and I2C failure fixtures
+        run: python3 scripts/research/usb/test_ps5169.py
