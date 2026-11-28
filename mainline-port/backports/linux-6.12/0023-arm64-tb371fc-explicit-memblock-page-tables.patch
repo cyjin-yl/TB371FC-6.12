@@ -1,20 +1,21 @@
-Subject: [PATCH] arm64: allow explicit memblock page tables for TB371FC QEMU
+Subject: [PATCH] arm64: budget native TB371FC page tables and retain explicit memblock
 
-The TB371FC vendor-kernel handoff workaround uses a 256-page embedded
-page-table pool. The retained R5 board-QEMU boot with rodata_full enabled
-exhausts that pool while mapping RAM: the high 7 GiB bank alone requires
-3584 PTE-table pages with 4 KiB granules.
+The owner tablet declares an 8-GiB physical RAM span.  With 4-KiB pages
+and rodata_full, the linear map can require thousands of PTE pages;
+the inherited 256-page BSS pool is insufficient.  Derive a permanent
+embedded-pool budget for that span at every page-table level, including
+unaligned endpoints, and retain the checked exhaustion path.  Folded
+levels make the bound conservative.  With the retained 4-KiB/48-bit
+configuration the pool has 4110 pages (16,834,560 bytes).
 
-Keep the native default, its bounded pool and its exhaustion panic. Add
-an explicit early parameter, tb371fc.early_pgtable=memblock, for the
-isolated second-stage simulator, which does not inherit vendor DMA
-state. This uses the existing upstream memblock allocator and its
-allocation-failure check. Non-TB371FC behavior remains unchanged.
+Keep page tables in the kernel Image BSS for the native vendor-kernel
+handoff.  No allocator fallback, arbitrary RAM claim, DMA-quiescence
+assumption or rodata relaxation is introduced.  The larger Image memory
+footprint must pass the ordinary load-layout checks for a new candidate.
 
-The option is an explicit operator selection, not hardware detection.
-The simulator input contract must require one exact option and reject
-duplicates. This change does not validate physical handoff or relax
-rodata, SELinux, module signatures or reserved-memory handling.
+The isolated QEMU option tb371fc.early_pgtable=memblock still selects
+the existing upstream allocator.  Without it, the native-compatible
+default uses the enlarged embedded pool.  Non-TB371FC behavior is unchanged.
 
 Apply after the retained R6 source, including patch 0017.
 
@@ -27,9 +28,35 @@ diff --git a/arch/arm64/mm/mmu.c b/arch/arm64/mm/mmu.c
  #include <linux/of_fdt.h>
 +#include <linux/string.h>
  #include <linux/pkeys.h>
- 
+
  #include <asm/barrier.h>
-@@ -113,6 +114,22 @@
+@@ -108,11 +109,47 @@
+ }
+ EXPORT_SYMBOL(phys_mem_access_prot);
+
+-#define TB371FC_EARLY_PGTABLE_POOL_PAGES 256
++/*
++ * All early_pgtable_alloc() users map the linear alias into swapper_pg_dir.
++ * Budget the observed owner's 8-GiB physical address span at page granularity,
++ * including holes and both endpoints at every possible table level.  A table
++ * page covers PMD_SIZE (PTE), PUD_SIZE (PMD), P4D_SIZE (PUD), or PGDIR_SIZE
++ * (P4D) bytes.  The extra page at each level covers an unaligned linear base;
++ * folded levels only make this bound conservative.
++ *
++ * Keep these pages inside the Image's permanent BSS: the native vendor-kernel
++ * handoff must not allocate page tables from RAM with unresolved DMA ownership.
++ * Larger mappings still hit the checked exhaustion path; this is not a claim
++ * to support an unbounded RAM topology.  Do not disable rodata_full to fit.
++ */
++#define TB371FC_EARLY_PGTABLE_SPAN SZ_8G
++#define TB371FC_PGTABLE_PAGES_FOR(size) \
++	(DIV_ROUND_UP(TB371FC_EARLY_PGTABLE_SPAN, (size)) + 1)
++#define TB371FC_EARLY_PGTABLE_POOL_PAGES \
++	(TB371FC_PGTABLE_PAGES_FOR(PMD_SIZE) + \
++	 TB371FC_PGTABLE_PAGES_FOR(PUD_SIZE) + \
++	 TB371FC_PGTABLE_PAGES_FOR(P4D_SIZE) + \
++	 TB371FC_PGTABLE_PAGES_FOR(PGDIR_SIZE))
+
  static u8 tb371fc_early_pgtable_pool
  	[TB371FC_EARLY_PGTABLE_POOL_PAGES * PAGE_SIZE] __aligned(PAGE_SIZE);
  static unsigned int tb371fc_early_pgtable_pool_used;
@@ -49,10 +76,10 @@ diff --git a/arch/arm64/mm/mmu.c b/arch/arm64/mm/mmu.c
 +	return 0;
 +}
 +early_param("tb371fc.early_pgtable", parse_tb371fc_early_pgtable);
- 
+
  static phys_addr_t __init early_pgtable_alloc(int shift)
  {
-@@ -123,8 +140,11 @@
+@@ -123,8 +160,11 @@
  	 * The vendor-kernel handoff workaround is specific to this board.
  	 * The live OF tree is not available at this early boot stage.
  	 */

@@ -23,8 +23,8 @@ import time
 import unittest
 
 BASE_SHA = "b03413247434f6c2abd500036e2aca226f49156ebb726949c25f3a925ab1ca44"
-PATCHED_SHA = "27cf3be8c966c1cfe84f5c3cb715aedd3c3d4a8f5ef522c5737212476dc8a0fb"
-PATCH_SHA = "297c52bf389f50759d15422e8e51023e0e92d0548f6be6234c9622724a74a50a"
+PATCHED_SHA = "916dc632ea8f337dc4ca3a0fe86e692e76cdea1daa1e93a386a0e2ba58997d55"
+PATCH_SHA = "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702"
 PATCH_REL = "mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch"
 FIXTURE_NAME = "linux-v6.12.114-tb371fc-mmu.c"
 OPTIONS = argparse.Namespace(kernel_source=None, cc=None)
@@ -46,6 +46,12 @@ PREAMBLE = r'''
 typedef uint8_t u8;
 typedef uint64_t phys_addr_t;
 #define PAGE_SIZE 4096U
+#define SZ_8G UINT64_C(0x200000000)
+#define PMD_SIZE (UINT64_C(1) << 21)
+#define PUD_SIZE (UINT64_C(1) << 30)
+#define P4D_SIZE (UINT64_C(1) << 39)
+#define PGDIR_SIZE P4D_SIZE
+#define DIV_ROUND_UP(value, divisor) (((value) + (divisor) - 1) / (divisor))
 #define __aligned(x) __attribute__((aligned(x)))
 #define __init
 #define __initdata
@@ -119,6 +125,39 @@ static void check_memblock_pages(unsigned int count)
     assert(memblock_calls == count);
     assert(tb371fc_early_pgtable_pool_used == 0);
 }
+/*
+ * Count distinct live table pages for a page-granular linear map.  The three
+ * levels are those actually present in the retained 4-KiB/48-bit configuration;
+ * this does not count folded P4D pages or reallocate a table shared by banks.
+ * Allocation uses the extracted kernel allocator, never a replacement.
+ */
+static unsigned int map_linear_banks(uint64_t base, bool owner_banks)
+{
+    const unsigned int shifts[] = {21, 30, 39};
+    const uint64_t starts[] = {0, UINT64_C(0x40000000)};
+    const uint64_t lengths[] = {UINT64_C(0x3bb00000), UINT64_C(0x1c0000000)};
+    uint64_t seen[3][5000];
+    unsigned int used[3] = {0}, level, bank, count = 0;
+    for (bank = 0; bank < (owner_banks ? 2U : 1U); bank++) {
+        uint64_t first = base + (owner_banks ? starts[bank] : 0);
+        uint64_t last = first + (owner_banks ? lengths[bank] : SZ_8G) - 1;
+        for (level = 0; level < 3; level++) {
+            uint64_t key;
+            for (key = first >> shifts[level]; key <= last >> shifts[level]; key++) {
+                unsigned int i;
+                for (i = 0; i < used[level] && seen[level][i] != key; i++)
+                    ;
+                if (i < used[level])
+                    continue;
+                assert(used[level] < 5000);
+                seen[level][used[level]++] = key;
+                check_pool_page(count++);
+            }
+        }
+    }
+    return count;
+}
+
 int main(int argc, char **argv)
 {
     unsigned int i;
@@ -126,12 +165,13 @@ int main(int argc, char **argv)
     assert(strcmp(registered_name, "tb371fc.early_pgtable") == 0);
     assert(registered_parser == parse_tb371fc_early_pgtable);
     assert(!tb371fc_early_pgtable_memblock);
-    assert(TB371FC_EARLY_PGTABLE_POOL_PAGES == 256);
+    assert(TB371FC_EARLY_PGTABLE_POOL_PAGES ==
+           (!strcmp(argv[1], "legacy-owner-8g-full") ? 256U : 4110U));
 
     if (!strcmp(argv[1], "default-board")) {
-        for (i = 0; i < 256; ++i)
+        for (i = 0; i < TB371FC_EARLY_PGTABLE_POOL_PAGES; ++i)
             check_pool_page(i);
-        assert(tb371fc_early_pgtable_pool_used == 256);
+        assert(tb371fc_early_pgtable_pool_used == TB371FC_EARLY_PGTABLE_POOL_PAGES);
         assert(log_count == 0);
         expect_panic = true;
         if (!setjmp(panic_target)) {
@@ -140,7 +180,23 @@ int main(int argc, char **argv)
         }
         assert(strcmp(panic_message,
                "TB371FC embedded early page-table pool exhausted\n") == 0);
+        assert(tb371fc_early_pgtable_pool_used == TB371FC_EARLY_PGTABLE_POOL_PAGES && memblock_calls == 0);
+    } else if (!strcmp(argv[1], "owner-8g-full")) {
+        assert(map_linear_banks(UINT64_C(0xffff000000000000), true) == 4071);
+        assert(memblock_calls == 0 && log_count == 0);
+    } else if (!strcmp(argv[1], "unaligned-8g-full")) {
+        /* Cross both 1-GiB and 512-GiB boundaries with a non-PMD-aligned base. */
+        assert(map_linear_banks(UINT64_C(0xffff007ffff01000), false) == 4108);
+        assert(memblock_calls == 0 && log_count == 0);
+    } else if (!strcmp(argv[1], "legacy-owner-8g-full")) {
+        expect_panic = true;
+        if (!setjmp(panic_target)) {
+            map_linear_banks(UINT64_C(0xffff000000000000), true);
+            abort();
+        }
         assert(tb371fc_early_pgtable_pool_used == 256 && memblock_calls == 0);
+        assert(strcmp(panic_message,
+               "TB371FC embedded early page-table pool exhausted\n") == 0);
     } else if (!strcmp(argv[1], "non-board")) {
         compatible = false;
         check_memblock_pages(5000);
@@ -278,7 +334,7 @@ class EarlyPageTableTests(unittest.TestCase):
         with progress_phase("source-validation", source_mode="kernel-source" if OPTIONS.kernel_source else "fixture"):
             raw = prepared_source(directory)
         source = raw.decode("utf-8")
-        start = "#define TB371FC_EARLY_PGTABLE_POOL_PAGES 256"
+        start = "#define TB371FC_EARLY_PGTABLE_SPAN SZ_8G"
         end = "\nbool pgattr_change_is_safe("
         if source.count(start) != 1 or source.count(end) != 1:
             raise ValueError("allocator extraction boundaries differ")
@@ -293,10 +349,26 @@ class EarlyPageTableTests(unittest.TestCase):
             state["result"] = subprocess.run([compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                                              "-Wno-unused-parameter", str(program), "-o", str(cls.binary)],
                                             check=True, capture_output=True, timeout=COMPILE_TIMEOUT_SECONDS)
+        # One deliberate negative mutation restores the old 256-page limit.
+        # All allocator and mapping-case C code stays identical.
+        old_limit = body.index("#define TB371FC_EARLY_PGTABLE_POOL_PAGES")
+        old_end = body.index("\n\nstatic u8", old_limit)
+        legacy_body = (body[:old_limit] +
+                       "#define TB371FC_EARLY_PGTABLE_POOL_PAGES 256" +
+                       body[old_end:])
+        legacy_program = directory / "allocator-legacy-limit.c"
+        legacy_program.write_text(PREAMBLE + legacy_body + HARNESS)
+        cls.legacy_binary = directory / "allocator-legacy-limit"
+        with progress_phase("compile-legacy-limit", compiler=compiler,
+                            timeout_seconds=COMPILE_TIMEOUT_SECONDS) as state:
+            state["result"] = subprocess.run(
+                [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-unused-parameter", str(legacy_program), "-o", str(cls.legacy_binary)],
+                check=True, capture_output=True, timeout=COMPILE_TIMEOUT_SECONDS)
 
-    def case(self, *args):
+    def case(self, *args, legacy=False):
         with progress_phase("case", test=self.id(), arguments=list(args), timeout_seconds=CASE_TIMEOUT_SECONDS) as state:
-            result = subprocess.run([str(self.binary), *args], capture_output=True,
+            result = subprocess.run([str(self.legacy_binary if legacy else self.binary), *args], capture_output=True,
                                     text=True, timeout=CASE_TIMEOUT_SECONDS)
             state["result"] = result
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -304,6 +376,15 @@ class EarlyPageTableTests(unittest.TestCase):
 
     def test_native_default_retains_bounded_pool_and_exhaustion(self):
         self.case("default-board")
+
+    def test_native_pool_maps_observed_owner_banks_at_page_granularity(self):
+        self.case("owner-8g-full")
+
+    def test_native_pool_covers_all_live_levels_at_unaligned_boundaries(self):
+        self.case("unaligned-8g-full")
+
+    def test_legacy_limit_reproduces_exhaustion_on_same_owner_map(self):
+        self.case("legacy-owner-8g-full", legacy=True)
 
     def test_non_tb371fc_uses_memblock(self):
         self.case("non-board")
