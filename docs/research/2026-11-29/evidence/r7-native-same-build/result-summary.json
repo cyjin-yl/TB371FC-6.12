@@ -1,0 +1,76 @@
+{
+  "commands": [
+    {
+      "name": "root-target-depmod",
+      "returncode": 0
+    },
+    {
+      "name": "initrd-target-depmod",
+      "returncode": 0
+    },
+    {
+      "name": "copy-rootfs",
+      "returncode": 0
+    },
+    {
+      "name": "same-build-module-abi",
+      "returncode": 0
+    },
+    {
+      "name": "replace-rootfs-files",
+      "returncode": 0
+    },
+    {
+      "name": "rootfs-e2fsck",
+      "returncode": 0
+    }
+  ],
+  "complete_result": {
+    "path": "/work/r7-same-build-media-1248-20261129-01/result.json",
+    "sha256": "24382996af73686106c9ff1a16e78be45b9557805185c2918fea737c1e6ec5fc"
+  },
+  "early_init_unchanged_from_optional_audit_build": true,
+  "elapsed_seconds": 39.09066459001042,
+  "executed_entrypoint": {
+    "bytes": 14284,
+    "path": "/work/r7-same-build-media-1248-20261129-01/repack.py",
+    "sha256": "849a986606c6ecd23fc8dd272b564647523c0f25f770acef856db7da543fb306"
+  },
+  "initrd": {
+    "bytes": 32434014,
+    "path": "/work/r7-same-build-media-1248-20261129-01/initramfs-r7-psci-same-build.img",
+    "sha256": "eb656b6cfc18ee9588b09c5bcf1d12b422b0aacf41bdb0df1b6c35a10b2a5873"
+  },
+  "initrd_changed_module_payloads": 24,
+  "initrd_module_count": 24,
+  "input_profile": "r7-native-development-v1",
+  "kernel": {
+    "bytes": 41103368,
+    "path": "/work/r7-psci-domains-1248-20261129-01/artifacts/Image",
+    "sha256": "b3afbda5791c34553cb9ccd94a6e4df72cc3edf703d55d1dadcd8b7e5ae69a86"
+  },
+  "kernel_build": {
+    "bytes": 5393,
+    "path": "/work/r7-psci-domains-1248-20261129-01/result.json",
+    "sha256": "5c4d80b0d0587227a50291813f394866491f70ae94c339e3874972d794427cad"
+  },
+  "module_count": 84,
+  "module_payloads_labels_and_modes_readback_verified": true,
+  "non_module_archive_members_unchanged": true,
+  "original_rootfs_unchanged": true,
+  "physical_hardware_tested": false,
+  "rootfs": {
+    "bytes": 4294967296,
+    "path": "/work/r7-same-build-media-1248-20261129-01/fedora45-r7-psci-same-build.ext4",
+    "sha256": "8d77c15e3a932477943f69eedf9e2e4e33a8ac7e990df910f054b55a500792c2"
+  },
+  "rootfs_replaced_files": 107,
+  "runtime_verified": false,
+  "schema": "tb371fc-native-development-media-v1",
+  "signatures": {
+    "bytes": 94557,
+    "path": "/work/r7-psci-domains-1248-20261129-01/module-signatures.json",
+    "sha256": "8fde67edef21758208519cfdedfe0663cae0848669d9c04c7c748e4c94959694"
+  },
+  "status": "built-same-kernel-modules"
+}

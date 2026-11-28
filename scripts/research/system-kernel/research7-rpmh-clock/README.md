@@ -192,3 +192,10 @@ That incremental run deliberately retained the established certificate to
 test the existing rootfs; it is distinct from this fresh construction recipe,
 which still generates a new certificate and rebuilds the modules.
 The build result alone does not establish runtime or native-hardware acceptance.
+
+The native diagnostic also showed that unchanged module signatures and symbol
+CRCs do not establish split-BTF compatibility after the kernel configuration
+changes. Use modules from the same kernel build in both rootfs and initrd. The
+[executed same-build media entry and readback result](../../../../docs/research/2026-11-29/evidence/r7-native-same-build/README.md)
+retain the 24-initrd/84-root-module construction without extending the old
+frozen runtime qualification.
