@@ -1,30 +1,36 @@
 # R7 RPMh clock and explicit model page-table candidate
 
-Status: the first retained R7 construction stopped before compilation when
-`clang --version` exceeded its former 10-second limit. Build 02 passed the
-revised tool probes, complete source comparison, source copy and MMU patch,
-then reached the 120-second outer limit of the actual-source C regression
-without a diagnostic line. Its terminal and cleanup receipts are retained in
-the [build 02 report](../../../../docs/research/2026-11-27/r7-build02-regression-timeout.md).
-Each tool probe retains its 120-second limit and 64 KiB diagnostic cap.
-The C regression now has flushed step diagnostics and a separate coherent
-1200-second outer limit. No completed R7 kernel or boot pass is asserted here. The actual R5 board
-observation and early mapping panic are recorded in
-[`early-page-table-pool-attempt04.md`](../../../../docs/research/2026-11-27/early-page-table-pool-attempt04.md).
+The retained R7 kernel now executes through early device initialization and
+enters `/init.tmpfs` in the board model. The November 29 follow-up enables the
+PSCI PM-domain provider required by the unchanged native DT: `apps_rsc`
+depends on the PSCI cluster domain, and its absent provider caused persistent
+`-EPROBE_DEFER` before RPMh children could be created. Command DB itself had
+already probed successfully. This configuration repair does not claim a new
+board boot or physical pass; its fresh kernel and matched userspace need their
+own runtime qualification.
+
+Earlier construction timeouts and the 256-page allocator failure remain in
+the [build 02 report](../../../../docs/research/2026-11-27/r7-build02-regression-timeout.md)
+and [early mapping report](../../../../docs/research/2026-11-27/early-page-table-pool-attempt04.md).
+The existing bounded tool probes, process cleanup and build limits are retained.
 
 ## Configuration and source lineage
 
 `system.config` is a new profile fragment. Apply it to the complete qualified
-R6 config, not to `defconfig`. It changes exactly two symbols:
+R6 config, not to `defconfig`. It changes exactly seven resolved symbols:
 
 - `CONFIG_LOCALVERSION`: `-tb371fc-research6-tianma-off` to
   `-tb371fc-research7-rpmh-clock`.
 - `CONFIG_QCOM_CLK_RPMH`: `n` to `y`.
+- `CONFIG_ARM_PSCI_CPUIDLE` and `CONFIG_ARM_PSCI_CPUIDLE_DOMAIN`: `n` to `y`.
+- Kconfig-selected `CONFIG_CPU_IDLE_MULTIPLE_DRIVERS`,
+  `CONFIG_DT_IDLE_STATES` and `CONFIG_DT_IDLE_GENPD`: `n` to `y`.
+
 
 Linux 6.12.114's RPMh clock option depends on `CONFIG_QCOM_RPMH`, which is
 already built in. `CONFIG_COMMON_CLK_QCOM` and `CONFIG_QCOM_COMMAND_DB` are also
-already built in. Enabling the clock provider therefore has no intended module
-selection or security-policy change.
+already built in. These clock and PSCI providers are built in; the module selections and security
+settings remain unchanged.
 
 The source baseline is the completed R6 candidate at
 `/work/tianma-r6-build-ec332-01/linux`. It already contains the qualified Tianma
@@ -47,11 +53,20 @@ proposal adds a new profile and does not change either executed recipe.
 | R6 complete config, 223397 bytes | `5a8ec0c9e1c8eccb10fd12f25a05268b0d739f8bc77d9536a9e664f24bae0e72` |
 | R6 patched panel source, 76971 bytes | `9bc1c7fb376af05823bc933bbd730f0dcdc45807da383dc47e266509f75ed149` |
 | Unchanged native board DTB, 126877 bytes | `af80b06f38b73ea42cb669a2897721ba7ecc5a99a8aa3d6d9c1e9ba132597730` |
-| Expected R7 resolved config, 223386 bytes | `84747cefce945deaf0134e52c3b1a8a2bf771f3082853d6903be59ab6d5a92a4` |
+| Expected R7 resolved config, 223490 bytes | `cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f` |
 
-The expected R7 config identity is an offline derivation from the published R6
-config. It is an expectation for `olddefconfig`, not a completed Kconfig result.
-Reject any other resolved configuration change.
+The expected R7 configuration was checked with the actual 6.12.114 Kconfig
+and Clang 19 toolchain in a fresh output directory. Relative to the preceding
+R7 config, exactly the five PSCI and selected domain symbols above change.
+The builder still requires byte-identical `olddefconfig` output and rejects
+any additional configuration change.
+
+This also exposes a separate firmware contract: the native DT uses extended
+PSCI suspend states (`0x40000004` and `0x4100c244`). The current QEMU PSCI
+implementation advertises the original format and does not implement
+`SET_SUSPEND_MODE`. Enabling the kernel provider alone cannot establish
+model CPU-domain initialization or suspend/resume support. Keep the native
+DT relationships and report this model limitation separately.
 
 ## Guarded construction
 
@@ -63,7 +78,7 @@ admission guard, with a fresh work directory and `MAKEFLAGS=-j2`:
 python3 -B "$R7_REPO/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py" \
   --repo "$R7_REPO" --r5 /work/research5-services \
   --baseline /work/tianma-r6-build-ec332-01 \
-  --work /work/r7-rpmh-clock-406f-03
+  --work /work/r7-rpmh-clock-psci-domain-cf805-01
 ```
 
 The helper rechecks the published R6 build and signature receipts and every
