@@ -448,6 +448,13 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     original = materializer.derive_sources(repo, template)
     recipe.mkdir()
     values = {name: (template / name).read_bytes() for name in original["derived"]}
+    # --collect may unload a successful unit between the first read and stop.
+    # Recheck afterward; the existing final collection wait still requires absence.
+    values["transient_protocol.py"] = once(values["transient_protocol.py"].decode(),
+        "                require(stopped.returncode == 0, 'owned transient unit could not be stopped')\n",
+        "                state = show_unit(name, ['LoadState'])['LoadState']\n"
+        "                require(stopped.returncode == 0 or state == 'not-found',\n"
+        "                        'owned transient unit could not be stopped')\n").encode()
     guest = once(values["guest_verify_system.py"].decode(),
                  "profile['root_label'] == 'tb371fc-r5-f45'",
                  "profile['root_label'] == '" + LABEL + "'")
@@ -534,7 +541,7 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
         (recipe / name).chmod(stat.S_IMODE((template / name).stat().st_mode))
     unchanged = ("verify_initramfs.py", "verify_early_policy_initramfs.py", "verify_runtime_policy_initramfs.py",
                  "initrd-domain-proof.sh", "initrd-domain-proof.service", "guest_result_file.py",
-                 "read_vm_result.py", "transient_protocol.py", "probe_fd_route_v2.py")
+                 "read_vm_result.py", "probe_fd_route_v2.py")
     if portable_bootstrap:
         unchanged = tuple(name for name in unchanged if name != "verify_runtime_policy_initramfs.py")
     for name in unchanged:

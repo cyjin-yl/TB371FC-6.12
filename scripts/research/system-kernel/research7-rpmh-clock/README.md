@@ -214,3 +214,14 @@ explicit `console=tty0` fallback can supply the built-in VT console during a
 model diagnostic while the GENI UART waits for providers. It does not prove
 display output or UART readiness. Enabling the model's UART DT node/alias is a
 separate diagnostic DT change; the physical DT is retained unchanged.
+
+## Transient verification cleanup
+
+The R7 recipe rereads a transient unit's `LoadState` after `systemctl stop`.
+A nonzero stop result is accepted only when that fresh read proves the unit is
+already `not-found`: `systemd-run --collect` can unload a successful unit
+between the initial query and the stop request. A still-loaded unit after a
+failed stop remains a failure. The existing final four-second collection wait
+still requires `not-found`; the state queries retain their separate timeouts.
+This cleanup cannot convert a preceding protocol or worker failure to success.
+The frozen V9 protocol and receipts from earlier attempts remain unchanged.
