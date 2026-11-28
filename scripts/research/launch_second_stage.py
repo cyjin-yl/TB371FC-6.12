@@ -538,7 +538,9 @@ def end_observation_diagnostics(qmp, process, interrupts):
              {"command-line": "xp /1xw 0x17a00000"})
         for index in range(8):
             redistributor = 0x17a60000 + index * 0x20000
-            for name, offset in (("isenabler0", 0x10100),
+            for name, offset in (("waker", 0x14),
+                                 ("igroupr0", 0x10080), ("igrpmodr0", 0x10d00),
+                                 ("isenabler0", 0x10100),
                                  ("ispendr0", 0x10200), ("isactiver0", 0x10300)):
                 call("gicr-cpu-" + str(index) + "." + name, "human-monitor-command",
                      {"command-line": "xp /1xw " + hex(redistributor + offset)})

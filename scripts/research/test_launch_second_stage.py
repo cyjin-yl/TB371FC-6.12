@@ -657,7 +657,7 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(diagnostics["paused_confirmed"])
         self.assertTrue(diagnostics["stop_requested"])
         self.assertEqual(diagnostics["status"], "partial")
-        self.assertLessEqual(len(diagnostics["calls"]), 39)
+        self.assertLessEqual(len(diagnostics["calls"]), 63)
         rows = {row["label"]: row for row in diagnostics["calls"]}
         self.assertEqual(rows["uart.tx-count"]["status"], "unavailable")
         self.assertEqual(rows["ufs.link-state"]["return"], "down")
@@ -678,6 +678,22 @@ class LauncherTests(unittest.TestCase):
         self.assertFalse(result["userspace_verified"])
         self.assertFalse(result["physical_boot_verified"])
         self.assertEqual(result["owner_native_linux_passes_added"], 0)
+
+    def test_sleep_and_interrupt_group_registers_are_read_only_diagnostics(self):
+        with mock.patch.object(launch.time, "monotonic", side_effect=(i / 100 for i in range(10000))):
+            result = self.run_fixture(run_seconds=1, stay_alive=True)
+        diagnostics = result["end_diagnostics"]
+        self.assertTrue(diagnostics["paused_confirmed"])
+        calls = {row["label"]: row for row in diagnostics["calls"]}
+        for cpu in range(8):
+            base = 0x17a60000 + cpu * 0x20000
+            for register, offset in (("waker", 0x14),
+                                     ("igroupr0", 0x10080), ("igrpmodr0", 0x10d00)):
+                row = calls[f"gicr-cpu-{cpu}.{register}"]
+                self.assertEqual(row["execute"], "human-monitor-command")
+                self.assertEqual(row["arguments"], {"command-line": "xp /1xw " + hex(base + offset)})
+        self.assertFalse(result["userspace_verified"])
+        self.assertFalse(result["boot_completed_verified"])
 
     def test_failed_freeze_skips_cpu_and_device_snapshot_without_boot_verdict(self):
         with mock.patch.object(launch.time, "monotonic", side_effect=(i / 10 for i in range(1000))):
