@@ -1,0 +1,17 @@
+{
+  "kernel_release": "6.12.114-tb371fc-research6-tianma-off",
+  "compiler": "Debian clang version 19.1.7 (3+b1)",
+  "host_cases_passed": 49,
+  "driver_sha256": "52f732c89d810310351f5b606f3af2faa6eadc7608bbf06b4a15d00ff93db602",
+  "module_sha256": "e7d18aa0375948901d762020d052b9f5dd65658a9547787a0b692f12fef3ded6",
+  "module_bytes": 374512,
+  "module_loaded": false,
+  "device_tree_changed": false,
+  "architecture": "AArch64 ELF64 little-endian",
+  "warnings": 0,
+  "build_options": "ARCH=arm64 LLVM=1 W=1 -j2",
+  "btf_generated": true,
+  "wiring_patch_dry_run": "passed",
+  "binding_yaml_syntax": "passed",
+  "binding_full_schema_validation": "not run"
+}
