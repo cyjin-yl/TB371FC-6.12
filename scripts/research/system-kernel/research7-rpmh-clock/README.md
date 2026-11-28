@@ -165,3 +165,30 @@ continue rejecting an R7 substitution until that separate contract is reviewed.
 Use a new work directory and an exact reviewed source revision for every
 construction attempt. Preserve failed terminal receipts and inspect actual
 completion and cleanup before starting a successor.
+
+## Native PSCI CPU power-domain provider
+
+Pass `--cpu-power-domains` to the builder for the native board configuration.
+The native RSC node consumes the PSCI CPU-cluster power domain. With
+`CONFIG_ARM_PSCI_CPUIDLE` disabled, the domain provider is never registered,
+so RSC remains deferred even after Command DB is available; clocks and UFS
+cannot finish probing.
+
+The optional `cpu-power-domains.config` fragment enables
+`CONFIG_ARM_PSCI_CPUIDLE=y` and `CONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y`.
+Kconfig additionally selects `CPU_IDLE_MULTIPLE_DRIVERS`, `DT_IDLE_STATES`
+and `DT_IDLE_GENPD`. The exact resolved config is 223490 bytes with SHA256
+`cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f`.
+No other setting changes, and the historical profile remains the default.
+
+The actual incremental build at
+`/work/r7-psci-domains-1248-20261129-01` completed Image and modules using
+these settings. Its result receipt records the five configuration changes,
+unchanged source and original artifacts, successful ABI checks for the 84
+original rootfs modules, and successful signature verification of all 84
+new modules. The resulting Image SHA256 is
+`b3afbda5791c34553cb9ccd94a6e4df72cc3edf703d55d1dadcd8b7e5ae69a86`.
+That incremental run deliberately retained the established certificate to
+test the existing rootfs; it is distinct from this fresh construction recipe,
+which still generates a new certificate and rebuilds the modules.
+The build result alone does not establish runtime or native-hardware acceptance.
