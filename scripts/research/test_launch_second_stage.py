@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Paused-gate regression fixtures; these tests do not execute a guest VM."""
 import copy
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 from pathlib import Path
 import struct
@@ -55,7 +57,8 @@ class FakeQMP:
     def __init__(self, process, inputs, out, *, corrupt_kernel=False,
                  duplicate_kernel=False, missing_initrd=False, dump_error=False,
                  panic=False, exit_after_gate=False, stay_alive=False,
-                 missing_uart_property=None, stop_error=False, hyp_timer_readback=10, hyp_timer_error=False):
+                 missing_uart_property=None, stop_error=False, hyp_timer_readback=10, hyp_timer_error=False,
+                 pdc_version=0x20000, pdc_pins=138, pdc_error=None):
         self.process, self.out = process, out
         self.messages, self.commands = [], []
         self.closed = False
@@ -64,6 +67,7 @@ class FakeQMP:
         self.stay_alive, self.running = stay_alive, False
         self.missing_uart_property, self.stop_error = missing_uart_property, stop_error
         self.hyp_timer_readback, self.hyp_timer_error = hyp_timer_readback, hyp_timer_error
+        self.pdc_version, self.pdc_pins, self.pdc_error = pdc_version, pdc_pins, pdc_error
         base = inputs["kernel_load_base"]
         kernel_start = base + 2 * launch.MIB
         initrd_start = base + 128 * launch.MIB
@@ -126,6 +130,11 @@ class FakeQMP:
             self.running = False
             return {}
         if name == "qom-get":
+            if arguments["path"] == "/machine/pdc":
+                if self.pdc_error == arguments["property"]:
+                    raise ValueError("fixture PDC property unavailable")
+                return {"reference-version": self.pdc_version,
+                        "num-pins": self.pdc_pins}[arguments["property"]]
             if arguments == {"path": "/machine", "property": "hyp-timer-ppi"}:
                 if self.hyp_timer_error:
                     raise ValueError("fixture HYP timer property unavailable")
@@ -172,7 +181,8 @@ class LauncherTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_fixture(self, *, run_seconds=0, unchanged=None, reject_layout=False, hyp_timer_ppi=None, **options):
+    def run_fixture(self, *, run_seconds=0, unchanged=None, reject_layout=False, hyp_timer_ppi=None,
+                    pdc_reference=False, use_default_unchanged=False, **options):
         def qmp_factory(path, process, timeout):
             self.qmp = FakeQMP(process, self.inputs, self.out, **options)
             return self.qmp
@@ -186,8 +196,9 @@ class LauncherTests(unittest.TestCase):
         return launch.run_prepared(self.inputs, self.out, run_seconds,
                                    process_factory=lambda *args, **kwargs: self.process,
                                    qmp_factory=qmp_factory,
-                                   unchanged=unchanged or (lambda inputs: None), validator=validator,
-                                   hyp_timer_ppi=hyp_timer_ppi)
+                                   unchanged=None if use_default_unchanged else unchanged or (lambda inputs: None),
+                                   validator=validator, hyp_timer_ppi=hyp_timer_ppi,
+                                   pdc_reference=pdc_reference)
 
     def assert_never_continued(self, result):
         self.assertFalse(result["cont_issued"])
@@ -273,6 +284,161 @@ class LauncherTests(unittest.TestCase):
                          'tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10')
         self.assertEqual(command[command.index("-global") + 1],
                          "qcom-tcsr-mutex.boot-unlocked-reference=on")
+
+    def test_default_pdc_preserves_unknown_identity_without_new_commands(self):
+        result = self.run_fixture(run_seconds=1, pdc_error="reference-version")
+        self.assertEqual(result["exit_code"], 0, result["controller_errors"])
+        self.assertTrue(result["cont_issued"])
+        self.assertIs(result["pdc_reference"], False)
+        self.assertNotIn("qcom-pdc", " ".join(result["command"]))
+        self.assertNotIn("pdc_reference_configuration", result["layout"])
+        self.assertNotIn("qom-get", [name for name, args in self.qmp.commands])
+
+    def test_pdc_reference_checks_exact_properties_before_cont(self):
+        result = self.run_fixture(run_seconds=1, pdc_reference=True)
+        self.assertEqual(result["exit_code"], 0, result["controller_errors"])
+        self.assertTrue(result["cont_issued"])
+        command = result["command"]
+        self.assertEqual(command[command.index("-global") + 1],
+                         "qcom-pdc.reference-version=0x20000")
+        self.assertEqual(result["layout"]["pdc_reference_configuration"], {
+            "qom_path": "/machine/pdc", "property": "reference-version",
+            "requested_version": 131072, "observed_version": 131072, "num_pins": 138,
+            "checked_while_paused": True,
+            "scope": "explicit synthetic legacy PDC firmware reference; property readback only",
+            "physical_identity_verified": False, "physical_interrupts_verified": False})
+        cont_index = self.qmp.commands.index(("cont", None))
+        for prop in ("reference-version", "num-pins"):
+            index = self.qmp.commands.index(("qom-get", {"path": "/machine/pdc", "property": prop}))
+            self.assertLess(index, cont_index)
+        self.assertEqual([name for name, args in self.qmp.commands].count("cont"), 1)
+        self.assertTrue(result["cleanup"]["child_reaped"])
+        self.assertFalse(result["physical_boot_verified"])
+        self.assertFalse(result["userspace_verified"])
+        self.assertEqual(result["owner_native_linux_passes_added"], 0)
+
+    def test_wrong_typed_or_missing_pdc_readback_never_continues(self):
+        cases = ([{"pdc_version": value} for value in
+                  (0, 0x30200, True, 131072.0, "131072", None)] +
+                 [{"pdc_pins": value} for value in (137, True, 138.0, "138")] +
+                 [{"pdc_error": name} for name in ("reference-version", "num-pins")])
+        for index, options in enumerate(cases):
+            with self.subTest(options=options):
+                self.out = self.root / ("bad-pdc-" + str(index))
+                self.process = FakeProcess()
+                result = self.run_fixture(run_seconds=1, pdc_reference=True, **options)
+                self.assertEqual(result["exit_code"], 1)
+                self.assertFalse(result["layout_gate_passed"])
+                self.assert_never_continued(result)
+
+    def test_non_boolean_pdc_option_rejected_before_output_or_spawn(self):
+        for value in (1, 0, None, "on", 0x20000):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.run_fixture(run_seconds=1, pdc_reference=value)
+            self.assertFalse(self.out.exists())
+            self.assertIsNone(self.qmp)
+
+    def test_pdc_reference_is_independent_of_firmware_and_timer_profiles(self):
+        for firmware in launch.PROFILES:
+            for ppi in (None, 10, 12):
+                with self.subTest(firmware=firmware, ppi=ppi):
+                    baseline = launch.make_command(self.inputs, self.out, Path("/tmp/fixture/qmp.sock"),
+                                                   firmware_profile=firmware, hyp_timer_ppi=ppi)
+                    selected = launch.make_command(self.inputs, self.out, Path("/tmp/fixture/qmp.sock"),
+                                                   firmware_profile=firmware, hyp_timer_ppi=ppi,
+                                                   pdc_reference=True)
+                    offset = selected.index("qcom-pdc.reference-version=0x20000")
+                    self.assertEqual(selected[offset - 1], "-global")
+                    self.assertEqual(selected.count("qcom-pdc.reference-version=0x20000"), 1)
+                    if firmware == launch.NATIVE_REFERENCE_PROFILE:
+                        self.assertEqual(selected, baseline)
+                    else:
+                        self.assertEqual(selected[:offset - 1] + selected[offset + 1:], baseline)
+
+    def test_native_firmware_pdc_selection_still_rejects_non_boolean_options(self):
+        for value in (1, None, "on", 0x20000):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "must be a boolean"):
+                launch.make_command(self.inputs, self.out, Path("/tmp/fixture/qmp.sock"),
+                                    firmware_profile=launch.NATIVE_REFERENCE_PROFILE,
+                                    pdc_reference=value)
+
+    def test_pdc_reference_does_not_override_observed_panic(self):
+        result = self.run_fixture(run_seconds=1, pdc_reference=True, panic=True)
+        self.assertTrue(result["layout_gate_passed"])
+        self.assertTrue(result["cont_issued"])
+        self.assertEqual(result["exit_code"], 3)
+        self.assertTrue(result["runtime_observation"]["fatal_detected"])
+        self.assertFalse(result["boot_completed_verified"])
+        self.assertFalse(result["userspace_verified"])
+
+    def test_native_profile_uses_r7_stability_and_source_pins(self):
+        import second_stage_r7_inputs as r7
+        self.assertEqual(launch.R7_INPUT_PROFILES, r7.INPUT_PROFILES)
+        self.inputs["input_profile"] = r7.NATIVE_PROFILE
+        with mock.patch.object(r7, "verify_unchanged") as stable, \
+             mock.patch("second_stage_inputs.verify_unchanged", side_effect=AssertionError("wrong R5 dispatch")):
+            result = self.run_fixture(use_default_unchanged=True)
+        self.assertEqual(result["exit_code"], 0, result["controller_errors"])
+        self.assertEqual(stable.call_count, 3)
+        self.assertEqual(result["input_profile"], r7.NATIVE_PROFILE)
+        for name in ("second_stage_r7_inputs.py", "derive_second_stage_dtb.py"):
+            self.assertEqual(result["source_identities"][name],
+                             launch.identity((Path(launch.__file__).parent / name).read_bytes()))
+
+    def test_cli_selects_matching_r7_profile_and_forwards_explicit_pdc(self):
+        import second_stage_r7_inputs as r7
+        result = {"status": "simulated_layout_verified", "layout_gate_passed": True,
+                  "cont_issued": False, "exit_code": 0, "controller_errors": []}
+        for profile in r7.INPUT_PROFILES:
+            with self.subTest(profile=profile), \
+                 mock.patch.object(r7, "verify_inputs", return_value={"input_profile": profile}) as verify, \
+                 mock.patch.object(launch, "run_prepared", return_value=result) as run, \
+                 redirect_stdout(io.StringIO()):
+                code = launch.main(["--manifest", str(self.root / "manifest.json"),
+                    "--out", str(self.out), "--input-profile", profile,
+                    "--input-contract", str(self.root / "contract.json"),
+                    "--input-contract-sha256", "a" * 64, "--pdc-reference"])
+                self.assertEqual(code, 0)
+                verify.assert_called_once_with(self.root / "manifest.json", self.root / "contract.json", "a" * 64)
+                self.assertEqual(run.call_args.args[0]["input_profile"], profile)
+                self.assertIs(run.call_args.kwargs["pdc_reference"], True)
+        self.assertFalse(self.out.exists())
+
+    def test_cli_rejects_r7_profile_mismatch_before_output_or_spawn(self):
+        import second_stage_r7_inputs as r7
+        for selected in r7.INPUT_PROFILES:
+            for actual in (None, *(p for p in r7.INPUT_PROFILES if p != selected)):
+                with self.subTest(selected=selected, actual=actual), \
+                     mock.patch.object(r7, "verify_inputs", return_value={"input_profile": actual}), \
+                     mock.patch.object(launch, "run_prepared") as run, \
+                     redirect_stderr(io.StringIO()) as stderr:
+                    code = launch.main(["--manifest", str(self.root / "manifest.json"),
+                        "--out", str(self.out), "--input-profile", selected,
+                        "--input-contract", str(self.root / "contract.json"),
+                        "--input-contract-sha256", "a" * 64])
+                    self.assertEqual(code, 1)
+                    self.assertIn("differs from the selected CLI profile", stderr.getvalue())
+                    run.assert_not_called()
+                self.assertFalse(self.out.exists())
+
+    def test_native_cli_requires_explicit_pinned_contract(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            launch.main(["--manifest", str(self.root / "manifest.json"), "--out", str(self.out),
+                         "--input-profile", "r7-native-embedded-v1"])
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertFalse(self.out.exists())
+
+    def test_r5_cli_preserves_legacy_manifest_without_profile_field(self):
+        result = {"status": "simulated_layout_verified", "layout_gate_passed": True,
+                  "cont_issued": False, "exit_code": 0, "controller_errors": []}
+        with mock.patch("second_stage_inputs.verify_inputs", return_value=self.inputs) as verify, \
+             mock.patch.object(launch, "run_prepared", return_value=result) as run, \
+             redirect_stdout(io.StringIO()):
+            code = launch.main(["--manifest", str(self.root / "manifest.json"), "--out", str(self.out)])
+        self.assertEqual(code, 0)
+        verify.assert_called_once_with(self.root / "manifest.json")
+        self.assertIs(run.call_args.kwargs["pdc_reference"], False)
+        self.assertNotIn("input_profile", run.call_args.args[0])
 
     def test_failed_layout_never_continues(self):
         result = self.run_fixture(run_seconds=1, reject_layout=True)

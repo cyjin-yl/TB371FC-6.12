@@ -35,11 +35,15 @@ def module_paths():
 
 class Fixture:
     """Small fabricated payloads model identity binding only, never execution."""
-    def __init__(self, root):
+    def __init__(self, root, *, input_profile=r7.INPUT_PROFILE, kernel_effective=None):
         self.root = root
+        self.input_profile = input_profile
+        native_profile = input_profile == r7.NATIVE_PROFILE
         self.names = module_paths()
         self.certificate = b'fixture-public-certificate-not-an-actual-DER'
-        self.kernel = image(stored=80, effective=4 * 1024**2) + self.certificate
+        if kernel_effective is None:
+            kernel_effective = (64 if native_profile else 4) * 1024**2
+        self.kernel = image(stored=80, effective=kernel_effective) + self.certificate
         self.config = b'CONFIG_QCOM_CLK_RPMH=y\n'
         self.native, self.candidate = dt(), dt(ram=RAM)
         self.initrd, self.disk = b'fixture-production-initrd', b'fixture-unbooted-root'
@@ -85,6 +89,15 @@ class Fixture:
                 'vermagic': r7.RELEASE + ' SMP preempt mod_unload modversions aarch64'}
                 for name, raw in self.modules.items()]}
         self.source = b'{"fixture":"source inventory, not real kernel source"}\n'
+        if native_profile:
+            # These remain fabricated receipts. Only their binding/validation
+            # logic is exercised; no kernel source is compiled or executed.
+            self.source = encoded({r7.NATIVE_PGTABLE_SOURCE: {
+                'type': 'file', 'executable': False, **r7.NATIVE_PGTABLE_SOURCE_ID}})
+            build['candidate_source_delta'] = [r7.NATIVE_PGTABLE_SOURCE]
+            build['inputs'].update(early_pgtable_patch=dict(r7.NATIVE_PGTABLE_PATCH),
+                                   early_pgtable_test=dict(r7.NATIVE_PGTABLE_TEST))
+            build['commands'] = [{'name': 'actual-early-pgtable-regression', 'exit_code': 0}]
         build.update(offline_signature_result=r7.raw_id(encoded(self.sig)),
                      offline_abi_result=r7.raw_id(encoded(self.abi)), source_inventory=r7.raw_id(self.source))
         self.build_id = r7.raw_id(encoded(build))
@@ -172,7 +185,7 @@ class Fixture:
             'rootfs': {'path': '/work/fixture/root.ext4', 'label': r7.LABEL, **r7.raw_id(self.disk)},
             'initrd': {'path': '/work/fixture/initrd', **r7.raw_id(self.initrd)},
             'supplier_closure': self.closure, 'archive_module_checks': archives})
-        self.contract = {'schema': r7.CONTRACT_SCHEMA, 'input_profile': r7.INPUT_PROFILE,
+        self.contract = {'schema': r7.CONTRACT_SCHEMA, 'input_profile': self.input_profile,
             'release': r7.RELEASE, 'build_result': self.build_id,
             'construction_files': {name: r7.raw_id(encoded(doc)) for name, doc in self.docs.items()},
             'launch_files': self.launch_ids, 'dtb_derivation': 'native-memory-reg-only-v1',
@@ -277,11 +290,14 @@ class Fixture:
             path = self.root / name
             path.write_bytes(raw)
             path.chmod(0o700 if name == 'qemu' else 0o600)
-        self.manifest = {'schema_version': 1, 'input_profile': r7.INPUT_PROFILE, 'release': r7.RELEASE,
+        self.manifest = {'schema_version': 1, 'input_profile': self.input_profile, 'release': r7.RELEASE,
             'kernel_bundle': str(self.kernel_root), 'construction_bundle': str(self.construction_root),
             'kernel_load_base': 0xa0000000, 'bootargs': 'console=ttyMSM0 ' + ' '.join(
-                key + '=' + value for key, value in r7.REQUIRED_ARGS.items()),
+                key + '=' + value for key, value in r7.REQUIRED_ARGS.items()
+                if not (self.input_profile == r7.NATIVE_PROFILE and key == 'tb371fc.early_pgtable')),
             'files': {name: {'path': str(self.root / name), **r7.raw_id(raw)} for name, raw in launched.items()}}
+        if self.input_profile == r7.NATIVE_PROFILE:
+            self.manifest['bootargs'] += ' ' + ' '.join(r7.NATIVE_OBSERVABILITY_FLAGS)
         self.manifest_path, self.contract_path = self.root / 'manifest.json', self.root / 'contract.json'
         self.manifest_path.write_bytes(encoded(self.manifest))
         self.contract_path.write_bytes(encoded(self.contract))
@@ -304,6 +320,112 @@ class R7InputsTests(unittest.TestCase):
     def construction(self):
         return r7.validate_construction(self.fx.docs, self.fx.contract['construction_files'],
                                         self.fx.build, self.fx.build_id, self.fx.launch_ids)
+
+    def native_fixture(self, *, kernel_effective=None, generic=True):
+        self.fx = Fixture(self.fx.root / 'native', input_profile=r7.NATIVE_PROFILE,
+                          kernel_effective=kernel_effective)
+        if generic:
+            self.fx.add_generic_vm()
+        self.fx.write()
+
+    def test_native_profile_qualifies_complete_post_vm_bundle(self):
+        self.native_fixture()
+        result = self.verify()
+        self.assertEqual(result['input_profile'], r7.NATIVE_PROFILE)
+        self.assertEqual(result['kernel_bundle_qualification']['input_profile'], r7.NATIVE_PROFILE)
+        self.assertTrue(result['evidence_bindings']['generic_vm_recorded_acceptance'])
+        proof = result['evidence_bindings']['native_embedded_allocator']
+        self.assertEqual(proof['mode'], 'embedded-default')
+        self.assertEqual(proof['qualified_pool_pages'], 4110)
+        self.assertEqual(proof['qualified_pool_bytes'], 16834560)
+        self.assertEqual(proof['allocator_source'], {
+            'path': r7.NATIVE_PGTABLE_SOURCE, **r7.NATIVE_PGTABLE_SOURCE_ID})
+        self.assertEqual(proof['source_inventory'], self.fx.build['source_inventory'])
+        self.assertEqual(proof['image'], self.fx.launch_ids['kernel'])
+        self.assertFalse(proof['runtime_pool_occupancy_verified'])
+        self.assertFalse(proof['physical_boot_verified'])
+        self.assertFalse(result['kernel_bundle_qualification']['userspace_verified'])
+        r7.verify_unchanged(result)
+
+    def test_native_profile_requires_generic_vm_and_exact_profile_agreement(self):
+        self.native_fixture(generic=False)
+        with self.assertRaisesRegex(ValueError, 'completed generic VM'):
+            r7.validate_contract(self.fx.contract)
+        self.fx.add_generic_vm(); self.fx.write()
+        for manifest_profile, contract_profile in ((r7.INPUT_PROFILE, r7.NATIVE_PROFILE),
+                                                    (r7.NATIVE_PROFILE, r7.INPUT_PROFILE),
+                                                    ('r7-native-embedded-v2', r7.NATIVE_PROFILE)):
+            manifest, contract = copy.deepcopy(self.fx.manifest), copy.deepcopy(self.fx.contract)
+            manifest['input_profile'], contract['input_profile'] = manifest_profile, contract_profile
+            with self.subTest(manifest=manifest_profile, contract=contract_profile):
+                with self.assertRaisesRegex(ValueError, 'input profile'):
+                    r7.validate_manifest(manifest, contract)
+        self.fx.manifest['input_profile'] = r7.INPUT_PROFILE
+        self.fx.manifest_path.write_bytes(encoded(self.fx.manifest))
+        with mock.patch.object(r7, 'read_bundle') as bundle:
+            with self.assertRaisesRegex(ValueError, 'input profile'):
+                self.verify()
+            bundle.assert_not_called()
+
+    def test_native_profile_rejects_every_allocator_override_form(self):
+        self.native_fixture()
+        original = self.fx.manifest['bootargs']
+        for extra in ('tb371fc.early_pgtable', 'tb371fc.early_pgtable=',
+                      'tb371fc.early_pgtable=memblock', 'tb371fc.early_pgtable=embedded',
+                      'tb371fc.early_pgtable=unknown', 'tb371fc.early-pgtable=embedded',
+                      'tb371fc.early-pgtable=memblock tb371fc.early_pgtable=embedded',
+                      'tb371fc.early_pgtable=embedded tb371fc.early_pgtable=embedded'):
+            manifest = copy.deepcopy(self.fx.manifest)
+            manifest['bootargs'] = original + ' ' + extra
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, 'early_pgtable'):
+                r7.validate_manifest(manifest, self.fx.contract)
+        for extra in ('rodata=off', 'selinux=0', 'enforcing=0', '-- init=/bin/sh'):
+            manifest = copy.deepcopy(self.fx.manifest)
+            manifest['bootargs'] = original + ' ' + extra
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                r7.validate_manifest(manifest, self.fx.contract)
+
+    def test_native_pool_requires_current_source_patch_and_actual_regression(self):
+        self.native_fixture()
+        inventory = json.loads(self.fx.source)
+        header = r7.parse_arm64_image(self.fx.kernel)
+        mutations = (
+            ('old-builder', lambda b, i: b['recipe'].update(sha256='dcf48c7491181343406f3d60053c80a3f1fef768040b17e912952aa653d23213')),
+            ('old-patch', lambda b, i: b['inputs']['early_pgtable_patch'].update(sha256='297c52bf389f50759d15422e8e51023e0e92d0548f6be6234c9622724a74a50a')),
+            ('missing-patch', lambda b, i: b['inputs'].pop('early_pgtable_patch')),
+            ('wrong-test', lambda b, i: b['inputs']['early_pgtable_test'].update(sha256='0' * 64)),
+            ('source-delta', lambda b, i: b.update(candidate_source_delta=[])),
+            ('old256-source', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(bytes=45429, sha256='27cf3be8c966c1cfe84f5c3cb715aedd3c3d4a8f5ef522c5737212476dc8a0fb')),
+            ('missing-source', lambda b, i: i.clear()),
+            ('source-symlink', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(type='symlink')),
+            ('source-executable', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(executable=0)),
+            ('source-length-type', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(bytes=46501.0)),
+            ('no-regression', lambda b, i: b.update(commands=[])),
+            ('failed-regression', lambda b, i: b['commands'][0].update(exit_code=1)),
+            ('boolean-regression', lambda b, i: b['commands'][0].update(exit_code=False)),
+            ('repeated-regression', lambda b, i: b['commands'].append(dict(b['commands'][0]))),
+        )
+        for name, mutate in mutations:
+            build, source = copy.deepcopy(self.fx.build), copy.deepcopy(inventory)
+            mutate(build, source)
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                r7.validate_native_pool(build, source, header)
+
+    def test_native_observability_flags_are_exact_and_unique(self):
+        self.native_fixture()
+        for flag in r7.NATIVE_OBSERVABILITY_FLAGS:
+            for replacement in ('', flag + ' ' + flag, flag + '=1', flag.replace('_', '-')):
+                manifest = copy.deepcopy(self.fx.manifest)
+                manifest['bootargs'] = manifest['bootargs'].replace(flag, replacement)
+                with self.subTest(flag=flag, replacement=replacement), self.assertRaisesRegex(ValueError, flag):
+                    r7.validate_manifest(manifest, self.fx.contract)
+
+    def test_native_old_image_footprint_cannot_masquerade_as_4110_pool(self):
+        # Rebind every synthetic artifact/receipt to the small Image, so the
+        # failure is the new BSS requirement rather than an incidental hash gap.
+        self.native_fixture(kernel_effective=4 * 1024**2)
+        with self.assertRaisesRegex(ValueError, 'memory footprint'):
+            self.verify()
 
     def test_complete_synthetic_bundle_and_scope(self):
         with mock.patch.object(r7, 'read_file', wraps=r7.read_file) as reader:
@@ -561,6 +683,37 @@ class R7InputsTests(unittest.TestCase):
         self.assertEqual(result['status'], 'failed')
         self.assertFalse(result['qemu_started'])
         self.assertFalse(result['contract_auto_activated'])
+
+    def test_native_materializer_keeps_legacy_default_and_explicit_selection(self):
+        self.native_fixture()
+        wrong = self.fx.root / 'implicit-legacy'
+        with self.assertRaisesRegex(ValueError, 'early_pgtable'):
+            self.prepare(wrong)
+        self.assertFalse(wrong.exists())
+        out = self.fx.root / 'prepared-native'
+        result = self.prepare(out, input_profile=r7.NATIVE_PROFILE)
+        self.assertEqual(result['status'], 'verified')
+        self.assertFalse(result['qemu_started'])
+        self.assertFalse(result['contract_auto_activated'])
+        self.assertEqual(result['kernel_bundle_qualification']['input_profile'], r7.NATIVE_PROFILE)
+        for filename in ('input-contract.json', 'input-manifest.json'):
+            self.assertEqual(json.loads((out / filename).read_bytes())['input_profile'], r7.NATIVE_PROFILE)
+        self.assertEqual(result['evidence_bindings']['native_embedded_allocator']['qualified_pool_pages'], 4110)
+
+    def test_native_preparer_cli_and_unknown_profile(self):
+        argv = ['--plan', '/fixture/plan', '--out', '/fixture/out',
+                '--build-result-sha256', '1' * 64, '--construction-result-sha256', '2' * 64,
+                '--generic-vm-result-sha256', '3' * 64]
+        report = {'status': 'verified', 'input_contract': {}, 'input_manifest': {}}
+        for profile in (None, r7.NATIVE_PROFILE):
+            options = [] if profile is None else ['--input-profile', profile]
+            with mock.patch.object(prepare, 'prepare', return_value=report) as run, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(prepare.main(argv + options), 0)
+                self.assertEqual(run.call_args.kwargs['input_profile'], profile or r7.INPUT_PROFILE)
+        with mock.patch.object(prepare, 'prepare') as run, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                prepare.main(argv + ['--input-profile', 'unknown'])
+            run.assert_not_called()
 
 
 if __name__ == '__main__':

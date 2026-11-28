@@ -28,13 +28,17 @@ import time
 from boot_formats import parse_arm64_image
 from native_dt import _parse_tree
 from second_stage_firmware import (
-    PROFILES, REFERENCE_PROFILE, REFERENCE_REGIONS, profile_arguments,
+    PROFILES, REFERENCE_PROFILE, NATIVE_REFERENCE_PROFILE, REFERENCE_REGIONS,
+    profile_arguments, is_reference_profile,
     check_reference_roms, validate_reference_firmware,
 )
 
 
 MIB = 1 << 20
-INPUT_PROFILES = ('r5-frozen-v1', 'r7-rpmh-v1')
+R7_INPUT_PROFILES = ('r7-rpmh-v1', 'r7-native-embedded-v1')
+INPUT_PROFILES = ('r5-frozen-v1', *R7_INPUT_PROFILES)
+PDC_REFERENCE_VERSION = 0x20000
+PDC_REFERENCE_PINS = 138
 RAM_BASE = 0x80000000
 RAM_END = 0x280000000
 BOARD_RAM = [{"start": RAM_BASE, "size": 0x3bb00000},
@@ -120,7 +124,7 @@ def source_identities():
 
 def selected_source_identities(inputs):
     sources = source_identities()
-    if inputs.get('input_profile') == 'r7-rpmh-v1':
+    if inputs.get('input_profile') in R7_INPUT_PROFILES:
         root = Path(__file__).resolve().parent
         for name in ('second_stage_r7_inputs.py', 'derive_second_stage_dtb.py'):
             sources[name] = identity(read_ordinary(root / name, MIB))
@@ -250,7 +254,16 @@ def hyp_timer_arguments(ppi):
     return ",hyp-timer-ppi=" + str(ppi)
 
 
-def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=None):
+def pdc_reference_arguments(enabled, firmware_profile="none"):
+    """Select one synthetic legacy identity; default preserves unknown silicon."""
+    require(type(enabled) is bool, "pdc-reference must be a boolean")
+    if enabled or firmware_profile == NATIVE_REFERENCE_PROFILE:
+        return ["-global", "qcom-pdc.reference-version=0x20000"]
+    return []
+
+
+def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=None,
+                 pdc_reference=False):
     paths = {name: str(path) for name, path in inputs["paths"].items()}
     root = paths["rootfs"]
     require(not any(c in root for c in (",", "\n", "\r", "\0")),
@@ -261,7 +274,7 @@ def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=N
     machine_suffix, global_arguments = profile_arguments(firmware_profile)
     machine_suffix += hyp_timer_arguments(hyp_timer_ppi)
     return [paths["qemu"], "-M", "tb371fc,kernel-load-base=" + hex(base) + machine_suffix,
-            *global_arguments,
+            *global_arguments, *pdc_reference_arguments(pdc_reference, firmware_profile),
             "-accel", "tcg,thread=multi", "-m", "8G", "-smp", "8",
             "-display", "none", "-monitor", "none", "-nic", "none",
             "-serial", "file:" + str(out / "serial.log"), "-no-reboot",
@@ -289,9 +302,11 @@ def guest_copy(qmp, row, destination, maximum):
     return data
 
 
-def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hyp_timer_ppi=None):
+def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hyp_timer_ppi=None,
+                        pdc_reference=False):
     profile_arguments(firmware_profile)
     hyp_timer_arguments(hyp_timer_ppi)
+    pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
     status = qmp.command("query-status")
     require(status.get("running") is False, "QEMU must remain paused during layout validation")
     timer_configuration = None
@@ -303,6 +318,21 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
             "requested_ppi": hyp_timer_ppi, "observed_ppi": observed_ppi,
             "configured_intid": 16 + observed_ppi, "checked_while_paused": True,
             "scope": "machine property readback only"}
+    pdc_configuration = None
+    if pdc_arguments:
+        observed_version = qmp.command("qom-get", {
+            "path": "/machine/pdc", "property": "reference-version"})
+        require(type(observed_version) is int and observed_version == PDC_REFERENCE_VERSION,
+                "actual PDC reference version differs from the explicit synthetic setting")
+        observed_pins = qmp.command("qom-get", {
+            "path": "/machine/pdc", "property": "num-pins"})
+        require(type(observed_pins) is int and observed_pins == PDC_REFERENCE_PINS,
+                "actual PDC pin count differs from the board reference mapping")
+        pdc_configuration = {"qom_path": "/machine/pdc", "property": "reference-version",
+            "requested_version": PDC_REFERENCE_VERSION, "observed_version": observed_version,
+            "num_pins": observed_pins, "checked_while_paused": True,
+            "scope": "explicit synthetic legacy PDC firmware reference; property readback only",
+            "physical_identity_verified": False, "physical_interrupts_verified": False}
     cpus = qmp.command("query-cpus-fast")
     require(isinstance(cpus, list) and len(cpus) == 8, "expected eight simulated CPUs")
     text = qmp.command("human-monitor-command", {"command-line": "info roms"})
@@ -313,7 +343,7 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
     dtb = only_rom(entries, "dtb")
     stub = only_rom(entries, "bootloader")
     baseline_rom_names = (kernel["name"], initrd["name"], dtb["name"], stub["name"])
-    if firmware_profile == REFERENCE_PROFILE:
+    if is_reference_profile(firmware_profile):
         check_reference_roms(entries, baseline_rom_names)
     raw = inputs["raw"]
     require(kernel["size"] == len(raw["kernel"]), "actual kernel ROM length differs from pinned Image")
@@ -356,7 +386,7 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
     require(layout.get("status") == "simulated_layout_valid",
             "validator did not establish a simulated layout")
     firmware = None
-    if firmware_profile == REFERENCE_PROFILE:
+    if is_reference_profile(firmware_profile):
         # These are actual address-space reads, not host-generated replacements.
         # Keep the original payload and full DT/PSCI checks above unchanged.
         captured = {r["name"]: guest_copy(qmp, r, out / ("reference-" + r["name"] + ".bin"),
@@ -364,7 +394,8 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
         after = qmp.command("query-status")
         require(after.get("running") is False, "QEMU resumed during reference firmware capture")
         firmware = validate_reference_firmware(raw["dtb"], final_dtb, entries,
-                                               baseline_rom_names, captured)
+                                               baseline_rom_names, captured,
+                                               profile=firmware_profile)
     result = {"paused_status": status, "cpu_count": len(cpus),
             "rom_entries": entries, "observed": observed, "header": header,
             "complete_loaded_payloads_verified": True,
@@ -374,6 +405,8 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
             "validation": layout}
     if timer_configuration is not None:
         result["hyp_timer_configuration"] = timer_configuration
+    if pdc_configuration is not None:
+        result["pdc_reference_configuration"] = pdc_configuration
     if firmware is not None:
         result["reference_firmware"] = firmware
         result["memory_bytes_read"] += firmware["memory_bytes_read"]
@@ -535,27 +568,29 @@ def cleanup_child(process, qmp):
 
 def run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                  qmp_factory=open_qmp, unchanged=None, validator=None,
-                 firmware_profile="none", hyp_timer_ppi=None):
+                 firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False):
     with record_interrupts() as interrupts:
         return _run_prepared(inputs, out, run_seconds, process_factory=process_factory,
                              qmp_factory=qmp_factory, unchanged=unchanged,
                              validator=validator, interrupts=interrupts,
-                             firmware_profile=firmware_profile, hyp_timer_ppi=hyp_timer_ppi)
+                             firmware_profile=firmware_profile, hyp_timer_ppi=hyp_timer_ppi,
+                             pdc_reference=pdc_reference)
 
 
 def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                   qmp_factory=open_qmp, unchanged=None, validator=None, interrupts,
-                  firmware_profile="none", hyp_timer_ppi=None):
+                  firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False):
     require(type(run_seconds) is int and 0 <= run_seconds <= 120,
             "run-seconds must be an integer in 0..120")
     profile_arguments(firmware_profile)
     hyp_timer_arguments(hyp_timer_ppi)
+    pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
     out = Path(out)
     # Exclusive creation is deliberate and remains active under python -O.
     out.mkdir(mode=0o700, parents=False, exist_ok=False)
     out = out.resolve(strict=True)
     if unchanged is None:
-        if inputs.get('input_profile') == 'r7-rpmh-v1':
+        if inputs.get('input_profile') in R7_INPUT_PROFILES:
             from second_stage_r7_inputs import verify_unchanged
         else:
             from second_stage_inputs import verify_unchanged
@@ -568,6 +603,8 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
               "status": "failed", "layout_gate_passed": False, "cont_issued": False,
               "run_seconds": run_seconds, "source_identities": sources,
               "firmware_profile": firmware_profile, "hyp_timer_ppi": hyp_timer_ppi,
+              "pdc_reference": bool(pdc_arguments), "pdc_reference_requested": pdc_reference,
+              "input_profile": inputs.get("input_profile", "r5-frozen-v1"),
               "inputs": inputs.get("identities", {}), "release": inputs["release"],
               "kernel_bundle_qualification": inputs.get("kernel_bundle_qualification"),
               "evidence_bindings": inputs.get("evidence_bindings"),
@@ -578,7 +615,8 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
     errors = []
     try:
         with tempfile.TemporaryDirectory(prefix="tb-stage2-", dir="/tmp") as runtime:
-            command = make_command(inputs, out, Path(runtime) / "qmp.sock", firmware_profile, hyp_timer_ppi)
+            command = make_command(inputs, out, Path(runtime) / "qmp.sock", firmware_profile,
+                                   hyp_timer_ppi, pdc_reference)
             record["command"] = command
             (out / "command.json").write_text(json.dumps(command, indent=2) + "\n")
             unchanged(inputs)
@@ -591,7 +629,7 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                     qmp = qmp_factory(Path(runtime) / "qmp.sock", process, 15)
                     record["qemu_version"] = qmp.command("query-version")
                     record["layout"] = check_paused_layout(
-                        inputs, out, qmp, validator, firmware_profile, hyp_timer_ppi)
+                        inputs, out, qmp, validator, firmware_profile, hyp_timer_ppi, pdc_reference)
                     unchanged(inputs)
                     require(selected_source_identities(inputs) == sources, "validation source changed before cont")
                     status = qmp.command("query-status")
@@ -686,29 +724,34 @@ def main(argv=None):
     parser.add_argument("--run-seconds", type=int, default=0)
     parser.add_argument("--input-profile", choices=INPUT_PROFILES, default='r5-frozen-v1')
     parser.add_argument("--input-contract", type=Path,
-                        help="Reviewed versioned R7 receipt contract; only with r7-rpmh-v1")
+                        help="Reviewed versioned receipt contract; required for either R7 input profile")
     parser.add_argument("--input-contract-sha256", help="Explicit SHA-256 pin for the reviewed R7 contract")
     parser.add_argument("--firmware-profile", choices=PROFILES, default="none",
                         help="Explicit synthetic model handoff; default keeps existing machine settings")
     parser.add_argument("--hyp-timer-ppi", type=int, choices=(10, 12), default=None,
                         help="Explicit model timer route, independent of firmware profile; default keeps machine default")
+    parser.add_argument("--pdc-reference", action="store_true",
+                        help="Explicit synthetic PDC legacy version 0x20000; native reference v2 selects it automatically")
     args = parser.parse_args(argv)
     if not 0 <= args.run_seconds <= 120:
         parser.error("--run-seconds must be 0..120")
-    if args.input_profile == 'r7-rpmh-v1':
+    if args.input_profile in R7_INPUT_PROFILES:
         if args.input_contract is None or args.input_contract_sha256 is None:
-            parser.error('r7-rpmh-v1 requires --input-contract and --input-contract-sha256')
+            parser.error('R7 input profiles require --input-contract and --input-contract-sha256')
     elif args.input_contract is not None or args.input_contract_sha256 is not None:
-        parser.error('R5 uses its existing frozen contract; R7 contract flags require r7-rpmh-v1')
+        parser.error('R5 uses its existing frozen contract; R7 contract flags require an R7 input profile')
     try:
-        if args.input_profile == 'r7-rpmh-v1':
+        if args.input_profile in R7_INPUT_PROFILES:
             from second_stage_r7_inputs import verify_inputs
             inputs = verify_inputs(args.manifest, args.input_contract, args.input_contract_sha256)
+            require(inputs.get('input_profile') == args.input_profile,
+                    'verified R7 manifest input profile differs from the selected CLI profile')
         else:
             from second_stage_inputs import verify_inputs
             inputs = verify_inputs(args.manifest)
         result = run_prepared(inputs, args.out, args.run_seconds,
-                              firmware_profile=args.firmware_profile, hyp_timer_ppi=args.hyp_timer_ppi)
+                              firmware_profile=args.firmware_profile, hyp_timer_ppi=args.hyp_timer_ppi,
+                              pdc_reference=args.pdc_reference)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps({"status": "preflight_failed", "error": str(error),
                           "physical_boot_verified": False}), file=sys.stderr)

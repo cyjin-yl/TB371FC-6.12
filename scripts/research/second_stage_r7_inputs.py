@@ -23,6 +23,8 @@ from second_stage_inputs import (checked_path, read_file, require,
                                  unique_object, validate_identity)
 
 INPUT_PROFILE = 'r7-rpmh-v1'
+NATIVE_PROFILE = 'r7-native-embedded-v1'
+INPUT_PROFILES = (INPUT_PROFILE, NATIVE_PROFILE)
 CONTRACT_SCHEMA = 'tb371fc-r7-second-stage-input-contract-v1'
 ROOTFS_PHASE = 'constructed-unbooted-prelabel-v1'
 GENERIC_VM_PHASE = 'generic-vm-verified-v1'
@@ -41,6 +43,15 @@ BUILD_RECIPE_SHA = '82f238f430323db982fa11e163fb1d5204d8875f839a79fc0b1f07a46116
 CONSTRUCTOR_SHA = 'd55d3418fae46bec012025f28a48dec284a77d7765f3c68c6492f6c1d0270d3e'
 SIGNATURE_VERIFIER_SHA = '8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082'
 ABI_VERIFIER_SHA = '8e207831577a1537eec3e7a6d6f1ee0eeb0bd610db44c48f3736bf6af28734b9'
+# These are the qualified 8-GiB native allocator inputs, not the historical
+# 256-page selector. The reviewed build receipt must bind all of them.
+NATIVE_PGTABLE_SOURCE = 'arch/arm64/mm/mmu.c'
+NATIVE_PGTABLE_SOURCE_ID = {'bytes': 46501, 'sha256': '916dc632ea8f337dc4ca3a0fe86e692e76cdea1daa1e93a386a0e2ba58997d55'}
+NATIVE_PGTABLE_PATCH = {'bytes': 3991, 'sha256': '1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702'}
+NATIVE_PGTABLE_TEST = {'bytes': 17334, 'sha256': '6fe25dd838e13d8f79fd760f934c27d274c04e27f3c4b5ee89777471c2b2f12d'}
+NATIVE_POOL_PAGES = 4110
+NATIVE_POOL_BYTES = NATIVE_POOL_PAGES * 4096
+NATIVE_OBSERVABILITY_FLAGS = ('initcall_debug', 'keep_bootcon')
 # Sorted module-relative paths, one ASCII path per line including final newline;
 # derived from the frozen R6 receipt f37fbe20624e7f49... that the R7 builder uses.
 MODULE_PATHS_SHA = '1c7cf3eaba0f882b5cf2124de70662955d8a0161a6fca15802dae77b3c2c00eb'
@@ -127,8 +138,10 @@ def validate_contract(contract):
     extra = {'generic_vm_files'} if phase == GENERIC_VM_PHASE else set()
     exact(contract, {'schema', 'input_profile', 'release', 'build_result',
                      'construction_files', 'launch_files', 'dtb_derivation', 'rootfs_phase'} | extra, 'R7 contract')
-    require(contract['schema'] == CONTRACT_SCHEMA and contract['input_profile'] == INPUT_PROFILE
+    require(contract['schema'] == CONTRACT_SCHEMA and contract['input_profile'] in INPUT_PROFILES
             and contract['release'] == RELEASE, 'wrong R7 contract version or release')
+    if contract['input_profile'] == NATIVE_PROFILE:
+        require(phase == GENERIC_VM_PHASE, 'native embedded profile requires completed generic VM qualification')
     require(contract['dtb_derivation'] == 'native-memory-reg-only-v1', 'unsupported R7 DT derivation')
     if phase == GENERIC_VM_PHASE:
         require(isinstance(GENERIC_VM_WRAPPER_SHA, str), 'generic VM wrapper source is not frozen')
@@ -152,7 +165,8 @@ def validate_manifest(manifest, contract):
     exact(manifest, {'schema_version', 'input_profile', 'release', 'kernel_bundle',
                      'construction_bundle', 'kernel_load_base', 'bootargs', 'files'}, 'R7 manifest')
     schema_one(manifest, 'manifest')
-    require(manifest['input_profile'] == INPUT_PROFILE and manifest['release'] == RELEASE,
+    require(manifest['input_profile'] in INPUT_PROFILES
+            and manifest['input_profile'] == contract['input_profile'] and manifest['release'] == RELEASE,
             'not the explicit R7 input profile and release')
     load = manifest['kernel_load_base']
     require(type(load) is int and 0x80000000 <= load < 0x280000000 and load % 0x200000 == 0
@@ -172,7 +186,17 @@ def validate_manifest(manifest, contract):
             'unsupported boot-argument syntax')
     tokens = args.split()
     require('--' not in tokens, 'kernel arguments after -- are not accepted')
+    native = manifest['input_profile'] == NATIVE_PROFILE
+    if native:
+        require(not any(token.split('=', 1)[0].replace('-', '_') == 'tb371fc.early_pgtable'
+                        for token in tokens),
+                'native embedded profile forbids any tb371fc.early_pgtable override')
+        for flag in NATIVE_OBSERVABILITY_FLAGS:
+            matches = [token for token in tokens if token.split('=', 1)[0].replace('-', '_') == flag]
+            require(matches == [flag], 'native embedded profile requires exactly one bare ' + flag)
     for key, value in REQUIRED_ARGS.items():
+        if native and key == 'tb371fc.early_pgtable':
+            continue
         matches = [token for token in tokens if token.split('=', 1)[0].replace('-', '_') == key.replace('-', '_')]
         require(matches == [key + '=' + value], 'missing or conflicting R7 argument: ' + key)
     require(not any(token.split('=', 1)[0].replace('-', '_') in
@@ -250,6 +274,48 @@ def validate_build(build, signatures, abi):
         require(entry['relationship'] == relation and (name == 'modules.order' or entry['built'] == entry['installed']),
                 'metadata relationship differs: ' + name)
     return modules
+
+
+def validate_native_pool(build, inventory, header):
+    """Bind the default allocator to the qualified new source and loaded Image.
+
+    The caller has already verified the complete reviewed build and source
+    inventory bytes. This records a source/build qualification, not a live
+    allocator counter or physical handoff proof.
+    """
+    require(build.get('recipe', {}).get('sha256') == BUILD_RECIPE_SHA,
+            'native embedded profile requires the reviewed 8-GiB builder')
+    require(build.get('candidate_source_delta') == [NATIVE_PGTABLE_SOURCE],
+            'native embedded source delta differs')
+    inputs = build.get('inputs')
+    require(isinstance(inputs, dict), 'native embedded build inputs missing')
+    for name, expected in (('early_pgtable_patch', NATIVE_PGTABLE_PATCH),
+                           ('early_pgtable_test', NATIVE_PGTABLE_TEST)):
+        require(content_id(inputs.get(name), name) == expected,
+                'native embedded allocator input differs: ' + name)
+    require(isinstance(inventory, dict) and NATIVE_PGTABLE_SOURCE in inventory,
+            'native embedded allocator source is absent from the qualified inventory')
+    source = inventory[NATIVE_PGTABLE_SOURCE]
+    exact(source, {'type', 'executable', 'bytes', 'sha256'}, 'native allocator source')
+    require(source['type'] == 'file' and source['executable'] is False
+            and content_id(stripped_id(source), 'native allocator source') == NATIVE_PGTABLE_SOURCE_ID,
+            'native embedded allocator source differs from the 4110-page implementation')
+    commands = build.get('commands')
+    require(isinstance(commands, list), 'native allocator regression command evidence missing')
+    rows = [row for row in commands if isinstance(row, dict)
+            and row.get('name') == 'actual-early-pgtable-regression']
+    require(len(rows) == 1 and type(rows[0].get('exit_code')) is int and rows[0]['exit_code'] == 0,
+            'native allocator actual-source regression did not pass exactly once')
+    require(header['image_size'] - header['stored_bytes'] >= NATIVE_POOL_BYTES,
+            'native Image memory footprint cannot contain the permanent 4110-page pool')
+    return {'mode': 'embedded-default', 'allocator_override_absent': True,
+            'qualified_pool_pages': NATIVE_POOL_PAGES, 'qualified_pool_bytes': NATIVE_POOL_BYTES,
+            'qualified_ram_span_bytes': 8 * 1024**3, 'permanent_image_bss': True,
+            'build_recipe_sha256': BUILD_RECIPE_SHA, 'patch': dict(NATIVE_PGTABLE_PATCH),
+            'regression_source': dict(NATIVE_PGTABLE_TEST),
+            'allocator_source': {'path': NATIVE_PGTABLE_SOURCE, **NATIVE_PGTABLE_SOURCE_ID},
+            'source_inventory': build['source_inventory'], 'image': build['artifacts']['Image'],
+            'runtime_pool_occupancy_verified': False, 'physical_boot_verified': False}
 
 
 def validate_construction(docs, ids, build, build_id, launch_files, *, rootfs_phase=ROOTFS_PHASE):
@@ -581,9 +647,11 @@ def verify_inputs(manifest_path, contract_path, contract_sha256):
                 'module-abi.json': build['offline_abi_result'], 'source-inventory.json': build['source_inventory']}
     expected = {**receipts, **{'artifacts/' + name: entry for name, entry in build['artifacts'].items()},
                 **build['modules'], **{PREFIX + name: entry['installed'] for name, entry in build['module_metadata'].items()}}
-    kernel_ids, kernel_raw, kernel_inventory = read_bundle(kernel_root, expected,
-        {'build-result.json', 'module-signatures.json', 'module-abi.json', 'artifacts/kernel.release',
-         'artifacts/board.dtb', 'artifacts/modules.order'})
+    capture_kernel = {'build-result.json', 'module-signatures.json', 'module-abi.json',
+                      'artifacts/kernel.release', 'artifacts/board.dtb', 'artifacts/modules.order'}
+    if contract['input_profile'] == NATIVE_PROFILE:
+        capture_kernel.add('source-inventory.json')
+    kernel_ids, kernel_raw, kernel_inventory = read_bundle(kernel_root, expected, capture_kernel)
     signatures = json.loads(kernel_raw['module-signatures.json'], object_pairs_hook=unique_object)
     abi = json.loads(kernel_raw['module-abi.json'], object_pairs_hook=unique_object)
     validate_build(build, signatures, abi)
@@ -611,17 +679,21 @@ def verify_inputs(manifest_path, contract_path, contract_sha256):
         require(stripped_id(identities[role]) == build['artifacts'][name], 'launch file differs from R7 build: ' + role)
     header = parse_arm64_image(raw['kernel'])
     require(raw['certificate'] in raw['kernel'], 'new R7 certificate absent from launched Image')
+    native_pool = None
+    if contract['input_profile'] == NATIVE_PROFILE:
+        inventory = json.loads(kernel_raw['source-inventory.json'], object_pairs_hook=unique_object)
+        native_pool = validate_native_pool(build, inventory, header)
     delta = check_delta(kernel_raw['artifacts/board.dtb'], raw['dtb'])
     stamps.update({str(Path(manifest_path)): manifest_stamp, str(Path(contract_path)): contract_stamp,
                    str(build_file): build_stamp})
-    qualification = {'status': 'verified', 'input_profile': INPUT_PROFILE, 'module_count': 84,
+    qualification = {'status': 'verified', 'input_profile': contract['input_profile'], 'module_count': 84,
         'artifact_count': 11, 'installed_metadata_count': 3, 'kernel_bundle_file_count': len(kernel_ids),
         'recorded_offline_signature_pass': True, 'recorded_offline_abi_pass': True,
         'module_bytes_match_recorded_qualification': True, 'module_signatures_reexecuted': False,
         'module_symbol_crc_commands_reexecuted': False, 'rootfs_contents_reaudited': False,
         'runtime_signature_enforcement_verified': False, 'userspace_verified': False,
         'physical_hardware_tested': False, 'arm64_header': header}
-    result = {'paths': paths, 'raw': raw, 'identities': identities, 'input_profile': INPUT_PROFILE,
+    result = {'paths': paths, 'raw': raw, 'identities': identities, 'input_profile': contract['input_profile'],
         'release': RELEASE, 'bootargs': manifest['bootargs'], 'kernel_load_base': manifest['kernel_load_base'],
         'kernel_bundle_qualification': qualification,
         'evidence_bindings': {'manifest': manifest_id, 'input_contract': contract_id,
@@ -633,13 +705,15 @@ def verify_inputs(manifest_path, contract_path, contract_sha256):
             'module_signatures_reexecuted': False, 'runtime_signature_enforcement_verified': False,
             'physical_boot_verified': False},
         '_stamps': stamps, '_bundles': [(kernel_root, kernel_inventory), (construction_root, construction_inventory)]}
+    if native_pool is not None:
+        result['evidence_bindings']['native_embedded_allocator'] = native_pool
     verify_unchanged(result)
     return result
 
 
 def verify_unchanged(inputs):
     """Recheck stable snapshots at pre-cont and exit; do not rescan 4 GiB."""
-    require(inputs.get('input_profile') == INPUT_PROFILE, 'wrong input verifier dispatch')
+    require(inputs.get('input_profile') in INPUT_PROFILES, 'wrong input verifier dispatch')
     for value, expected in inputs['_stamps'].items():
         require(fingerprint(checked_path(value).lstat()) == expected, 'R7 input changed since qualification: ' + value)
     for root, expected in inputs['_bundles']:
