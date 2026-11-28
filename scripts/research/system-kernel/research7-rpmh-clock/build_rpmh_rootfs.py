@@ -414,7 +414,37 @@ def qualify_kernel(repo, kernel, expected_build_sha):
     return build, contract
 
 
-def derive_recipe(repo, template, recipe, materializer, staging):
+def qualify_portable_bootstrap(repo, receipt):
+    """Bind the reviewed optional-observation loader; generic checks stay strict."""
+    require(receipt.is_absolute() and receipt.resolve(strict=True) == receipt and
+            receipt.name == "build-result.json", "canonical portable build receipt required")
+    receipt_id = identity(receipt)
+    data = json.loads(receipt.read_text())
+    require(data.get("completed") is True and
+            data.get("derived_source_sha256") == "50b09c3b369951dbf2dd1460bc6b0ab262e32b799f3f4e4e388fe17b8ea2e3db" and
+            data.get("candidate_policy", {}).get("sha256") == POLICY and
+            data.get("runtime_observation_contract", {}).get("option_required") is False and
+            data["runtime_observation_contract"].get("absent_option_changes_printk_or_audit_settings") is False,
+            "qualified portable bootstrap required")
+    pinned(repo / "scripts/research/selinux/socket-probe-loader/build_early_init_v4.py",
+           data["recipe_sha256"])
+    pinned(receipt.parent / "early_init.c", data["derived_source_sha256"])
+    artifact = receipt.parent / "early-init"
+    require(data["artifact"]["path"] == str(artifact) and
+            stat.S_IMODE(artifact.stat().st_mode) == 0o755,
+            "portable artifact path/mode differs")
+    expected = {"bytes": 72528,
+                "sha256": "f454b8b3eeaa86d13396ca82b9e1d618741849c2e57e2b35ba2aa2c4a07f925c"}
+    pinned(artifact, expected)
+    require(data["artifact"]["size"] == expected["bytes"] and
+            data["artifact"]["sha256"] == expected["sha256"], "portable receipt artifact differs")
+    pinned(receipt, receipt_id)
+    return {"build_result_path": str(receipt), "build_result": receipt_id,
+            "source_sha256": data["derived_source_sha256"], "recipe_sha256": data["recipe_sha256"],
+            "path": str(artifact), **expected, "marker": "TB371FC_EARLY_SELINUX_PORTABLE_V1"}
+
+
+def derive_recipe(repo, template, recipe, materializer, staging, portable_bootstrap=None):
     original = materializer.derive_sources(repo, template)
     recipe.mkdir()
     values = {name: (template / name).read_bytes() for name in original["derived"]}
@@ -477,6 +507,25 @@ def derive_recipe(repo, template, recipe, materializer, staging):
     drivers = " ".join(Path(name).stem for name in sorted(SUPPLIERS))
     values["early_initramfs.py"] = once(values["early_initramfs.py"].decode(),
         "'--keep', '--modules',", "'--keep', '--add-drivers', " + repr(drivers) + ", '--modules',").encode()
+    if portable_bootstrap:
+        # Only artifact identities and the diagnostic marker differ. The generic
+        # VM verifier still requires its opt-in, interval zero and audit-loss gates.
+        checker = values["verify_runtime_policy_initramfs.py"].decode()
+        checker = once(checker, BOOTSTRAP, portable_bootstrap["sha256"])
+        checker = once(checker, "V4 VM audit observation",
+                       "portable early init with optional VM audit observation")
+        values["verify_runtime_policy_initramfs.py"] = checker.encode()
+        early = values["early_initramfs.py"].decode()
+        early = once(early, "/work/early-selinux-socket-probe-20261123/build-01/early-init",
+                     portable_bootstrap["path"])
+        early = once(early, BOOTSTRAP, portable_bootstrap["sha256"])
+        early = once(early, hashlib.sha256((template / "verify_runtime_policy_initramfs.py").read_bytes()).hexdigest(),
+                     hashlib.sha256(checker.encode()).hexdigest())
+        values["early_initramfs.py"] = early.encode()
+        require(b"TB371FC_EARLY_SELINUX_V4" in values["boot_system_vm.py"],
+                "generic VM loader marker missing")
+        values["boot_system_vm.py"] = values["boot_system_vm.py"].replace(
+            b"TB371FC_EARLY_SELINUX_V4", portable_bootstrap["marker"].encode())
     for name, raw in values.items():
         if name.endswith(".py"):
             compile(raw, str(recipe / name), "exec")
@@ -486,6 +535,8 @@ def derive_recipe(repo, template, recipe, materializer, staging):
     unchanged = ("verify_initramfs.py", "verify_early_policy_initramfs.py", "verify_runtime_policy_initramfs.py",
                  "initrd-domain-proof.sh", "initrd-domain-proof.service", "guest_result_file.py",
                  "read_vm_result.py", "transient_protocol.py", "probe_fd_route_v2.py")
+    if portable_bootstrap:
+        unchanged = tuple(name for name in unchanged if name != "verify_runtime_policy_initramfs.py")
     for name in unchanged:
         require(values[name] == (template / name).read_bytes(), "frozen acceptance source changed: " + name)
     result = {"schema_version": 1, "r5_template_derivation": identity(template / "derivation.json"),
@@ -493,7 +544,7 @@ def derive_recipe(repo, template, recipe, materializer, staging):
               "derived": {name: staging.identity(recipe / name) for name in sorted(values)},
               "changed_from_r5_template": [name for name in sorted(values) if values[name] != (template / name).read_bytes()],
               "byte_identical_acceptance_sources": list(unchanged), "failure_shutdown_derivation": failure_shutdown,
-              "supplier_drivers": drivers.split(),
+              "supplier_drivers": drivers.split(), "portable_bootstrap": portable_bootstrap,
               "frozen_recipe_written": False, "runtime_acceptance_verified": False}
     save(recipe / "derivation.json", result)
     return result
@@ -556,7 +607,7 @@ def verify_archive_modules(image, recipe, contract, required, root_graph):
             "module_loading_verified": False, "signature_enforcement_runtime_verified": False}
 
 
-def construct(repo, kernel, expected_build_sha, work):
+def construct(repo, kernel, expected_build_sha, work, portable_bootstrap_build=None):
     global CANCEL_SIGNAL
     require(work.parent == Path("/work") and work.name.startswith("fedora-r7-system-")
             and work.is_absolute() and not os.path.lexists(work), "fresh /work/fedora-r7-system-* required")
@@ -573,12 +624,15 @@ def construct(repo, kernel, expected_build_sha, work):
     materializer = load_module(repo / "scripts/research/rootfs/materialize_r5_fedora_recipe.py", "r7_frozen_materializer")
     inspector = load_module(repo / "scripts/research/boot_rootfs.py", "r7_root_inspector")
     build, contract = qualify_kernel(repo, kernel, expected_build_sha)
+    portable = (qualify_portable_bootstrap(repo, portable_bootstrap_build)
+                if portable_bootstrap_build else None)
     work.mkdir(mode=0o700)
     record = {"schema_version": 1, "started_utc": utc(), "complete": False, "kernel_release": RELEASE,
               "scope": "new R7 root/initramfs/ordinary ext4 construction; no VM or native acceptance",
               "owner_native_linux_passes_added": 0, "physical_boot_verified": False,
               "userspace_verified": False, "runtime_signature_enforcement_verified": False,
-              "commands": [], "build_result": identity(kernel / "build-result.json"), "frozen_recipe_inputs": frozen}
+              "commands": [], "build_result": identity(kernel / "build-result.json"), "frozen_recipe_inputs": frozen,
+              "portable_bootstrap": portable}
     started = time.monotonic()
     def on_signal(number, unused):
         global CANCEL_SIGNAL
@@ -711,7 +765,7 @@ def construct(repo, kernel, expected_build_sha, work):
         required = dependency_closure(graph)
         save(work / "r7-module-contract.json", contract)
         recipe = work / "recipe"
-        derived = derive_recipe(repo, work / "recipe-r5-template", recipe, materializer, staging)
+        derived = derive_recipe(repo, work / "recipe-r5-template", recipe, materializer, staging, portable)
         stage = {"complete": True, "kernel_release": RELEASE, "owner_native_linux_passes_added": 0,
                  "stage_source": identity(Path(__file__)), "staging_helpers": staging.identity(recipe / "stage_r5_fedora.py"),
                  "root_module_report": staging.identity(work / "root-module-report.json"),
@@ -758,7 +812,8 @@ def construct(repo, kernel, expected_build_sha, work):
             "host_result_reader_sha256": derived["derived"]["read_vm_result.py"]["sha256"],
             "audit_printk_opt_in_required": True, "audit_printk_interval_required": 0,
             "source_policy_sha256": POLICY, "original_source_policy_sha256": OLD_POLICY,
-            "actual_exported_kernel_policy_sha256_predetermined": False, "early_bootstrap_sha256": BOOTSTRAP,
+            "actual_exported_kernel_policy_sha256_predetermined": False,
+            "early_bootstrap_sha256": portable["sha256"] if portable else BOOTSTRAP,
             "early_bootstrap_build_policy_sha256": POLICY, "early_bootstrap_embeds_policy_hash": False,
             "early_bootstrap_expected_policy_size": 3835468, "early_selinux_required": True,
             "initramfs_root_type_required": "tmpfs", "kernel_rdinit_required": "/init.tmpfs", "journal_acl_check": acls,
@@ -785,6 +840,9 @@ def construct(repo, kernel, expected_build_sha, work):
         require(inspector.inspect_root_module_tree(root, contract)["passed"], "R7 root module tree changed after construction")
         require(staging.firmware_inventory(root) == firmware, "R7 root firmware changed")
         require(qualify_kernel(repo, kernel, expected_build_sha)[0] == build, "R7 build inputs changed")
+        if portable:
+            require(qualify_portable_bootstrap(repo, portable_bootstrap_build) == portable,
+                    "portable bootstrap inputs changed")
         canonical("source-tree-after", staging.BASE / "rootfs")
         for name, expected in frozen.items():
             pinned(repo / name, expected)
@@ -817,5 +875,7 @@ if __name__ == "__main__":
     parser.add_argument("--kernel-work", type=Path, required=True)
     parser.add_argument("--build-result-sha256", required=True)
     parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--portable-bootstrap-build", type=Path,
+                        help="reviewed portable early-init build-result.json; default uses frozen V4")
     args = parser.parse_args()
-    construct(args.repo, args.kernel_work, args.build_result_sha256, args.work)
+    construct(args.repo, args.kernel_work, args.build_result_sha256, args.work, args.portable_bootstrap_build)

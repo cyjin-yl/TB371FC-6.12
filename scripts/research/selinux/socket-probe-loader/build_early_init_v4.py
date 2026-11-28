@@ -10,6 +10,11 @@ unchanged burst before its first libselinux load. This does not prevent audit
 queue loss. The separate archive/runtime recipe must require the exact policy,
 helper, command line, observation marker, and full serial-log loss gates.
 
+The optional portable mode leaves all printk/audit settings unchanged when
+no observation option is supplied. An explicit option still requires the
+original generic-VM identity and readback checks. The default V4 source is
+byte-identical to the existing qualified build.
+
 This recipe derives from the frozen V3 recipe 21e912fa... and the same
 original V1 recipe/source. The unchanged audit guard is independently pinned.
 The new policy retains the six standard-service permissions and adds only
@@ -96,7 +101,7 @@ def command(argv):
 
 
 
-def derive_source(original, guard, policy_size):
+def derive_source(original, guard, policy_size, *, audit_printk_optional=False):
     if (digest(original) != ORIGINAL_SOURCE_SHA or digest(guard) != GUARD_SOURCE_SHA or
             policy_size != CANDIDATE_POLICY_SIZE):
         raise ValueError('fixed V4 source/guard/policy-size inputs differ')
@@ -111,6 +116,20 @@ def derive_source(original, guard, policy_size):
          b'                  NULL, SELINUX_MAGIC);\n'
          b'        configure_vm_audit_printk_observation();\n        load_api(&api);\n'),
     ]
+    if audit_printk_optional:
+        replacements.extend([
+            (b'#define MARKER "TB371FC_EARLY_SELINUX_V4"',
+             b'#define MARKER "TB371FC_EARLY_SELINUX_PORTABLE_V1"'),
+            (b'static void audit_guard_check_opt_in(void)',
+             b'static bool audit_guard_check_opt_in(void)'),
+            (b'        audit_guard_require(count == 1, "audit-observation-unique-opt-in-required");',
+             b'        audit_guard_require(count <= 1, "audit-observation-unique-opt-in-required");\n'
+             b'        return count == 1;'),
+            (b'        audit_guard_check_opt_in();',
+             b'        /* No request: leave printk/audit settings unchanged. */\n'
+             b'        if (!audit_guard_check_opt_in())\n'
+             b'                return;'),
+        ])
     source = original
     for old, new in replacements:
         if source.count(old) != 1:
@@ -141,7 +160,8 @@ def build(args):
     # the frozen recipe's SOURCE_SHA256 or call its source-specific build().
     guard_path = Path(__file__).with_name('audit_printk_guard.inc')
     guard = ordinary(guard_path, expected=GUARD_SOURCE_SHA, bound=32 * 1024)
-    source, replacements = derive_source(original, guard, args.policy_size)
+    source, replacements = derive_source(original, guard, args.policy_size,
+                                          audit_printk_optional=getattr(args, 'audit_printk_optional', False))
     compiler = Path('/usr/bin/aarch64-linux-gnu-gcc')
     ordinary(compiler.resolve(strict=True), expected=COMPILER_SHA, bound=16 * 1024**2)
     package_text = command(['/usr/bin/dpkg-query', '-W', '-f=${Package}\t${Version}\n', *PACKAGES])
@@ -160,7 +180,12 @@ def build(args):
         'parent_recipe_sha256': PARENT_RECIPE_SHA,
         'guard_source': {'path': str(guard_path), 'size': len(guard), 'sha256': digest(guard)},
         'runtime_observation_contract': {
-            'scope': 'generic QEMU VM only; no owner-tablet setting or boot authorization',
+            'scope': ('portable loader; explicit observation remains generic-VM-only'
+                      if getattr(args, 'audit_printk_optional', False) else
+                      'generic QEMU VM only; no owner-tablet setting or boot authorization'),
+            'option_required': not getattr(args, 'audit_printk_optional', False),
+            'write_and_readback_requirements_apply_when': 'the unique explicit option is present',
+            'absent_option_changes_printk_or_audit_settings': False,
             'required_unique_opt_in': 'rd.tb371fc.audit-printk-unlimited=1',
             'required_actual_compatible': 'linux,dummy-virt',
             'fixed_write': {'path': '/proc/sys/kernel/printk_ratelimit', 'ascii': '0\n'},
@@ -243,6 +268,8 @@ if __name__ == '__main__':
     parser.add_argument('--policy-size', required=True, type=int)
     parser.add_argument('--work', required=True, type=Path)
     parser.add_argument('--header-cache', required=True, type=Path)
+    parser.add_argument('--audit-printk-optional', action='store_true',
+                        help='leave printk/audit defaults unchanged when the VM-only option is absent')
     result = build(parser.parse_args())
     print(json.dumps(result, sort_keys=True, indent=2), flush=True)
     raise SystemExit(0 if result['completed'] else 1)

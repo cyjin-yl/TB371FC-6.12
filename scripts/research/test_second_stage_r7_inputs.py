@@ -179,13 +179,27 @@ class Fixture:
             'rootfs_phase': r7.ROOTFS_PHASE}
         self.evidence_logs = {}
 
+    def use_portable_bootstrap(self):
+        binding = {'build_result_path': '/work/portable-fixture/build-result.json',
+            'build_result': r7.raw_id(b'fixture-portable-build'),
+            'path': '/work/portable-fixture/early-init', 'bytes': 72528,
+            'sha256': r7.PORTABLE_BOOTSTRAP_SHA, 'source_sha256': r7.PORTABLE_SOURCE_SHA,
+            'recipe_sha256': r7.PORTABLE_RECIPE_SHA, 'marker': 'TB371FC_EARLY_SELINUX_PORTABLE_V1'}
+        self.docs['r7-construction-result.json']['portable_bootstrap'] = binding
+        self.docs['recipe/derivation.json']['portable_bootstrap'] = copy.deepcopy(binding)
+        self.docs['system-profile.json']['early_bootstrap_sha256'] = r7.PORTABLE_BOOTSTRAP_SHA
+        self.docs['r7-construction-result.json']['profile'] = r7.raw_id(encoded(self.docs['system-profile.json']))
+        self.contract['construction_files'] = {name: r7.raw_id(encoded(self.docs[name]))
+                                               for name in r7.CONSTRUCTION_FILES}
+
     def add_generic_vm(self):
         # These remain synthetic recorded receipts; no driver is executed.
         construction = self.docs['r7-construction-result.json']
         work = Path('/work/fedora-r7-system-fixture')
         construction['rootfs']['path'] = str(work / 'fedora45-research7-rpmh-clock.ext4')
         self.docs['recipe/derivation.json']['derived']['boot_system_vm.py'] = {
-            'bytes': 100, 'sha256': r7.GENERIC_VM_DRIVER_SHA, 'mode': 0o644}
+            'bytes': 100, 'sha256': (r7.PORTABLE_VM_DRIVER_SHA if
+                construction.get('portable_bootstrap') else r7.GENERIC_VM_DRIVER_SHA), 'mode': 0o644}
         self.contract['construction_files'] = {name: r7.raw_id(encoded(self.docs[name])) for name in r7.CONSTRUCTION_FILES}
         profile_id = self.contract['construction_files']['system-profile.json']
         self.disk = b'V' * len(self.disk)
@@ -350,29 +364,64 @@ class R7InputsTests(unittest.TestCase):
                     original + ' selinux=0', original + ' security=apparmor', original + ' lsm=capability',
                     original + ' rodata=off', original + ' rodata=on',
                     original + ' init=/bin/sh', original + ' -- enforcing=0',
-                    original + ' mem=2G', original.replace('rdinit=/init.tmpfs', 'rdinit=/init')):
+                    original + ' mem=2G', original.replace('rdinit=/init.tmpfs', 'rdinit=/init'),
+                    original.replace('selinux=1', ''), original + ' selinux=1',
+                    original + ' rd.tb371fc.audit-printk-unlimited=1'):
             manifest = copy.deepcopy(self.fx.manifest)
             manifest['bootargs'] = bad
             with self.subTest(args=bad), self.assertRaises(ValueError):
                 r7.validate_manifest(manifest, self.fx.contract)
 
-    def test_board_simulation_requires_one_explicit_memblock_allocator(self):
+    def test_board_simulation_accepts_default_or_one_explicit_memblock_allocator(self):
         original = self.fx.manifest['bootargs']
         option = 'tb371fc.early_pgtable=memblock'
-        self.assertEqual(original.split().count(option), 1)
+        self.assertNotIn(option, original.split())
         r7.validate_manifest(self.fx.manifest, self.fx.contract)
-        for bad in (original.replace(option, ''),
-                    original.replace(option, 'tb371fc.early_pgtable'),
-                    original.replace(option, 'tb371fc.early_pgtable=pool'),
-                    original.replace(option, 'tb371fc.early_pgtable=unknown'),
-                    original + ' ' + option,
-                    original + ' tb371fc.early-pgtable=memblock',
-                    original + ' tb371fc.early-pgtable=pool',
-                    original.replace(option, 'tb371fc.early-pgtable=memblock')):
+        explicit = copy.deepcopy(self.fx.manifest)
+        explicit['bootargs'] += ' ' + option
+        r7.validate_manifest(explicit, self.fx.contract)
+        for suffix in ('tb371fc.early_pgtable', 'tb371fc.early_pgtable=pool',
+                       option + ' ' + option, 'tb371fc.early-pgtable=memblock',
+                       'tb371fc.early-pgtable=pool'):
             manifest = copy.deepcopy(self.fx.manifest)
-            manifest['bootargs'] = bad
-            with self.subTest(args=bad), self.assertRaisesRegex(ValueError, 'tb371fc.early_pgtable'):
+            manifest['bootargs'] = original + ' ' + suffix
+            with self.subTest(args=suffix), self.assertRaisesRegex(ValueError, 'tb371fc.early_pgtable'):
                 r7.validate_manifest(manifest, self.fx.contract)
+
+    def test_portable_loader_requires_matching_reviewed_bindings(self):
+        self.fx.use_portable_bootstrap()
+        self.construction()
+        with mock.patch.object(Path, 'lstat', side_effect=AssertionError('private origin accessed')):
+            self.assertEqual(r7.bootstrap_binding(self.fx.docs),
+                             (r7.PORTABLE_BOOTSTRAP_SHA, r7.PORTABLE_VM_DRIVER_SHA))
+        for key, value in (('sha256', 'f' * 64), ('source_sha256', 'f' * 64),
+                           ('recipe_sha256', 'f' * 64), ('marker', 'foreign-loader')):
+            saved = copy.deepcopy(self.fx.docs)
+            for name in ('r7-construction-result.json', 'recipe/derivation.json'):
+                self.fx.docs[name]['portable_bootstrap'][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.construction()
+            self.fx.docs = saved
+        self.fx.docs['recipe/derivation.json']['portable_bootstrap'] = None
+        with self.assertRaises(ValueError):
+            self.construction()
+
+    def test_portable_generic_vm_keeps_exact_driver_and_security_gates(self):
+        self.fx.use_portable_bootstrap()
+        self.fx.add_generic_vm()
+        self.fx.write()
+        self.verify()
+        ids = {**self.fx.contract['construction_files'], **self.fx.contract['generic_vm_files']}
+        self.fx.docs['r7-generic-vm-result.json']['phases'][1]['driver_source']['sha256'] = r7.GENERIC_VM_DRIVER_SHA
+        with self.assertRaises(ValueError):
+            r7.validate_generic_vm(self.fx.docs, ids, self.fx.launch_ids)
+
+    def test_undeclared_portable_hash_is_not_legacy_profile(self):
+        self.fx.docs['system-profile.json']['early_bootstrap_sha256'] = r7.PORTABLE_BOOTSTRAP_SHA
+        self.fx.docs['r7-construction-result.json']['profile'] = r7.raw_id(encoded(self.fx.docs['system-profile.json']))
+        self.fx.contract['construction_files']['system-profile.json'] = self.fx.docs['r7-construction-result.json']['profile']
+        with self.assertRaises(ValueError):
+            self.construction()
 
     def test_incomplete_or_wrong_source_build_is_rejected(self):
         for key, value in (('passed', 1), ('retained_inputs_reverified', False),

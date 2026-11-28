@@ -180,3 +180,37 @@ continue rejecting an R7 substitution until that separate contract is reviewed.
 Use a new work directory and an exact reviewed source revision for every
 construction attempt. Preserve failed terminal receipts and inspect actual
 completion and cleanup before starting a successor.
+
+
+## Native early-init launch contract
+
+The production tmpfs entry requires exactly one `selinux=1`,
+`enforcing=1`, `rdinit=/init.tmpfs`, `rd.tb371fc.early-selinux=1`,
+and `rd.tb371fc.tmpfs-root=1`. This kernel disables KASLR at build time;
+a bare `nokaslr` is forwarded to PID 1 and violates its no-arguments entry
+contract. The embedded page-table pool is the default; the separate
+`tb371fc.early_pgtable=memblock` diagnostic selection remains explicit.
+
+The frozen V4 early loader requires the generic-virt audit observation option.
+It remains useful for generic validation and paused/early board diagnostics,
+but cannot start board-model userspace. For board-model userspace, build the existing loader recipe with
+`--audit-printk-optional` and pass its build receipt to the existing root
+constructor with `--portable-bootstrap-build /work/.../build-result.json`.
+The reviewed portable loader uses the same policy, relabeling path and cleanup
+waiter. With no audit observation option it leaves printk/audit settings at
+their kernel defaults. An explicit option still requires `linux,dummy-virt`
+and the original readback checks. Never add that compatible to a board DT.
+
+The constructor binds the exact portable helper and adapts only its archive
+identity and diagnostic marker in the derived recipe. Generic-virt validation
+still requires the audit option, interval zero, full warning checks and its
+usual real guest results. The second-stage consumer verifies the declared
+constructor/recipe binding and selects the matching exact helper and observer
+identities. Generic-virt success remains separate from board-model execution
+and physical-device acceptance.
+
+The initial console must also exist before the shell entry executes. An
+explicit `console=tty0` fallback can supply the built-in VT console during a
+model diagnostic while the GENI UART waits for providers. It does not prove
+display output or UART readiness. Enabling the model's UART DT node/alias is a
+separate diagnostic DT change; the physical DT is retained unchanged.
