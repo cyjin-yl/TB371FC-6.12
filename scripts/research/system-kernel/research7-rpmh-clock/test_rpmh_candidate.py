@@ -129,8 +129,11 @@ class ConstructionTests(unittest.TestCase):
         config = HERE.parents[3] / "docs/research/2026-11-26/evidence/tianma-r6-build/kernel.config"
         expected = build.expected_config(config.read_bytes())
         self.assertEqual(hashlib.sha256(expected).hexdigest(), build.R7_CONFIG_SHA)
-        self.assertEqual(len(expected), 223386)
-        self.assertIn(b"CONFIG_QCOM_CLK_RPMH=y\n", expected)
+        self.assertEqual(len(expected), 223490)
+        for symbol in ("QCOM_CLK_RPMH", "ARM_PSCI_CPUIDLE",
+                       "ARM_PSCI_CPUIDLE_DOMAIN", "CPU_IDLE_MULTIPLE_DRIVERS",
+                       "DT_IDLE_STATES", "DT_IDLE_GENPD"):
+            self.assertIn(("CONFIG_" + symbol + "=y\n").encode(), expected)
 
     def test_config_tamper(self):
         with self.assertRaisesRegex(ValueError, "complete R6 config differs"):
