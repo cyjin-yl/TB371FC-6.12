@@ -26,7 +26,7 @@ INPUT_PROFILE = 'r7-rpmh-v1'
 CONTRACT_SCHEMA = 'tb371fc-r7-second-stage-input-contract-v1'
 ROOTFS_PHASE = 'constructed-unbooted-prelabel-v1'
 GENERIC_VM_PHASE = 'generic-vm-verified-v1'
-GENERIC_VM_WRAPPER_SHA = '809e5088f67b8eafc1ffd88d46f60fa3f697745a92200224075380aa72974ba7'
+GENERIC_VM_WRAPPER_SHA = '8573f3fd4da452b0053acfd59799f5b6e7c980b2859041888b489a25ed446550'
 GENERIC_VM_DRIVER_SHA = '1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da'
 GENERIC_VM_TOOLS = {
     '/usr/bin/qemu-system-aarch64': {'bytes': 34073536, 'sha256': '2e7fe3008a900980493a85e606036793fd162153edac0228477579988c53e1f5'},
@@ -38,7 +38,7 @@ SYSTEM_PROFILE = 'research7-rpmh-clock-fedora45-derived-v9'
 PREFIX = 'modules/lib/modules/' + RELEASE + '/'
 ROOTFS_BYTES = 4 * 1024**3
 BUILD_RECIPE_SHA = '0d43407751d4da3efd18e237094f4d0e7e11e085dc8f40901ea5bdaf7cb89b47'
-CONSTRUCTOR_SHA = '6c7a542206aa26965e273cfc3da6d676b57c50d137c883e15d874b1a53c2653a'
+CONSTRUCTOR_SHA = 'a9d18ef6c5078104e3a9542930c2f362860a6358a5ee731b85d44f1a8f5deba2'
 SIGNATURE_VERIFIER_SHA = '8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082'
 ABI_VERIFIER_SHA = '8e207831577a1537eec3e7a6d6f1ee0eeb0bd610db44c48f3736bf6af28734b9'
 # Sorted module-relative paths, one ASCII path per line including final newline;
@@ -49,6 +49,10 @@ NATIVE_DTB = {'bytes': 126877, 'sha256': 'af80b06f38b73ea42cb669a2897721ba7ecc5a
 STAGE2_DTB = {'bytes': 126893, 'sha256': '7092d992582a2f49b65e8eb1a4209fede3b41ccbbacb3abc28d29b649b33423c'}
 POLICY_SHA = 'ff65a5f262d917891e9c3b85283052e4cb9f6f3cb17e04ab8abf971d2a693798'
 BOOTSTRAP_SHA = '0bc3f0fbb814ece1133b16e36c6b3c402fbf5456d366fb99f4fe2783c87c1d14'
+PORTABLE_BOOTSTRAP_SHA = 'f454b8b3eeaa86d13396ca82b9e1d618741849c2e57e2b35ba2aa2c4a07f925c'
+PORTABLE_SOURCE_SHA = '50b09c3b369951dbf2dd1460bc6b0ab262e32b799f3f4e4e388fe17b8ea2e3db'
+PORTABLE_RECIPE_SHA = '613675598a4a7c3738cae2b7f49721babfd97cadeb4bfa28ce93a4ef43fd4fef'
+PORTABLE_VM_DRIVER_SHA = '36638d420dd3e0fc6c75fc695b01af383e0ed5fb4580505b03070eed637eda48'
 METADATA = {'modules.builtin', 'modules.builtin.modinfo', 'modules.order'}
 ARTIFACTS = {'Image', 'board.dtb', 'kernel.config', 'kernel.release', 'System.map',
              'Module.symvers', 'signing-cert.der', 'kernel.btf'} | METADATA
@@ -74,9 +78,8 @@ SUPPLIERS = {'kernel/drivers/regulator/qcom-rpmh-regulator.ko',
              'kernel/drivers/interconnect/qcom/icc-bcm-voter.ko',
              'kernel/drivers/interconnect/qcom/interconnect_qcom.ko'}
 REQUIRED_ARGS = {'rdinit': '/init.tmpfs', 'rd.tb371fc.early-selinux': '1',
-                 'rd.tb371fc.tmpfs-root': '1', 'enforcing': '1',
-                 'module.sig_enforce': '1', 'root': 'LABEL=' + LABEL,
-                 'tb371fc.early_pgtable': 'memblock'}
+                 'rd.tb371fc.tmpfs-root': '1', 'enforcing': '1', 'selinux': '1',
+                 'module.sig_enforce': '1', 'root': 'LABEL=' + LABEL}
 
 
 def exact(value, keys, label):
@@ -175,8 +178,13 @@ def validate_manifest(manifest, contract):
     for key, value in REQUIRED_ARGS.items():
         matches = [token for token in tokens if token.split('=', 1)[0].replace('-', '_') == key.replace('-', '_')]
         require(matches == [key + '=' + value], 'missing or conflicting R7 argument: ' + key)
+    allocator = [token for token in tokens
+                 if token.split('=', 1)[0].replace('-', '_') == 'tb371fc.early_pgtable']
+    require(allocator in ([], ['tb371fc.early_pgtable=memblock']),
+            'conflicting R7 argument: tb371fc.early_pgtable')
     require(not any(token.split('=', 1)[0].replace('-', '_') in
-                    {'init', 'selinux', 'security', 'lsm', 'rodata', 'mem', 'memmap', 'efi', 'acpi', 'dtb', 'fdt'} for token in tokens),
+                    {'init', 'security', 'lsm', 'rodata', 'mem', 'memmap', 'efi', 'acpi', 'dtb', 'fdt',
+                     'rd.tb371fc.audit_printk_unlimited'} for token in tokens),
             'unsupported handoff override in command line')
     return manifest
 
@@ -250,6 +258,33 @@ def validate_build(build, signatures, abi):
         require(entry['relationship'] == relation and (name == 'modules.order' or entry['built'] == entry['installed']),
                 'metadata relationship differs: ' + name)
     return modules
+
+
+def bootstrap_binding(docs):
+    """Validate the constructor-qualified declaration without reopening private files."""
+    binding = docs['r7-construction-result.json'].get('portable_bootstrap')
+    require(docs['recipe/derivation.json'].get('portable_bootstrap') == binding,
+            'portable bootstrap construction/derivation binding differs')
+    if binding is None:
+        return BOOTSTRAP_SHA, GENERIC_VM_DRIVER_SHA
+    exact(binding, {'build_result_path', 'build_result', 'path', 'bytes', 'sha256',
+                    'source_sha256', 'recipe_sha256', 'marker'}, 'portable bootstrap')
+    require(type(binding['bytes']) is int and binding['bytes'] == 72528 and
+            binding['sha256'] == PORTABLE_BOOTSTRAP_SHA and
+            binding['source_sha256'] == PORTABLE_SOURCE_SHA and
+            binding['recipe_sha256'] == PORTABLE_RECIPE_SHA and
+            binding['marker'] == 'TB371FC_EARLY_SELINUX_PORTABLE_V1',
+            'portable bootstrap differs from reviewed loader')
+    names = (binding['build_result_path'], binding['path'])
+    require(all(isinstance(name, str) and 0 < len(name) <= 4096 and '\0' not in name
+                for name in names), 'portable bootstrap recorded path syntax differs')
+    receipt, artifact = map(Path, names)
+    require(all(path.is_absolute() and '..' not in path.parts and str(path) == name
+                for path, name in zip((receipt, artifact), names)) and
+            receipt.name == 'build-result.json' and artifact == receipt.parent / 'early-init',
+            'portable bootstrap recorded paths differ')
+    content_id(binding['build_result'], 'portable bootstrap build receipt', 1024**2)
+    return PORTABLE_BOOTSTRAP_SHA, PORTABLE_VM_DRIVER_SHA
 
 
 def validate_construction(docs, ids, build, build_id, launch_files, *, rootfs_phase=ROOTFS_PHASE):
@@ -353,6 +388,7 @@ def validate_construction(docs, ids, build, build_id, launch_files, *, rootfs_ph
     require(profile.get('profile') == derivation.get('profile') == SYSTEM_PROFILE
             and profile.get('root_label') == derivation.get('root_label') == LABEL,
             'root profile or recipe identity differs')
+    bootstrap_sha, unused_driver_sha = bootstrap_binding(docs)
     for key, expected_value in {
             'module_count': 84, 'firmware_file_count': 69,
             'runtime_manifest_sha256': ids['runtime.json']['sha256'],
@@ -362,7 +398,7 @@ def validate_construction(docs, ids, build, build_id, launch_files, *, rootfs_ph
             'kernel_btf_size': build['artifacts']['kernel.btf']['bytes'],
             'public_signing_certificate_sha256': build['artifacts']['signing-cert.der']['sha256'],
             'staging_receipt_sha256': ids['r7-runtime-stage.json']['sha256'],
-            'source_policy_sha256': POLICY_SHA, 'early_bootstrap_sha256': BOOTSTRAP_SHA,
+            'source_policy_sha256': POLICY_SHA, 'early_bootstrap_sha256': bootstrap_sha,
             'early_bootstrap_build_policy_sha256': POLICY_SHA,
             'initramfs_root_type_required': 'tmpfs', 'kernel_rdinit_required': '/init.tmpfs',
             'validation_selinux_context': 'system_u:system_r:sysadm_t:s0',
@@ -433,6 +469,7 @@ def validate_generic_vm(docs, ids, launch_files):
     have completed its unchanged inherited acceptance gates and full disk hash
     chain. The board-model result remains distinct from this historical pass.
     """
+    unused_bootstrap_sha, driver_sha = bootstrap_binding(docs)
     receipt = docs['r7-generic-vm-result.json']
     exact(receipt, {'schema', 'rootfs_phase', 'passed', 'kernel_release', 'started_utc', 'finished_utc',
         'wrapper_source', 'construction_result', 'profile', 'initial_rootfs', 'final_rootfs', 'tools',
@@ -485,7 +522,7 @@ def validate_generic_vm(docs, ids, launch_files):
                 'generic VM disk hash chain is discontinuous')
         previous = row['rootfs_after']
         require(row['driver_source'] == stripped_id(docs['recipe/derivation.json']['derived']['boot_system_vm.py'])
-                and row['driver_source']['sha256'] == GENERIC_VM_DRIVER_SHA, 'generic VM inherited driver differs')
+                and row['driver_source']['sha256'] == driver_sha, 'generic VM inherited driver differs')
         for key, name in {'result': run + '/result.json', 'command': run + '/command.json',
             'serial': run + '/serial.log', 'driver_log': 'r7-generic-vm/' + phase + '.driver.log',
             'reparsed_result': 'r7-generic-vm/reparse-' + phase + '/inspection.json'}.items():
