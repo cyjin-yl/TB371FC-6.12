@@ -58,7 +58,8 @@ class FakeQMP:
                  duplicate_kernel=False, missing_initrd=False, dump_error=False,
                  panic=False, exit_after_gate=False, stay_alive=False,
                  missing_uart_property=None, stop_error=False, hyp_timer_readback=10, hyp_timer_error=False,
-                 pdc_version=0x20000, pdc_pins=138, pdc_error=None):
+                 pdc_version=0x20000, pdc_pins=138, pdc_error=None,
+                 psci_readback=True, psci_error=None):
         self.process, self.out = process, out
         self.messages, self.commands = [], []
         self.closed = False
@@ -68,6 +69,7 @@ class FakeQMP:
         self.missing_uart_property, self.stop_error = missing_uart_property, stop_error
         self.hyp_timer_readback, self.hyp_timer_error = hyp_timer_readback, hyp_timer_error
         self.pdc_version, self.pdc_pins, self.pdc_error = pdc_version, pdc_pins, pdc_error
+        self.psci_readback, self.psci_error = psci_readback, psci_error
         base = inputs["kernel_load_base"]
         kernel_start = base + 2 * launch.MIB
         initrd_start = base + 128 * launch.MIB
@@ -130,6 +132,10 @@ class FakeQMP:
             self.running = False
             return {}
         if name == "qom-get":
+            if arguments == {"path": "/machine", "property": "psci-cpuidle-reference"}:
+                if self.psci_error is not None:
+                    raise self.psci_error
+                return self.psci_readback
             if arguments["path"] == "/machine/pdc":
                 if self.pdc_error == arguments["property"]:
                     raise ValueError("fixture PDC property unavailable")
@@ -182,7 +188,8 @@ class LauncherTests(unittest.TestCase):
         self.temp.cleanup()
 
     def run_fixture(self, *, run_seconds=0, unchanged=None, reject_layout=False, hyp_timer_ppi=None,
-                    pdc_reference=False, use_default_unchanged=False, **options):
+                    pdc_reference=False, psci_cpuidle_reference=False,
+                    use_default_unchanged=False, **options):
         def qmp_factory(path, process, timeout):
             self.qmp = FakeQMP(process, self.inputs, self.out, **options)
             return self.qmp
@@ -198,7 +205,8 @@ class LauncherTests(unittest.TestCase):
                                    qmp_factory=qmp_factory,
                                    unchanged=None if use_default_unchanged else unchanged or (lambda inputs: None),
                                    validator=validator, hyp_timer_ppi=hyp_timer_ppi,
-                                   pdc_reference=pdc_reference)
+                                   pdc_reference=pdc_reference,
+                                   psci_cpuidle_reference=psci_cpuidle_reference)
 
     def assert_never_continued(self, result):
         self.assertFalse(result["cont_issued"])
@@ -371,6 +379,101 @@ class LauncherTests(unittest.TestCase):
         self.assertFalse(result["boot_completed_verified"])
         self.assertFalse(result["userspace_verified"])
 
+    def test_default_psci_preserves_machine_and_omits_property_query(self):
+        command = launch.make_command(self.inputs, self.out, Path("/tmp/fixture/qmp.sock"))
+        explicit_false = launch.make_command(self.inputs, self.out, Path("/tmp/fixture/qmp.sock"),
+                                              psci_cpuidle_reference=False)
+        self.assertEqual(command, explicit_false)
+        result = self.run_fixture(run_seconds=1, psci_error=ValueError("property unavailable"))
+        self.assertEqual(result["exit_code"], 0, result["controller_errors"])
+        self.assertTrue(result["cont_issued"])
+        self.assertIs(result["psci_cpuidle_reference"], False)
+        self.assertNotIn("psci-cpuidle-reference", " ".join(result["command"]))
+        self.assertNotIn("psci_cpuidle_reference_configuration", result["layout"])
+        self.assertNotIn("qom-get", [name for name, args in self.qmp.commands])
+
+    def test_psci_reference_reads_boolean_property_while_paused_before_cont(self):
+        result = self.run_fixture(run_seconds=1, psci_cpuidle_reference=True)
+        self.assertEqual(result["exit_code"], 0, result["controller_errors"])
+        self.assertTrue(result["cont_issued"])
+        self.assertIs(result["psci_cpuidle_reference"], True)
+        command = result["command"]
+        self.assertEqual(command[command.index("-M") + 1],
+                         "tb371fc,kernel-load-base=0xa0000000,psci-cpuidle-reference=on")
+        self.assertEqual(result["layout"]["psci_cpuidle_reference_configuration"], {
+            "qom_path": "/machine", "property": "psci-cpuidle-reference",
+            "requested_enabled": True, "observed_enabled": True,
+            "checked_while_paused": True,
+            "scope": "explicit virtual PSCI idle reference; property readback only"})
+        names = [name for name, args in self.qmp.commands]
+        index = self.qmp.commands.index(("qom-get", {
+            "path": "/machine", "property": "psci-cpuidle-reference"}))
+        self.assertLess(names.index("query-status"), index)
+        self.assertLess(index, names.index("cont"))
+        self.assertEqual(names.count("cont"), 1)
+        self.assertTrue(result["cleanup"]["child_reaped"])
+        self.assertTrue(self.qmp.closed)
+        self.assertFalse(result["userspace_verified"])
+        self.assertFalse(result["physical_boot_verified"])
+
+    def test_wrong_or_missing_psci_readback_never_continues(self):
+        cases = ([{"psci_readback": value} for value in
+                  (False, 1, 0, 1.0, "true", "on", None, {}, [])] +
+                 [{"psci_error": error} for error in
+                  (ValueError("fixture PSCI property unavailable"),
+                   TimeoutError("fixture QMP timeout"), EOFError("fixture QMP closed"))])
+        for index, options in enumerate(cases):
+            with self.subTest(options=options):
+                self.out = self.root / ("bad-psci-" + str(index))
+                self.process = FakeProcess()
+                result = self.run_fixture(run_seconds=1, psci_cpuidle_reference=True, **options)
+                self.assertEqual(result["exit_code"], 1)
+                self.assertFalse(result["layout_gate_passed"])
+                self.assert_never_continued(result)
+
+    def test_non_boolean_psci_option_rejected_before_output_or_spawn(self):
+        for value in (1, 0, None, "on", "off", 1.0, [], {}):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "must be a boolean"):
+                self.run_fixture(run_seconds=1, psci_cpuidle_reference=value)
+            self.assertFalse(self.out.exists())
+            self.assertIsNone(self.qmp)
+
+    def test_psci_reference_is_explicit_across_firmware_timer_and_pdc_profiles(self):
+        for firmware in launch.PROFILES:
+            for ppi in (None, 10, 12):
+                for pdc in (False, True):
+                    with self.subTest(firmware=firmware, ppi=ppi, pdc=pdc):
+                        options = {"firmware_profile": firmware, "hyp_timer_ppi": ppi,
+                                   "pdc_reference": pdc}
+                        baseline = launch.make_command(self.inputs, self.out,
+                                                       Path("/tmp/fixture/qmp.sock"), **options)
+                        selected = launch.make_command(self.inputs, self.out,
+                                                       Path("/tmp/fixture/qmp.sock"),
+                                                       psci_cpuidle_reference=True, **options)
+                        offset = selected.index("-M") + 1
+                        self.assertNotIn("psci-cpuidle-reference", baseline[offset])
+                        self.assertEqual(selected[offset], baseline[offset] + ",psci-cpuidle-reference=on")
+                        self.assertEqual(selected[offset].count("psci-cpuidle-reference=on"), 1)
+                        self.assertEqual(selected[:offset] + selected[offset + 1:],
+                                         baseline[:offset] + baseline[offset + 1:])
+
+    def test_psci_reference_keeps_layout_failures_and_observed_panic_fatal(self):
+        result = self.run_fixture(run_seconds=1, psci_cpuidle_reference=True, reject_layout=True)
+        self.assertEqual(result["exit_code"], 1)
+        self.assert_never_continued(result)
+        self.out = self.root / "psci-panic"
+        self.process = FakeProcess()
+        result = self.run_fixture(run_seconds=1, psci_cpuidle_reference=True,
+                                  hyp_timer_ppi=10, pdc_reference=True, panic=True)
+        self.assertTrue(result["layout_gate_passed"])
+        self.assertTrue(result["cont_issued"])
+        self.assertEqual(result["exit_code"], 3)
+        self.assertTrue(result["runtime_observation"]["fatal_detected"])
+        self.assertTrue(result["cleanup"]["child_reaped"])
+        self.assertTrue(self.qmp.closed)
+        self.assertFalse(result["boot_completed_verified"])
+        self.assertFalse(result["userspace_verified"])
+
     def test_native_profile_uses_r7_stability_and_source_pins(self):
         import second_stage_r7_inputs as r7
         self.assertEqual(launch.R7_INPUT_PROFILES, r7.INPUT_PROFILES)
@@ -385,7 +488,7 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(result["source_identities"][name],
                              launch.identity((Path(launch.__file__).parent / name).read_bytes()))
 
-    def test_cli_selects_matching_r7_profile_and_forwards_explicit_pdc(self):
+    def test_cli_selects_matching_r7_profile_and_forwards_explicit_pdc_and_psci(self):
         import second_stage_r7_inputs as r7
         result = {"status": "simulated_layout_verified", "layout_gate_passed": True,
                   "cont_issued": False, "exit_code": 0, "controller_errors": []}
@@ -397,11 +500,13 @@ class LauncherTests(unittest.TestCase):
                 code = launch.main(["--manifest", str(self.root / "manifest.json"),
                     "--out", str(self.out), "--input-profile", profile,
                     "--input-contract", str(self.root / "contract.json"),
-                    "--input-contract-sha256", "a" * 64, "--pdc-reference"])
+                    "--input-contract-sha256", "a" * 64, "--pdc-reference",
+                    "--psci-cpuidle-reference"])
                 self.assertEqual(code, 0)
                 verify.assert_called_once_with(self.root / "manifest.json", self.root / "contract.json", "a" * 64)
                 self.assertEqual(run.call_args.args[0]["input_profile"], profile)
                 self.assertIs(run.call_args.kwargs["pdc_reference"], True)
+                self.assertIs(run.call_args.kwargs["psci_cpuidle_reference"], True)
         self.assertFalse(self.out.exists())
 
     def test_cli_rejects_r7_profile_mismatch_before_output_or_spawn(self):
@@ -438,6 +543,7 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(code, 0)
         verify.assert_called_once_with(self.root / "manifest.json")
         self.assertIs(run.call_args.kwargs["pdc_reference"], False)
+        self.assertIs(run.call_args.kwargs["psci_cpuidle_reference"], False)
         self.assertNotIn("input_profile", run.call_args.args[0])
 
     def test_frozen_or_unknown_profiles_keep_120_second_bound(self):

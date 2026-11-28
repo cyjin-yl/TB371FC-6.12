@@ -7,6 +7,9 @@ Supply independently reviewed SHA256 pins for the actual build, construction
 and generic-VM terminal receipts. All payload identities come from those
 receipts or full stable file reads. Full R7 qualification runs before a
 successful preparation record is emitted. No contract is auto-activated.
+
+The native profile requires the reviewed portable bootstrap in both the
+construction and generic-VM evidence; a diagnostic initrd repack is insufficient.
 """
 from __future__ import annotations
 
@@ -117,7 +120,7 @@ def main(argv=None):
     parser.add_argument('--construction-result-sha256', required=True)
     parser.add_argument('--generic-vm-result-sha256', required=True)
     parser.add_argument('--input-profile', choices=r7.INPUT_PROFILES, default=r7.INPUT_PROFILE,
-                        help='Explicit allocator contract; default preserves the memblock profile')
+                        help='Explicit input contract; native requires portable bootstrap and embedded allocator')
     args = parser.parse_args(argv)
     report = prepare(args.plan, args.out, build_sha256=args.build_result_sha256,
                      construction_sha256=args.construction_result_sha256,

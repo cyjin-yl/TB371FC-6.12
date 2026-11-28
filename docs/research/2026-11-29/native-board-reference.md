@@ -5,9 +5,11 @@ for an eight-CPU, 8 GiB TB371FC QEMU board-model observation. Here, **native**
 means the TB371FC kernel's default embedded early page-table allocator. It
 does not mean a physical-tablet boot or native userspace acceptance.
 
-**Current board run: pending in current run, no new board pass claimed.**
-The implementation and focused tests below are complete; the actual run's
-terminal receipt and observed frontier will be appended separately.
+**The first formal board run executed on November 29 (06:19–06:21 CST).**
+Preparation and the paused load gate passed; the guest then failed in PID 1.
+The controller preserved exit code 3, the full log and clean QEMU shutdown.
+The follow-up merges R7 PR28/29 and fixes the observed early-init contract.
+The new PSCI/portable-bootstrap chain requires its own actual qualification.
 
 ## Input and model contracts
 
@@ -24,10 +26,20 @@ measure live pool occupancy.
 
 The native profile rejects **every** `tb371fc.early_pgtable` override, including
 normalized aliases, and requires exactly one bare `initcall_debug` and
-`keep_bootcon`. The legacy `r7-rpmh-v1` contract still requires
-`tb371fc.early_pgtable=memblock`. The preparer's default remains
+`keep_bootcon`. The upstream legacy `r7-rpmh-v1` contract accepts the default allocator or
+one canonical `tb371fc.early_pgtable=memblock` diagnostic selection. The preparer's default remains
 `r7-rpmh-v1`; the launcher's default remains `r5-frozen-v1` with firmware
-profile `none`, no explicit HYP timer route and no PDC reference override.
+profile `none`, no explicit HYP timer route, PDC reference override or PSCI
+idle policy.
+
+Both R7 profiles require exactly one `selinux=1` and reject `nokaslr` and its
+assignment forms. The fixed kernel has `CONFIG_RANDOMIZE_BASE=n`; an unknown
+bare token is passed to PID 1. Native additionally requires the portable
+SELinux loader bound by a completed constructor and successful generic VM.
+Old V4 is rejected even if its old generic-virt evidence chain passed.
+Portable mode keeps policy loading and Enforcing mode mandatory; the
+generic-only audit printk observation remains mandatory in the generic
+qualification driver and is absent from native board arguments.
 
 `linux-native-reference-v2` retains the exact `linux-reference-v1` RPMh, AOP,
 SMEM and TCSR selection, then formalizes the fixed provider group from the
@@ -52,6 +64,15 @@ reference states are synthetic model choices, not measured tablet identities
 or temperatures. A property readback does not prove interrupt delivery or
 individual provider behavior.
 
+The new `--psci-cpuidle-reference` boolean defaults off. It appends only
+`psci-cpuidle-reference=on` and requires a true boolean readback from the
+same property on `/machine` while paused, before `cont`. Missing, false,
+wrong-type and transport-error results reject the gate. Its contract comes
+from QEMU PR74 head `eb361b1ae87b953e0657013866fa21fae08b9041`. A custom binary
+using the unrelated `psci-extended-state` property is not interchangeable.
+Property readback establishes the selected virtual policy, not physical
+suspend/resume behavior.
+
 Both reference profiles retain the same complete firmware-byte gate:
 
 | Region | Address | Bytes | SHA-256 |
@@ -65,11 +86,11 @@ DT reservation change while the machine is paused. The recorded profile is
 the selected v1 or v2 name. V1's arguments and all three byte identities are
 unchanged.
 
-## Matching actual inputs
+## Historical inputs of the completed first run
 
-The following identities come from the actual native-pgtable build,
-construction and successful generic-virt receipts. The final root is the
-post-generic-VM image, not the earlier unbooted construction image.
+These identities record the completed first attempt for comparison. They
+are not the new PSCI/portable launch recipe. The final root was the
+post-generic-VM image.
 
 | Input | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -97,15 +118,15 @@ and `files` with absolute paths for `qemu`, `kernel`, `dtb`, `initrd`, `config`,
 qualified inventories. Use the derived stage-two DTB; the allowed derivation
 changes only the native memory `reg` value.
 
-The native plan's boot arguments can retain the observed diagnostic console
-and use this complete example:
+The VT fallback supplies an openable console in the current board-model
+diagnosis. Actual UART registration still needs verification. Use:
 
 ```text
-earlycon=qcom_geni,0xa90000 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 nokaslr initcall_debug keep_bootcon
+earlycon=qcom_geni,0xa90000 console=tty0 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rootfstype=ext4 rw rootwait selinux=1 enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug keep_bootcon
 ```
 
 There is deliberately no allocator override. The existing rejection of
-`init`, SELinux/security/LSM, `rodata`, memory-map and DT handoff overrides
+`init`, conflicting SELinux/security/LSM, `rodata`, memory-map and DT handoff overrides
 remains in force.
 
 ```sh
@@ -113,13 +134,18 @@ set -eu
 NATIVE_PLAN=/absolute/path/to/staged-native-plan.json
 NATIVE_INPUTS=/absolute/path/to/new-native-inputs
 NATIVE_RUN=/absolute/path/to/new-native-run
+# Set these from the completed matching PSCI/portable/generic VM receipts.
+# Do not use the historical inputs table for the new candidate.
+NATIVE_BUILD_SHA=replace_with_completed_build_receipt_sha256
+NATIVE_CONSTRUCTION_SHA=replace_with_completed_portable_construction_sha256
+NATIVE_GENERIC_SHA=replace_with_successful_matching_generic_vm_sha256
 
 python3 -B scripts/research/prepare_r7_second_stage_inputs.py \
   --plan "$NATIVE_PLAN" --out "$NATIVE_INPUTS" \
   --input-profile r7-native-embedded-v1 \
-  --build-result-sha256 dd7bde9c360b797cbe5563b1237d60e56c82b07ab6e00534113ce36247662b97 \
-  --construction-result-sha256 9be5aec04c09aff0bbea5a63e9f1cb5cfb0e20dee205fea6712c44939e7c0491 \
-  --generic-vm-result-sha256 b4189a6d19b16a9d6e29f281e412e0b4ce593bedcbe09a522ea9d0a4cef6071d
+  --build-result-sha256 "$NATIVE_BUILD_SHA" \
+  --construction-result-sha256 "$NATIVE_CONSTRUCTION_SHA" \
+  --generic-vm-result-sha256 "$NATIVE_GENERIC_SHA"
 
 NATIVE_CONTRACT_SHA=$(python3 -c \
   'import json,sys; print(json.load(open(sys.argv[1]))["input_contract"]["sha256"])' \
@@ -131,7 +157,7 @@ python3 -B scripts/research/launch_second_stage.py \
   --input-contract "$NATIVE_INPUTS/input-contract.json" \
   --input-contract-sha256 "$NATIVE_CONTRACT_SHA" \
   --firmware-profile linux-native-reference-v2 \
-  --hyp-timer-ppi 10 --run-seconds 120
+  --hyp-timer-ppi 10 --psci-cpuidle-reference --run-seconds 120
 ```
 
 Output directories are exclusive: use a fresh directory for each attempt.
@@ -140,19 +166,50 @@ selected QOM values, then permits the bounded observation. Its default
 `--run-seconds 0` never issues `cont`. The root disk uses `snapshot=on`.
 A layout-gate pass alone is not a board boot or userspace pass.
 
-## Focused validation
+## Validation and actual execution
 
-All **75 focused tests** passed: 28 input/preparation, 31 launcher and 16
-firmware methods. They exercise the actual Python validators with small file
-fixtures and FakeProcess/FakeQMP, including full synthetic firmware bytes,
-native allocator override rejection, old-default compatibility, automatic
-single PDC selection, wrong/missing/incorrectly typed readbacks, changed
-firmware tails, ROM/DT violations and rejection before `cont`.
+The merged input module passed 32 tests and the launcher passed 37 tests.
+These exercise Python validators with small fixtures and FakeProcess/FakeQMP.
+A separate synthetic native CLI invocation ran argument parsing, preparation
+and verification successfully without starting QEMU. Thirteen upstream
+construction/generic functions remain AST-identical to R7
+`453466c0490d79de5cc9f07f8412ca97950ce195`. The existing native allocator
+binding and frozen firmware SHA
+`cb006fe7e2c84e07712242a0e5e38f1f468fec5fb4260495d588f6f5a590066b`
+remain intact. These source checks do not replace a new guest run.
 
-These are fixture tests plus a separate review of the actual receipts above;
-they did not perform a new QEMU or physical board run. Existing generic-virt
-success qualifies the matching input chain only. The current formal board
-run remains pending in this revision.
+The first formal run used published `46ac1be3` and qualified PR73 QEMU.
+It ran from `2026-11-28T22:19:21Z` through `22:21:46Z` in
+`/work/native-board-reference-90de-20261129-01`. Preparation returned 0 and
+verified the complete root and evidence closure. Paused layout, complete
+firmware bytes and selected QOM readbacks passed. After `cont`, the kernel
+reached `/init.tmpfs`, reported unknown `nokaslr`, and passed that token as
+a PID1 argument. The entry rejected it and the kernel panicked with
+`Attempted to kill init!`.
+
+The launcher and outer controller both returned 3. QMP quit completed and
+the child was reaped with QEMU return code 0. No forced termination or kill
+was needed; inputs and sources stayed unchanged. The emulator's zero process
+status therefore did not erase the guest failure.
+
+| Receipt | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `execution-result.json` | 1496 | `8e35063ae3b28d4fef738ac541c1f4e7208f7ee83f896300356a304b19adcaaf` |
+| `prepared/qualification.json` | 8023 | `fa2d7a6f9199ad5cd59d5f5ea3db87e2b81e9e39eeeccecd757edc67d5df4978` |
+| `board-run-01/result.json` | 101651 | `4f371d6f0af7f2f6a49d3400409d568c31bcd1630f149fdc8e8dbd4f0052b32f` |
+| `board-run-01/serial.log` | 192802 | `23593ac95c1e06260d2247df94a0eceb3d4698becf2e0c41c22a311a281c9512` |
+
+The exact stage0 source first checks PID1, root and zero arguments, then its
+five explicit switches. Missing `selinux=1` was a second independent failure.
+The later waiter opens `/dev/console` and requires a 5:1 character device;
+earlycon alone cannot satisfy that requirement.
+
+Subsequent retained development runs with a corrected entry reached initrd
+systemd but timed out waiting for the root LABEL. A later custom PSCI binary
+failed during AMBA identification. Those runs and their diagnostic module
+repack do not qualify the new constructor/generic/native chain. All boot,
+userspace and physical acceptance fields stay false until their corresponding
+actual acceptance completes.
 
 ## PS5169 source integration and observed topology
 

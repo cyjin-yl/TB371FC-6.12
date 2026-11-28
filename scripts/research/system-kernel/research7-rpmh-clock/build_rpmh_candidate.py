@@ -29,11 +29,7 @@ PANEL = "drivers/gpu/drm/panel/panel-novatek-nt36523.c"
 R5_PANEL_SHA = "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
 R6_PANEL_SHA = "9bc1c7fb376af05823bc933bbd730f0dcdc45807da383dc47e266509f75ed149"
 R6_CONFIG_SHA = "5a8ec0c9e1c8eccb10fd12f25a05268b0d739f8bc77d9536a9e664f24bae0e72"
-R7_CONFIG_SHA = "84747cefce945deaf0134e52c3b1a8a2bf771f3082853d6903be59ab6d5a92a4"
-R7_PSCI_CONFIG_SHA = "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
-PSCI_CONFIG_CHANGES = ["CONFIG_ARM_PSCI_CPUIDLE", "CONFIG_ARM_PSCI_CPUIDLE_DOMAIN",
-                       "CONFIG_CPU_IDLE_MULTIPLE_DRIVERS", "CONFIG_DT_IDLE_GENPD",
-                       "CONFIG_DT_IDLE_STATES"]
+R7_CONFIG_SHA = "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
 R6_BUILD_SHA = "f37fbe20624e7f49bdf09eeda28b536fe4da24f9379143efeac598da5a110cc7"
 R6_SIGNATURE_SHA = "ab6e20a596985377ab112f6a258f861fdb28c307cb88342166fc54d29f1f5dfa"
 R5_RECIPE_SHA = "053178a79838a69440a5e18f01f4fc9a9dc8a81c11347f1689c8e062d530439a"
@@ -87,31 +83,27 @@ def write_new(path, value):
         stream.write("\n")
 
 
-def expected_config(raw, *, cpu_power_domains=False):
+def expected_config(raw):
     require(hashlib.sha256(raw).hexdigest() == R6_CONFIG_SHA, "complete R6 config differs")
     old = b'CONFIG_LOCALVERSION="-tb371fc-research6-tianma-off"'
     new = b'CONFIG_LOCALVERSION="-tb371fc-research7-rpmh-clock"'
     disabled = b"# CONFIG_QCOM_CLK_RPMH is not set"
     require(raw.count(old) == raw.count(disabled) == 1, "ambiguous R6 configuration")
     result = raw.replace(old, new).replace(disabled, b"CONFIG_QCOM_CLK_RPMH=y")
-    require(len(result) == 223386 and hashlib.sha256(result).hexdigest() == R7_CONFIG_SHA,
+    # Match the actual Kconfig closure: the native apps RSC consumes a
+    # PSCI cluster domain before its RPMh clock/regulator children can probe.
+    for original, enabled in (
+        (b"CONFIG_CPU_IDLE=y\n",
+         b"CONFIG_CPU_IDLE=y\nCONFIG_CPU_IDLE_MULTIPLE_DRIVERS=y\n"),
+        (b"# CONFIG_CPU_IDLE_GOV_TEO is not set\n",
+         b"# CONFIG_CPU_IDLE_GOV_TEO is not set\nCONFIG_DT_IDLE_STATES=y\nCONFIG_DT_IDLE_GENPD=y\n"),
+        (b"# CONFIG_ARM_PSCI_CPUIDLE is not set\n",
+         b"CONFIG_ARM_PSCI_CPUIDLE=y\nCONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y\n"),
+    ):
+        require(result.count(original) == 1, "ambiguous PSCI configuration")
+        result = result.replace(original, enabled)
+    require(len(result) == 223490 and hashlib.sha256(result).hexdigest() == R7_CONFIG_SHA,
             "R7 config expectation differs")
-    if cpu_power_domains:
-        # Match olddefconfig's actual dependency selections, not just the two
-        # requested symbols. Keep the historical R7 profile byte-identical.
-        changes = (
-            (b"CONFIG_CPU_IDLE=y\n",
-             b"CONFIG_CPU_IDLE=y\nCONFIG_CPU_IDLE_MULTIPLE_DRIVERS=y\n"),
-            (b"# CONFIG_CPU_IDLE_GOV_TEO is not set\n",
-             b"# CONFIG_CPU_IDLE_GOV_TEO is not set\nCONFIG_DT_IDLE_STATES=y\nCONFIG_DT_IDLE_GENPD=y\n"),
-            (b"# CONFIG_ARM_PSCI_CPUIDLE is not set\n",
-             b"CONFIG_ARM_PSCI_CPUIDLE=y\nCONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y\n"),
-        )
-        for before, after in changes:
-            require(result.count(before) == 1, "ambiguous PSCI configuration input")
-            result = result.replace(before, after)
-        require(len(result) == 223490 and hashlib.sha256(result).hexdigest() == R7_PSCI_CONFIG_SHA,
-                "R7 CPU power-domain config expectation differs")
     return result
 
 
@@ -189,7 +181,7 @@ def baseline_receipts(baseline):
     return build, sorted(name[len(prefix):] for name in modules)
 
 
-def build(repo, r5, baseline, work, *, cpu_power_domains=False):
+def build(repo, r5, baseline, work):
     require(work.is_absolute() and work.parent == Path("/work") and work.name.startswith("r7-rpmh-clock-")
             and not os.path.lexists(work), "fresh /work/r7-rpmh-clock-* required")
     require(os.environ.get("MAKEFLAGS") == "-j2", "use the admitted two-job build environment")
@@ -203,7 +195,6 @@ def build(repo, r5, baseline, work, *, cpu_power_domains=False):
     record = {"schema_version": 1, "started_utc": now(), "passed": False,
               "scope": "fresh R7 ARM64 construction and offline module qualification",
               "kernel_release": RELEASE, "native_hardware_passes_added": 0,
-              "cpu_power_domains": cpu_power_domains,
               "old_objects_copied": False, "old_private_key_copied": False,
               "runtime_signature_enforcement_verified": False, "commands": [], "inputs": {}}
     env = dict(os.environ)
@@ -304,9 +295,6 @@ def build(repo, r5, baseline, work, *, cpu_power_domains=False):
         recipe_inputs = {Path(__file__): record["recipe"],
                          Path(__file__).with_name("verify_module_abi.py"): identity(Path(__file__).with_name("verify_module_abi.py")),
                          Path(__file__).with_name("system.config"): identity(Path(__file__).with_name("system.config"))}
-        psci_fragment = Path(__file__).with_name("cpu-power-domains.config")
-        if cpu_power_domains:
-            recipe_inputs[psci_fragment] = identity(psci_fragment)
         tools = {}
         record["toolchain"] = tools
         for name in TOOLCHAIN:
@@ -339,8 +327,7 @@ def build(repo, r5, baseline, work, *, cpu_power_domains=False):
         record["inputs"]["r6_build"] = pinned(baseline / "build-result.json", R6_BUILD_SHA)
         record["inputs"]["r6_signatures"] = pinned(baseline / "module-signatures.json", R6_SIGNATURE_SHA)
         record["inputs"]["r6_config"] = pinned(baseline / "artifacts/kernel.config", R6_CONFIG_SHA)
-        expected = expected_config((baseline / "artifacts/kernel.config").read_bytes(),
-                                   cpu_power_domains=cpu_power_domains)
+        expected = expected_config((baseline / "artifacts/kernel.config").read_bytes())
         r5_inventory = source_inventory(r5 / R5_SOURCE)
         r6_inventory = source_inventory(baseline / "linux")
         compare_sources(r5_inventory, r6_inventory)
@@ -367,22 +354,19 @@ def build(repo, r5, baseline, work, *, cpu_power_domains=False):
                                        "--drm-panel-source", target / "drivers/gpu/drm/drm_panel.c"])
         fragment = Path(__file__).with_name("system.config")
         record["inputs"]["fragment"] = identity(fragment)
-        fragments = [fragment]
-        if cpu_power_domains:
-            fragments.append(psci_fragment)
-            record["inputs"]["cpu_power_domains_fragment"] = identity(psci_fragment)
         shutil.copyfile(baseline / "artifacts/kernel.config", out / "base.config")
         run("merge-config", ["bash", target / "scripts/kconfig/merge_config.sh", "-m", "-O", out,
-                             out / "base.config", *fragments], extra_env={"KCONFIG_CONFIG": str(out / ".config")})
+                             out / "base.config", fragment], extra_env={"KCONFIG_CONFIG": str(out / ".config")})
         argv = ["make", "-C", str(target), "O=" + str(out), "KCONFIG_CONFIG=.config", "ARCH=arm64", "LLVM=1",
                 "CC=clang --sysroot=" + str(r5 / "target-sysroot")]
         run("olddefconfig", argv + ["olddefconfig"])
-        require((out / ".config").read_bytes() == expected, "olddefconfig exceeds selected exact profile delta")
+        require((out / ".config").read_bytes() == expected, "olddefconfig exceeds exact seven-symbol delta")
         record["candidate_config"] = identity(out / ".config")
         write_new(work / "configuration.json", {"passed": True, "config": record["candidate_config"],
-                  "expected_release": RELEASE,
-                  "exact_changes": ["CONFIG_LOCALVERSION", "CONFIG_QCOM_CLK_RPMH"] +
-                                   (PSCI_CONFIG_CHANGES if cpu_power_domains else [])})
+                  "expected_release": RELEASE, "exact_changes": ["CONFIG_LOCALVERSION", "CONFIG_QCOM_CLK_RPMH",
+                                    "CONFIG_ARM_PSCI_CPUIDLE", "CONFIG_ARM_PSCI_CPUIDLE_DOMAIN",
+                                    "CONFIG_CPU_IDLE_MULTIPLE_DRIVERS", "CONFIG_DT_IDLE_STATES",
+                                    "CONFIG_DT_IDLE_GENPD"]})
         run("kernel-modules", argv + ["Image", "modules"])
         new_certificate = out / "certs/signing_key.x509"
         cert = identity(new_certificate)
@@ -466,7 +450,5 @@ if __name__ == "__main__":
     p.add_argument("--r5", type=Path, default=Path("/work/research5-services"))
     p.add_argument("--baseline", type=Path, default=Path("/work/tianma-r6-build-ec332-01"))
     p.add_argument("--work", type=Path, required=True)
-    p.add_argument("--cpu-power-domains", action="store_true",
-                   help="build the PSCI CPU power-domain provider required by the native RPMh RSC")
     args = p.parse_args()
-    build(args.repo, args.r5, args.baseline, args.work, cpu_power_domains=args.cpu_power_domains)
+    build(args.repo, args.r5, args.baseline, args.work)
