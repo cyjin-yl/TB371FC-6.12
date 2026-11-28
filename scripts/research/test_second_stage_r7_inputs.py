@@ -478,6 +478,24 @@ class R7InputsTests(unittest.TestCase):
             with self.subTest(args=bad), self.assertRaises(ValueError):
                 r7.validate_manifest(manifest, self.fx.contract)
 
+    def test_native_init_arguments_match_the_production_entry(self):
+        self.native_fixture()
+        original = self.fx.manifest['bootargs']
+        self.assertEqual(original.split().count('selinux=1'), 1)
+        r7.validate_manifest(self.fx.manifest, self.fx.contract)
+        variants = [
+            [token for token in original.split() if token != 'selinux=1'],
+            [('selinux=0' if token == 'selinux=1' else token) for token in original.split()],
+            original.split() + ['selinux=1'],
+            original.split() + ['nokaslr'],
+            original.split() + ['nokaslr=1'],
+        ]
+        for tokens in variants:
+            manifest = copy.deepcopy(self.fx.manifest)
+            manifest['bootargs'] = ' '.join(tokens)
+            with self.subTest(args=manifest['bootargs']), self.assertRaises(ValueError):
+                r7.validate_manifest(manifest, self.fx.contract)
+
     def test_board_simulation_requires_one_explicit_memblock_allocator(self):
         original = self.fx.manifest['bootargs']
         option = 'tb371fc.early_pgtable=memblock'

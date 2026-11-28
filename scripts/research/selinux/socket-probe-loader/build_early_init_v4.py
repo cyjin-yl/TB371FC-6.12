@@ -3,15 +3,16 @@
 """Derive and build an independent early loader for a pinned policy candidate.
 
 This build recipe never loads a policy, runs PID 1, changes a rootfs, or edits
-frozen inputs. The derived V4 helper requires an explicit generic-VM audit
-observation opt-in and the actual linux,dummy-virt compatible before changing
-only the shared printk interval to zero. It verifies a fresh readback and an
+frozen inputs. Without the diagnostic opt-in, the V4 helper retains kernel
+printk defaults and continues normal SELinux setup on either board or VM. An
+explicit opt-in still requires the actual linux,dummy-virt compatible before
+changing only the shared printk interval to zero. It verifies a fresh readback and an
 unchanged burst before its first libselinux load. This does not prevent audit
 queue loss. The separate archive/runtime recipe must require the exact policy,
 helper, command line, observation marker, and full serial-log loss gates.
 
 This recipe derives from the frozen V3 recipe 21e912fa... and the same
-original V1 recipe/source. The unchanged audit guard is independently pinned.
+original V1 recipe/source. The optional audit guard is independently pinned.
 The new policy retains the six standard-service permissions and adds only
 journalctl_t self unix_dgram_socket create for the reviewed socket-xattr probe.
 """
@@ -38,7 +39,7 @@ ORIGINAL_RECIPE_SHA = '5ed18306782a44b20c6bf022976c6dc029b0829ec5a72352575ae3544
 ORIGINAL_POLICY_SHA = '928dd639a610e600318f48db67e5724e85b93ae21a473199ac91e960775a5430'
 COMPILER_SHA = 'fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131'
 PARENT_RECIPE_SHA = '21e912fa4a2b79b771b70e7b6a46187bde2f746425e549e7e4151d0ce3caf268'
-GUARD_SOURCE_SHA = 'f715d823ac20181b916afac5c4db9ae9af8226454508e2dff9bb9b8f35e035cc'
+GUARD_SOURCE_SHA = '32237e64646854f3575e86cb4d9f896bb842d2eac4bdfde7d3fdae710685a3f8'
 CANDIDATE_POLICY_SHA = 'ff65a5f262d917891e9c3b85283052e4cb9f6f3cb17e04ab8abf971d2a693798'
 CANDIDATE_POLICY_SIZE = 3835468
 PACKAGES = {
@@ -160,7 +161,8 @@ def build(args):
         'parent_recipe_sha256': PARENT_RECIPE_SHA,
         'guard_source': {'path': str(guard_path), 'size': len(guard), 'sha256': digest(guard)},
         'runtime_observation_contract': {
-            'scope': 'generic QEMU VM only; no owner-tablet setting or boot authorization',
+            'scope': 'optional generic-QEMU printk observation; no physical setting authorization',
+            'absent_opt_in': 'retain kernel defaults and continue normal SELinux bootstrap',
             'required_unique_opt_in': 'rd.tb371fc.audit-printk-unlimited=1',
             'required_actual_compatible': 'linux,dummy-virt',
             'fixed_write': {'path': '/proc/sys/kernel/printk_ratelimit', 'ascii': '0\n'},

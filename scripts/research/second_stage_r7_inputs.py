@@ -85,7 +85,7 @@ SUPPLIERS = {'kernel/drivers/regulator/qcom-rpmh-regulator.ko',
              'kernel/drivers/interconnect/qcom/icc-bcm-voter.ko',
              'kernel/drivers/interconnect/qcom/interconnect_qcom.ko'}
 REQUIRED_ARGS = {'rdinit': '/init.tmpfs', 'rd.tb371fc.early-selinux': '1',
-                 'rd.tb371fc.tmpfs-root': '1', 'enforcing': '1',
+                 'rd.tb371fc.tmpfs-root': '1', 'enforcing': '1', 'selinux': '1',
                  'module.sig_enforce': '1', 'root': 'LABEL=' + LABEL,
                  'tb371fc.early_pgtable': 'memblock'}
 
@@ -186,6 +186,9 @@ def validate_manifest(manifest, contract):
             'unsupported boot-argument syntax')
     tokens = args.split()
     require('--' not in tokens, 'kernel arguments after -- are not accepted')
+    # CONFIG_RANDOMIZE_BASE=n: Linux passes unknown bare nokaslr to PID 1.
+    require(not any(token.split('=', 1)[0] == 'nokaslr' for token in tokens),
+            'R7 has no KASLR parameter; nokaslr would leak into the init arguments')
     native = manifest['input_profile'] == NATIVE_PROFILE
     if native:
         require(not any(token.split('=', 1)[0].replace('-', '_') == 'tb371fc.early_pgtable'
@@ -200,7 +203,7 @@ def validate_manifest(manifest, contract):
         matches = [token for token in tokens if token.split('=', 1)[0].replace('-', '_') == key.replace('-', '_')]
         require(matches == [key + '=' + value], 'missing or conflicting R7 argument: ' + key)
     require(not any(token.split('=', 1)[0].replace('-', '_') in
-                    {'init', 'selinux', 'security', 'lsm', 'rodata', 'mem', 'memmap', 'efi', 'acpi', 'dtb', 'fdt'} for token in tokens),
+                    {'init', 'security', 'lsm', 'rodata', 'mem', 'memmap', 'efi', 'acpi', 'dtb', 'fdt'} for token in tokens),
             'unsupported handoff override in command line')
     return manifest
 

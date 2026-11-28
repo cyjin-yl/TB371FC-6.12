@@ -73,7 +73,7 @@ static unsigned audit_guard_read_uint(const char *path)
         return value;
 }
 
-static void audit_guard_check_opt_in(void)
+static bool audit_guard_check_opt_in(void)
 {
         char text[16384], *save = NULL, *word;
         unsigned count = 0;
@@ -92,7 +92,8 @@ static void audit_guard_check_opt_in(void)
                         count++;
                 }
         }
-        audit_guard_require(count == 1, "audit-observation-unique-opt-in-required");
+        audit_guard_require(count <= 1, "audit-observation-unique-opt-in-required");
+        return count == 1;
 }
 
 static void audit_guard_check_virtual_hardware(void)
@@ -146,7 +147,10 @@ static void configure_vm_audit_printk_observation(void)
         phase = "audit-printk-opt-in";
         audit_guard_require(getpid() == 1 && geteuid() == 0,
                             "audit-observation-root-pid1-required");
-        audit_guard_check_opt_in();
+        /* No opt-in: retain the kernel defaults on the native board.
+         * Explicit diagnostic requests still require the generic-VM guard. */
+        if (!audit_guard_check_opt_in())
+                return;
         phase = "audit-printk-virtual-hardware";
         audit_guard_check_virtual_hardware();
         phase = "audit-printk-observability";
