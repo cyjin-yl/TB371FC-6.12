@@ -434,14 +434,14 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
 
 
 def log_observations(out):
-    """Preserve fatal early messages; no banner or exit is a userspace verdict."""
+    """Keep explicit crashes and diagnostic traces distinct; neither proves userspace."""
     patterns = {
         "kernel_banner": re.compile(r"^(?:\[[^\]]*\]\s*)?Linux version \d+\.", re.M),
         "panic": re.compile(r"Kernel panic - not syncing|---\[ end Kernel panic"),
         "fatal_exception": re.compile(r"Unable to handle kernel|Internal error:|Oops:"),
         "call_trace": re.compile(r"Call trace:|Call Trace:"),
     }
-    observations, fatal = {}, []
+    observations, fatal, traces = {}, [], []
     for name in ("serial.log", "qemu-stderr.log", "qemu-stdout.log"):
         path = out / name
         if not path.exists():
@@ -463,11 +463,15 @@ def log_observations(out):
                               "scanned_bytes": len(data), "scan_complete": complete,
                               "scanned_sha256": digest(data), "matches": matches}
         for line in text.splitlines():
-            if any(patterns[key].search(line) for key in ("panic", "fatal_exception", "call_trace")):
+            # WARN_ON backtraces can be followed by a working PID 1. Retain
+            # them as diagnostics, while explicit panic/Oops/abort markers
+            # still fail the observation even when QEMU itself exits cleanly.
+            if len(fatal) < 100 and any(patterns[key].search(line)
+                                       for key in ("panic", "fatal_exception")):
                 fatal.append({"file": name, "line": line[:2000]})
-                if len(fatal) >= 100:
-                    break
-    return {"logs": observations, "fatal_lines": fatal,
+            if len(traces) < 100 and patterns["call_trace"].search(line):
+                traces.append({"file": name, "line": line[:2000]})
+    return {"logs": observations, "fatal_lines": fatal, "trace_lines": traces,
             "fatal_detected": bool(fatal), "userspace_verified": False,
             "boot_completed_verified": False}
 
@@ -603,8 +607,11 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                   qmp_factory=open_qmp, unchanged=None, validator=None, interrupts,
                   firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
                   psci_cpuidle_reference=False):
-    require(type(run_seconds) is int and 0 <= run_seconds <= 120,
-            "run-seconds must be an integer in 0..120")
+    # Development callers bind their new artifacts explicitly through this API.
+    # Keep every frozen CLI profile at its historical observation bound.
+    run_limit = 600 if inputs.get("input_profile") == "r7-native-development-v1" else 120
+    require(type(run_seconds) is int and 0 <= run_seconds <= run_limit,
+            f"run-seconds must be an integer in 0..{run_limit}")
     profile_arguments(firmware_profile)
     hyp_timer_arguments(hyp_timer_ppi)
     pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
@@ -625,7 +632,8 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
     sources = selected_source_identities(inputs)
     record = {"schema": "tb371fc-second-stage-qmp-run-v1", "started_utc": utc_now(),
               "status": "failed", "layout_gate_passed": False, "cont_issued": False,
-              "run_seconds": run_seconds, "source_identities": sources,
+              "run_seconds": run_seconds, "observation_limit_seconds": run_limit,
+              "source_identities": sources,
               "firmware_profile": firmware_profile, "hyp_timer_ppi": hyp_timer_ppi,
               "pdc_reference": bool(pdc_arguments), "pdc_reference_requested": pdc_reference,
               "psci_cpuidle_reference": psci_cpuidle_reference,

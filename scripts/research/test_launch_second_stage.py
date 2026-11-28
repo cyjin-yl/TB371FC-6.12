@@ -546,6 +546,47 @@ class LauncherTests(unittest.TestCase):
         self.assertIs(run.call_args.kwargs["psci_cpuidle_reference"], False)
         self.assertNotIn("input_profile", run.call_args.args[0])
 
+    def test_frozen_or_unknown_profiles_keep_120_second_bound(self):
+        for profile in (None, *launch.INPUT_PROFILES, "unknown-development-profile"):
+            with self.subTest(profile=profile):
+                if profile is None:
+                    self.inputs.pop("input_profile", None)
+                else:
+                    self.inputs["input_profile"] = profile
+                with self.assertRaisesRegex(ValueError, "0..120"):
+                    self.run_fixture(run_seconds=121)
+                self.assertFalse(self.out.exists())
+                self.assertIsNone(self.qmp)
+
+    def test_native_development_long_window_keeps_layout_and_verdict_rules(self):
+        self.inputs["input_profile"] = "r7-native-development-v1"
+        result = self.run_fixture(run_seconds=600)
+        self.assertTrue(result["layout_gate_passed"])
+        self.assertTrue(result["cont_issued"])
+        self.assertEqual(result["run_seconds"], 600)
+        self.assertEqual(result["observation_limit_seconds"], 600)
+        self.assertTrue(result["cleanup"]["child_reaped"])
+        self.assertFalse(result["userspace_verified"])
+        self.assertFalse(result["boot_completed_verified"])
+
+    def test_native_development_window_is_bounded_and_never_bypasses_layout(self):
+        self.inputs["input_profile"] = "r7-native-development-v1"
+        for seconds in (-1, True, 1.0, "600", 601):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                self.run_fixture(run_seconds=seconds)
+            self.assertFalse(self.out.exists())
+            self.assertIsNone(self.qmp)
+        result = self.run_fixture(run_seconds=600, reject_layout=True)
+        self.assertFalse(result["layout_gate_passed"])
+        self.assert_never_continued(result)
+
+    def test_frozen_cli_rejects_longer_window_before_manifest_validation(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            launch.main(["--manifest", str(self.root / "manifest.json"),
+                         "--out", str(self.out), "--run-seconds", "121"])
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertFalse(self.out.exists())
+
     def test_failed_layout_never_continues(self):
         result = self.run_fixture(run_seconds=1, reject_layout=True)
         self.assertEqual(result["exit_code"], 1)
@@ -696,6 +737,35 @@ raise SystemExit(1)
                      'addr=80000000 size=0x0 mem=ram name="x"'):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 launch.parse_roms(text)
+
+
+class LogObservationTests(unittest.TestCase):
+    def test_warning_trace_does_not_become_a_boot_verdict(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / "serial.log").write_text(
+                "[    1.0] WARNING: CPU: 0 PID: 1 at pmic_arb_wait_for_done\n"
+                "[    1.1] Call trace:\n"
+                "[   10.0] systemd[1]: Running in system mode.\n")
+            result = launch.log_observations(out)
+            self.assertFalse(result["fatal_detected"])
+            self.assertEqual(result["logs"]["serial.log"]["matches"]["call_trace"], 1)
+            self.assertEqual(len(result["trace_lines"]), 1)
+            self.assertFalse(result["userspace_verified"])
+            self.assertFalse(result["boot_completed_verified"])
+
+    def test_abort_without_panic_is_still_fatal(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / "serial.log").write_text(
+                "Internal error: synchronous external abort: 0000000096000010\n"
+                "Call trace:\n amba_read_periphid+0x168/0x208\n")
+            result = launch.log_observations(out)
+            self.assertTrue(result["fatal_detected"])
+            self.assertEqual(len(result["fatal_lines"]), 1)
+            self.assertEqual(len(result["trace_lines"]), 1)
 
 
 if __name__ == "__main__":
