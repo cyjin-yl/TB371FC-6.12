@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -129,7 +130,7 @@ class DerivationTests(unittest.TestCase):
             directory = Path(name)
             derived = rootfs.derive_recipe(REPO, directory / "template", directory / "recipe", materializer, stage)
             self.assertEqual(derived["changed_from_r5_template"], ["assemble_system.py", "boot_system_vm.py", "early_initramfs.py",
-                "guest_transient_worker.py", "guest_verify_system.py", "system_common.py"])
+                "guest_transient_worker.py", "guest_verify_system.py", "system_common.py", "transient_protocol.py"])
             for file in derived["byte_identical_acceptance_sources"]:
                 self.assertEqual((directory / "template" / file).read_bytes(), (directory / "recipe" / file).read_bytes())
             # The R7 failure path may close its evidence filesystem, but all
@@ -172,6 +173,48 @@ class DerivationTests(unittest.TestCase):
             self.assertIn("'--add-drivers'", early)
             for module in rootfs.SUPPLIERS:
                 self.assertIn(Path(module).stem, early)
+            # Execute the actual derived cleanup suffix with a unit disappearing
+            # between the initial query and StopUnit, plus the failed live-unit case.
+            protocol_path = directory / "recipe/transient_protocol.py"
+            protocol = rootfs.load_module(protocol_path, "r7_cleanup_behavior")
+            syntax = ast.parse(protocol_path.read_text())
+            operation = next(node for node in syntax.body
+                             if isinstance(node, ast.FunctionDef) and node.name == "run_transient")
+            final = next(node for node in operation.body if isinstance(node, ast.Try)).finalbody
+            body = final[-1].body
+            start = next(i for i, node in enumerate(body) if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == "state"
+                                 for target in node.targets))
+            cleanup = compile(ast.Module(body=body[start:], type_ignores=[]), str(protocol_path), "exec")
+            cases = [
+                ("collected during stop", 5, ["loaded", "not-found"], False, None, ""),
+                ("still loaded after failed stop", 5, ["loaded", "loaded"], False,
+                 RuntimeError, "could not be stopped"),
+                ("prior failure survives cleanup", 5, ["loaded", "not-found"], True,
+                 LookupError, "original probe failure"),
+                ("successful stop still requires collection", 0, ["loaded", "loaded"], False,
+                 RuntimeError, "was not collected"),
+            ]
+            for label, stop_code, states, prior_failure, error, message in cases:
+                with self.subTest(cleanup=label):
+                    reads, clock = iter(states), iter([0.0, 5.0])
+                    scope = {"name": "owned.service", "require": protocol.require,
+                             "show_unit": lambda *a, **k: {"LoadState": next(reads, states[-1])},
+                             "subprocess": SimpleNamespace(run=lambda *a, **k:
+                                                           SimpleNamespace(returncode=stop_code)),
+                             "time": SimpleNamespace(monotonic=lambda: next(clock, 5.0),
+                                                     sleep=lambda unused: None)}
+                    def finish():
+                        try:
+                            if prior_failure:
+                                raise LookupError("original probe failure")
+                        finally:
+                            exec(cleanup, scope)
+                    if error:
+                        with self.assertRaisesRegex(error, message):
+                            finish()
+                    else:
+                        finish()
             for file in derived["derived"]:
                 if file.endswith(".py"):
                     compile((directory / "recipe" / file).read_bytes(), file, "exec")
