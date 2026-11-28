@@ -584,8 +584,11 @@ def run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen
 def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                   qmp_factory=open_qmp, unchanged=None, validator=None, interrupts,
                   firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False):
-    require(type(run_seconds) is int and 0 <= run_seconds <= 120,
-            "run-seconds must be an integer in 0..120")
+    # Development callers bind their new artifacts explicitly through this API.
+    # Keep every frozen CLI profile at its historical observation bound.
+    run_limit = 600 if inputs.get("input_profile") == "r7-native-development-v1" else 120
+    require(type(run_seconds) is int and 0 <= run_seconds <= run_limit,
+            f"run-seconds must be an integer in 0..{run_limit}")
     profile_arguments(firmware_profile)
     hyp_timer_arguments(hyp_timer_ppi)
     pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
@@ -605,7 +608,8 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
     sources = selected_source_identities(inputs)
     record = {"schema": "tb371fc-second-stage-qmp-run-v1", "started_utc": utc_now(),
               "status": "failed", "layout_gate_passed": False, "cont_issued": False,
-              "run_seconds": run_seconds, "source_identities": sources,
+              "run_seconds": run_seconds, "observation_limit_seconds": run_limit,
+              "source_identities": sources,
               "firmware_profile": firmware_profile, "hyp_timer_ppi": hyp_timer_ppi,
               "pdc_reference": bool(pdc_arguments), "pdc_reference_requested": pdc_reference,
               "input_profile": inputs.get("input_profile", "r5-frozen-v1"),

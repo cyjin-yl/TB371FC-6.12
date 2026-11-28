@@ -440,6 +440,47 @@ class LauncherTests(unittest.TestCase):
         self.assertIs(run.call_args.kwargs["pdc_reference"], False)
         self.assertNotIn("input_profile", run.call_args.args[0])
 
+    def test_frozen_or_unknown_profiles_keep_120_second_bound(self):
+        for profile in (None, *launch.INPUT_PROFILES, "unknown-development-profile"):
+            with self.subTest(profile=profile):
+                if profile is None:
+                    self.inputs.pop("input_profile", None)
+                else:
+                    self.inputs["input_profile"] = profile
+                with self.assertRaisesRegex(ValueError, "0..120"):
+                    self.run_fixture(run_seconds=121)
+                self.assertFalse(self.out.exists())
+                self.assertIsNone(self.qmp)
+
+    def test_native_development_long_window_keeps_layout_and_verdict_rules(self):
+        self.inputs["input_profile"] = "r7-native-development-v1"
+        result = self.run_fixture(run_seconds=600)
+        self.assertTrue(result["layout_gate_passed"])
+        self.assertTrue(result["cont_issued"])
+        self.assertEqual(result["run_seconds"], 600)
+        self.assertEqual(result["observation_limit_seconds"], 600)
+        self.assertTrue(result["cleanup"]["child_reaped"])
+        self.assertFalse(result["userspace_verified"])
+        self.assertFalse(result["boot_completed_verified"])
+
+    def test_native_development_window_is_bounded_and_never_bypasses_layout(self):
+        self.inputs["input_profile"] = "r7-native-development-v1"
+        for seconds in (-1, True, 1.0, "600", 601):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                self.run_fixture(run_seconds=seconds)
+            self.assertFalse(self.out.exists())
+            self.assertIsNone(self.qmp)
+        result = self.run_fixture(run_seconds=600, reject_layout=True)
+        self.assertFalse(result["layout_gate_passed"])
+        self.assert_never_continued(result)
+
+    def test_frozen_cli_rejects_longer_window_before_manifest_validation(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            launch.main(["--manifest", str(self.root / "manifest.json"),
+                         "--out", str(self.out), "--run-seconds", "121"])
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertFalse(self.out.exists())
+
     def test_failed_layout_never_continues(self):
         result = self.run_fixture(run_seconds=1, reject_layout=True)
         self.assertEqual(result["exit_code"], 1)
