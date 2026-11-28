@@ -34,11 +34,11 @@ available. The pre-label phase is a separately identified construction
 diagnostic, not evidence that the SELinux-labelled system has booted.
 
 The generic receipt must bind wrapper source
-`5deaaa2619979af919b8047ee0410fe40f96257267c7acb5c2d2187626c27750`
+`cb208397de642dce87510428389b279f079754d8cf47ac13a15f93a72178b2db`
 and unchanged inherited driver
 `4d1f59691bb4faccdcdbd791ae2120a89e56f7712fd63270f0a2204662842736`.
 It uses the same constructor
-`f556256e8764b7c6060b05ffe5e7350046055d87e1393ed2acd9ef4c00126042`
+`d55d3418fae46bec012025f28a48dec284a77d7765f3c68c6492f6c1d0270d3e`
 as the construction evidence. The input verifier checks the retained
 results, exact generic-QEMU argv, log identities, extracted same-boot guest
 result and independently reparsed gates. It does not execute another generic
@@ -156,8 +156,9 @@ tb371fc.early_pgtable=memblock
 ```
 
 The allocator option selects the upstream memblock path for the explicit
-board-model experiment. The native-compatible default embedded allocator
-remains unchanged, and this option is not added to the generic VM command.
+board-model experiment. The native-compatible default retains the embedded allocator, with the
+[corrected native budget](../2026-11-29/native-page-table-budget.md). This
+option is not added to the generic VM command.
 The observed reason for the mode is recorded in
 [`early-page-table-pool-attempt04.md`](early-page-table-pool-attempt04.md).
 
@@ -169,7 +170,7 @@ does not change the frozen R5 parser.
 ## Immutable build and DT relationships
 
 The verifier requires the reviewed R7 builder
-`509aa9cb8f3b43292ae6708622066bec1d22eb92330d6dfb090a286534c2b5d6`,
+`82f238f430323db982fa11e163fb1d5204d8875f839a79fc0b1f07a461166f22`,
 the exact R7 config (223386 bytes,
 `84747cefce945deaf0134e52c3b1a8a2bf771f3082853d6903be59ab6d5a92a4`),
 the same 84 relative module paths as the frozen R6/R7 build, and identical

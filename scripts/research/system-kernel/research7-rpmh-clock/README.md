@@ -93,34 +93,30 @@ The ABI verifier was also replayed read-only against all 84 retained R6 modules:
 of the verifier against existing R6 artifacts; R7 still needs its own completed
 build and qualification receipts.
 
-## Explicit board-model allocator
+## Native and explicit board-model allocators
 
-The retained board workaround uses 256 embedded page-table pages and remains
-unchanged by default. With the current 4 KiB granule and full read-only-data
-protection, the simulated RAM map requires thousands of PTE pages. R7 adds
-`tb371fc.early_pgtable=memblock` to select the existing upstream memblock
-allocation path for this explicit model experiment. The option is parsed
-before `paging_init`; missing or unknown values are rejected by its parser.
+The native workaround retains page tables in permanent kernel BSS. With the
+current 4 KiB granule and full read-only-data protection, the owner's 8 GiB
+RAM address span needs thousands of PTE pages. Patch 0023 now derives a
+4110-page budget covering every live table level and unaligned endpoints.
+The [native budget report](../../../../docs/research/2026-11-29/native-page-table-budget.md)
+records the calculation and its limits. The checked exhaustion path remains.
 
-The `r7-rpmh-v1` launcher contract requires exactly one canonical option and
-rejects duplicate, aliased, or conflicting tokens before guest execution.
-The generic `virt` control keeps its original command line and follows the
-existing non-TB371FC allocator branch. This change does not enlarge the
-embedded pool or claim that memblock allocation is qualified for a physical
-vendor-kernel handoff. Native-default behavior and native acceptance remain
-unverified.
+R7 retains `tb371fc.early_pgtable=memblock` for the explicit board-model
+experiment. The `r7-rpmh-v1` launcher requires exactly one canonical option
+and rejects duplicate, aliased or conflicting tokens before execution.
+Generic `virt` retains its original command line and allocator branch.
+Neither mode establishes DMA quiescence or native boot acceptance.
 
 The executable recipe is `build_rpmh_candidate.py`; the invocation above is
 the supported entry. Its receipts preserve the exact source patch, original
 and patched MMU identities, complete candidate source inventory, command
 arguments and bounded toolchain probes. It runs the MMU regression against
 the actual copied source before Kbuild. The harness permits 300 seconds for
-host compilation and 30 seconds for each of its 16 C cases (780 seconds in
-total); the 1200-second enclosing command allows additional startup and
-setup time. The fixture-only patch command remains bounded at 30 seconds.
+each host compilation and 30 seconds for each C case; the 1200-second
+enclosing command also allows startup and setup time. The fixture-only patch command remains bounded at 30 seconds.
 Each validation, compilation and case step emits flushed progress with
-elapsed time and useful bounded diagnostics on failure. The compiled C,
-source hashes and assertions are unchanged. The enclosing command still
+elapsed time and useful bounded diagnostics on failure. The current patch, complete source and extracted allocator are byte-pinned. The enclosing command still
 uses the existing owned-process cleanup, and the original 10800-second
 builder and 11000-second host limits are unchanged. It then derives the full config,
 builds Image and all modules, builds the unchanged native DTB, installs with

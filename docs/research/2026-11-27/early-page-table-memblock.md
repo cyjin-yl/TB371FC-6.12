@@ -1,5 +1,10 @@
 # Explicit memblock page tables for the isolated TB371FC simulator
 
+> Historical report for the original November 27 patch. Its hashes and
+> 256-page native behavior describe that retained candidate. The current
+> patch also corrects the native budget; see
+> [native page-table budget](../2026-11-29/native-page-table-budget.md).
+
 ## Observed failure
 
 The retained R5 second-stage attempt 04 passed the final device-tree, Image,

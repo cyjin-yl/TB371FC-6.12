@@ -1,0 +1,80 @@
+{
+  "schema": "tb371fc-native-pgtable-runtime-observation-v1",
+  "scope": "Default embedded allocator on the TB371FC QEMU board; no physical boot or new userspace/module runtime acceptance",
+  "build": {
+    "finished_utc": "2026-11-28T19:07:11.395535+00:00",
+    "receipt_sha256": "dd7bde9c360b797cbe5563b1237d60e56c82b07ab6e00534113ce36247662b97",
+    "module_count": 84,
+    "offline_modules_qualified": true,
+    "retained_inputs_reverified": true,
+    "image": {
+      "bytes": 41103368,
+      "sha256": "099969cd00d6918791bb4765cc4ea6e522d19f8d0bf9542694916c6ca3d865a9"
+    },
+    "image_memory_bytes": 58589184,
+    "embedded_pool_bytes": 16834560,
+    "pool_in_permanent_bss": true
+  },
+  "qemu": {
+    "source_commit": "ed61d07f24939d522da6ab040eb762a250666405",
+    "sha256": "6c7d351531b2a1461f3411af92cbc6e39b2a7c3c721a77c1879e0634086e553a",
+    "ram_bytes": 8589934592,
+    "cpus": 8,
+    "firmware_profile": "linux-reference-v1 (synthetic)",
+    "hyp_timer_ppi": 10,
+    "pdc_reference_version_enabled": false
+  },
+  "input_identities": {
+    "dtb": {
+      "bytes": 126893,
+      "sha256": "7092d992582a2f49b65e8eb1a4209fede3b41ccbbacb3abc28d29b649b33423c"
+    },
+    "initrd": {
+      "bytes": 32535098,
+      "sha256": "9958416a3c68ee772de39eb282d8d42e574186036d2be918a58e93df9d4496d9"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "sha256": "793b1d9cc86a109bec04526057a1a6147445c39bcdb0a106340901ae5c13aef6"
+    }
+  },
+  "old_default": {
+    "pool_pages": 256,
+    "used_pages": 256,
+    "rodata_full": 1,
+    "pool_exhaustion_observed": true,
+    "receipt_sha256": "f250b033ed876c9943738d8a85fc11408b262f5099dc9921fdf0b61c123a67b5"
+  },
+  "new_default": {
+    "pool_pages": 4110,
+    "used_pages": 3912,
+    "rodata_full": 1,
+    "explicit_memblock_observed": false,
+    "pool_exhaustion_observed": false,
+    "setup_arch_completed": true,
+    "eight_cpus_observed": true,
+    "stop_reason": "eight-cpu-marker-before-later-driver-probes",
+    "finished_utc": "2026-11-28T19:15:20.801742+00:00",
+    "cleanup": {
+      "child_reaped": true,
+      "errors": [],
+      "kill_sent": false,
+      "qemu_returncode": 0,
+      "quit_requested": true,
+      "terminate_sent": false
+    },
+    "receipt_sha256": "d55be13973e33b37c4b29a3bbf461750073c8cd84040d5271f2a25688aa796c6"
+  },
+  "continued_default_frontier": {
+    "guest_seconds": 2.285895,
+    "driver": "qcom_pdc_init",
+    "access": "PDC version register at offset 0x1000",
+    "result": "synchronous external abort; default QEMU PDC unknown-version access is intentionally rejected",
+    "physical_pdc_version_verified": false,
+    "earlier_longer_counter_captures_failed": true,
+    "failed_capture_receipts_preserved": true
+  },
+  "physical_boot_verified": false,
+  "new_userspace_acceptance": false,
+  "fresh_module_runtime_acceptance": false
+}
