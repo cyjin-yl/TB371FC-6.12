@@ -592,5 +592,34 @@ raise SystemExit(1)
                 launch.parse_roms(text)
 
 
+class LogObservationTests(unittest.TestCase):
+    def test_warning_trace_does_not_become_a_boot_verdict(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / "serial.log").write_text(
+                "[    1.0] WARNING: CPU: 0 PID: 1 at pmic_arb_wait_for_done\n"
+                "[    1.1] Call trace:\n"
+                "[   10.0] systemd[1]: Running in system mode.\n")
+            result = launch.log_observations(out)
+            self.assertFalse(result["fatal_detected"])
+            self.assertEqual(result["logs"]["serial.log"]["matches"]["call_trace"], 1)
+            self.assertEqual(len(result["trace_lines"]), 1)
+            self.assertFalse(result["userspace_verified"])
+            self.assertFalse(result["boot_completed_verified"])
+
+    def test_abort_without_panic_is_still_fatal(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            (out / "serial.log").write_text(
+                "Internal error: synchronous external abort: 0000000096000010\n"
+                "Call trace:\n amba_read_periphid+0x168/0x208\n")
+            result = launch.log_observations(out)
+            self.assertTrue(result["fatal_detected"])
+            self.assertEqual(len(result["fatal_lines"]), 1)
+            self.assertEqual(len(result["trace_lines"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

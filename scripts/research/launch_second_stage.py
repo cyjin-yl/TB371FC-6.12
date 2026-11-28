@@ -414,14 +414,14 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
 
 
 def log_observations(out):
-    """Preserve fatal early messages; no banner or exit is a userspace verdict."""
+    """Keep explicit crashes and diagnostic traces distinct; neither proves userspace."""
     patterns = {
         "kernel_banner": re.compile(r"^(?:\[[^\]]*\]\s*)?Linux version \d+\.", re.M),
         "panic": re.compile(r"Kernel panic - not syncing|---\[ end Kernel panic"),
         "fatal_exception": re.compile(r"Unable to handle kernel|Internal error:|Oops:"),
         "call_trace": re.compile(r"Call trace:|Call Trace:"),
     }
-    observations, fatal = {}, []
+    observations, fatal, traces = {}, [], []
     for name in ("serial.log", "qemu-stderr.log", "qemu-stdout.log"):
         path = out / name
         if not path.exists():
@@ -443,11 +443,15 @@ def log_observations(out):
                               "scanned_bytes": len(data), "scan_complete": complete,
                               "scanned_sha256": digest(data), "matches": matches}
         for line in text.splitlines():
-            if any(patterns[key].search(line) for key in ("panic", "fatal_exception", "call_trace")):
+            # WARN_ON backtraces can be followed by a working PID 1. Retain
+            # them as diagnostics, while explicit panic/Oops/abort markers
+            # still fail the observation even when QEMU itself exits cleanly.
+            if len(fatal) < 100 and any(patterns[key].search(line)
+                                       for key in ("panic", "fatal_exception")):
                 fatal.append({"file": name, "line": line[:2000]})
-                if len(fatal) >= 100:
-                    break
-    return {"logs": observations, "fatal_lines": fatal,
+            if len(traces) < 100 and patterns["call_trace"].search(line):
+                traces.append({"file": name, "line": line[:2000]})
+    return {"logs": observations, "fatal_lines": fatal, "trace_lines": traces,
             "fatal_detected": bool(fatal), "userspace_verified": False,
             "boot_completed_verified": False}
 
