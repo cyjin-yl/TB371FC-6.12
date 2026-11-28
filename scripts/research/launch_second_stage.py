@@ -262,8 +262,14 @@ def pdc_reference_arguments(enabled, firmware_profile="none"):
     return []
 
 
+def psci_cpuidle_reference_arguments(enabled):
+    """Select the fixed virtual PSCI policy only through an explicit boolean."""
+    require(type(enabled) is bool, "psci-cpuidle-reference must be a boolean")
+    return ",psci-cpuidle-reference=on" if enabled else ""
+
+
 def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=None,
-                 pdc_reference=False):
+                 pdc_reference=False, psci_cpuidle_reference=False):
     paths = {name: str(path) for name, path in inputs["paths"].items()}
     root = paths["rootfs"]
     require(not any(c in root for c in (",", "\n", "\r", "\0")),
@@ -273,6 +279,7 @@ def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=N
             base % (2 * MIB) == 0, "invalid explicit kernel load base")
     machine_suffix, global_arguments = profile_arguments(firmware_profile)
     machine_suffix += hyp_timer_arguments(hyp_timer_ppi)
+    machine_suffix += psci_cpuidle_reference_arguments(psci_cpuidle_reference)
     return [paths["qemu"], "-M", "tb371fc,kernel-load-base=" + hex(base) + machine_suffix,
             *global_arguments, *pdc_reference_arguments(pdc_reference, firmware_profile),
             "-accel", "tcg,thread=multi", "-m", "8G", "-smp", "8",
@@ -303,12 +310,23 @@ def guest_copy(qmp, row, destination, maximum):
 
 
 def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hyp_timer_ppi=None,
-                        pdc_reference=False):
+                        pdc_reference=False, psci_cpuidle_reference=False):
     profile_arguments(firmware_profile)
     hyp_timer_arguments(hyp_timer_ppi)
     pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
+    psci_cpuidle_reference_arguments(psci_cpuidle_reference)
     status = qmp.command("query-status")
     require(status.get("running") is False, "QEMU must remain paused during layout validation")
+    psci_configuration = None
+    if psci_cpuidle_reference:
+        observed_psci = qmp.command("qom-get", {
+            "path": "/machine", "property": "psci-cpuidle-reference"})
+        require(type(observed_psci) is bool and observed_psci is True,
+                "actual PSCI cpuidle reference differs from the explicit machine setting")
+        psci_configuration = {"qom_path": "/machine", "property": "psci-cpuidle-reference",
+            "requested_enabled": True, "observed_enabled": observed_psci,
+            "checked_while_paused": True,
+            "scope": "explicit virtual PSCI idle reference; property readback only"}
     timer_configuration = None
     if hyp_timer_ppi is not None:
         observed_ppi = qmp.command("qom-get", {"path": "/machine", "property": "hyp-timer-ppi"})
@@ -407,6 +425,8 @@ def check_paused_layout(inputs, out, qmp, validator, firmware_profile="none", hy
         result["hyp_timer_configuration"] = timer_configuration
     if pdc_configuration is not None:
         result["pdc_reference_configuration"] = pdc_configuration
+    if psci_configuration is not None:
+        result["psci_cpuidle_reference_configuration"] = psci_configuration
     if firmware is not None:
         result["reference_firmware"] = firmware
         result["memory_bytes_read"] += firmware["memory_bytes_read"]
@@ -568,23 +588,27 @@ def cleanup_child(process, qmp):
 
 def run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                  qmp_factory=open_qmp, unchanged=None, validator=None,
-                 firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False):
+                 firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
+                 psci_cpuidle_reference=False):
     with record_interrupts() as interrupts:
         return _run_prepared(inputs, out, run_seconds, process_factory=process_factory,
                              qmp_factory=qmp_factory, unchanged=unchanged,
                              validator=validator, interrupts=interrupts,
                              firmware_profile=firmware_profile, hyp_timer_ppi=hyp_timer_ppi,
-                             pdc_reference=pdc_reference)
+                             pdc_reference=pdc_reference,
+                             psci_cpuidle_reference=psci_cpuidle_reference)
 
 
 def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                   qmp_factory=open_qmp, unchanged=None, validator=None, interrupts,
-                  firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False):
+                  firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
+                  psci_cpuidle_reference=False):
     require(type(run_seconds) is int and 0 <= run_seconds <= 120,
             "run-seconds must be an integer in 0..120")
     profile_arguments(firmware_profile)
     hyp_timer_arguments(hyp_timer_ppi)
     pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
+    psci_cpuidle_reference_arguments(psci_cpuidle_reference)
     out = Path(out)
     # Exclusive creation is deliberate and remains active under python -O.
     out.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -604,6 +628,7 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
               "run_seconds": run_seconds, "source_identities": sources,
               "firmware_profile": firmware_profile, "hyp_timer_ppi": hyp_timer_ppi,
               "pdc_reference": bool(pdc_arguments), "pdc_reference_requested": pdc_reference,
+              "psci_cpuidle_reference": psci_cpuidle_reference,
               "input_profile": inputs.get("input_profile", "r5-frozen-v1"),
               "inputs": inputs.get("identities", {}), "release": inputs["release"],
               "kernel_bundle_qualification": inputs.get("kernel_bundle_qualification"),
@@ -616,7 +641,7 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
     try:
         with tempfile.TemporaryDirectory(prefix="tb-stage2-", dir="/tmp") as runtime:
             command = make_command(inputs, out, Path(runtime) / "qmp.sock", firmware_profile,
-                                   hyp_timer_ppi, pdc_reference)
+                                   hyp_timer_ppi, pdc_reference, psci_cpuidle_reference)
             record["command"] = command
             (out / "command.json").write_text(json.dumps(command, indent=2) + "\n")
             unchanged(inputs)
@@ -629,7 +654,8 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                     qmp = qmp_factory(Path(runtime) / "qmp.sock", process, 15)
                     record["qemu_version"] = qmp.command("query-version")
                     record["layout"] = check_paused_layout(
-                        inputs, out, qmp, validator, firmware_profile, hyp_timer_ppi, pdc_reference)
+                        inputs, out, qmp, validator, firmware_profile, hyp_timer_ppi, pdc_reference,
+                        psci_cpuidle_reference)
                     unchanged(inputs)
                     require(selected_source_identities(inputs) == sources, "validation source changed before cont")
                     status = qmp.command("query-status")
@@ -732,6 +758,8 @@ def main(argv=None):
                         help="Explicit model timer route, independent of firmware profile; default keeps machine default")
     parser.add_argument("--pdc-reference", action="store_true",
                         help="Explicit synthetic PDC legacy version 0x20000; native reference v2 selects it automatically")
+    parser.add_argument("--psci-cpuidle-reference", action="store_true",
+                        help="Explicit virtual PSCI idle policy; default keeps the machine policy unchanged")
     args = parser.parse_args(argv)
     if not 0 <= args.run_seconds <= 120:
         parser.error("--run-seconds must be 0..120")
@@ -751,7 +779,8 @@ def main(argv=None):
             inputs = verify_inputs(args.manifest)
         result = run_prepared(inputs, args.out, args.run_seconds,
                               firmware_profile=args.firmware_profile, hyp_timer_ppi=args.hyp_timer_ppi,
-                              pdc_reference=args.pdc_reference)
+                              pdc_reference=args.pdc_reference,
+                              psci_cpuidle_reference=args.psci_cpuidle_reference)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps({"status": "preflight_failed", "error": str(error),
                           "physical_boot_verified": False}), file=sys.stderr)

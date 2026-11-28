@@ -29,7 +29,7 @@ PANEL = "drivers/gpu/drm/panel/panel-novatek-nt36523.c"
 R5_PANEL_SHA = "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
 R6_PANEL_SHA = "9bc1c7fb376af05823bc933bbd730f0dcdc45807da383dc47e266509f75ed149"
 R6_CONFIG_SHA = "5a8ec0c9e1c8eccb10fd12f25a05268b0d739f8bc77d9536a9e664f24bae0e72"
-R7_CONFIG_SHA = "84747cefce945deaf0134e52c3b1a8a2bf771f3082853d6903be59ab6d5a92a4"
+R7_CONFIG_SHA = "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
 R6_BUILD_SHA = "f37fbe20624e7f49bdf09eeda28b536fe4da24f9379143efeac598da5a110cc7"
 R6_SIGNATURE_SHA = "ab6e20a596985377ab112f6a258f861fdb28c307cb88342166fc54d29f1f5dfa"
 R5_RECIPE_SHA = "053178a79838a69440a5e18f01f4fc9a9dc8a81c11347f1689c8e062d530439a"
@@ -90,7 +90,19 @@ def expected_config(raw):
     disabled = b"# CONFIG_QCOM_CLK_RPMH is not set"
     require(raw.count(old) == raw.count(disabled) == 1, "ambiguous R6 configuration")
     result = raw.replace(old, new).replace(disabled, b"CONFIG_QCOM_CLK_RPMH=y")
-    require(len(result) == 223386 and hashlib.sha256(result).hexdigest() == R7_CONFIG_SHA,
+    # Match the actual Kconfig closure: the native apps RSC consumes a
+    # PSCI cluster domain before its RPMh clock/regulator children can probe.
+    for original, enabled in (
+        (b"CONFIG_CPU_IDLE=y\n",
+         b"CONFIG_CPU_IDLE=y\nCONFIG_CPU_IDLE_MULTIPLE_DRIVERS=y\n"),
+        (b"# CONFIG_CPU_IDLE_GOV_TEO is not set\n",
+         b"# CONFIG_CPU_IDLE_GOV_TEO is not set\nCONFIG_DT_IDLE_STATES=y\nCONFIG_DT_IDLE_GENPD=y\n"),
+        (b"# CONFIG_ARM_PSCI_CPUIDLE is not set\n",
+         b"CONFIG_ARM_PSCI_CPUIDLE=y\nCONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y\n"),
+    ):
+        require(result.count(original) == 1, "ambiguous PSCI configuration")
+        result = result.replace(original, enabled)
+    require(len(result) == 223490 and hashlib.sha256(result).hexdigest() == R7_CONFIG_SHA,
             "R7 config expectation differs")
     return result
 
@@ -348,10 +360,13 @@ def build(repo, r5, baseline, work):
         argv = ["make", "-C", str(target), "O=" + str(out), "KCONFIG_CONFIG=.config", "ARCH=arm64", "LLVM=1",
                 "CC=clang --sysroot=" + str(r5 / "target-sysroot")]
         run("olddefconfig", argv + ["olddefconfig"])
-        require((out / ".config").read_bytes() == expected, "olddefconfig exceeds exact two-symbol delta")
+        require((out / ".config").read_bytes() == expected, "olddefconfig exceeds exact seven-symbol delta")
         record["candidate_config"] = identity(out / ".config")
         write_new(work / "configuration.json", {"passed": True, "config": record["candidate_config"],
-                  "expected_release": RELEASE, "exact_changes": ["CONFIG_LOCALVERSION", "CONFIG_QCOM_CLK_RPMH"]})
+                  "expected_release": RELEASE, "exact_changes": ["CONFIG_LOCALVERSION", "CONFIG_QCOM_CLK_RPMH",
+                                    "CONFIG_ARM_PSCI_CPUIDLE", "CONFIG_ARM_PSCI_CPUIDLE_DOMAIN",
+                                    "CONFIG_CPU_IDLE_MULTIPLE_DRIVERS", "CONFIG_DT_IDLE_STATES",
+                                    "CONFIG_DT_IDLE_GENPD"]})
         run("kernel-modules", argv + ["Image", "modules"])
         new_certificate = out / "certs/signing_key.x509"
         cert = identity(new_certificate)

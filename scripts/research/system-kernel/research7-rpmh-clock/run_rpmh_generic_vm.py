@@ -30,8 +30,9 @@ PROFILE = 'research7-rpmh-clock-fedora45-derived-v9'
 SCHEMA = 'tb371fc-r7-generic-vm-v1'
 ROOTFS_PHASE = 'generic-vm-verified-v1'
 CONSTRUCTOR = 'scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py'
-CONSTRUCTOR_SHA = 'd55d3418fae46bec012025f28a48dec284a77d7765f3c68c6492f6c1d0270d3e'
+CONSTRUCTOR_SHA = 'a9d18ef6c5078104e3a9542930c2f362860a6358a5ee731b85d44f1a8f5deba2'
 DRIVER_SHA = '1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da'
+PORTABLE_DRIVER_SHA = '36638d420dd3e0fc6c75fc695b01af383e0ed5fb4580505b03070eed637eda48'
 TOOLS = {
     '/usr/bin/qemu-system-aarch64': {'bytes': 34073536, 'sha256': '2e7fe3008a900980493a85e606036793fd162153edac0228477579988c53e1f5'},
     '/usr/sbin/debugfs': {'bytes': 255824, 'sha256': 'deb37b9515718738f369dfe0546a50a74fdd7d5837046adac272ef6a3381ccee'},
@@ -311,7 +312,7 @@ def validate_phase_result(result, replay, phase, profile, profile_id, initrd_id,
         require(all(original[key] == actual[key] for key in keys), 'same-boot result readback metadata differs')
 
 
-def prepare_sources(repo, work, output):
+def prepare_sources(repo, work, output, portable_bootstrap=None):
     pinned(repo / CONSTRUCTOR, CONSTRUCTOR_SHA)
     constructor = load_module(repo / CONSTRUCTOR, 'r7_vm_constructor')
     source_ids = {CONSTRUCTOR: identity(repo / CONSTRUCTOR)}
@@ -319,7 +320,11 @@ def prepare_sources(repo, work, output):
         source_ids[name] = pinned(repo / name, digest)
     staging = constructor.load_module(repo / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
     materializer = constructor.load_module(repo / 'scripts/research/rootfs/materialize_r5_fedora_recipe.py', 'r7_vm_materializer')
-    derived = constructor.derive_recipe(repo, output / 'expected-r5-template', output / 'expected-recipe', materializer, staging)
+    if portable_bootstrap:
+        require(constructor.qualify_portable_bootstrap(repo, Path(portable_bootstrap['build_result_path'])) ==
+                portable_bootstrap, 'portable bootstrap binding differs')
+    derived = constructor.derive_recipe(repo, output / 'expected-r5-template', output / 'expected-recipe',
+                                        materializer, staging, portable_bootstrap)
     for name in materializer.PINS:
         path = materializer.V9 / name
         source_ids[str(path)] = identity(repo / path)
@@ -330,7 +335,7 @@ def prepare_sources(repo, work, output):
     for name, expected in derived['derived'].items():
         require(staging.identity(work / 'recipe' / name) == expected, 'executed recipe differs: ' + name)
     require(read_json(work / 'recipe/derivation.json') == derived, 'recorded recipe derivation differs')
-    pinned(work / 'recipe/boot_system_vm.py', DRIVER_SHA)
+    pinned(work / 'recipe/boot_system_vm.py', PORTABLE_DRIVER_SHA if portable_bootstrap else DRIVER_SHA)
     load_module(work / 'recipe/stage_r5_fedora.py', 'stage_r5_fedora')
     common = load_module(work / 'recipe/system_common.py', 'system_common')
     reader = load_module(work / 'recipe/read_vm_result.py', 'read_vm_result')
@@ -378,7 +383,7 @@ def run(repo, work, construction_sha):
         lock = os.open(image, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         record['tools'] = {name: pinned(Path(name), expected) for name, expected in TOOLS.items()}
-        source_ids, derived, common, reader, driver = prepare_sources(repo, work, output)
+        source_ids, derived, common, reader, driver = prepare_sources(repo, work, output, construction.get('portable_bootstrap'))
         record['source_inputs'] = source_ids
         profile = common.profile()
         profile_id = pinned(work / 'system-profile.json', construction['profile'])
