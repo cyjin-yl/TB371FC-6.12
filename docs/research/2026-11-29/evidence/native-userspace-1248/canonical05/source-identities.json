@@ -1,0 +1,128 @@
+{
+  "files": {
+    "bootargs-diagnostic.json": {
+      "bytes": 1550,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/bootargs-diagnostic.json",
+      "sha256": "5deb4ce7c6a43a096efefc4c6d5e86a2446ff699695aa30479d836d71f2b8ebc",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "bootargs.diff": {
+      "bytes": 763,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/bootargs.diff",
+      "sha256": "5360f7bd6ae2a50493c2732a4fbf493d99f8e9a83c4368357d45cda32dc4ff3b",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "collect-native-userspace.py": {
+      "bytes": 8322,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/collect-native-userspace.py",
+      "sha256": "c982d3ad0ff864dc84cc9ee97b7b527d1f90f4222eef744fcc7c2d6b2ff134cb",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "collector-execution.json": {
+      "bytes": 1123,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/collector-execution.json",
+      "sha256": "d0f1c5f251c39ea93a044660791826b85f88d988fdd44ff18d414efb5ea66857",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "collector.stderr": {
+      "bytes": 0,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/collector.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "collector.stdout": {
+      "bytes": 463,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/collector.stdout",
+      "sha256": "1aab5ff1ab86b0aaac3ea329abecffa58e106f35e0cb26ba54269a528eb40421",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "console-handoff-observation.json": {
+      "bytes": 3927,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/console-handoff-observation.json",
+      "sha256": "af154cafe9bf50ee3ff4d7979021fee822a686c4652ab0e9f41cb26868d66112",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "gi22-source-binding.json": {
+      "bytes": 657,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/gi22-source-binding.json",
+      "sha256": "d70780dc7721a8dcddc6a26a6abe0c36d46f27f5c5239b50897c6482867d6a87",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "input-identities.json": {
+      "bytes": 5218,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/input-identities.json",
+      "sha256": "485f2268fa81b42d085284d18506cb327b493ea5479f02f1f12730d8149be755",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "native-userspace-result.json": {
+      "bytes": 12838,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/native-userspace-result.json",
+      "sha256": "5c4905d9ea6f4c51046cc6417d5dc7aed66464b4ef290c8613d4de8ae56274a7",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "previous-attempts/linux13-prelaunch-identity-mismatch.json": {
+      "bytes": 16474,
+      "path": "/work/qemu-final-userspace-1248/linux14-evidence/linux13-prelaunch-identity-mismatch.json",
+      "sha256": "6490a4bc3d61c582ed0009642191c32df8e928af64803ae2f9353b62ca3c819b",
+      "source_container": "qemu-tb371fc-dev"
+    },
+    "previous-attempts/linux14-collect-native-userspace.py": {
+      "bytes": 8322,
+      "path": "/work/r7-native-psci-init-1248-20261129-14/collect-native-userspace.py",
+      "sha256": "80b53b98087d29d1868ac839d231989063003d7048c72aada2fcd82076ca2272",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "previous-attempts/linux14-handoff-evidence.json": {
+      "bytes": 3659,
+      "path": "/work/qemu-final-userspace-1248/linux14-evidence/handoff-evidence.json",
+      "sha256": "c82cf7a371c76e0f4220cce2bb3d88ff1be6aa16e451007b80ba7608f75d3d82",
+      "source_container": "qemu-tb371fc-dev"
+    },
+    "previous-attempts/linux14-independent-review.json": {
+      "bytes": 1855,
+      "path": "/work/qemu-final-userspace-1248/linux14-evidence/independent-review-1248.json",
+      "sha256": "d8e221d597fee1ed51a156080b6b6fecbaf77602d41eb46d84b7436f8b89ea8f",
+      "source_container": "qemu-tb371fc-dev"
+    },
+    "previous-attempts/linux14-input-identities.json": {
+      "bytes": 5231,
+      "path": "/work/r7-native-psci-init-1248-20261129-14/input-identities.json",
+      "sha256": "eacf37dbd96054b58079cb22e7c107af4eb7b4a76677246b4e2e9991ca6ddd13",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "previous-attempts/linux14-strict-collector-execution.json": {
+      "bytes": 1762,
+      "path": "/work/qemu-final-userspace-1248/linux14-evidence/strict-collector-execution.json",
+      "sha256": "80d5dcb41b2156438a372f1576b2ec24d8a933ae7e2931124d18c4e44b1e3b48",
+      "source_container": "qemu-tb371fc-dev"
+    },
+    "qemu-build-result.json": {
+      "bytes": 13088,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/qemu-build-result.json",
+      "sha256": "dc9de9d1bef6c804bfacbf6afbf7ff9e839df3e417336f1ea8a93610ff6b6d9b",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "qemu-normal-regression-result.json": {
+      "bytes": 26878,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/qemu-normal-regression-result.json",
+      "sha256": "277f9213da51abfa5227165272f0140790318075c3010762a5d65bb58e3b5fd7",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "run.py": {
+      "bytes": 9568,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/run.py",
+      "sha256": "d0f1ad613ea810034aa562c35e9991e4c6b71ec7291b0a63485719e9b6c3db24",
+      "source_container": "tb371fc-build-ssd-20261123"
+    },
+    "runtime-source.json": {
+      "bytes": 1837,
+      "path": "/work/r7-native-psci-init-1248-20261129-15/runtime-source.json",
+      "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51",
+      "source_container": "tb371fc-build-ssd-20261123"
+    }
+  },
+  "media_repacked_for_this_run": false,
+  "old_run_receipts_modified": false,
+  "raw_serial_in_git": false,
+  "schema": "tb371fc-linux15-exact-source-copies-v1"
+}
