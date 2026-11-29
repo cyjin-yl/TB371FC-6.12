@@ -116,7 +116,13 @@ def install_native_probe(repo, root, staging):
         pinned(source, expected)
         target = staging.under(root, record["target"], mkdir=True)
         require(not os.path.lexists(target), "native probe target already exists")
-        staging.copy_exact(source, target, {**expected, "mode": 0o644})
+        # copy_exact binds the source mode as well as its bytes. A git archive
+        # can materialize 0664 sources; installation still requires 0644.
+        source_identity = staging.identity(source)
+        require({key: source_identity[key] for key in ("bytes", "sha256")} == expected,
+                "native probe source changed before copy")
+        staging.copy_exact(source, target, source_identity)
+        target.chmod(0o644)
         installed[record["target"]] = {**identity(target), "mode": stat.S_IMODE(target.lstat().st_mode)}
         require(installed[record["target"]] == {**expected, "mode": 0o644}, "native probe readback differs")
     link = staging.under(root, NATIVE_PROBE_LINK, mkdir=True)

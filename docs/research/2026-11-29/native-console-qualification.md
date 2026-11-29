@@ -95,9 +95,9 @@ Use fresh output directories. The example source snapshot is independent of
 any source tree already used by a running kernel build.
 
 ```sh
-NATIVE_REPO=/work/r7-native-console-b1eed/source-runtime001
+NATIVE_REPO=/work/r7-native-console-b1eed/source-runtime002
 NATIVE_KERNEL=/work/r7-rpmh-clock-native-console-b1eed-01
-NATIVE_ROOT=/work/fedora-r7-system-native-console-b1eed-01
+NATIVE_ROOT=/work/fedora-r7-system-native-console-b1eed-02
 NATIVE_PORTABLE=/work/r7-native-initramfs-cf805-01/bootstrap-build-01/build-result.json
 NATIVE_R7="$NATIVE_REPO/scripts/research/system-kernel/research7-rpmh-clock"
 
@@ -185,8 +185,8 @@ and guest userspace acceptance are separate results.
 
 ## Source validation
 
-An independent source review found no remaining blocker in the frozen code.
-In the development container, the exact reviewed source passed all 260 tests:
+The initial source revision passed independent review and all 260 tests in the
+development container:
 30 candidate guards, 28 root construction guards, 15 generic wrapper/owned
 process tests, 11 actual allocator compile/execute cases, four bounded child
 probe cases, and the complete 172-test second-stage suite. No tests were
@@ -198,3 +198,30 @@ The six suite logs and source-bound terminal receipt are retained under
 controller `tb371fc-migration-b1eed:linux-profile-gates` exited zero.
 These tests validate source contracts and failure handling. Actual build,
 generic VM and board evidence must be reported from their own completed runs.
+
+### Actual archive-mode failure and correction
+
+The first actual construction used source commit
+`a77ba6d5888e548996bb2ca5be3fb22b87c08e09` and the successful fresh 80-module
+build receipt `157c9ae0d07ac0e4b86f95fb4f23b0c5401d03c7a66860df6d68f06fbfb240e7`.
+On November 29 at 03:58 UTC, both original and copied root tree digests matched,
+but probe installation failed before any generic VM started. The Git archive
+materialized both source probe files with mode 0664; their bytes matched the
+reviewed pins. The installer had passed the required destination mode 0644 to
+`copy_exact`, which also requires the source mode to match. The failure receipt
+and partial root remain in `root-chain001` and
+`/work/fedora-r7-system-native-console-b1eed-01`; they are not qualifications.
+
+The corrected installer reads the actual source identity, verifies its bytes
+against the fixed pins again, and passes that same identity to the unchanged
+strict copying helper. It then sets only the new destination to 0644 and
+performs the original exact bytes/mode readback. It never changes source modes.
+Real-file regressions cover 0664 and 0600 sources, unchanged source identity,
+fixed destination permissions, and modified bytes both before and after the
+initial pin check. Both changed-payload cases reject before creating the target.
+
+The affected container gates passed 217 tests: 30 root construction, 15 generic
+wrapper and the complete 172-test second-stage suite. The constructor, wrapper
+and input-verifier source pins advance together; the probe, service, launcher,
+fresh kernel and builder identities remain unchanged. A new source snapshot and
+new root/output namespace are required for the next actual construction.

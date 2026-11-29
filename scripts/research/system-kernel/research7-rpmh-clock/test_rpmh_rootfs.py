@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import re
+import stat
 import subprocess
 from pathlib import Path
 import tempfile
@@ -674,6 +675,48 @@ class NativeConsoleTests(unittest.TestCase):
             self.assertEqual(os.readlink(root / rootfs.NATIVE_PROBE_LINK), rootfs.NATIVE_PROBE_UNIT)
             with self.assertRaisesRegex(ValueError, 'already exists'):
                 rootfs.install_native_probe(REPO, root, stage)
+
+    def test_probe_source_modes_do_not_change_required_installation_mode(self):
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        for source_mode in (0o664, 0o600):
+            with self.subTest(source_mode=oct(source_mode)), tempfile.TemporaryDirectory() as name:
+                fixture, root = Path(name) / 'repo', Path(name) / 'root'
+                root.mkdir()
+                for basename, spec in rootfs.NATIVE_PROBE_FILES.items():
+                    source = fixture / rootfs.NATIVE_PROBE_SOURCE_DIR / basename
+                    source.parent.mkdir(parents=True, exist_ok=True)
+                    source.write_bytes((REPO / rootfs.NATIVE_PROBE_SOURCE_DIR / basename).read_bytes())
+                    source.chmod(source_mode)
+                result = rootfs.install_native_probe(fixture, root, stage)
+                for basename, spec in rootfs.NATIVE_PROBE_FILES.items():
+                    source = fixture / rootfs.NATIVE_PROBE_SOURCE_DIR / basename
+                    target = root / spec['target']
+                    expected = {key: spec[key] for key in ('bytes', 'sha256')}
+                    self.assertEqual(rootfs.identity(source), expected)
+                    self.assertEqual(stat.S_IMODE(source.stat().st_mode), source_mode)
+                    self.assertEqual(stage.identity(target), {**expected, 'mode': 0o644})
+                    self.assertEqual(result['files'][spec['target']], {**expected, 'mode': 0o644})
+
+    def test_probe_source_mode_handling_still_rejects_changed_payload(self):
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        for when in ('before-pin', 'after-pin'):
+            with self.subTest(when=when), tempfile.TemporaryDirectory() as name:
+                fixture, root = Path(name) / 'repo', Path(name) / 'root'
+                root.mkdir()
+                basename, spec = next(iter(rootfs.NATIVE_PROBE_FILES.items()))
+                source = fixture / rootfs.NATIVE_PROBE_SOURCE_DIR / basename
+                source.parent.mkdir(parents=True)
+                raw = (REPO / rootfs.NATIVE_PROBE_SOURCE_DIR / basename).read_bytes()
+                source.write_bytes(raw + b'\n# changed\n' if when == 'before-pin' else raw)
+                source.chmod(0o664)
+                def changed_identity(path):
+                    path.write_bytes(raw + b'\n# changed after pin\n')
+                    return stage.identity(path)
+                reader = stage if when == 'before-pin' else SimpleNamespace(
+                    under=stage.under, identity=changed_identity, copy_exact=stage.copy_exact)
+                with self.assertRaises(ValueError):
+                    rootfs.install_native_probe(fixture, root, reader)
+                self.assertFalse((root / spec['target']).exists())
 
     def test_probe_requires_all_eight_online_cpus_without_duplicates(self):
         probe = rootfs.load_module(HERE / 'native_userspace_probe.py', 'native_console_probe')
