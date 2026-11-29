@@ -28,8 +28,8 @@ INPUT_PROFILES = (INPUT_PROFILE, NATIVE_PROFILE)
 CONTRACT_SCHEMA = 'tb371fc-r7-second-stage-input-contract-v1'
 ROOTFS_PHASE = 'constructed-unbooted-prelabel-v1'
 GENERIC_VM_PHASE = 'generic-vm-verified-v1'
-GENERIC_VM_WRAPPER_SHA = '34d1deaff1cda7dc8d5e619f78d7e6125ac9805e914860e004a94533f6c00115'
-GENERIC_VM_DRIVER_SHA = '1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da'
+GENERIC_VM_WRAPPER_SHA = '7ef6d7e12f904b79f87d9365f7a6230428c1552c03d548043f78387762e8172a'
+GENERIC_VM_DRIVER_SHA = 'bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8'
 GENERIC_VM_TOOLS = {
     '/usr/bin/qemu-system-aarch64': {'bytes': 34073536, 'sha256': '2e7fe3008a900980493a85e606036793fd162153edac0228477579988c53e1f5'},
     '/usr/sbin/debugfs': {'bytes': 255824, 'sha256': 'deb37b9515718738f369dfe0546a50a74fdd7d5837046adac272ef6a3381ccee'},
@@ -40,7 +40,7 @@ SYSTEM_PROFILE = 'research7-rpmh-clock-fedora45-derived-v9'
 PREFIX = 'modules/lib/modules/' + RELEASE + '/'
 ROOTFS_BYTES = 4 * 1024**3
 BUILD_RECIPE_SHA = '0d43407751d4da3efd18e237094f4d0e7e11e085dc8f40901ea5bdaf7cb89b47'
-CONSTRUCTOR_SHA = '03bbecb4e70ec483806cfcfae2e3a34967419146b40e47c847829304939e3a47'
+CONSTRUCTOR_SHA = 'f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1'
 SIGNATURE_VERIFIER_SHA = '8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082'
 ABI_VERIFIER_SHA = '8e207831577a1537eec3e7a6d6f1ee0eeb0bd610db44c48f3736bf6af28734b9'
 # These are the qualified 8-GiB native allocator inputs, not the historical
@@ -63,7 +63,7 @@ BOOTSTRAP_SHA = '0bc3f0fbb814ece1133b16e36c6b3c402fbf5456d366fb99f4fe2783c87c1d1
 PORTABLE_BOOTSTRAP_SHA = 'f454b8b3eeaa86d13396ca82b9e1d618741849c2e57e2b35ba2aa2c4a07f925c'
 PORTABLE_SOURCE_SHA = '50b09c3b369951dbf2dd1460bc6b0ab262e32b799f3f4e4e388fe17b8ea2e3db'
 PORTABLE_RECIPE_SHA = '613675598a4a7c3738cae2b7f49721babfd97cadeb4bfa28ce93a4ef43fd4fef'
-PORTABLE_VM_DRIVER_SHA = '36638d420dd3e0fc6c75fc695b01af383e0ed5fb4580505b03070eed637eda48'
+PORTABLE_VM_DRIVER_SHA = '5c704acc868b37ff42e7b2ed297f921eb237d53272984a86be1ebd02c766f83e'
 METADATA = {'modules.builtin', 'modules.builtin.modinfo', 'modules.order'}
 ARTIFACTS = {'Image', 'board.dtb', 'kernel.config', 'kernel.release', 'System.map',
              'Module.symvers', 'signing-cert.der', 'kernel.btf'} | METADATA

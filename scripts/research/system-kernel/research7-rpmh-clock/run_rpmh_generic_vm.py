@@ -30,9 +30,9 @@ PROFILE = 'research7-rpmh-clock-fedora45-derived-v9'
 SCHEMA = 'tb371fc-r7-generic-vm-v1'
 ROOTFS_PHASE = 'generic-vm-verified-v1'
 CONSTRUCTOR = 'scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py'
-CONSTRUCTOR_SHA = '03bbecb4e70ec483806cfcfae2e3a34967419146b40e47c847829304939e3a47'
-DRIVER_SHA = '1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da'
-PORTABLE_DRIVER_SHA = '36638d420dd3e0fc6c75fc695b01af383e0ed5fb4580505b03070eed637eda48'
+CONSTRUCTOR_SHA = 'f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1'
+DRIVER_SHA = 'bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8'
+PORTABLE_DRIVER_SHA = '5c704acc868b37ff42e7b2ed297f921eb237d53272984a86be1ebd02c766f83e'
 TOOLS = {
     '/usr/bin/qemu-system-aarch64': {'bytes': 34073536, 'sha256': '2e7fe3008a900980493a85e606036793fd162153edac0228477579988c53e1f5'},
     '/usr/sbin/debugfs': {'bytes': 255824, 'sha256': 'deb37b9515718738f369dfe0546a50a74fdd7d5837046adac272ef6a3381ccee'},

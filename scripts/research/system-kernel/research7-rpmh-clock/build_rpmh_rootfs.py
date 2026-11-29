@@ -450,27 +450,49 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     values = {name: (template / name).read_bytes() for name in original["derived"]}
     # --collect may unload a successful unit between the first read and stop.
     # Recheck afterward; the existing final collection wait still requires absence.
-    values["transient_protocol.py"] = once(values["transient_protocol.py"].decode(),
+    protocol = once(values["transient_protocol.py"].decode(),
         "                require(stopped.returncode == 0, 'owned transient unit could not be stopped')\n",
         "                state = show_unit(name, ['LoadState'])['LoadState']\n"
         "                require(stopped.returncode == 0 or state == 'not-found',\n"
-        "                        'owned transient unit could not be stopped')\n").encode()
-    # Share the existing READY/whole-operation deadlines with the manager read.
-    # A separate 1.5s subprocess limit can expire while qualification time remains.
-    protocol = once(values["transient_protocol.py"].decode(),
-        "                        observation_started = time.monotonic()\n",
-        "                        observation_started = time.monotonic()\n"
-        "                        qualification_deadline = min(observation_started + 2.5, deadline)\n")
-    protocol = once(protocol,
-        "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
-        "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=1.5)\n",
-        "                        remaining = qualification_deadline - time.monotonic()\n"
-        "                        require(remaining > 0, 'external qualification exhausted the worker GO budget')\n"
-        "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
-        "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=remaining)\n")
-    values["transient_protocol.py"] = once(protocol,
-        "                        require(time.monotonic() - observation_started < 2.5,\n",
-        "                        require(time.monotonic() < qualification_deadline,\n").encode()
+        "                        'owned transient unit could not be stopped')\n")
+    # TCG observation uses one shared qualification deadline, capped by the
+    # operation deadline. These are test-policy bounds, not measured minima.
+    for old, new in (
+        ("'--property=RuntimeMaxSec=8s'", "'--property=RuntimeMaxSec=15s'"),
+        ("deadline = started + 12.0", "deadline = started + 20.0"),
+        ("exceeded its 12s deadline", "exceeded its 20s deadline"),
+        ("actual_properties['RuntimeMaxUSec'] == '8s'",
+         "actual_properties['RuntimeMaxUSec'] == '15s'"),
+        ("                        observation_started = time.monotonic()\n",
+         "                        observation_started = time.monotonic()\n"
+         "                        qualification_deadline = min(deadline, observation_started + 5.0)\n"
+         "                        progress('transient_ready_received', {'unit': name, 'mode': mode,\n"
+         "                            'ready_received_after_start_seconds': observation_started - started,\n"
+         "                            'qualification_budget_seconds': qualification_deadline - observation_started})\n"),
+        ("                        # One manager query supplies all relevant unit properties.\n"
+         "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
+         "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=1.5)\n",
+         "                        # One manager query shares the remaining qualification/operation budget.\n"
+         "                        query_remaining = qualification_deadline - time.monotonic()\n"
+         "                        require(query_remaining > 0, 'external qualification exhausted the worker GO budget')\n"
+         "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
+         "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=query_remaining)\n"),
+        ("                        require(time.monotonic() - observation_started < 2.5,\n",
+         "                        qualification_finished = time.monotonic()\n"
+         "                        require(qualification_finished < qualification_deadline,\n"),
+        ("                            'unit_properties': actual_properties,\n",
+         "                            'unit_properties': actual_properties,\n"
+         "                            'timing': {'ready_received_after_start_seconds': observation_started - started,\n"
+         "                                'qualification_seconds': qualification_finished - observation_started,\n"
+         "                                'qualification_finished_after_start_seconds': qualification_finished - started},\n"),
+        ("        child.wait(timeout=1)\n",
+         "        remaining = deadline - time.monotonic()\n"
+         "        require(remaining > 0, 'owned system-bus operation exceeded its 20s deadline')\n"
+         "        child.wait(timeout=min(1, remaining))\n"
+         "        require(time.monotonic() < deadline, 'owned system-bus operation exceeded its 20s deadline')\n"),
+    ):
+        protocol = once(protocol, old, new)
+    values["transient_protocol.py"] = protocol.encode()
     guest = once(values["guest_verify_system.py"].decode(),
                  "profile['root_label'] == 'tb371fc-r5-f45'",
                  "profile['root_label'] == '" + LABEL + "'")
@@ -498,10 +520,26 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     require(hashlib.sha256(values["boot_system_vm.py"]).hexdigest() ==
             "1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da",
             "VM driver failure-shutdown derivation differs")
+    values["guest_verify_system.py"] = once(values["guest_verify_system.py"].decode(),
+        "active 12-second budget.", "active operation budget.").encode()
     failure_shutdown = {"scope": "R7 failure evidence shutdown only; acceptance gates unchanged",
         "base": {"guest_verify_system.py": guest_before, "boot_system_vm.py": boot_before},
         "derived": {name: {"bytes": len(values[name]), "sha256": hashlib.sha256(values[name]).hexdigest()}
                     for name in ("guest_verify_system.py", "boot_system_vm.py")}}
+    # The independent host descriptor gate must require the same fixed unit
+    # runtime as run_transient. Keep this separate from the shutdown checkpoint.
+    runtime_base = dict(failure_shutdown["derived"]["boot_system_vm.py"])
+    values["boot_system_vm.py"] = once(values["boot_system_vm.py"].decode(),
+        "properties['RuntimeMaxUSec'] == '8s'",
+        "properties['RuntimeMaxUSec'] == '15s'").encode()
+    runtime_driver = {"bytes": len(values["boot_system_vm.py"]),
+                      "sha256": hashlib.sha256(values["boot_system_vm.py"]).hexdigest()}
+    require(runtime_driver["sha256"] ==
+            "bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8",
+            "VM driver transient runtime policy derivation differs")
+    runtime_policy = {"scope": "R7 fixed 15s host unit-runtime gate, before optional portable marker",
+        "unit_runtime_max": "15s", "base": {"boot_system_vm.py": runtime_base},
+        "derived": {"boot_system_vm.py": runtime_driver}}
     worker = once(values["guest_transient_worker.py"].decode(),
                   "PROFILE_NAME = 'research5-services-fedora45-derived-v9'", "PROFILE_NAME = '" + PROFILE + "'")
     require(worker.count(R5_RELEASE) == 2, "R5 worker release guards changed")
@@ -509,6 +547,10 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     worker = once(worker, "'worker is limited to the owned research5 ARM64 kernel'",
                   "'worker is limited to the owned research7 ARM64 kernel'")
     worker = once(worker, "profile['root_label'] == 'tb371fc-r5-f45'", "profile['root_label'] == '" + LABEL + "'")
+    worker = once(worker, "deadline = time.monotonic() + 3.0", "deadline = time.monotonic() + 6.0")
+    worker = once(worker, "    require(bytes(received) == ('GO ' + nonce + '\\n').encode('ascii'),\n",
+                  "    require(time.monotonic() < deadline, 'bounded GO input deadline elapsed')\n"
+                  "    require(bytes(received) == ('GO ' + nonce + '\\n').encode('ascii'),\n")
     values["guest_transient_worker.py"] = worker.encode()
     common = values["system_common.py"].decode()
     for old, new in (("R5-specific", "R7-specific"), ("tb371fc-r5-f45", LABEL),
@@ -567,6 +609,7 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
               "derived": {name: staging.identity(recipe / name) for name in sorted(values)},
               "changed_from_r5_template": [name for name in sorted(values) if values[name] != (template / name).read_bytes()],
               "byte_identical_acceptance_sources": list(unchanged), "failure_shutdown_derivation": failure_shutdown,
+              "transient_runtime_derivation": runtime_policy,
               "supplier_drivers": drivers.split(), "portable_bootstrap": portable_bootstrap,
               "frozen_recipe_written": False, "runtime_acceptance_verified": False}
     save(recipe / "derivation.json", result)

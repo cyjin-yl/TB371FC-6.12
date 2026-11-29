@@ -228,7 +228,7 @@ still requires `not-found`; the state queries retain their separate timeouts.
 This cleanup cannot convert a preceding protocol or worker failure to success.
 The frozen V9 protocol and receipts from earlier attempts remain unchanged.
 
-## Shared qualification deadline after the actual CF805-02 run
+## Historical fde0 shared-deadline candidate after CF805-02
 
 The corrected-GC root reached three complete transient observations, then the
 restricted proc-read manager query hit its independent 1.5-second timeout. The
@@ -237,18 +237,59 @@ its formal verify had zero values in all eleven warning/audit counters. The
 worker's 8-second runtime limit fired later during cleanup, not before the
 initial query exception. No complete restricted-proc observation is claimed.
 
-The R7 derivation now uses the remaining time before the earlier of the
-existing READY qualification deadline and whole-operation deadline. It checks
-that same absolute deadline again after the six manager properties and final
-worker identity readback, before sending GO. The 2.5-second qualification,
-3-second worker wait, 8-second RuntimeMax and 12-second operation limits are
-unchanged. There is no retry, deadline refresh or exception suppression. The
-frozen v9 worker, host parser, verifier, 82-query policy matrix and cleanup
-requirements stay unchanged.
+The historical `fde0e63a` candidate used the remaining time before the earlier
+of the existing READY qualification deadline and whole-operation deadline. It
+checked that same absolute deadline again after the six manager properties and
+final worker identity readback, before sending GO. That candidate retained the
+2.5-second qualification, 3-second worker wait, 8-second RuntimeMax and 12-second
+operation limits, with no retry, deadline refresh or exception suppression.
+Its frozen v9 worker, host parser, verifier, 82-query policy matrix and cleanup
+requirements were unchanged.
 
 The actual established-container run passed all 21 rootfs regression methods
 (original 14 plus 7 deadline cases). The first test dispatch used an incorrect
 flattened package layout and failed before importing any tests; that evidence
 is preserved. A fresh directory with the correct repository layout ran the
-same frozen source bytes. This is a regression-suite result; a newly constructed
-root and successful generic VM remain required before native preparation.
+same frozen source bytes. That candidate was not used to construct a new root:
+the admission check observed the original owner's CF805-03 construction and
+stopped before creating or uploading the competing execution namespace. The
+21-test result belongs to those historical source bytes.
+
+## Current PR33 policy and independent host runtime binding
+
+The current R7 derivation retains PR33's explicit TCG test-policy limits:
+five seconds for parent qualification, six seconds for the worker's GO wait,
+15 seconds for the transient unit and 20 seconds for the operation. The single
+manager query uses the remaining qualification budget capped by the operation
+deadline. The parent checks that same absolute deadline before GO and the
+operation deadline around final client reaping; the worker checks its deadline
+after reading GO. READY and completed qualification progress retain actual
+timing. These limits are declared policy, not measured minimum requirements.
+No query retry or deadline refresh is added.
+
+PR33 changed the unit command and guest property check to 15 seconds but left
+the independent host descriptor gate requiring eight seconds. This made the
+guest and host contracts incompatible. The R7 constructor now derives that
+host predicate to require exactly `RuntimeMaxUSec == '15s'` for both legacy and
+portable observers. Eight seconds, other values and missing properties remain
+rejected. Process, context, cgroup, nonce, profile, worker identity, descriptor
+and audit checks are preserved; the frozen V9 source is untouched.
+
+The original failure-shutdown derivation still records its accurate intermediate
+driver identity (`1843945b...`). A separate `transient_runtime_derivation` records
+the subsequent exact host-predicate change before the optional portable marker.
+The final legacy driver is `bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8`;
+the final portable driver is `5c704acc868b37ff42e7b2ed297f921eb237d53272984a86be1ebd02c766f83e`.
+The constructor, generic wrapper and native input verifier bind those identities
+together. Prior roots and generic receipts cannot be relabelled with the new
+constructor or driver identities; this correction requires a new construction
+and a fresh complete generic run before native preparation.
+
+The regression source contains 23 methods: the 14 PR33 methods (including its
+deadline/GO/reap and GC subcases), all seven complete-property and late-GO tests
+from fde0 adapted to the current policy, and two cross-contract tests. The latter
+execute the actual derived legacy and portable host functions for all four
+transient routes, reject old/wrong/missing runtime values and other bad identity
+or FD properties, and verify the generated drivers against every consumer pin
+and the separate derivation checkpoints. This source update does not claim that
+the new 23-method candidate or a new guest has already passed.
