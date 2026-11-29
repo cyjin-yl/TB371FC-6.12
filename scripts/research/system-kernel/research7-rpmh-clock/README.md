@@ -293,3 +293,26 @@ transient routes, reject old/wrong/missing runtime values and other bad identity
 or FD properties, and verify the generated drivers against every consumer pin
 and the separate derivation checkpoints. This source update does not claim that
 the new 23-method candidate or a new guest has already passed.
+
+## Optional native console interconnect profile
+
+Use `--native-console` on the existing fresh candidate builder to resolve the
+GENI UART's SM8250 interconnect and BCM voter dependencies as built-ins.
+The default profile and its exact configuration remain unchanged. The option
+adds exactly five `m -> y` Kconfig changes, verified against an exact expected
+config, and converts exactly four known module paths into built-ins: the
+installed set is 80 instead of 84. It does not enable a DT node or change
+pinmux. Its construction profile is `r7-native-console-v1`; it must not be
+substituted for an existing 84-module qualification receipt.
+
+The [executed native console follow-up](../../../../docs/research/2026-11-29/evidence/r7-native-console/README.md)
+retains the actual development build and same-build media refresh, including
+80 root and 20 initramfs modules, and the separate three-property debug UART
+DT derivative. That incremental run preserved its previous signing key;
+the supported fresh builder still creates its own new key and checks all
+original source/security constraints. Thirty focused candidate/ABI cases
+cover both configurations and exact module-count validation.
+
+Kernel construction, DT preparation and offline media checks do not establish
+a registered UART or real-root userspace. The follow-up evidence records
+the actual diagnostic boundary and QEMU wiring defect separately.

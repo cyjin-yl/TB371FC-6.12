@@ -30,6 +30,16 @@ R5_PANEL_SHA = "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33
 R6_PANEL_SHA = "9bc1c7fb376af05823bc933bbd730f0dcdc45807da383dc47e266509f75ed149"
 R6_CONFIG_SHA = "5a8ec0c9e1c8eccb10fd12f25a05268b0d739f8bc77d9536a9e664f24bae0e72"
 R7_CONFIG_SHA = "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
+NATIVE_CONSOLE_CONFIG_SHA = "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+NATIVE_CONSOLE_SYMBOLS = (
+    "INTERCONNECT_QCOM", "INTERCONNECT_QCOM_BCM_VOTER",
+    "INTERCONNECT_QCOM_RPMH_POSSIBLE", "INTERCONNECT_QCOM_RPMH",
+    "INTERCONNECT_QCOM_SM8250",
+)
+NATIVE_CONSOLE_BUILTINS = tuple("kernel/drivers/interconnect/qcom/" + name + ".ko"
+                              for name in ("icc-bcm-voter", "icc-rpmh",
+                                           "interconnect_qcom", "qnoc-sm8250"))
+
 R6_BUILD_SHA = "f37fbe20624e7f49bdf09eeda28b536fe4da24f9379143efeac598da5a110cc7"
 R6_SIGNATURE_SHA = "ab6e20a596985377ab112f6a258f861fdb28c307cb88342166fc54d29f1f5dfa"
 R5_RECIPE_SHA = "053178a79838a69440a5e18f01f4fc9a9dc8a81c11347f1689c8e062d530439a"
@@ -83,7 +93,8 @@ def write_new(path, value):
         stream.write("\n")
 
 
-def expected_config(raw):
+def expected_config(raw, *, native_console=False):
+    require(type(native_console) is bool, "native-console must be a boolean")
     require(hashlib.sha256(raw).hexdigest() == R6_CONFIG_SHA, "complete R6 config differs")
     old = b'CONFIG_LOCALVERSION="-tb371fc-research6-tianma-off"'
     new = b'CONFIG_LOCALVERSION="-tb371fc-research7-rpmh-clock"'
@@ -104,7 +115,21 @@ def expected_config(raw):
         result = result.replace(original, enabled)
     require(len(result) == 223490 and hashlib.sha256(result).hexdigest() == R7_CONFIG_SHA,
             "R7 config expectation differs")
+    if native_console:
+        for symbol in NATIVE_CONSOLE_SYMBOLS:
+            original = ("CONFIG_" + symbol + "=m\n").encode()
+            require(result.count(original) == 1, "ambiguous native console configuration")
+            result = result.replace(original, ("CONFIG_" + symbol + "=y\n").encode())
+        require(hashlib.sha256(result).hexdigest() == NATIVE_CONSOLE_CONFIG_SHA,
+                "native console config expectation differs")
     return result
+
+
+def expected_module_paths(baseline, *, native_console=False):
+    require(type(native_console) is bool, "native-console must be a boolean")
+    require(len(baseline) == len(set(baseline)) == 84, "exact R6 module baseline required")
+    require(set(NATIVE_CONSOLE_BUILTINS) <= set(baseline), "native console baseline modules missing")
+    return sorted(set(baseline) - set(NATIVE_CONSOLE_BUILTINS)) if native_console else list(baseline)
 
 
 def source_inventory(root):
@@ -181,7 +206,8 @@ def baseline_receipts(baseline):
     return build, sorted(name[len(prefix):] for name in modules)
 
 
-def build(repo, r5, baseline, work):
+def build(repo, r5, baseline, work, *, native_console=False):
+    require(type(native_console) is bool, "native-console must be a boolean")
     require(work.is_absolute() and work.parent == Path("/work") and work.name.startswith("r7-rpmh-clock-")
             and not os.path.lexists(work), "fresh /work/r7-rpmh-clock-* required")
     require(os.environ.get("MAKEFLAGS") == "-j2", "use the admitted two-job build environment")
@@ -196,6 +222,9 @@ def build(repo, r5, baseline, work):
               "scope": "fresh R7 ARM64 construction and offline module qualification",
               "kernel_release": RELEASE, "native_hardware_passes_added": 0,
               "old_objects_copied": False, "old_private_key_copied": False,
+              "construction_profile": "r7-native-console-v1" if native_console else "r7-rpmh-v1",
+              "native_console_providers_builtin": native_console,
+              "native_debug_uart_dtb_enabled": False,
               "runtime_signature_enforcement_verified": False, "commands": [], "inputs": {}}
     env = dict(os.environ)
     env.update(PATH="/usr/lib/llvm-19/bin:" + env["PATH"], LC_ALL="C", TZ="UTC", PYTHONDONTWRITEBYTECODE="1")
@@ -295,6 +324,9 @@ def build(repo, r5, baseline, work):
         recipe_inputs = {Path(__file__): record["recipe"],
                          Path(__file__).with_name("verify_module_abi.py"): identity(Path(__file__).with_name("verify_module_abi.py")),
                          Path(__file__).with_name("system.config"): identity(Path(__file__).with_name("system.config"))}
+        console_fragment = Path(__file__).with_name("native-console.config")
+        if native_console:
+            recipe_inputs[console_fragment] = identity(console_fragment)
         tools = {}
         record["toolchain"] = tools
         for name in TOOLCHAIN:
@@ -322,12 +354,14 @@ def build(repo, r5, baseline, work):
         record["inputs"]["r5_recipe"] = pinned(r5 / "recipe-v1/build_system.py", R5_RECIPE_SHA)
         namespace = runpy.run_path(str(r5 / "recipe-v1/build_system.py"))
         namespace["verify_source"](r5)
-        retained, expected_modules = baseline_receipts(baseline)
+        retained, baseline_modules = baseline_receipts(baseline)
+        expected_modules = expected_module_paths(baseline_modules, native_console=native_console)
         recipe_inputs[r5 / "kernel-out/certs/signing_key.x509"] = identity(r5 / "kernel-out/certs/signing_key.x509")
         record["inputs"]["r6_build"] = pinned(baseline / "build-result.json", R6_BUILD_SHA)
         record["inputs"]["r6_signatures"] = pinned(baseline / "module-signatures.json", R6_SIGNATURE_SHA)
         record["inputs"]["r6_config"] = pinned(baseline / "artifacts/kernel.config", R6_CONFIG_SHA)
-        expected = expected_config((baseline / "artifacts/kernel.config").read_bytes())
+        expected = expected_config((baseline / "artifacts/kernel.config").read_bytes(),
+                                   native_console=native_console)
         r5_inventory = source_inventory(r5 / R5_SOURCE)
         r6_inventory = source_inventory(baseline / "linux")
         compare_sources(r5_inventory, r6_inventory)
@@ -354,19 +388,26 @@ def build(repo, r5, baseline, work):
                                        "--drm-panel-source", target / "drivers/gpu/drm/drm_panel.c"])
         fragment = Path(__file__).with_name("system.config")
         record["inputs"]["fragment"] = identity(fragment)
+        fragments = [fragment]
+        if native_console:
+            fragments.append(console_fragment)
+            record["inputs"]["native_console_fragment"] = identity(console_fragment)
         shutil.copyfile(baseline / "artifacts/kernel.config", out / "base.config")
         run("merge-config", ["bash", target / "scripts/kconfig/merge_config.sh", "-m", "-O", out,
-                             out / "base.config", fragment], extra_env={"KCONFIG_CONFIG": str(out / ".config")})
+                             out / "base.config", *fragments], extra_env={"KCONFIG_CONFIG": str(out / ".config")})
         argv = ["make", "-C", str(target), "O=" + str(out), "KCONFIG_CONFIG=.config", "ARCH=arm64", "LLVM=1",
                 "CC=clang --sysroot=" + str(r5 / "target-sysroot")]
         run("olddefconfig", argv + ["olddefconfig"])
-        require((out / ".config").read_bytes() == expected, "olddefconfig exceeds exact seven-symbol delta")
+        require((out / ".config").read_bytes() == expected, "olddefconfig exceeds the exact selected profile delta")
         record["candidate_config"] = identity(out / ".config")
         write_new(work / "configuration.json", {"passed": True, "config": record["candidate_config"],
                   "expected_release": RELEASE, "exact_changes": ["CONFIG_LOCALVERSION", "CONFIG_QCOM_CLK_RPMH",
                                     "CONFIG_ARM_PSCI_CPUIDLE", "CONFIG_ARM_PSCI_CPUIDLE_DOMAIN",
                                     "CONFIG_CPU_IDLE_MULTIPLE_DRIVERS", "CONFIG_DT_IDLE_STATES",
-                                    "CONFIG_DT_IDLE_GENPD"]})
+                                    "CONFIG_DT_IDLE_GENPD"] +
+                                    (["CONFIG_" + symbol for symbol in NATIVE_CONSOLE_SYMBOLS]
+                                     if native_console else []),
+                  "native_console_providers_builtin": native_console})
         run("kernel-modules", argv + ["Image", "modules"])
         new_certificate = out / "certs/signing_key.x509"
         cert = identity(new_certificate)
@@ -392,16 +433,22 @@ def build(repo, r5, baseline, work):
                 "installed": identity(installed_release / name),
                 "relationship": "Kbuild kernel-prefix and .o-to-.ko transform" if name == "modules.order" else "byte-identical"}
         require(sorted((installed_release / "modules.order").read_text().splitlines()) == expected_modules,
-                "installed module order differs from the exact 84-module set")
+                "installed module order differs from the exact selected profile set")
+        if native_console:
+            require(set(NATIVE_CONSOLE_BUILTINS) <=
+                    set((installed_release / "modules.builtin").read_text().splitlines()),
+                    "native console providers are absent from Kbuild builtin metadata")
+        record["newly_builtin_modules"] = list(NATIVE_CONSOLE_BUILTINS) if native_console else []
         run("module-signatures", ["python3", "-B", signature_verifier, "--modules", work / "modules",
-                                  "--certificate", new_certificate, "--expected-count", "84",
+                                  "--certificate", new_certificate, "--expected-count", str(len(expected_modules)),
                                   "--output", work / "module-signatures.json"])
         write_new(work / "expected-module-paths.json", expected_modules)
         abi_verifier = Path(__file__).with_name("verify_module_abi.py")
         record["inputs"]["abi_verifier"] = identity(abi_verifier)
         run("module-abi", ["python3", "-B", abi_verifier, "--modules", work / "modules/lib/modules" / RELEASE,
                            "--release", RELEASE, "--symvers", out / "Module.symvers",
-                           "--expected-paths", work / "expected-module-paths.json", "--output", work / "module-abi.json"])
+                           "--expected-paths", work / "expected-module-paths.json",
+                           "--expected-count", str(len(expected_modules)), "--output", work / "module-abi.json"])
         modules = sorted((work / "modules/lib/modules" / RELEASE).rglob("*.ko"))
         require([str(p.relative_to(work / "modules/lib/modules" / RELEASE)) for p in modules] == expected_modules,
                 "module set changed during qualification")
@@ -450,5 +497,7 @@ if __name__ == "__main__":
     p.add_argument("--r5", type=Path, default=Path("/work/research5-services"))
     p.add_argument("--baseline", type=Path, default=Path("/work/tianma-r6-build-ec332-01"))
     p.add_argument("--work", type=Path, required=True)
+    p.add_argument("--native-console", action="store_true",
+                   help="build native GENI UART ICC providers in; base DT remains unchanged")
     args = p.parse_args()
-    build(args.repo, args.r5, args.baseline, args.work)
+    build(args.repo, args.r5, args.baseline, args.work, native_console=args.native_console)

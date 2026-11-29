@@ -1,0 +1,506 @@
+{
+  "schema": "tb371fc-r7-native-console-executed-summary-v1",
+  "input_profile": "r7-native-development-v1",
+  "fresh_recipe_qualification_claimed": false,
+  "physical_hardware_tested": false,
+  "userspace_verified": false,
+  "kernel_receipt": {
+    "path": "/work/r7-uart-icc-1248-20261129-01/validated-result.json",
+    "bytes": 9883,
+    "sha256": "ec92fe6bafaed4410b0e3801759e5acd04f6cf7075f970bb602a659ad6ae6b72"
+  },
+  "media_receipt": {
+    "path": "/work/r7-uart-icc-media-1248-20261129-02/result.json",
+    "bytes": 101254,
+    "sha256": "3b72378eecaf66fa1441e3b36766a3dfbf14585e89625646430adb387df439bf"
+  },
+  "dtb_receipt": {
+    "path": "/work/r7-debug-uart-dtb-1248-20261129-02/result.json",
+    "bytes": 2758,
+    "sha256": "f2aee6112ff3c47877858cf4863dcb40d33b4323ab27772c4e8fac36655e00ee"
+  },
+  "executed_scripts": {
+    "incremental-build.py": {
+      "path": "/work/r7-uart-icc-1248-20261129-01/build.py",
+      "bytes": 7490,
+      "sha256": "bf969a8aa7920e4904d75adaa9fe8683cc823f519ec38d463a51a362883b51d9"
+    },
+    "incremental-validate.py": {
+      "path": "/work/r7-uart-icc-1248-20261129-01/validate.py",
+      "bytes": 2599,
+      "sha256": "76093624a0e79b8f634f26f0c601980963945f110b2640da005df04808701b47"
+    },
+    "repack.py": {
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/repack.py",
+      "bytes": 17544,
+      "sha256": "5b2ad1dd7b56bf7af4f1b47da605699572e28cc23fb2fec3b3815da62b942bca"
+    },
+    "derive-dtb.py": {
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-01/derive.py",
+      "bytes": 3044,
+      "sha256": "cc25b2e0cec886b0fc1cb467ad058b81e3101713fcba8dd428d2ac24112fb814"
+    },
+    "normalize-dtb.py": {
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/normalize.py",
+      "bytes": 1611,
+      "sha256": "2f97488d802222b31bce7dc864605c1e932b4ee7cfa7b664839b359b32fd0d5a"
+    }
+  },
+  "kernel": {
+    "status": "built-and-modules-verified",
+    "source": "/work/r7-rpmh-clock-native-pgtable-cf805-01/linux",
+    "old_output": "/work/r7-psci-domains-1248-20261129-01/out",
+    "new_output": "/work/r7-uart-icc-1248-20261129-01/out",
+    "source_changes": false,
+    "config_changes": {
+      "CONFIG_INTERCONNECT_QCOM_RPMH": {
+        "before": "m",
+        "after": "y"
+      },
+      "CONFIG_INTERCONNECT_QCOM_BCM_VOTER": {
+        "before": "m",
+        "after": "y"
+      },
+      "CONFIG_INTERCONNECT_QCOM_RPMH_POSSIBLE": {
+        "before": "m",
+        "after": "y"
+      },
+      "CONFIG_INTERCONNECT_QCOM": {
+        "before": "m",
+        "after": "y"
+      },
+      "CONFIG_INTERCONNECT_QCOM_SM8250": {
+        "before": "m",
+        "after": "y"
+      }
+    },
+    "artifacts": {
+      "kernel.config": {
+        "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/kernel.config",
+        "bytes": 223490,
+        "sha256": "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+      },
+      "signing-cert.der": {
+        "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/signing-cert.der",
+        "bytes": 1324,
+        "sha256": "82e040d201bfe1bf6247f64486f7149600c2fe1d78b01a53272b3506e5b19684"
+      },
+      "Image": {
+        "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/Image",
+        "bytes": 41228296,
+        "sha256": "932b52845cd593cce0dd5835f43176df074cb10e1224634c63f326368f9eac69"
+      },
+      "System.map": {
+        "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/System.map",
+        "bytes": 5678430,
+        "sha256": "32ff4e4178add87d7d60209dc8c6d85f9a6c722c9ae807ceb2516536cba0fc62"
+      }
+    },
+    "module_count": 80,
+    "newly_builtin_modules": [
+      "kernel/drivers/interconnect/qcom/icc-bcm-voter.ko",
+      "kernel/drivers/interconnect/qcom/icc-rpmh.ko",
+      "kernel/drivers/interconnect/qcom/interconnect_qcom.ko",
+      "kernel/drivers/interconnect/qcom/qnoc-sm8250.ko"
+    ],
+    "construction_attempt": {
+      "path": "/work/r7-uart-icc-1248-20261129-01/result.json",
+      "bytes": 7956,
+      "sha256": "d1e27c95f851eb42201256df105d922677c163dc27c2ebfb5723486b8233a8cb"
+    },
+    "earlier_verification_error": "RuntimeError: same-build-module-abi exited 1; see its retained log",
+    "module_abi_verifier": {
+      "path": "/work/r7-uart-icc-1248-20261129-01/verify_module_abi.py",
+      "bytes": 8756,
+      "sha256": "3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb"
+    },
+    "actual_module_count_bound": 80,
+    "followup_commands": [
+      {
+        "name": "count-aware-module-abi",
+        "argv": [
+          "python3",
+          "-B",
+          "/work/r7-uart-icc-1248-20261129-01/verify_module_abi.py",
+          "--modules",
+          "/work/r7-uart-icc-1248-20261129-01/modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock",
+          "--release",
+          "6.12.114-tb371fc-research7-rpmh-clock",
+          "--symvers",
+          "/work/r7-uart-icc-1248-20261129-01/out/Module.symvers",
+          "--expected-paths",
+          "/work/r7-uart-icc-1248-20261129-01/expected-module-paths.json",
+          "--expected-count",
+          "80",
+          "--output",
+          "/work/r7-uart-icc-1248-20261129-01/module-abi.json"
+        ],
+        "exit_code": 0,
+        "seconds": 1.463912705949042
+      },
+      {
+        "name": "new-module-signatures",
+        "argv": [
+          "python3",
+          "-B",
+          "/work/native-pgtable-cf805-20261128/scripts/research/display/verify_module_signatures.py",
+          "--modules",
+          "/work/r7-uart-icc-1248-20261129-01/modules",
+          "--certificate",
+          "/work/r7-uart-icc-1248-20261129-01/artifacts/signing-cert.der",
+          "--expected-count",
+          "80",
+          "--output",
+          "/work/r7-uart-icc-1248-20261129-01/module-signatures.json"
+        ],
+        "exit_code": 0,
+        "seconds": 7.6237391760223545
+      }
+    ],
+    "original_artifacts_unchanged": true,
+    "certificate_unchanged": true,
+    "dependency_sources_unchanged": true
+  },
+  "media": {
+    "status": "built-same-kernel-modules",
+    "kernel": {
+      "bytes": 41228296,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/Image",
+      "sha256": "932b52845cd593cce0dd5835f43176df074cb10e1224634c63f326368f9eac69"
+    },
+    "kernel_build": {
+      "bytes": 9883,
+      "path": "/work/r7-uart-icc-1248-20261129-01/validated-result.json",
+      "sha256": "ec92fe6bafaed4410b0e3801759e5acd04f6cf7075f970bb602a659ad6ae6b72"
+    },
+    "initrd": {
+      "bytes": 32410635,
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img",
+      "sha256": "51a76d026b9270dc232177418266b4a7765e06dd29f26920b9e97abf0c9a3a22"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4",
+      "sha256": "9cf1b26647e8821e30cac42fbf5c31d645416dc3debe4adeebf6024d1212f311"
+    },
+    "source_rootfs": {
+      "bytes": 4294967296,
+      "fingerprint": {
+        "st_ctime_ns": 1795897860186050800,
+        "st_dev": 53,
+        "st_ino": 3779345,
+        "st_mtime_ns": 1795897860186050800,
+        "st_size": 4294967296
+      },
+      "path": "/work/fedora-r7-system-native-pgtable-cf805-01/fedora45-research7-rpmh-clock.ext4",
+      "sha256": "26f53ce8ea9d2d1108d80f7f2781e9f7aa3cffb60bfd7512ec33884db6693162"
+    },
+    "module_count": 80,
+    "initrd_module_count": 20,
+    "previous_module_count": 84,
+    "previous_initrd_module_count": 24,
+    "newly_builtin_modules": [
+      "kernel/drivers/interconnect/qcom/icc-bcm-voter.ko",
+      "kernel/drivers/interconnect/qcom/icc-rpmh.ko",
+      "kernel/drivers/interconnect/qcom/interconnect_qcom.ko",
+      "kernel/drivers/interconnect/qcom/qnoc-sm8250.ko"
+    ],
+    "module_payloads_labels_and_modes_readback_verified": true,
+    "non_module_archive_members_unchanged": true,
+    "early_init_unchanged_from_optional_audit_build": true,
+    "original_rootfs_unchanged": true,
+    "signatures": {
+      "bytes": 90094,
+      "path": "/work/r7-uart-icc-1248-20261129-01/module-signatures.json",
+      "sha256": "a85490a0e0e44b1440f881f2c478d67455a85ab1c9cb0d0a8ccf516e39439c45"
+    },
+    "commands": [
+      {
+        "argv": [
+          "/work/fedora-proot-src/src/proot",
+          "-0",
+          "-r",
+          "/work/fedora-r7-system-native-pgtable-cf805-01/rootfs",
+          "-q",
+          "/usr/bin/qemu-aarch64",
+          "-b",
+          "/proc",
+          "-b",
+          "/dev/null",
+          "-b",
+          "/dev/zero",
+          "-b",
+          "/dev/random",
+          "-b",
+          "/dev/urandom",
+          "-b",
+          "/work/r7-uart-icc-media-1248-20261129-02/root-modules:/usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock",
+          "-w",
+          "/",
+          "/usr/sbin/depmod",
+          "-a",
+          "6.12.114-tb371fc-research7-rpmh-clock"
+        ],
+        "name": "root-target-depmod",
+        "returncode": 0,
+        "seconds": 2.563920150976628
+      },
+      {
+        "argv": [
+          "/work/fedora-proot-src/src/proot",
+          "-0",
+          "-r",
+          "/work/fedora-r7-system-native-pgtable-cf805-01/rootfs",
+          "-q",
+          "/usr/bin/qemu-aarch64",
+          "-b",
+          "/proc",
+          "-b",
+          "/dev/null",
+          "-b",
+          "/dev/zero",
+          "-b",
+          "/dev/random",
+          "-b",
+          "/dev/urandom",
+          "-b",
+          "/work/r7-uart-icc-media-1248-20261129-02/initrd-modules:/usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock",
+          "-w",
+          "/",
+          "/usr/sbin/depmod",
+          "-a",
+          "6.12.114-tb371fc-research7-rpmh-clock"
+        ],
+        "name": "initrd-target-depmod",
+        "returncode": 0,
+        "seconds": 0.23417431802954525
+      },
+      {
+        "argv": [
+          "cp",
+          "-a",
+          "--reflink=auto",
+          "--sparse=always",
+          "/work/fedora-r7-system-native-pgtable-cf805-01/fedora45-research7-rpmh-clock.ext4",
+          "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4"
+        ],
+        "name": "copy-rootfs",
+        "returncode": 0,
+        "seconds": 6.289734670019243
+      },
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "/work/r7-uart-icc-1248-20261129-01/verify_module_abi.py",
+          "--modules",
+          "/work/r7-uart-icc-1248-20261129-01/modules/lib/modules/6.12.114-tb371fc-research7-rpmh-clock",
+          "--release",
+          "6.12.114-tb371fc-research7-rpmh-clock",
+          "--symvers",
+          "/work/r7-uart-icc-1248-20261129-01/out/Module.symvers",
+          "--expected-paths",
+          "/work/r7-uart-icc-1248-20261129-01/expected-module-paths.json",
+          "--expected-count",
+          "80",
+          "--output",
+          "/work/r7-uart-icc-media-1248-20261129-02/module-abi.json"
+        ],
+        "name": "same-build-module-abi",
+        "returncode": 0,
+        "seconds": 0.5062393440166488
+      },
+      {
+        "argv": [
+          "/usr/sbin/debugfs",
+          "-w",
+          "-f",
+          "/work/r7-uart-icc-media-1248-20261129-02/replace-files.debugfs",
+          "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4"
+        ],
+        "name": "replace-rootfs-files",
+        "returncode": 0,
+        "seconds": 0.9836551290354691
+      },
+      {
+        "argv": [
+          "/usr/sbin/e2fsck",
+          "-f",
+          "-n",
+          "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4"
+        ],
+        "name": "rootfs-e2fsck",
+        "returncode": 0,
+        "seconds": 0.7046110820374452
+      }
+    ]
+  },
+  "dtb": {
+    "schema": "tb371fc-native-debug-uart-dtb-v1",
+    "input_profile": "r7-native-development-v1",
+    "status": "derived-and-exact-delta-verified",
+    "original_dtb": {
+      "path": "/work/native-board-reference-90de-20261129-01/inputs/board.dtb",
+      "bytes": 126893,
+      "sha256": "7092d992582a2f49b65e8eb1a4209fede3b41ccbbacb3abc28d29b649b33423c"
+    },
+    "dtb": {
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+      "bytes": 126961,
+      "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49"
+    },
+    "commands": [
+      [
+        "fdtput",
+        "-t",
+        "s",
+        "/work/r7-debug-uart-dtb-1248-20261129-01/board-debug-uart.dtb",
+        "/soc@0/geniqup@ac0000/serial@a90000",
+        "status",
+        "okay"
+      ],
+      [
+        "fdtput",
+        "-t",
+        "s",
+        "/work/r7-debug-uart-dtb-1248-20261129-01/board-debug-uart.dtb",
+        "/aliases",
+        "serial0",
+        "/soc@0/geniqup@ac0000/serial@a90000"
+      ],
+      [
+        "fdtput",
+        "-t",
+        "s",
+        "/work/r7-debug-uart-dtb-1248-20261129-01/board-debug-uart.dtb",
+        "/chosen",
+        "stdout-path",
+        "/soc@0/geniqup@ac0000/serial@a90000:115200n8"
+      ]
+    ],
+    "changes": [
+      {
+        "node": "/soc@0/geniqup@ac0000/serial@a90000",
+        "property": "status",
+        "before": "disabled",
+        "before_absent": false,
+        "after": "okay"
+      },
+      {
+        "node": "/aliases",
+        "property": "serial0",
+        "before": "",
+        "before_absent": true,
+        "after": "/soc@0/geniqup@ac0000/serial@a90000"
+      },
+      {
+        "node": "/chosen",
+        "property": "stdout-path",
+        "before": "/chosen/framebuffer@9c000000",
+        "before_absent": false,
+        "after": "/soc@0/geniqup@ac0000/serial@a90000:115200n8"
+      }
+    ],
+    "all_other_properties_and_nodes_unchanged": true,
+    "original_dtb_unchanged": true,
+    "original_device_tree_claimed": false,
+    "physical_uart_verified": false,
+    "serialization": "dtc canonical zero padding",
+    "normalization_command": [
+      "dtc",
+      "-q",
+      "-I",
+      "dtb",
+      "-O",
+      "dtb",
+      "-o",
+      "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+      "/work/r7-debug-uart-dtb-1248-20261129-01/board-debug-uart.dtb"
+    ],
+    "previous_noncanonical_dtb": {
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-01/board-debug-uart.dtb",
+      "bytes": 126961,
+      "sha256": "29ab88d50bcfbd8d002604211269a8e868c6567aa6d94eb38b2c3e6b44fed35c"
+    },
+    "strict_native_dt_parser_passed": true,
+    "semantic_tree_identical_to_previous": true,
+    "normalization_parser_source": {
+      "path": "/work/r7-native-psci-init-1248-20261129-07/runtime-source/scripts/research/native_dt.py",
+      "bytes": 27586,
+      "sha256": "d805f5f6be2ae96e2fb4555a7d7a380ea48f1ebb1a4918966ab75fc0c4828e9d"
+    }
+  },
+  "linux08": {
+    "directory": "/work/r7-native-psci-init-1248-20261129-08",
+    "qemu_sha256": "25efb53353fd4b0d0e2182ecd9b21b0c4d2dbb7f2f6e9d2d23f66b62075bd183",
+    "runtime_source_commit": "ecf3257baddceef534521f011bb0d184d128f54a",
+    "cpuidle_off": false,
+    "clk_ignore_unused": false,
+    "layout_gate_passed": true,
+    "diagnostics": {
+      "serial_sha256": "9611443976d73387e499fdff29c35496c6db5b2ae7281f71fcb8811d76c4db8b",
+      "exit_code": 0,
+      "stop_reason": "diagnostic_stop_request",
+      "cleanup": {
+        "child_reaped": true,
+        "errors": [],
+        "kill_sent": false,
+        "qemu_returncode": 0,
+        "quit_requested": true,
+        "terminate_sent": false
+      },
+      "kernel_map_path": "/work/r7-uart-icc-1248-20261129-01/artifacts/System.map",
+      "register_symbols": [
+        {
+          "cpu": "0",
+          "pc": "ffff80008002b004",
+          "symbol": "local_cpu_stop+0x2c"
+        },
+        {
+          "cpu": "1",
+          "pc": "ffff80008002b000",
+          "symbol": "local_cpu_stop+0x28"
+        },
+        {
+          "cpu": "2",
+          "pc": "ffff80008002b004",
+          "symbol": "local_cpu_stop+0x2c"
+        },
+        {
+          "cpu": "3",
+          "pc": "ffff80008002b000",
+          "symbol": "local_cpu_stop+0x28"
+        },
+        {
+          "cpu": "4",
+          "pc": "ffff80008002b004",
+          "symbol": "local_cpu_stop+0x2c"
+        },
+        {
+          "cpu": "5",
+          "pc": "ffff8000813a7830",
+          "symbol": "queued_spin_lock_slowpath+0x98"
+        },
+        {
+          "cpu": "6",
+          "pc": "ffff80008002b004",
+          "symbol": "local_cpu_stop+0x2c"
+        },
+        {
+          "cpu": "7",
+          "pc": "ffff80008002b000",
+          "symbol": "local_cpu_stop+0x28"
+        }
+      ]
+    },
+    "result_identity": {
+      "path": "/work/r7-native-psci-init-1248-20261129-08/board-run-01/result.json",
+      "bytes": 106063,
+      "sha256": "e1c9a117f72e72ddd5035cf0ad5082e667ea98edf85ba5184803dea7ddfab9c8"
+    },
+    "uart_registered": false,
+    "root_mounted": false,
+    "init_entered": false,
+    "finding": "Runtime register capture showed die_lock recursive abort; console GCC board wiring used wrapper 2 although both DT bindings name wrapper 1. QEMU fix is separate."
+  }
+}
