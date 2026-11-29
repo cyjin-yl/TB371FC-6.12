@@ -604,6 +604,7 @@ def read_development_stop_request(out, profile):
     """
     if profile != NATIVE_DEVELOPMENT_PROFILE:
         return None
+    require(out.is_absolute(), "diagnostic stop output directory must be absolute")
     path = out / DIAGNOSTIC_STOP_BASENAME
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)

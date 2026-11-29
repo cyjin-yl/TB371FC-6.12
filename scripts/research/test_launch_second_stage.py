@@ -710,6 +710,8 @@ class LauncherTests(unittest.TestCase):
 
     def test_stop_request_is_bound_to_profile_directory_file_type_and_size(self):
         self.out.mkdir()
+        with self.assertRaisesRegex(ValueError, "must be absolute"):
+            launch.read_development_stop_request(Path("relative"), launch.NATIVE_DEVELOPMENT_PROFILE)
         request = self.out / launch.DIAGNOSTIC_STOP_BASENAME
         self.assertIsNone(launch.read_development_stop_request(
             self.out, launch.NATIVE_DEVELOPMENT_PROFILE))
