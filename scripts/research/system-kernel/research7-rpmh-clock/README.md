@@ -246,3 +246,9 @@ SELinux, process identity, descriptor, property, or worker-result checks.
 Cleanup retains its separate command timeouts and final four-second
 collection window. Earlier failed VM receipts and the frozen V9 sources are
 unchanged.
+
+The R7 host descriptor observer also requires the protocol’s exact 15-second
+runtime policy. The frozen V9 observer retains its original eight-second
+policy; it must not be used unchanged to assess an R7 invocation with the new
+policy. A corrected retrospective assessment preserves the failed original
+receipt and binds the complete retained evidence to its corrected observer.

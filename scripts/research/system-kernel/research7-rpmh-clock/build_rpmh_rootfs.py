@@ -520,9 +520,11 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     require(hashlib.sha256(values["boot_system_vm.py"]).hexdigest() ==
             "1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da",
             "VM driver failure-shutdown derivation differs")
+    values["boot_system_vm.py"] = once(values["boot_system_vm.py"].decode(),
+        "properties['RuntimeMaxUSec'] == '8s'", "properties['RuntimeMaxUSec'] == '15s'").encode()
     values["guest_verify_system.py"] = once(values["guest_verify_system.py"].decode(),
         "active 12-second budget.", "active operation budget.").encode()
-    failure_shutdown = {"scope": "R7 failure evidence shutdown only; acceptance gates unchanged",
+    failure_shutdown = {"scope": "R7 failure shutdown and exact host runtime policy; other acceptance gates unchanged",
         "base": {"guest_verify_system.py": guest_before, "boot_system_vm.py": boot_before},
         "derived": {name: {"bytes": len(values[name]), "sha256": hashlib.sha256(values[name]).hexdigest()}
                     for name in ("guest_verify_system.py", "boot_system_vm.py")}}
