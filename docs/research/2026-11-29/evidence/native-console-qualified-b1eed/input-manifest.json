@@ -1,0 +1,46 @@
+{
+  "bootargs": "earlycon=qcom_geni,0xa90000 console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug keep_bootcon selinux=1 systemd.show_status=yes systemd.default_device_timeout_sec=180s tb371fc.native-verify=1",
+  "construction_bundle": "/work/r7-native-console-b1eed/root-chain002/construction-bundle",
+  "files": {
+    "certificate": {
+      "bytes": 1324,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/artifacts/signing-cert.der",
+      "sha256": "0d5059fbdf5740e9003fdfbd160aeb16b4ecb324fe7cb6afa27dca2eead0f8cf"
+    },
+    "config": {
+      "bytes": 223490,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/artifacts/kernel.config",
+      "sha256": "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+    },
+    "dtb": {
+      "bytes": 126961,
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+      "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49"
+    },
+    "initrd": {
+      "bytes": 32513337,
+      "path": "/work/fedora-r7-system-native-console-b1eed-02/initramfs-production-qualified.img",
+      "sha256": "3c58a1397b5dff4d9aaa56da78e412be47dd5a770802acc213ba055a0ef94a04"
+    },
+    "kernel": {
+      "bytes": 41228296,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/artifacts/Image",
+      "sha256": "08cf9dc0f887b8372bb8758368886c3f5461936a1664069633d3c71e6d9ff90f"
+    },
+    "qemu": {
+      "bytes": 64362752,
+      "path": "/work/qemu-ci-native-b1eed-01/bin/qemu-system-aarch64",
+      "sha256": "56899f0c2d7c2569d7537d115b7f1181b23f25468f8ddb949b49a684c627c572"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/fedora-r7-system-native-console-b1eed-02/fedora45-research7-rpmh-clock.ext4",
+      "sha256": "f644fb2d1bda90c4660171bf49420fda6ccc520dac9bdbe6cc25baa6662af8e5"
+    }
+  },
+  "input_profile": "r7-native-console-v1",
+  "kernel_bundle": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle",
+  "kernel_load_base": 2684354560,
+  "release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "schema_version": 1
+}

@@ -1,15 +1,22 @@
 # Closed qualification for the R7 native console profile
 
+The `r7-native-console-v1` profile completed its fresh build, matching root
+construction, generic VM qualification and an actual `tb371fc` QEMU console
+observation on November 29, 2026. The 600-second host observation contains
+three guest userspace samples spanning 61.12 seconds. The unchanged raw
+receipts, logs, source/input identities and independent diagnostics are in the
+[qualified native console dossier](evidence/native-console-qualified-b1eed/README.md).
+Physical tablet operation, graphical output, network data transfer and full
+peripheral support remain unverified.
+
 The existing R7 construction path qualified an 84-module kernel. The native
 console kernel builds four interconnect providers into the Image and installs
 80 modules. Its incremental development evidence cannot satisfy the old
-constructor's pinned builder, configuration and module inventory.
-
-`r7-native-console-v1` supplies a separate matching construction, generic VM
-and second-stage input contract. It requires a fresh full build, a new root
-construction and a successful generic VM run using those exact inputs. This
-document describes source behavior and the execution recipe; it does not
-record a completed native console board boot.
+constructor's pinned builder, configuration and module inventory. The separate
+native console construction, generic VM and second-stage contracts require a
+fresh full build and a successful generic VM run using those exact inputs.
+This document preserves the execution recipe and source boundaries used by
+the completed observation.
 
 ## Preserved boundaries
 
@@ -222,6 +229,49 @@ initial pin check. Both changed-payload cases reject before creating the target.
 
 The affected container gates passed 217 tests: 30 root construction, 15 generic
 wrapper and the complete 172-test second-stage suite. The constructor, wrapper
-and input-verifier source pins advance together; the probe, service, launcher,
-fresh kernel and builder identities remain unchanged. A new source snapshot and
-new root/output namespace are required for the next actual construction.
+and input-verifier source pins advanced together; the probe, service, launcher,
+fresh kernel and builder identities remained unchanged. Commit
+`c3ea70c1796f91cd49eb04d02c7a6f66c3efbc2f` was staged as `source-runtime002`.
+The successful retry used `/work/fedora-r7-system-native-console-b1eed-02`
+and `root-chain002`, preserving the failed first attempt and the already
+completed fresh kernel build.
+
+## Completed native observation
+
+The matching chain closed 98 kernel files and 21 construction/generic evidence
+files. Both actual generic VM phases completed successfully with owned
+processes reaped. Its final 4 GiB root image retained SHA-256
+`f644fb2d1bda90c4660171bf49420fda6ccc520dac9bdbe6cc25baa6662af8e5`
+through native preparation and the read-only collector's complete rehash.
+[Build/root/generic evidence](evidence/native-console-qualified-b1eed/linux-review-build-root-generic-public-summary001.json)
+preserves the three receipt identities, actual phases, complete runtime
+inventory, cleanup and failed attempt.
+
+The native run used the qualified binary from QEMU PR80's original complete
+CI run, with SHA-256
+`56899f0c2d7c2569d7537d115b7f1181b23f25468f8ddb949b49a684c627c572`.
+The explicit `linux-native-reference-v2` synthetic firmware profile and
+reviewed derived debug-UART DT remain part of the scope. The launcher reached
+its 600-second observation deadline, requested normal QMP quit and reaped QEMU
+with exit 0, without TERM/KILL. Guest samples at 70.39, 101.02 and 131.51 seconds
+span 61.12 guest seconds; they do not establish continuous service sampling
+throughout the host observation.
+
+The separately bound [userspace receipt](evidence/native-console-qualified-b1eed/native-userspace-receipt.json)
+records eight online CPUs, 179 verified runtime files (80 modules, 69 firmware
+files and 30 support files), the UFS-backed ext4 read/write root, systemd PID 1,
+SELinux Enforcing, module-signature enforcement, required active services and
+an empty failed-unit list in all three same-boot samples. It reports
+`native_userspace_verified: true`. The original launcher's
+`boot_completed_verified`, `userspace_verified` and `physical_boot_verified`
+remain false; the prior build/generic receipts also retain their original scope.
+
+The raw serial retains three WARNING and Call trace occurrences in two
+timestamp/message classes. It has no visible AVC, but three distinct
+`kauditd` suppression notices report 13, 3 and 2 callbacks; their contents are
+unknown. Remote processors, USB, display and other devices have unresolved
+failures or deferrals. The [independent diagnostic report](evidence/native-console-qualified-b1eed/native-console001-diagnostics-public.json)
+distinguishes those observations from devices that later probed successfully.
+The later PR39 tools/policy were not applied to this root. This bounded console
+result does not qualify physical operation, graphical output, network data
+transfer or all peripherals.

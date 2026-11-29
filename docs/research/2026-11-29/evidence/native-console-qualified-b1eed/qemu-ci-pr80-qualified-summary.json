@@ -1,0 +1,385 @@
+{
+  "schema": "tb371fc-qemu-ci-artifact-qualification-public-v1",
+  "repository": "cyjin-yl/qemu-tb371fc",
+  "pull_request": 80,
+  "qualified": true,
+  "ci": {
+    "run_id": 46219324078,
+    "run_attempt": 1,
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/46219324078",
+    "jobs": {
+      "board-components-and-linux": {
+        "id": 141210322800,
+        "conclusion": "success",
+        "all_steps_successful": true
+      },
+      "cortex-a77-architecture": {
+        "id": 141210322943,
+        "conclusion": "success",
+        "all_steps_successful": true
+      }
+    },
+    "different_or_post_merge_run_used": false
+  },
+  "source_identity": {
+    "reviewed_head": "afd05c7f0fe95ee38107498e1807b84e3e9432a9",
+    "ci_checkout": "125f6ff926e1f292589ab4de5d55d7579cd4e2bb",
+    "merged_commit": "8d3db2a3845344155e9a576267a154469be1a90e",
+    "reviewed_head_tree": "296279c405994290b5077147ffee3991b064cf9d",
+    "ci_checkout_tree": "296279c405994290b5077147ffee3991b064cf9d",
+    "merged_commit_tree": "296279c405994290b5077147ffee3991b064cf9d",
+    "all_trees_equal": true,
+    "github_commit_metadata_independently_checked": true
+  },
+  "archives": {
+    "public": {
+      "artifact_id": 15294216745,
+      "name": "tb371fc-public-gates-125f6ff926e1f292589ab4de5d55d7579cd4e2bb",
+      "bytes": 91492876,
+      "sha256": "c699591a1320d7b0f3531c9c4c9938a9b8c0b64482a50778969983dc4a73f5b8",
+      "zip_members": 9397,
+      "github_digest_and_size_verified": true
+    },
+    "a77": {
+      "artifact_id": 15293560408,
+      "name": "tb371fc-a77-gates-125f6ff926e1f292589ab4de5d55d7579cd4e2bb",
+      "bytes": 28338606,
+      "sha256": "10a9376fd70f174ef5a61a815563e1efae83955a461c2aad69b345d8e905ce28",
+      "zip_members": 72,
+      "github_digest_and_size_verified": true
+    }
+  },
+  "native_qemu": {
+    "artifact_id": 15294216745,
+    "archive_member": "qemu-build/qemu-system-aarch64",
+    "bytes": 64362752,
+    "sha256": "56899f0c2d7c2569d7537d115b7f1181b23f25468f8ddb949b49a684c627c572",
+    "reported_version": "11.1.3",
+    "tb371fc_machine_listed": true,
+    "host_runtime_libraries_resolved": true
+  },
+  "public_gates": {
+    "original_reviewed_judge_replayed": true,
+    "original_ci_path_strings_and_archived_bytes_preserved": true,
+    "judge_logic_modified": false,
+    "components": {
+      "expected": 111,
+      "passed": 111,
+      "ordered_plan_and_each_case_receipt_verified": true,
+      "whole_file_sha256_inventory": {
+        "files": 8560,
+        "bytes": 1292812317,
+        "manifest_sha256": "025f0bf97b51f5b5d62a67c7a89f0c006d49f1a6356dca27560a7e0382f5092d"
+      }
+    },
+    "linux": {
+      "expected": 5,
+      "passed": 5,
+      "ordered_plan_and_each_case_receipt_verified": true,
+      "clean_kernel_version": "6.12.114",
+      "patches_applied": 0,
+      "whole_file_sha256_inventory": {
+        "files": 52,
+        "bytes": 273961326,
+        "manifest_sha256": "9086d0d02ef056d6595fc131454772b7990787a474944fcea7a5610f72592a8b"
+      }
+    }
+  },
+  "a77": {
+    "artifact_id": 15293560408,
+    "independent_cpu_test_binary": {
+      "archive_member": "a77-build/qemu-system-aarch64",
+      "bytes": 65393104,
+      "sha256": "2e53351927db003c7f9e07616e548b7007851780635796585a4f42156983c669"
+    },
+    "same_binary_as_native_input_claimed": false,
+    "all_variants_passed": true,
+    "exact_ordered_guest_checks_and_hex_terminal_counts_verified": true,
+    "variant_checks": {
+      "default": 94,
+      "observed-revidr": 94,
+      "l2-128k": 94,
+      "l2-256k": 94,
+      "l3-512k": 95,
+      "l3-1m": 95,
+      "l3-2m": 95,
+      "l3-4m": 95,
+      "crypto-off": 96
+    },
+    "total_checks": 852,
+    "invalid_configurations_rejected": 2,
+    "receipt_sha256": "31b17e0399766b431d4c3e414bffd620d384145401c36df0830cca52981131de",
+    "shared_ufs_pci": {
+      "cases": 17,
+      "skips": 0,
+      "all_passed": true,
+      "receipt_sha256": "bd7d5463e6bfbbd8198aaca133a4e354144a1576857ff585f8f870d8fcacd08e",
+      "full_file_inventory_verified": 37
+    }
+  },
+  "additional_board_gates": {
+    "boot-fdt-handoff": {
+      "passed": true,
+      "receipt_sha256": "7b4ecd02926faf67d1ae3c4710a85fb63c491212a6e081710653c9284f7ca483",
+      "reported_counts": {
+        "host_fixture_cases": 17
+      }
+    },
+    "coresight-etm": {
+      "passed": true,
+      "receipt_sha256": "b5ee263cafcd5f22ff78224b327d3a28222dc4ead12913197695e3b7a65daf88",
+      "reported_counts": {
+        "checks": 7,
+        "processes": 2
+      }
+    },
+    "coresight-funnel": {
+      "passed": true,
+      "receipt_sha256": "0c2afad5635a920225a53d2e54f47d265ce3d662d992e1424805f94001db3888",
+      "reported_counts": {
+        "access_rejections": 27,
+        "checks": 10,
+        "migrations": 1,
+        "processes": 2
+      }
+    },
+    "coresight-replicator": {
+      "passed": true,
+      "receipt_sha256": "d384256f5473fc382a75fed1abdd353d121a2db9af442cb939426350f1a76909",
+      "reported_counts": {
+        "access_rejections": 28,
+        "checks": 10,
+        "migrations": 1,
+        "processes": 2
+      }
+    },
+    "coresight-stm": {
+      "passed": true,
+      "receipt_sha256": "90930288950cc7f7368903eea28106c52770df89f0e69206a1b59cad784ba475",
+      "reported_counts": {
+        "access_rejections": 41,
+        "checks": 12,
+        "migrations": 1,
+        "processes": 2
+      }
+    },
+    "coresight-tmc": {
+      "passed": true,
+      "receipt_sha256": "826237eb0c598ea704ad3bf2cebaf2ad5c3ade8f7f07f6c3a19aa49052579be1",
+      "reported_counts": {
+        "access_rejections": 17,
+        "checks": 16,
+        "migrations": 2,
+        "processes": 3
+      }
+    },
+    "coresight-tpda": {
+      "passed": true,
+      "receipt_sha256": "7f017bb3ec153c5f1c4874d5e324e2b5f6455358695c8d91bc8286f9c4c019bd",
+      "reported_counts": {
+        "access_rejections": 34,
+        "checks": 9,
+        "migrations": 1,
+        "processes": 2
+      }
+    },
+    "coresight-tpdm": {
+      "passed": true,
+      "receipt_sha256": "0420a1f7ea5e9ddfea0aa4eda16e79d041ebbd934fcb7ecf9deeefc3c664deaa",
+      "reported_counts": {
+        "access_rejections": 42,
+        "checks": 10,
+        "migrations": 1,
+        "processes": 2
+      }
+    },
+    "gpu-smmuv500": {
+      "passed": true,
+      "receipt_sha256": "2acf834e2e434f0207be398597e53080e9ff30fe31613f997e56dbf729d11566",
+      "reported_counts": {
+        "checks": 13
+      }
+    },
+    "linux-ufs-migration": {
+      "passed": true,
+      "receipt_sha256": "62d5df31304c0bcb6658a7adada327dc08654ae675fa7a018b7c3c5dc617b5fc",
+      "reported_counts": {
+        "guest_checks": {
+          "source": 21,
+          "target": 18
+        },
+        "runtime_suspended": false
+      }
+    },
+    "linux-ufs-pm-migration": {
+      "passed": true,
+      "receipt_sha256": "2f46b1290a1d6469a52352e0e344c8fa6858dc4f87a1d51a100be27a6ad1059e",
+      "reported_counts": {
+        "guest_checks": {
+          "source": 34,
+          "target": 27
+        },
+        "runtime_suspended": true
+      }
+    },
+    "psci-cpuidle": {
+      "passed": true,
+      "receipt_sha256": "cac584292ed887645a41a4130c5c407e42a384b1ae42273016408d7a26a04eab",
+      "reported_counts": {
+        "checks": 12,
+        "migrations": 6,
+        "processes": 8
+      }
+    },
+    "qfprom-gpu": {
+      "passed": true,
+      "receipt_sha256": "591795e8c2f9df1e03e2ac5ec4fc9379fa690b4932fddd63371ed2949498fdb2",
+      "reported_counts": {
+        "access_rejections": 177,
+        "admission_rejections": 22,
+        "checks": 39,
+        "corrupted_stream_rejections": 3,
+        "migrations": 3,
+        "process_cleanup": 39,
+        "rejected_migrations": 4
+      }
+    },
+    "qup-wrapper-reference": {
+      "passed": true,
+      "receipt_sha256": "4a8de0315dcb243e3f21ed6d4d1f7d24fb3de2b4977e63d1469f42e220bfc271",
+      "reported_counts": {
+        "checks": 3,
+        "processes": 3,
+        "rejections": 25
+      }
+    },
+    "sde-rsc": {
+      "passed": true,
+      "receipt_sha256": "8b7396f101152c1e3d1c9b38a44fd1bcbdd92b4dab022439afa4ea17e78cfeea",
+      "reported_counts": {
+        "access_rejections": 60,
+        "checks": 12,
+        "migrations": 1,
+        "processes": 4
+      }
+    },
+    "stm-legacy-devarch": {
+      "passed": true,
+      "receipt_sha256": "6fd82a70ce1755b57b610961dfd236b71805e9033bc567ae89685340a4d2b7b5",
+      "reported_counts": {
+        "access_rejections": 26,
+        "checks": 10,
+        "migrations": 1,
+        "processes": 5,
+        "rejected_migrations": 2
+      }
+    },
+    "ufs-migration": {
+      "passed": true,
+      "receipt_sha256": "f30209e8b3ec8080617e3549b0aac43d6097e1a1e1ab20eb0e6a11abe735c64f",
+      "reported_counts": {
+        "checks": 21,
+        "migrations": 3,
+        "processes": 14,
+        "profile_fixtures": 3,
+        "rejections": 7
+      }
+    }
+  },
+  "additional_count_semantics": "Reported array lengths retain each frozen source schema's meaning. PSCI migrations has four saved streams and two mutated-stream records; it does not mean six successful migrations.",
+  "cleanup_details": {
+    "qup": {
+      "children": 3,
+      "exit_codes": {
+        "0": 3
+      },
+      "all_reaped": true,
+      "forced_cleanup": false
+    },
+    "psci": {
+      "children": 8,
+      "exit_codes": {
+        "0": 4,
+        "1": 4
+      },
+      "all_reaped": true,
+      "forced_cleanup": false
+    },
+    "ufs_quiescent": {
+      "children": 14,
+      "exit_codes": {
+        "0": 8,
+        "1": 6
+      },
+      "complete_argv_and_stderr_bound": true,
+      "verdict_field": "all_passed"
+    }
+  },
+  "qualification_evidence": {
+    "terminal_receipt": {
+      "name": "artifact-qualification.json",
+      "bytes": 77579,
+      "sha256": "18038248c23bbad5c3456495215f1e8cf746ae265d82e64906e2689e2f30e840"
+    },
+    "qualifier": {
+      "name": "qualify002.py",
+      "sha256": "ca7bc2347f545bd66cffed9cf71a46629b942cff71a4096bbb83e5efd0fb79ef"
+    },
+    "reviewed_source_snapshot": {
+      "files": 232,
+      "bytes": 4727643,
+      "git_blob_id_and_stable_read_verified": true,
+      "manifest_sha256": "6fe74039e3f0101b2d01d0776817efa82d6dc3e3a904b6199dec06cacc82b28b"
+    },
+    "archive_source_metadata_and_binary_rechecked_unchanged": true,
+    "terminal_receipt_and_binary_independently_read_back": true
+  },
+  "preserved_attempts": [
+    {
+      "attempt": "source-export-001",
+      "result": "failed_before_download",
+      "category": "git_archive_timeout",
+      "timeout_seconds": 45,
+      "ci_failure": false,
+      "preserved": true
+    },
+    {
+      "attempt": "download-and-qualification-002",
+      "result": "both_archives_verified_qualifier_failed",
+      "category": "source_defined_ufs_verdict_field_mismatch",
+      "exception": "KeyError: passed",
+      "correct_frozen_field": "all_passed",
+      "ci_failure": false,
+      "preserved": true
+    },
+    {
+      "attempt": "qualification-003",
+      "result": "qualified",
+      "exit_code": 0,
+      "original_archives_reused": true,
+      "qualification_elapsed_seconds": 21.438
+    }
+  ],
+  "qualification_runtime": {
+    "heavy_admission_used": true,
+    "foreground_tmux_execution": true,
+    "guest_started": false,
+    "qemu_information_commands_only": [
+      "--version",
+      "-machine help"
+    ],
+    "owned_processes_remaining": 0,
+    "linux_profile_or_production_source_modified": false,
+    "ci_retried": false,
+    "each_artifact_downloaded_once": true
+  },
+  "scope": {
+    "qualifies_original_pr80_ci_binary_for_native_input": true,
+    "full_native_linux_boot_claimed": false,
+    "android_boot_claimed": false,
+    "physical_equivalence_claimed": false
+  }
+}
