@@ -14,6 +14,7 @@ from unittest import mock
 
 import launch_second_stage as launch
 import prepare_r7_second_stage_inputs as prepare
+import derive_second_stage_model_dtb as modeldt
 import second_stage_inputs as r5
 import second_stage_r7_inputs as r7
 from test_boot_formats import Tree, image
@@ -52,6 +53,61 @@ def console_dt(*, enabled=False, extra=False):
         tree.prop("clock-frequency", cells(19200000))
     tree.end().end().end().end()
     return tree.finish()
+
+
+
+class ModelGpuccParentTests(unittest.TestCase):
+    @staticmethod
+    def dtb(*, compatible=b"qcom,sm8250-rpmhpd\0", count=1, handle=0x91):
+        tree = Tree().begin("").prop("compatible", b"lenovo,tb371fc\0qcom,sm8250\0")
+        tree.prop("model", b"preserve this property\0").begin("soc@0")
+        tree.begin("clock-controller@3d90000").prop("compatible", b"qcom,sm8250-gpucc\0")
+        tree.prop("reg", cells(0, 0x3d90000, 0, 0x9000))
+        tree.prop("#power-domain-cells", cells(1)).end()
+        tree.begin("rsc@18200000").begin("power-controller")
+        tree.prop("compatible", compatible).prop("#power-domain-cells", cells(count))
+        tree.prop("phandle", cells(handle)).end().end().end().end()
+        return tree.finish()
+
+    def test_model_gpucc_adds_only_dynamic_provider_parent(self):
+        raw = self.dtb()
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "derived"
+            result = modeldt.derive(raw, out)
+            before, header = modeldt._parse_tree(raw)
+            after, final_header = modeldt._parse_tree((out / "board.dtb").read_bytes())
+            self.assertEqual(after[modeldt.GPUCC].pop("power-domains"), cells(0x91, 0))
+            self.assertEqual(after, before)
+            for key in ("version", "last_compatible_version", "boot_cpuid_phys", "memreserve"):
+                self.assertEqual(header[key], final_header[key])
+            self.assertFalse(result["physical_boot_verified"])
+            self.assertFalse(result["qemu_started"])
+            with self.assertRaises(FileExistsError):
+                modeldt.derive(raw, out)
+
+    def test_model_gpucc_rejects_wrong_provider_before_output(self):
+        for kwargs in ({"compatible": b"qcom,other-rpmhpd\0"}, {"count": 2}, {"handle": 0}):
+            with self.subTest(kwargs=kwargs), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "derived"
+                with mock.patch.object(modeldt.subprocess, "run") as run:
+                    with self.assertRaisesRegex(ValueError, "RPMh CX provider"):
+                        modeldt.derive(self.dtb(**kwargs), out)
+                    run.assert_not_called()
+                self.assertFalse(out.exists())
+
+    def test_model_gpucc_rejects_unrelated_property_mutation(self):
+        real_run = modeldt.subprocess.run
+        def mutate(command, **kwargs):
+            result = real_run(command, **kwargs)
+            real_run([command[0], "-t", "s", command[3], "/", "model", "changed"],
+                     check=True, capture_output=True)
+            return result
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "derived"
+            with mock.patch.object(modeldt.subprocess, "run", side_effect=mutate):
+                with self.assertRaisesRegex(ValueError, "unexpected model DT property"):
+                    modeldt.derive(self.dtb(), out)
+            self.assertFalse(out.exists())
 
 
 class Fixture:

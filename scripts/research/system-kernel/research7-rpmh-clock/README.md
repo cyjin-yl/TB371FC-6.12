@@ -324,3 +324,29 @@ after the historical failure-shutdown checkpoint. The equivalent parent-branch
 substitution is not applied a second time. Both branches' host comparator tests
 are retained. Historical retrospective qualification remains a separate schema;
 only the matching successful canonical generic receipt qualifies native inputs.
+
+## Explicit model DT GPUCC parent
+
+The QEMU GPU CX GDSC uses the RPMh `cx.lvl` parent supply. The R7 DT did not
+connect GPUCC to that parent, so the GPU SMMU's genpd attachment could request
+the local GDSC while CX was still off. Prepare a separate model-only DT with:
+
+```sh
+python3 scripts/research/derive_second_stage_model_dtb.py \
+  --model-dtb /absolute/path/to/board-model-geni-console-v2.dtb \
+  --output-dir /absolute/path/to/new-model-dt
+```
+
+This adds only GPUCC `power-domains = <&rpmhpd SM8250_CX>`, resolving the actual
+provider phandle. The existing RPMh driver chooses its minimum nonzero AUX
+corner and preserves its normal pre-sync policy; no `required-opps`, voltage,
+or forced power state is selected. All other properties and reservations must
+remain identical. The physical DTS, R5 derivation, and existing 80/84-module
+qualification contracts keep their original inputs.
+
+The November 29 `r7-gpu-cx-parent-01` comparison changed only this DT property:
+the same development QEMU, kernel, media and arguments reached GPUCC and GPU
+SMMU probe success, Fedora login and multi-user with zero WARNINGs or panics.
+Its completed result SHA-256 is
+`965453463214c26e8bf45de75f740a46379afe73574a2ce6f3a7f4ddb1c307bf`.
+This is a board-model observation, not physical GPU or desktop acceptance.
