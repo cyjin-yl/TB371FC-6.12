@@ -227,3 +227,28 @@ failed stop remains a failure. The existing final four-second collection wait
 still requires `not-found`; the state queries retain their separate timeouts.
 This cleanup cannot convert a preceding protocol or worker failure to success.
 The frozen V9 protocol and receipts from earlier attempts remain unchanged.
+
+## Shared qualification deadline after the actual CF805-02 run
+
+The corrected-GC root reached three complete transient observations, then the
+restricted proc-read manager query hit its independent 1.5-second timeout. The
+full failure receipt remains failed (`ead1b8b50c7761ed4635afa996fc18bdaca4a455038bd6774b5bfabbf59a23b0`);
+its formal verify had zero values in all eleven warning/audit counters. The
+worker's 8-second runtime limit fired later during cleanup, not before the
+initial query exception. No complete restricted-proc observation is claimed.
+
+The R7 derivation now uses the remaining time before the earlier of the
+existing READY qualification deadline and whole-operation deadline. It checks
+that same absolute deadline again after the six manager properties and final
+worker identity readback, before sending GO. The 2.5-second qualification,
+3-second worker wait, 8-second RuntimeMax and 12-second operation limits are
+unchanged. There is no retry, deadline refresh or exception suppression. The
+frozen v9 worker, host parser, verifier, 82-query policy matrix and cleanup
+requirements stay unchanged.
+
+The actual established-container run passed all 21 rootfs regression methods
+(original 14 plus 7 deadline cases). The first test dispatch used an incorrect
+flattened package layout and failed before importing any tests; that evidence
+is preserved. A fresh directory with the correct repository layout ran the
+same frozen source bytes. This is a regression-suite result; a newly constructed
+root and successful generic VM remain required before native preparation.

@@ -455,6 +455,22 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
         "                state = show_unit(name, ['LoadState'])['LoadState']\n"
         "                require(stopped.returncode == 0 or state == 'not-found',\n"
         "                        'owned transient unit could not be stopped')\n").encode()
+    # Share the existing READY/whole-operation deadlines with the manager read.
+    # A separate 1.5s subprocess limit can expire while qualification time remains.
+    protocol = once(values["transient_protocol.py"].decode(),
+        "                        observation_started = time.monotonic()\n",
+        "                        observation_started = time.monotonic()\n"
+        "                        qualification_deadline = min(observation_started + 2.5, deadline)\n")
+    protocol = once(protocol,
+        "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
+        "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=1.5)\n",
+        "                        remaining = qualification_deadline - time.monotonic()\n"
+        "                        require(remaining > 0, 'external qualification exhausted the worker GO budget')\n"
+        "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
+        "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=remaining)\n")
+    values["transient_protocol.py"] = once(protocol,
+        "                        require(time.monotonic() - observation_started < 2.5,\n",
+        "                        require(time.monotonic() < qualification_deadline,\n").encode()
     guest = once(values["guest_verify_system.py"].decode(),
                  "profile['root_label'] == 'tb371fc-r5-f45'",
                  "profile['root_label'] == '" + LABEL + "'")
