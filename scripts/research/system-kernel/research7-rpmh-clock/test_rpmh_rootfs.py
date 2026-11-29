@@ -577,8 +577,10 @@ class TransientRuntimePolicyTests(unittest.TestCase):
         wrapper, native = constants(wrapper_path), constants(HERE.parents[1] / "second_stage_r7_inputs.py")
         constructor_sha = rootfs.identity(HERE / "build_rpmh_rootfs.py")["sha256"]
         self.assertEqual(wrapper["CONSTRUCTOR_SHA"], constructor_sha)
-        self.assertEqual(native["CONSTRUCTOR_SHA"], constructor_sha)
-        self.assertEqual(native["GENERIC_VM_WRAPPER_SHA"], rootfs.identity(wrapper_path)["sha256"])
+        self.assertEqual(native["CURRENT_CONSTRUCTOR_SHA"], constructor_sha)
+        self.assertEqual(native["CURRENT_GENERIC_VM_WRAPPER_SHA"], rootfs.identity(wrapper_path)["sha256"])
+        self.assertEqual(native["CONSTRUCTOR_SHA"], "f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1")
+        self.assertEqual(native["GENERIC_VM_WRAPPER_SHA"], "7ef6d7e12f904b79f87d9365f7a6230428c1552c03d548043f78387762e8172a")
         legacy_id = rootfs.identity(self.variants["legacy"]["recipe"] / "boot_system_vm.py")
         for name, wrapper_pin, native_pin in (("legacy", "DRIVER_SHA", "GENERIC_VM_DRIVER_SHA"),
                                               ("portable", "PORTABLE_DRIVER_SHA", "PORTABLE_VM_DRIVER_SHA")):
@@ -596,6 +598,90 @@ class TransientRuntimePolicyTests(unittest.TestCase):
                 self.assertEqual(policy["base"]["boot_system_vm.py"]["sha256"],
                                  "1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da")
                 self.assertEqual(policy["derived"]["boot_system_vm.py"], legacy_id)
+
+
+class NativeConsoleTests(unittest.TestCase):
+    @staticmethod
+    def receipts():
+        b, s, a = evidence_fixture()
+        builtin = set(rootfs.NATIVE_CONSOLE_BUILTINS)
+        b['modules'] = {name: value for name, value in b['modules'].items()
+                        if name.split('/' + rootfs.RELEASE + '/', 1)[1] not in builtin}
+        s['modules'] = [row for row in s['modules'] if row['path'].split('/' + rootfs.RELEASE + '/', 1)[1] not in builtin]
+        a['modules'] = [row for row in a['modules'] if row['path'] not in builtin]
+        for value in (b, s, a):
+            value['module_count'] = 80
+        b['recipe']['sha256'] = rootfs.CURRENT_BUILD_RECIPE_SHA
+        b['artifacts']['kernel.config']['sha256'] = rootfs.NATIVE_CONSOLE_CONFIG_SHA
+        b.update(construction_profile=rootfs.NATIVE_CONSOLE_PROFILE,
+                 native_console_providers_builtin=True, native_debug_uart_dtb_enabled=False,
+                 newly_builtin_modules=list(rootfs.NATIVE_CONSOLE_BUILTINS),
+                 inputs={'native_console_fragment': dict(rootfs.NATIVE_CONSOLE_FRAGMENT)})
+        return b, s, a
+
+    def test_exact_80_module_profile_and_separate_legacy_path(self):
+        b, s, a = self.receipts()
+        prefix, names = rootfs.validate_evidence(b, s, a, native_console=True)
+        self.assertEqual(len(names), 80)
+        self.assertFalse(set(names) & set(rootfs.NATIVE_CONSOLE_BUILTINS))
+        with self.assertRaises(ValueError):
+            rootfs.validate_evidence(b, s, a)
+        with self.assertRaises(ValueError):
+            rootfs.validate_evidence(*evidence_fixture(), native_console=True)
+        for value in (1, 'true', None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                rootfs.validate_evidence(b, s, a, native_console=value)
+
+    def test_native_receipt_cannot_drop_a_module_or_reuse_old_builder(self):
+        for kind in ('old-recipe', 'missing-builtin', 'config', 'signature', 'module-count', 'path-swap'):
+            b, s, a = self.receipts()
+            if kind == 'old-recipe': b['recipe']['sha256'] = rootfs.BUILD_RECIPE_SHA
+            elif kind == 'missing-builtin': b['newly_builtin_modules'].pop()
+            elif kind == 'config': b['artifacts']['kernel.config']['sha256'] = rootfs.CONFIG_SHA
+            elif kind == 'signature': s['passed'] = False
+            elif kind == 'module-count': a['module_count'] = 84
+            else:
+                old = next(iter(b['modules'])); value = b['modules'].pop(old)
+                b['modules'][old + '.foreign'] = value
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                rootfs.validate_evidence(b, s, a, native_console=True)
+
+    def test_native_initramfs_requires_only_remaining_loadable_suppliers(self):
+        regulator = 'kernel/drivers/regulator/qcom-rpmh-regulator.ko'
+        self.assertEqual(rootfs.dependency_closure({regulator: []}, native_console=True), [regulator])
+        with self.assertRaises(ValueError):
+            rootfs.dependency_closure({}, native_console=True)
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        materializer = rootfs.load_module(REPO / 'scripts/research/rootfs/materialize_r5_fedora_recipe.py', 'native_materializer')
+        with tempfile.TemporaryDirectory() as name:
+            work = Path(name)
+            rootfs.derive_recipe(REPO, work / 'template', work / 'recipe', materializer, stage, native_console=True)
+            early = (work / 'recipe/early_initramfs.py').read_text()
+            self.assertIn("'--add-drivers', 'qcom-rpmh-regulator'", early)
+            self.assertEqual(rootfs.identity(work / 'recipe/boot_system_vm.py')['sha256'],
+                             'bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8')
+
+    def test_probe_is_pinned_and_installed_before_vm_with_opt_in(self):
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            record = rootfs.install_native_probe(REPO, root, stage)
+            self.assertEqual(record['commandline_opt_in'], 'tb371fc.native-verify=1')
+            self.assertFalse(record['automatic_generic_execution'])
+            self.assertTrue(record['installed_before_generic_vm'])
+            unit = (root / rootfs.NATIVE_PROBE_UNIT.lstrip('/')).read_text()
+            self.assertEqual(unit.count('ConditionKernelCommandLine=tb371fc.native-verify=1\n'), 1)
+            self.assertEqual(os.readlink(root / rootfs.NATIVE_PROBE_LINK), rootfs.NATIVE_PROBE_UNIT)
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                rootfs.install_native_probe(REPO, root, stage)
+
+    def test_probe_requires_all_eight_online_cpus_without_duplicates(self):
+        probe = rootfs.load_module(HERE / 'native_userspace_probe.py', 'native_console_probe')
+        self.assertEqual(probe.online_cpus('0-7'), list(range(8)))
+        self.assertEqual(probe.online_cpus('0-3,4-7'), list(range(8)))
+        for value in ('0-6', '0-8', '0-7,7', '0-3,5-7', '0-4,4-7', '7-0', ''):
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                probe.online_cpus(value)
 
 
 if __name__ == "__main__":

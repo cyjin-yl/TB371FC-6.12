@@ -36,9 +36,10 @@ from second_stage_firmware import (
 
 MIB = 1 << 20
 NATIVE_DEVELOPMENT_PROFILE = "r7-native-development-v1"
+NATIVE_CONSOLE_PROFILE = "r7-native-console-v1"
 DIAGNOSTIC_STOP_BASENAME = "diagnostic-stop-request.json"
 DIAGNOSTIC_STOP_MAX_BYTES = 4096
-R7_INPUT_PROFILES = ('r7-rpmh-v1', 'r7-native-embedded-v1')
+R7_INPUT_PROFILES = ('r7-rpmh-v1', 'r7-native-embedded-v1', 'r7-native-console-v1')
 INPUT_PROFILES = ('r5-frozen-v1', *R7_INPUT_PROFILES)
 PDC_REFERENCE_VERSION = 0x20000
 PDC_REFERENCE_PINS = 138
@@ -664,9 +665,9 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                   qmp_factory=open_qmp, unchanged=None, validator=None, interrupts,
                   firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
                   psci_cpuidle_reference=False, interactive_console=False):
-    # Development callers bind their new artifacts explicitly through this API.
-    # Keep every frozen CLI profile at its historical observation bound.
-    run_limit = 600 if inputs.get("input_profile") == NATIVE_DEVELOPMENT_PROFILE else 120
+    # The console profile includes a bounded opt-in guest responsiveness probe.
+    # Older CLI profiles keep their historical 120-second observation bound.
+    run_limit = 600 if inputs.get("input_profile") in (NATIVE_DEVELOPMENT_PROFILE, NATIVE_CONSOLE_PROFILE) else 120
     require(type(run_seconds) is int and 0 <= run_seconds <= run_limit,
             f"run-seconds must be an integer in 0..{run_limit}")
     profile_arguments(firmware_profile)
@@ -846,8 +847,9 @@ def main(argv=None):
     parser.add_argument("--interactive-console", action="store_true",
                         help="Expose a private Unix serial socket and retain serial.log; does not change guest authentication")
     args = parser.parse_args(argv)
-    if not 0 <= args.run_seconds <= 120:
-        parser.error("--run-seconds must be 0..120")
+    run_limit = 600 if args.input_profile == NATIVE_CONSOLE_PROFILE else 120
+    if not 0 <= args.run_seconds <= run_limit:
+        parser.error(f"--run-seconds must be 0..{run_limit}")
     if args.input_profile in R7_INPUT_PROFILES:
         if args.input_contract is None or args.input_contract_sha256 is None:
             parser.error('R7 input profiles require --input-contract and --input-contract-sha256')

@@ -36,6 +36,7 @@ def prepare(plan_path, out, *, build_sha256, construction_sha256, generic_vm_sha
             input_profile=r7.INPUT_PROFILE):
     require(type(input_profile) is str and input_profile in r7.INPUT_PROFILES,
             'explicit supported R7 input profile required')
+    settings = r7.profile_settings(input_profile)
     for pin in (build_sha256, construction_sha256, generic_vm_sha256):
         require(isinstance(pin, str) and re.fullmatch('[0-9a-f]{64}', pin) is not None,
                 'explicit actual build, construction and generic-VM SHA256 pins required')
@@ -72,13 +73,13 @@ def prepare(plan_path, out, *, build_sha256, construction_sha256, generic_vm_sha
     require(r7.stripped_id(build_id) == pinned_ids['build'], 'build receipt changed during preparation')
     stamps[str(kernel / 'build-result.json')] = build_stamp
     launch_files = {'kernel': build['artifacts']['Image'], 'config': build['artifacts']['kernel.config'],
-        'certificate': build['artifacts']['signing-cert.der'], 'dtb': r7.STAGE2_DTB,
+        'certificate': build['artifacts']['signing-cert.der'], 'dtb': settings['dtb'],
         'initrd': r7.stripped_id(construction['initrd']), 'rootfs': generic['final_rootfs']}
-    contract = {'schema': r7.CONTRACT_SCHEMA, 'input_profile': input_profile, 'release': r7.RELEASE,
+    contract = {'schema': settings['contract_schema'], 'input_profile': input_profile, 'release': r7.RELEASE,
         'rootfs_phase': r7.GENERIC_VM_PHASE, 'build_result': r7.stripped_id(build_id),
         'construction_files': {name: ids[name] for name in r7.CONSTRUCTION_FILES},
         'generic_vm_files': {name: ids[name] for name in r7.GENERIC_VM_FILES},
-        'launch_files': launch_files, 'dtb_derivation': 'native-memory-reg-only-v1'}
+        'launch_files': launch_files, 'dtb_derivation': settings['dtb_derivation']}
     r7.validate_contract(contract)
     qemu_id, qemu_stamp, unused = read_file(Path(plan['files']['qemu']), maximum=512 * 1024**2)
     stamps[plan['files']['qemu']] = qemu_stamp
