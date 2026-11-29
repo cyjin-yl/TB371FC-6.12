@@ -152,6 +152,12 @@ def derive(args):
     here = Path(__file__).resolve().parent
     require(build.get("parent_profile") in PARENT_PROFILES, "fixed parent policy/bootstrap profile required")
     selected = PARENT_PROFILES[build["parent_profile"]]
+    if build["parent_profile"] == "native-development-v1":
+        require(sha(raw) == selected["initrd_sha256"]
+                and build.get("native_media_binding", {}).get("initrd", {}).get("sha256") == sha(raw)
+                and build["native_media_binding"].get("kernel", {}).get("sha256") == selected["kernel_sha256"]
+                and build["native_media_binding"].get("portable_parent_receipt_claimed") is False,
+                "fixed native-development media binding required")
     require(build.get("schema") == "tb371fc-early-suppliers-build-v1" and build.get("completed") is True
             and build.get("inputs_unchanged") is True
             and build.get("parent_source_sha256") == selected["source_sha256"]
@@ -220,6 +226,8 @@ def derive(args):
               "module_inventory": inventory, "kmod": kmod,
               "guest_executed": False, "generic_vm_pass_inherited": False,
               "native_userspace_verified": False, "physical_hardware_tested": False}
+    if "native_media_binding" in build:
+        result["native_media_binding"] = build["native_media_binding"]
     with (args.out / "receipt.json").open("x") as stream:
         json.dump(result, stream, indent=2, sort_keys=True)
         stream.write("\n")
