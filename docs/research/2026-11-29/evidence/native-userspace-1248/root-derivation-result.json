@@ -1,0 +1,198 @@
+{
+  "schema": "tb371fc-native-userspace-proof-root-v1",
+  "commands": [
+    {
+      "name": "read-script-label",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "ea_get -f /work/r7-native-userspace-proof-1248-01/script.selinux /usr/libexec/tb371fc-vm-verify.py security.selinux",
+        "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "read-unit-label",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "ea_get -f /work/r7-native-userspace-proof-1248-01/unit.selinux /usr/lib/systemd/system/basic.target security.selinux",
+        "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "add-service",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-w",
+        "-f",
+        "/work/r7-native-userspace-proof-1248-01/add-service.debugfs",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-file-0",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "cat /usr/libexec/tb371fc-native-userspace.py",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-stat-0",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "stat /usr/libexec/tb371fc-native-userspace.py",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-label-0",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "ea_get -f /work/r7-native-userspace-proof-1248-01/readback-label-0 /usr/libexec/tb371fc-native-userspace.py security.selinux",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-file-1",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "cat /usr/lib/systemd/system/tb371fc-native-userspace.service",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-stat-1",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "stat /usr/lib/systemd/system/tb371fc-native-userspace.service",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-label-1",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "ea_get -f /work/r7-native-userspace-proof-1248-01/readback-label-1 /usr/lib/systemd/system/tb371fc-native-userspace.service security.selinux",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-link",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "stat /etc/systemd/system/multi-user.target.wants/tb371fc-native-userspace.service",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "readback-link-label",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "ea_get -f /work/r7-native-userspace-proof-1248-01/readback-link-label /etc/systemd/system/multi-user.target.wants/tb371fc-native-userspace.service security.selinux",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "base-runtime-manifest",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "cat /usr/share/tb371fc/runtime.json",
+        "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "new-runtime-manifest",
+      "argv": [
+        "/usr/sbin/debugfs",
+        "-R",
+        "cat /usr/share/tb371fc/runtime.json",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "e2fsck",
+      "argv": [
+        "/usr/sbin/e2fsck",
+        "-f",
+        "-n",
+        "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4"
+      ],
+      "returncode": 0
+    }
+  ],
+  "source_rootfs": {
+    "path": "/work/r7-uart-icc-media-1248-20261129-02/fedora45-r7-uart-icc-same-build.ext4",
+    "bytes": 4294967296,
+    "sha256": "9cf1b26647e8821e30cac42fbf5c31d645416dc3debe4adeebf6024d1212f311"
+  },
+  "source_fingerprint": {
+    "st_dev": 53,
+    "st_ino": 4126534,
+    "st_size": 4294967296,
+    "st_mtime_ns": 1795912974918095560,
+    "st_ctime_ns": 1795912974918095560
+  },
+  "added_files": [
+    {
+      "target": "/usr/libexec/tb371fc-native-userspace.py",
+      "input": {
+        "path": "/work/r7-native-userspace-proof-1248-01/tb371fc-native-userspace.py",
+        "bytes": 6597,
+        "sha256": "c77a5ac2099a9976639069253919a891e2594e806298638d8ccf33b2d803417d"
+      },
+      "mode": "0644",
+      "selinux": "system_u:object_r:bin_t:s0"
+    },
+    {
+      "target": "/usr/lib/systemd/system/tb371fc-native-userspace.service",
+      "input": {
+        "path": "/work/r7-native-userspace-proof-1248-01/tb371fc-native-userspace.service",
+        "bytes": 379,
+        "sha256": "914d16f1f2f71b85da2985432dc204f1f79df5851d53b137414ff87ac0209f70"
+      },
+      "mode": "0644",
+      "selinux": "system_u:object_r:systemd_unit_file_t:s0"
+    }
+  ],
+  "added_link": {
+    "path": "/etc/systemd/system/multi-user.target.wants/tb371fc-native-userspace.service",
+    "target": "/usr/lib/systemd/system/tb371fc-native-userspace.service"
+  },
+  "runtime_manifest_sha256": "d4cb19b3fe1ebd1ccd51d2867c2cda34dc9a8adf7278186d3a66b6a02c519f8c",
+  "module_count": 80,
+  "status": "derived-and-readback-verified",
+  "rootfs": {
+    "path": "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4",
+    "bytes": 4294967296,
+    "sha256": "56df475d293effb8d1acadc9b3ce007757cf3fd01b2b6914fafae1e94ede3b7f"
+  },
+  "original_rootfs_unchanged": true,
+  "existing_module_and_runtime_metadata_unchanged": true,
+  "kernel_initrd_and_modules_rebuilt": false,
+  "commandline_opt_in": "tb371fc.native-verify=1",
+  "guest_executed": false,
+  "elapsed_seconds": 18.673998594284058
+}

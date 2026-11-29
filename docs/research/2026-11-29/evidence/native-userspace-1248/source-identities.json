@@ -1,0 +1,56 @@
+[
+  {
+    "file": "native-userspace-result.json",
+    "source_path": "/work/r7-native-psci-init-1248-20261129-11/native-userspace-result.json",
+    "bytes": 13032,
+    "sha256": "63f99f5d6964bf315ad169eccf2cef02a19c06e6b6e0e74431f059378d547215"
+  },
+  {
+    "file": "collect-native-userspace.py",
+    "source_path": "/work/r7-native-psci-init-1248-20261129-11/collect-native-userspace.py",
+    "bytes": 7663,
+    "sha256": "db98eeb5977da0bdcea179c4acd5aab6b50d757bad21cdddd30d22c53bdfd685"
+  },
+  {
+    "file": "run.py",
+    "source_path": "/work/r7-native-psci-init-1248-20261129-11/run.py",
+    "bytes": 9816,
+    "sha256": "8c661538b16b433a56ba464b03181ad49a3b9d9472f5aceab9770f6cc024a20b"
+  },
+  {
+    "file": "input-identities.json",
+    "source_path": "/work/r7-native-psci-init-1248-20261129-11/input-identities.json",
+    "bytes": 5231,
+    "sha256": "308eabe303b23509d217567b541c1016eb3219e059878742b098740418099cd1"
+  },
+  {
+    "file": "runtime-source.json",
+    "source_path": "/work/r7-native-psci-init-1248-20261129-11/runtime-source.json",
+    "bytes": 1837,
+    "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51"
+  },
+  {
+    "file": "tb371fc-native-userspace.py",
+    "source_path": "/work/r7-native-userspace-proof-1248-01/tb371fc-native-userspace.py",
+    "bytes": 6597,
+    "sha256": "c77a5ac2099a9976639069253919a891e2594e806298638d8ccf33b2d803417d"
+  },
+  {
+    "file": "tb371fc-native-userspace.service",
+    "source_path": "/work/r7-native-userspace-proof-1248-01/tb371fc-native-userspace.service",
+    "bytes": 379,
+    "sha256": "914d16f1f2f71b85da2985432dc204f1f79df5851d53b137414ff87ac0209f70"
+  },
+  {
+    "file": "derive_root.py",
+    "source_path": "/work/r7-native-userspace-proof-1248-01/derive_root.py",
+    "bytes": 6778,
+    "sha256": "29f741c1afc06e8b07154516b04a39caabb057c9d64c1f95ac8c84908239814f"
+  },
+  {
+    "file": "root-derivation-result.json",
+    "source_path": "/work/r7-native-userspace-proof-1248-01/result.json",
+    "bytes": 6516,
+    "sha256": "5fc799601325bae9cab41525c8a16312382cf52235c0fde05f4a5fe99abd19fd"
+  }
+]
