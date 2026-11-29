@@ -53,6 +53,75 @@ the new supplier COMPLETE marker, signed modules, Enforcing, real userspace
 proof, and the actual display outcome. This artifact alone does not establish
 that the QEMU MDSS power, DPU or panel paths are complete.
 
+## Actual native observation with QEMU B09
+
+The paired initramfs was actually booted once with the original Image, original
+DTB, original signed modules and original DSC panel configuration. QEMU was the
+frozen B09 binary built from production commit
+`26b954fe8a7dc681ccbf879e31099450841689df`, SHA256
+`79534a766af5f1ef83bee0777da4a4dfc17d1c9d199ace16e98237af359cba2d`.
+The DTB remained
+`c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49`.
+The declared RSC firmware handoff, MDSS UBWC and DPU reference capabilities were
+enabled explicitly. Firmware framebuffer and DPU outputs were observed
+independently; no host pixel writes, peripheral writes, IRQ injection or device
+rebinding was used.
+
+The new loader completed its intended operation:
+
+```
+TB371FC_EARLY_SUPPLIERS_V1 COMPLETE uptime=14.655270 kmod_exit=0 enforcing=1
+```
+
+Both signed supplier modules (`qcom_rpmh_regulator` and `dispcc_sm8250`) loaded,
+and the loader reached its `EXEC_SYSTEMD enforcing=1` marker. The RSC hardware
+request and hardware-controlled GDSC power were both observed on. Linux then
+successfully wrote the real MDSS UBWC configuration `0x103e`, `2`, `1`; the
+earlier `0x0ae00144` power-unknown failure was no longer the stopping point.
+
+This run **did not pass native userspace or display acceptance**. At guest
+time 15.253953 seconds the next unmodeled read, physical `0x0af00030` (four
+bytes), caused synchronous external abort `0x96000010`. The stack includes
+`regmap_mmio_read32le`, `alpha_pll_lucid_prepare`, `of_clk_set_defaults` and
+`mdss_probe`. This is the DISPCC PLL0 STATUS register used by the paired
+Linux driver to read Lucid `PCAL_DONE` before calibration. The original
+v6.12.114 driver source is available in
+[clk-alpha-pll.c](https://github.com/gregkh/linux/blob/v6.12.114/drivers/clk/qcom/clk-alpha-pll.c)
+and [dispcc-sm8250.c](https://github.com/gregkh/linux/blob/v6.12.114/drivers/clk/qcom/dispcc-sm8250.c).
+The public files match the actual retained kernel files byte-for-byte, with
+SHA256 `d6936e6e7b6d316ecadd893eb0647465a36dbfa1f978829fc822b0adf33ae85c`
+and `3ca29a9e75955aa707d820f5e67a1b94c34b69f901f4b275d45bab07e8538c56`.
+
+No login, simpledrm binding or native DPU frame was observed. The DPU frame and
+successful-DMA counters remained zero. Real QMP captures were black on both
+the 2944×1840 firmware framebuffer and the separate 640×480 initial DPU console;
+these are not synthetic display images or evidence of panel initialization.
+
+The run stopped at that first kernel panic and then completed normal QMP quit
+and process reap with QEMU exit 0. The failing acceptance command returned 1.
+There was no forced terminate/kill; the isolated container was removed. The
+container used 2 CPUs and a 10 GiB memory limit, with the unchanged 8-vCPU/8-GiB
+guest. The actual QEMU process was observed at nice 10 and best-effort I/O
+priority 7. `/work` and the frozen binary were mounted read-only; the root
+drive used a private writable snapshot. Source Image/initrd/DTB/root-image and
+binary metadata remained unchanged, and the 4 GiB source root was not rehashed.
+
+Evidence is retained in the Linux build volume at
+`/work/r7-native-display-9811-01`:
+
+| Evidence | SHA256 |
+| --- | --- |
+| `run-01/result.json` | `c1dabdbb4fed919416acc8017c78b06c620736826d2a1f7ae1e6c1a8282828a4` |
+| `launcher-result.json` | `bc5320be5138667f0fd49d996c781cc03cef1ce21e442381690be3edeb300b36` |
+| Frozen native runner | `796aced3ef8a1014629311434847e504b71a9dbc787cc144358d376c36d59bbb` |
+| Actual firmware framebuffer PNG | `6f81b4cc4aac1d536c330c445c62b60cf29362343429f04f00007f311f4b7f25` |
+| Actual DPU console PNG | `441da7236f6ffdd8fb4cdfa2d9ce7b8d8df8cf2f7a8e82c530714d92266ce613` |
+
+The paired early loader is now verified through normal supplier completion
+under Enforcing. The remaining PLL STATUS/recipe capability is a separate QEMU
+change. A subsequent native run must retain these inputs and record that
+additional capability explicitly; this failed B09 receipt must remain intact.
+
 ## Reproduction
 
 Use the retained parent paths and receipt hashes above with:
