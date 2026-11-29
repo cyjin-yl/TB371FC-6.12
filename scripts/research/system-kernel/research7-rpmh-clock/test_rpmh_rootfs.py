@@ -215,6 +215,78 @@ class DerivationTests(unittest.TestCase):
                             finish()
                     else:
                         finish()
+            # Run the derived deadline guards around the real single-query/GO
+            # statements: available time can end at either enclosing deadline.
+            def assigns(node, name):
+                return isinstance(node, ast.Assign) and any(
+                    isinstance(target, ast.Name) and target.id == name for target in node.targets)
+            ready = next(node.body for node in ast.walk(operation) if isinstance(node, ast.If)
+                         and any(assigns(child, "qualification_deadline") for child in node.body))
+            positions = {target.id: i for i, node in enumerate(ready) if isinstance(node, ast.Assign)
+                         for target in node.targets if isinstance(target, ast.Name)}
+            timed = (ready[positions["observation_started"]:positions["worker_observation"]]
+                     + ready[positions["query_remaining"]:positions["expected_restriction"]]
+                     + ready[positions["qualification_finished"]:positions["go_sent"] + 1])
+            qualification = compile(ast.Module(body=timed, type_ignores=[]), str(protocol_path), "exec")
+            for label, deadline, times, query_timeout, failed in [
+                ("qualification bound", 20.0, [3.0, 4.0, 7.9], 4.0, False),
+                ("operation bound", 20.0, [18.0, 18.5, 19.9], 1.5, False),
+                ("already expired", 20.0, [3.0, 8.0], None, True),
+                ("query returned at deadline", 20.0, [3.0, 4.0, 8.0], 4.0, True),
+            ]:
+                with self.subTest(qualification=label):
+                    clock, queries, sent = iter(times), [], []
+                    def query(*args, **kwargs):
+                        queries.append(kwargs["timeout"])
+                        return {}
+                    scope = {"name": "owned.service", "mode": "noop", "nonce": "a" * 32,
+                             "started": 0.0, "deadline": deadline, "stdin_write": 7, "go_sent": False,
+                             "require": protocol.require, "show_unit": query,
+                             "time": SimpleNamespace(monotonic=lambda: next(clock)),
+                             "progress": lambda *args: None, "close_owned": lambda fd: None,
+                             "os": SimpleNamespace(write=lambda fd, raw: sent.append(raw) or len(raw))}
+                    if failed:
+                        with self.assertRaisesRegex(RuntimeError, "worker GO budget"):
+                            exec(qualification, scope)
+                    else:
+                        exec(qualification, scope)
+                    self.assertEqual(len(queries), 0 if query_timeout is None else 1)
+                    if queries:
+                        self.assertAlmostEqual(queries[0], query_timeout)
+                    self.assertEqual(scope["go_sent"], not failed)
+                    self.assertEqual(len(sent), int(not failed))
+            worker_module = rootfs.load_module(directory / "recipe/guest_transient_worker.py", "r7_go_deadline")
+            worker_module.select = SimpleNamespace(select=lambda *args: ([0], [], []))
+            worker_module.os = SimpleNamespace(read=lambda *args: b"GO " + b"a" * 32 + b"\n")
+            for finish in (5.9, 6.0):
+                with self.subTest(worker_go_finish=finish):
+                    clock = iter([0.0, 0.1, finish])
+                    worker_module.time = SimpleNamespace(monotonic=lambda: next(clock))
+                    if finish == 6.0:
+                        with self.assertRaisesRegex(RuntimeError, "GO input deadline"):
+                            worker_module.await_go("a" * 32)
+                    else:
+                        worker_module.await_go("a" * 32)
+            active = next(node for node in operation.body if isinstance(node, ast.Try)).body
+            wait_index = next(i for i, node in enumerate(active) if isinstance(node, ast.Expr)
+                              and isinstance(node.value, ast.Call)
+                              and isinstance(node.value.func, ast.Attribute)
+                              and isinstance(node.value.func.value, ast.Name)
+                              and node.value.func.value.id == "child" and node.value.func.attr == "wait")
+            final_bound = compile(ast.Module(body=active[wait_index - 2:wait_index + 2],
+                                             type_ignores=[]), str(protocol_path), "exec")
+            for finish in (19.9, 20.0):
+                with self.subTest(operation_finish=finish):
+                    clock, waits = iter([19.5, finish]), []
+                    scope = {"deadline": 20.0, "require": protocol.require,
+                             "time": SimpleNamespace(monotonic=lambda: next(clock)),
+                             "child": SimpleNamespace(wait=lambda **kwargs: waits.append(kwargs["timeout"]))}
+                    if finish == 20.0:
+                        with self.assertRaisesRegex(RuntimeError, "20s deadline"):
+                            exec(final_bound, scope)
+                    else:
+                        exec(final_bound, scope)
+                    self.assertEqual(waits, [0.5])
             for file in derived["derived"]:
                 if file.endswith(".py"):
                     compile((directory / "recipe" / file).read_bytes(), file, "exec")
