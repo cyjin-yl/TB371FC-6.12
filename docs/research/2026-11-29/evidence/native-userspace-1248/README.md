@@ -140,5 +140,8 @@ Input fingerprints were unchanged after execution. The complete serial scan
 found no panic or fatal exception; one earlier WARN call trace remained recorded.
 
 The result demonstrates this bounded userspace interval. Longer workloads,
-physical hardware, rendering, and the final coherent QEMU build require their
-own observations.
+physical hardware and rendering require their own observations. The distinct
+[coherent02 follow-up](canonical02/README.md) subsequently repeated the same
+probe and media with the canonical public PSCI contract, producing three real
+responses across 64.85 guest seconds. The historical Linux11 receipt above is
+unchanged.
