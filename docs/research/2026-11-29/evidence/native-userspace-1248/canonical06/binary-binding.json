@@ -1,0 +1,50 @@
+{
+  "build_receipt": {
+    "bytes": 15582,
+    "path": "/work/qemu-canonical06-1248-20261129-01/build-result.json",
+    "sha256": "94271d2f3cd5fd9f9e096884b21776b956417af97fe4ec59177bab0cac7063cb"
+  },
+  "collector": {
+    "bytes": 8322,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collect-native-userspace.py",
+    "sha256": "a23800e81c3365e852844debee19635b8687dfef571d932eed66351ace30386d"
+  },
+  "collector_delta_from_template": "Replace one pending QEMU SHA256 marker only.",
+  "collector_template": {
+    "bytes": 8288,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/collect-native-userspace.py.template",
+    "sha256": "5b99dd3b6c978f9c40a4de62e250f2dead8c33df5609be9316cb8460b64cfdf2"
+  },
+  "copy_receipt": {
+    "bytes": 2665,
+    "path": "/work/qemu-canonical06-1248-20261129-01/copy-result.json",
+    "sha256": "0f802e6c9601b3b80541afeaa34e12bdd09a64513f779c14cdd5e02ab6247048"
+  },
+  "created_utc": "2026-11-29T06:40:40.509216+00:00",
+  "guest_started": false,
+  "media_bootargs_and_probe_unchanged": true,
+  "preparation": {
+    "bytes": 4970,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/preparation.json",
+    "sha256": "25d8378adf8765f63fb51cdd29baa28584d5bf7435a04a2e9a63036c652a985a"
+  },
+  "qemu": {
+    "bytes": 69125088,
+    "path": "/work/qemu-canonical06-1248-20261129-01/qemu-system-aarch64",
+    "sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3"
+  },
+  "records_ast_unchanged_from_linux15": true,
+  "regression_gate_receipt": null,
+  "runner": {
+    "bytes": 9568,
+    "path": "/work/r7-native-psci-init-1248-20261129-16/run.py",
+    "sha256": "6645f7218a3d9d356c7e6e7bc26da97fa0b4b967c4610486b027b43252f85043"
+  },
+  "schema": "tb371fc-linux16-binary-binding-v1",
+  "source_identity_manifest": {
+    "bytes": 49035,
+    "path": "/work/qemu-canonical06-1248-20261129-01/source-identities.json",
+    "sha256": "4ae484a3f418d13cec193d0f8a2193b1d671fbf819a412e76770ef1ff50d02fc"
+  },
+  "status": "bound-awaiting-normal-regression-gates"
+}

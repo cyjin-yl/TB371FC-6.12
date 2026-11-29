@@ -150,3 +150,9 @@ The later [coherent05 console-handoff observation](canonical05/README.md)
 records three intact responses across 61.68 guest seconds after normal
 bootconsole-to-GENI handoff. It also preserves the intervening Linux13
 prelaunch rejection and Linux14 strict serial-proof rejection.
+
+The [coherent06 isolated-runtime observation](canonical06/README.md) records
+three strict responses across 61.59 guest seconds, preserving the same media
+and acceptance rules. This follow-up also brings the original coherent05
+documentation onto main unchanged; PR40 had previously merged only into the
+already-integrated feature branch. The earlier receipts remain separate.

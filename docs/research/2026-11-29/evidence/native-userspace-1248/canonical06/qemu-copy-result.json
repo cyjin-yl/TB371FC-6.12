@@ -1,0 +1,50 @@
+{
+  "created_utc": "2026-11-29T06:40:16.472943+00:00",
+  "destination_container": "tb371fc-build-ssd-20261123",
+  "destination_directory": "/work/qemu-canonical06-1248-20261129-01",
+  "files": {
+    "build-result.json": {
+      "bytes": 15582,
+      "path": "/work/qemu-canonical06-1248-20261129-01/build-result.json",
+      "sha256": "94271d2f3cd5fd9f9e096884b21776b956417af97fe4ec59177bab0cac7063cb"
+    },
+    "qemu-system-aarch64": {
+      "bytes": 69125088,
+      "path": "/work/qemu-canonical06-1248-20261129-01/qemu-system-aarch64",
+      "sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3"
+    },
+    "source-identities.json": {
+      "bytes": 49035,
+      "path": "/work/qemu-canonical06-1248-20261129-01/source-identities.json",
+      "sha256": "4ae484a3f418d13cec193d0f8a2193b1d671fbf819a412e76770ef1ff50d02fc"
+    }
+  },
+  "guest_started": false,
+  "ldd": {
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "\tlinux-vdso.so.1 (0x00007c92e031c000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007c92df6bb000)\n\tlibfdt.so.1 => /lib/x86_64-linux-gnu/libfdt.so.1 (0x00007c92df6b0000)\n\tlibgcrypt.so.20 => /work/qemu-psci-full02-1248-20261129-01/lib/libgcrypt.so.20 (0x00007c92df513000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007c92df423000)\n\tlibglib-2.0.so.0 => /lib/x86_64-linux-gnu/libglib-2.0.so.0 (0x00007c92df2c8000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007c92df0d4000)\n\tlibgpg-error.so.0 => /work/qemu-psci-full02-1248-20261129-01/lib/libgpg-error.so.0 (0x00007c92df0aa000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007c92e031e000)\n\tlibatomic.so.1 => /lib/x86_64-linux-gnu/libatomic.so.1 (0x00007c92df0a0000)\n\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x00007c92deff1000)\n"
+  },
+  "passed": true,
+  "runtime_libraries": {
+    "libgcrypt.so.20": {
+      "bytes": 1689752,
+      "path": "/work/qemu-psci-full02-1248-20261129-01/lib/libgcrypt.so.20",
+      "sha256": "c3d1cec07ff0d9f4c3abb67d5d828d4cfcda57c87837f0398efdafe3e01bd92c"
+    },
+    "libgpg-error.so.0": {
+      "bytes": 170056,
+      "path": "/work/qemu-psci-full02-1248-20261129-01/lib/libgpg-error.so.0",
+      "sha256": "0f791efb82fb4a48f2704bd2bebc509e97d91aeec6102f7148a9dadca1cb7594"
+    }
+  },
+  "schema": "tb371fc-frozen-qemu-local-copy-v1",
+  "source_commit": "38d75bb99e1be8f2a7f0c809881dfc67c0eb933d",
+  "source_container": "qemu-tb371fc-dev",
+  "source_directory": "/work/qemu-final-userspace-1248/coherent06",
+  "version": {
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "QEMU emulator version 11.1.3\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers\n"
+  }
+}
