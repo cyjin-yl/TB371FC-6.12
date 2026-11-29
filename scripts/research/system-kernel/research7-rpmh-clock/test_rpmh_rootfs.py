@@ -6,6 +6,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -154,7 +155,9 @@ class DerivationTests(unittest.TestCase):
 
             original_boot = (directory / "template/boot_system_vm.py").read_text()
             repaired_boot = (directory / "recipe/boot_system_vm.py").read_text()
-            self.assertEqual(functions(original_boot, ("main",)), functions(repaired_boot, ("main",)))
+            expected_boot = rootfs.once(original_boot,
+                "properties['RuntimeMaxUSec'] == '8s'", "properties['RuntimeMaxUSec'] == '15s'")
+            self.assertEqual(functions(expected_boot, ("main",)), functions(repaired_boot, ("main",)))
             self.assertEqual(pass_assignments(original_boot), pass_assignments(repaired_boot))
             self.assertTrue(pass_assignments(original_boot))
             original_guest = (directory / "template/guest_verify_system.py").read_text().replace(
@@ -178,6 +181,41 @@ class DerivationTests(unittest.TestCase):
             protocol_path = directory / "recipe/transient_protocol.py"
             protocol = rootfs.load_module(protocol_path, "r7_cleanup_behavior")
             syntax = ast.parse(protocol_path.read_text())
+            # The host observer must enforce the same exact runtime policy as
+            # the actual derived protocol, including rejection of the old 8s.
+            runtime = next(node.value.rsplit("=", 1)[1] for node in ast.walk(syntax)
+                           if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                           and node.value.startswith("--property=RuntimeMaxSec="))
+            self.assertEqual(runtime, "15s")
+            host = next(node for node in ast.parse(repaired_boot).body
+                        if isinstance(node, ast.FunctionDef) and node.name == "descriptor_route_matches")
+            context, profile_sha = "system_u:system_r:sysadm_t:s0", "b" * 64
+            scope = {"re": re, "MANAGEMENT_CONTEXT": context}
+            exec(compile(ast.Module(body=[host], type_ignores=[]), "derived-host-comparator", "exec"), scope)
+            unit = "tb371fc-r4f-pids-proof.service"
+            worker = {"selinux_context": context, "observed_while_waiting_for_go": True,
+                      "pid": 42, "starttime_ticks": 1, "cgroup": "0::/system.slice/" + unit,
+                      "argv": ["/usr/bin/python3", "/usr/libexec/tb371fc-r4f-worker.py", "pids",
+                               "--nonce", "a" * 32, "--profile-sha256", profile_sha], "descriptors": {}}
+            proof = {"creator": {"selinux_context": context}, "actual_worker": worker,
+                     "actual_client": {"selinux_context": context, "pid": 43, "starttime_ticks": 2,
+                                       "observed_while_worker_waiting_for_go": True},
+                     "worker_premise_verified_by_actual_readback": True, "installed_worker_sha256": "c" * 64,
+                     "unit_properties": {"MainPID": "42", "ControlGroup": "/system.slice/" + unit,
+                                         "SELinuxContext": context, "RuntimeMaxUSec": runtime,
+                                         "RestrictFileSystems": "~", "TasksMax": "3"}, "forwarded": {}}
+            for fd in range(3):
+                inode = 100 + fd
+                item = {"creator_context": context, "inode_selinux_context": context,
+                        "mode": 0o010600, "access_mode": int(fd != 0), "flags": int(fd != 0),
+                        "device": 1, "inode": inode}
+                proof["forwarded"][str(fd)] = item
+                worker["descriptors"][str(fd)] = {**item, "target": "pipe:[" + str(inode) + "]"}
+            for actual, expected in ((runtime, True), ("8s", False), ("16s", False), ("", False)):
+                with self.subTest(host_runtime=actual):
+                    proof["unit_properties"]["RuntimeMaxUSec"] = actual
+                    self.assertIs(scope["descriptor_route_matches"](
+                        proof, "pids", "~", {"transient_worker_sha256": "c" * 64}, profile_sha), expected)
             operation = next(node for node in syntax.body
                              if isinstance(node, ast.FunctionDef) and node.name == "run_transient")
             final = next(node for node in operation.body if isinstance(node, ast.Try)).finalbody
