@@ -145,3 +145,8 @@ physical hardware and rendering require their own observations. The distinct
 probe and media with the canonical public PSCI contract, producing three real
 responses across 64.85 guest seconds. The historical Linux11 receipt above is
 unchanged.
+
+The later [coherent05 console-handoff observation](canonical05/README.md)
+records three intact responses across 61.68 guest seconds after normal
+bootconsole-to-GENI handoff. It also preserves the intervening Linux13
+prelaunch rejection and Linux14 strict serial-proof rejection.
