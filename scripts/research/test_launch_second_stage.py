@@ -5,6 +5,7 @@ import copy
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -657,7 +658,7 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(diagnostics["paused_confirmed"])
         self.assertTrue(diagnostics["stop_requested"])
         self.assertEqual(diagnostics["status"], "partial")
-        self.assertLessEqual(len(diagnostics["calls"]), 39)
+        self.assertLessEqual(len(diagnostics["calls"]), 63)
         rows = {row["label"]: row for row in diagnostics["calls"]}
         self.assertEqual(rows["uart.tx-count"]["status"], "unavailable")
         self.assertEqual(rows["ufs.link-state"]["return"], "down")
@@ -678,6 +679,87 @@ class LauncherTests(unittest.TestCase):
         self.assertFalse(result["userspace_verified"])
         self.assertFalse(result["physical_boot_verified"])
         self.assertEqual(result["owner_native_linux_passes_added"], 0)
+
+    def test_development_stop_request_freezes_collects_then_reaps(self):
+        self.inputs["input_profile"] = launch.NATIVE_DEVELOPMENT_PROFILE
+        original = FakeQMP.command
+        payload = {"schema": "tb371fc-native-diagnostic-stop-v1",
+                   "run_directory": str(self.out), "reason": "inspect stalled native guest"}
+        raw = json.dumps(payload).encode()
+
+        def command(qmp, name, arguments=None, timeout=15):
+            result = original(qmp, name, arguments, timeout)
+            if name == "cont":
+                (qmp.out / launch.DIAGNOSTIC_STOP_BASENAME).write_bytes(raw)
+            return result
+
+        with mock.patch.object(FakeQMP, "command", command):
+            result = self.run_fixture(run_seconds=600, stay_alive=True)
+        self.assertEqual(result["stop_reason"], "diagnostic_stop_request")
+        request = result["diagnostic_stop_request"]
+        self.assertEqual(request["sha256"], launch.digest(raw))
+        self.assertEqual(request["bytes"], len(raw))
+        self.assertEqual(request["request"], payload)
+        self.assertTrue(result["end_diagnostics"]["paused_confirmed"])
+        self.assertTrue(result["cleanup"]["child_reaped"])
+        names = [name for name, args in self.qmp.commands]
+        self.assertLess(names.index("stop"), names.index("query-blockstats"))
+        self.assertLess(names.index("query-blockstats"), names.index("quit"))
+        self.assertFalse(result["userspace_verified"])
+        self.assertFalse(result["boot_completed_verified"])
+
+    def test_stop_request_is_bound_to_profile_directory_file_type_and_size(self):
+        self.out.mkdir()
+        with self.assertRaisesRegex(ValueError, "must be absolute"):
+            launch.read_development_stop_request(Path("relative"), launch.NATIVE_DEVELOPMENT_PROFILE)
+        request = self.out / launch.DIAGNOSTIC_STOP_BASENAME
+        self.assertIsNone(launch.read_development_stop_request(
+            self.out, launch.NATIVE_DEVELOPMENT_PROFILE))
+        payload = {"schema": "tb371fc-native-diagnostic-stop-v1",
+                   "run_directory": str(self.out), "reason": "capture"}
+        request.write_text(json.dumps(payload))
+        for profile in (None, *launch.INPUT_PROFILES, "unknown"):
+            self.assertIsNone(launch.read_development_stop_request(self.out, profile))
+        bound = launch.read_development_stop_request(self.out, launch.NATIVE_DEVELOPMENT_PROFILE)
+        self.assertEqual(bound["path"], str(request))
+        for key, value in (("run_directory", str(self.root)), ("schema", "other"),
+                           ("reason", ""), ("reason", "x" * 1025)):
+            invalid = dict(payload, **{key: value})
+            request.write_text(json.dumps(invalid))
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                launch.read_development_stop_request(self.out, launch.NATIVE_DEVELOPMENT_PROFILE)
+        for raw in (b"", b"x" * 4097):
+            request.write_bytes(raw)
+            with self.assertRaises(ValueError):
+                launch.read_development_stop_request(self.out, launch.NATIVE_DEVELOPMENT_PROFILE)
+        request.unlink()
+        request.symlink_to(self.root / "outside")
+        with self.assertRaises(OSError):
+            launch.read_development_stop_request(self.out, launch.NATIVE_DEVELOPMENT_PROFILE)
+        request.unlink()
+        request.mkdir()
+        with self.assertRaises(ValueError):
+            launch.read_development_stop_request(self.out, launch.NATIVE_DEVELOPMENT_PROFILE)
+        request.rmdir()
+        os.mkfifo(request)
+        with self.assertRaises(ValueError):
+            launch.read_development_stop_request(self.out, launch.NATIVE_DEVELOPMENT_PROFILE)
+
+    def test_sleep_and_interrupt_group_registers_are_read_only_diagnostics(self):
+        with mock.patch.object(launch.time, "monotonic", side_effect=(i / 100 for i in range(10000))):
+            result = self.run_fixture(run_seconds=1, stay_alive=True)
+        diagnostics = result["end_diagnostics"]
+        self.assertTrue(diagnostics["paused_confirmed"])
+        calls = {row["label"]: row for row in diagnostics["calls"]}
+        for cpu in range(8):
+            base = 0x17a60000 + cpu * 0x20000
+            for register, offset in (("waker", 0x14),
+                                     ("igroupr0", 0x10080), ("igrpmodr0", 0x10d00)):
+                row = calls[f"gicr-cpu-{cpu}.{register}"]
+                self.assertEqual(row["execute"], "human-monitor-command")
+                self.assertEqual(row["arguments"], {"command-line": "xp /1xw " + hex(base + offset)})
+        self.assertFalse(result["userspace_verified"])
+        self.assertFalse(result["boot_completed_verified"])
 
     def test_failed_freeze_skips_cpu_and_device_snapshot_without_boot_verdict(self):
         with mock.patch.object(launch.time, "monotonic", side_effect=(i / 10 for i in range(1000))):

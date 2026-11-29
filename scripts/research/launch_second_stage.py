@@ -35,6 +35,9 @@ from second_stage_firmware import (
 
 
 MIB = 1 << 20
+NATIVE_DEVELOPMENT_PROFILE = "r7-native-development-v1"
+DIAGNOSTIC_STOP_BASENAME = "diagnostic-stop-request.json"
+DIAGNOSTIC_STOP_MAX_BYTES = 4096
 R7_INPUT_PROFILES = ('r7-rpmh-v1', 'r7-native-embedded-v1')
 INPUT_PROFILES = ('r5-frozen-v1', *R7_INPUT_PROFILES)
 PDC_REFERENCE_VERSION = 0x20000
@@ -538,7 +541,9 @@ def end_observation_diagnostics(qmp, process, interrupts):
              {"command-line": "xp /1xw 0x17a00000"})
         for index in range(8):
             redistributor = 0x17a60000 + index * 0x20000
-            for name, offset in (("isenabler0", 0x10100),
+            for name, offset in (("waker", 0x14),
+                                 ("igroupr0", 0x10080), ("igrpmodr0", 0x10d00),
+                                 ("isenabler0", 0x10100),
                                  ("ispendr0", 0x10200), ("isactiver0", 0x10300)):
                 call("gicr-cpu-" + str(index) + "." + name, "human-monitor-command",
                      {"command-line": "xp /1xw " + hex(redistributor + offset)})
@@ -590,6 +595,47 @@ def cleanup_child(process, qmp):
     return cleanup
 
 
+def read_development_stop_request(out, profile):
+    """Read an optional operator request from this newly owned run directory.
+
+    Publish diagnostic-stop-request.json atomically. Its schema is
+    tb371fc-native-diagnostic-stop-v1, run_directory is the exact absolute output
+    directory, and reason is a nonempty string. Frozen profiles ignore it.
+    """
+    if profile != NATIVE_DEVELOPMENT_PROFILE:
+        return None
+    require(out.is_absolute(), "diagnostic stop output directory must be absolute")
+    path = out / DIAGNOSTIC_STOP_BASENAME
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode), "diagnostic stop request must be a regular file")
+        require(0 < before.st_size <= DIAGNOSTIC_STOP_MAX_BYTES,
+                "diagnostic stop request exceeds its nonempty 4096-byte bound")
+        raw = os.read(fd, DIAGNOSTIC_STOP_MAX_BYTES + 1)
+        after = os.fstat(fd)
+        attributes = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+        require(all(getattr(before, name) == getattr(after, name) for name in attributes)
+                and len(raw) == before.st_size, "diagnostic stop request changed during read")
+    finally:
+        os.close(fd)
+    request = json.loads(raw)
+    require(isinstance(request, dict) and set(request) == {"schema", "run_directory", "reason"},
+            "invalid diagnostic stop request fields")
+    require(request["schema"] == "tb371fc-native-diagnostic-stop-v1",
+            "invalid diagnostic stop request schema")
+    require(request["run_directory"] == str(out),
+            "diagnostic stop request belongs to a different run directory")
+    require(isinstance(request["reason"], str) and 0 < len(request["reason"].strip()) <= 1024,
+            "diagnostic stop reason must contain 1..1024 characters")
+    return {"path": str(path), "bytes": len(raw), "sha256": digest(raw),
+            "device": before.st_dev, "inode": before.st_ino,
+            "mode": before.st_mode, "request": request}
+
+
 def run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                  qmp_factory=open_qmp, unchanged=None, validator=None,
                  firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
@@ -609,7 +655,7 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                   psci_cpuidle_reference=False):
     # Development callers bind their new artifacts explicitly through this API.
     # Keep every frozen CLI profile at its historical observation bound.
-    run_limit = 600 if inputs.get("input_profile") == "r7-native-development-v1" else 120
+    run_limit = 600 if inputs.get("input_profile") == NATIVE_DEVELOPMENT_PROFILE else 120
     require(type(run_seconds) is int and 0 <= run_seconds <= run_limit,
             f"run-seconds must be an integer in 0..{run_limit}")
     profile_arguments(firmware_profile)
@@ -681,6 +727,11 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                             if interrupts["signal"] is not None:
                                 record["stop_reason"] = "interrupted"
                                 break
+                            request = read_development_stop_request(out, inputs.get("input_profile"))
+                            if request is not None:
+                                record["stop_reason"] = "diagnostic_stop_request"
+                                record["diagnostic_stop_request"] = request
+                                break
                             remaining = deadline - time.monotonic()
                             if remaining <= 0:
                                 break
@@ -698,7 +749,7 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                             record["stop_reason"] = "qemu_exited_during_observation"
                             if process.returncode != 0:
                                 errors.append("QEMU exited nonzero during observation")
-                        elif (record["stop_reason"] == "observation_deadline" and
+                        elif (record["stop_reason"] in ("observation_deadline", "diagnostic_stop_request") and
                               interrupts["signal"] is None):
                             record["end_diagnostics"] = end_observation_diagnostics(
                                 qmp, process, interrupts)
