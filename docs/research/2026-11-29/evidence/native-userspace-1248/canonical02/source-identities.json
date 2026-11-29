@@ -1,0 +1,43 @@
+{
+  "source_container": "tb371fc-build-ssd-20261123",
+  "source_run": "/work/r7-native-psci-init-1248-20261129-12",
+  "files": {
+    "run.py": {
+      "path": "/work/r7-native-psci-init-1248-20261129-12/run.py",
+      "bytes": 9568,
+      "sha256": "bb017244d566ab4ee7bd1ad3b927f032d55f68731020f43e0911732c33647870"
+    },
+    "collect-native-userspace.py": {
+      "path": "/work/r7-native-psci-init-1248-20261129-12/collect-native-userspace.py",
+      "bytes": 8322,
+      "sha256": "98c3a425979c67292d7e2c56b0502fbfaa2c6192f2f1e4ce8a4729bc50b68161"
+    },
+    "input-identities.json": {
+      "path": "/work/r7-native-psci-init-1248-20261129-12/input-identities.json",
+      "bytes": 5231,
+      "sha256": "7b5f4533168d35a731500481dbea3be57cc2b10c829429f4d0876c576b4b1446"
+    },
+    "native-userspace-result.json": {
+      "path": "/work/r7-native-psci-init-1248-20261129-12/native-userspace-result.json",
+      "bytes": 13016,
+      "sha256": "26c5151d582cf56fa6533f8cfac2d04cd9e8ed20b95ebcb33182780ff7e7fa01"
+    },
+    "runtime-source.json": {
+      "path": "/work/r7-native-psci-init-1248-20261129-12/runtime-source.json",
+      "bytes": 1837,
+      "sha256": "e9b812ca57ed2b5dc60a25f4ba57921f6dc1a785972ab5cb3899fca765478a51"
+    },
+    "bootargs-diagnostic.json": {
+      "path": "/work/r7-native-psci-init-1248-20261129-12/bootargs-diagnostic.json",
+      "bytes": 1084,
+      "sha256": "f212efd1d1704efc671a9e8886360999daad2baa81895f9d3d5a79fb176fca87"
+    },
+    "qemu-build-result.json": {
+      "path": "/work/qemu-canonical02-1248-20261129-01/build-result.json",
+      "bytes": 8745,
+      "sha256": "ec6764e4cccd7d8d0f07ae4d518db1285d35d8b496f04681058098185e465d10"
+    }
+  },
+  "media_repacked_for_this_run": false,
+  "old_run_receipts_modified": false
+}

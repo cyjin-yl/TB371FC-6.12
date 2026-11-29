@@ -1,0 +1,27 @@
+{
+  "schema": "tb371fc-native-collector-fixtures-v1",
+  "started_utc": "2026-11-29T04:10:50.740827+00:00",
+  "completed_utc": "2026-11-29T04:10:50.856763+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "test_collect_native_userspace.py"
+  ],
+  "exit_code": 0,
+  "fixture_tests_passed": true,
+  "native_userspace_verified": false,
+  "guest_executed": false,
+  "source_identities": {
+    "collect_native_userspace.py": {
+      "bytes": 23315,
+      "sha256": "6db3caefd4531c474573d339c8c83e8836145f9bb3794b7840d9e1a685dd73ce"
+    },
+    "test_collect_native_userspace.py": {
+      "bytes": 12938,
+      "sha256": "f061509399559128cacb0ad79076ac17d347ebfeabf50e44d05c3502257ee7f6"
+    }
+  }
+}

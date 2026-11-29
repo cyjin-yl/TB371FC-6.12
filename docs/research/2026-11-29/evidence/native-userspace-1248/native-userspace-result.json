@@ -1,0 +1,359 @@
+{
+  "canonical_coherent_binary_revalidation": "pending",
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "collector": {
+    "bytes": 7663,
+    "path": "/work/r7-native-psci-init-1248-20261129-11/collect-native-userspace.py",
+    "sha256": "db98eeb5977da0bdcea179c4acd5aab6b50d757bad21cdddd30d22c53bdfd685"
+  },
+  "fatal_detected": false,
+  "graphical_output_tested": false,
+  "guest_proof": {
+    "boot_id": "2742395e-7832-492e-a3fb-2941701e9ce9",
+    "graphical_output_tested": false,
+    "module_files_verified": 80,
+    "physical_tablet_tested": false,
+    "runtime_files_verified": 177,
+    "samples": 3,
+    "schema": "tb371fc-native-userspace-readonly-v1",
+    "scope": "native QEMU development profile with derived debug UART DT",
+    "stable_guest_seconds": 66.57000000000001
+  },
+  "guest_uptime_samples_seconds": [
+    120.76,
+    153.04,
+    187.33
+  ],
+  "input_identities": {
+    "certificate": {
+      "bytes": 1324,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/signing-cert.der",
+      "sha256": "82e040d201bfe1bf6247f64486f7149600c2fe1d78b01a53272b3506e5b19684"
+    },
+    "config": {
+      "bytes": 223490,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/kernel.config",
+      "sha256": "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+    },
+    "dtb": {
+      "bytes": 126961,
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+      "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49"
+    },
+    "initrd": {
+      "bytes": 32410635,
+      "path": "/work/r7-uart-icc-media-1248-20261129-02/initramfs-r7-uart-icc-same-build.img",
+      "sha256": "51a76d026b9270dc232177418266b4a7765e06dd29f26920b9e97abf0c9a3a22"
+    },
+    "kernel": {
+      "bytes": 41228296,
+      "path": "/work/r7-uart-icc-1248-20261129-01/artifacts/Image",
+      "sha256": "932b52845cd593cce0dd5835f43176df074cb10e1224634c63f326368f9eac69"
+    },
+    "qemu": {
+      "bytes": 67456520,
+      "path": "/work/qemu-psci-full08-1248-20261129-01/qemu-system-aarch64",
+      "sha256": "a50b7c93a47f860eb3b311bbdbf095df40404f10bf1bfaef52a93db5ec8f4120"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/r7-native-userspace-proof-1248-01/fedora45-r7-native-userspace-proof.ext4",
+      "sha256": "56df475d293effb8d1acadc9b3ce007757cf3fd01b2b6914fafae1e94ede3b7f"
+    }
+  },
+  "input_manifest": {
+    "bytes": 5231,
+    "path": "/work/r7-native-psci-init-1248-20261129-11/input-identities.json",
+    "sha256": "308eabe303b23509d217567b541c1016eb3219e059878742b098740418099cd1"
+  },
+  "inputs_unchanged_after": true,
+  "launcher_generic_qualification_flags_preserved": {
+    "boot_completed_verified": false,
+    "userspace_verified": false
+  },
+  "launcher_result": {
+    "bytes": 132754,
+    "path": "/work/r7-native-psci-init-1248-20261129-11/board-run-01/result.json",
+    "sha256": "443aa8d7c89dd79fc2ee9212401526d393222e46aa2eba0a52018c9155c3a7a1"
+  },
+  "native_userspace_verified": true,
+  "normalization": "Remove only timestamp-prefixed UART insertions until one JSON value is complete; retain byte offsets, span hashes and removed messages. Raw serial is unchanged.",
+  "physical_tablet_tested": false,
+  "probe_source": {
+    "bytes": 6597,
+    "path": "/work/r7-native-userspace-proof-1248-01/tb371fc-native-userspace.py",
+    "sha256": "c77a5ac2099a9976639069253919a891e2594e806298638d8ccf33b2d803417d"
+  },
+  "probe_unit": {
+    "bytes": 379,
+    "path": "/work/r7-native-userspace-proof-1248-01/tb371fc-native-userspace.service",
+    "sha256": "914d16f1f2f71b85da2985432dc204f1f79df5851d53b137414ff87ac0209f70"
+  },
+  "recovered_records": [
+    {
+      "kind": "HEARTBEAT",
+      "original_span_sha256": "0b733342b2de56a2e0c0a2bc63a37e6b149e3cd1a2a2303ea2c34493f00a1ede",
+      "record": {
+        "boot_id": "2742395e-7832-492e-a3fb-2941701e9ce9",
+        "failed_units": [],
+        "module_signature_enforcing": true,
+        "pid1_context": "system_u:system_r:init_t:s0",
+        "pid1_executable": "/usr/lib/systemd/systemd",
+        "root_device": "8:0",
+        "root_label": "tb371fc-r7-f45",
+        "root_options": "rw,relatime",
+        "root_source": "/dev/sda",
+        "root_transport": "/sys/devices/platform/soc@0/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda",
+        "root_type": "ext4",
+        "sample": 0,
+        "selinux_enforcing": true,
+        "units": {
+          "NetworkManager.service": {
+            "ActiveState": "active",
+            "Id": "NetworkManager.service",
+            "MainPID": "351",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "dbus-broker.service": {
+            "ActiveState": "active",
+            "Id": "dbus-broker.service",
+            "MainPID": "339",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "graphical.target": {
+            "ActiveState": "active",
+            "Id": "graphical.target",
+            "SubState": "active"
+          },
+          "multi-user.target": {
+            "ActiveState": "active",
+            "Id": "multi-user.target",
+            "SubState": "active"
+          },
+          "serial-getty@ttyMSM0.service": {
+            "ActiveState": "active",
+            "Id": "serial-getty@ttyMSM0.service",
+            "MainPID": "396",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-logind.service": {
+            "ActiveState": "active",
+            "Id": "systemd-logind.service",
+            "MainPID": "356",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-udevd.service": {
+            "ActiveState": "active",
+            "Id": "systemd-udevd.service",
+            "MainPID": "288",
+            "Result": "success",
+            "SubState": "running"
+          }
+        },
+        "uptime_seconds": 120.76
+      },
+      "removed_timestamp_messages": [],
+      "serial_byte_end": 4670965,
+      "serial_byte_start": 4669487
+    },
+    {
+      "kind": "HEARTBEAT",
+      "original_span_sha256": "845a77f4463db1500e06ce740ca9e1321db1e38ab20980173cf489044c151c1b",
+      "record": {
+        "boot_id": "2742395e-7832-492e-a3fb-2941701e9ce9",
+        "failed_units": [],
+        "module_signature_enforcing": true,
+        "pid1_context": "system_u:system_r:init_t:s0",
+        "pid1_executable": "/usr/lib/systemd/systemd",
+        "root_device": "8:0",
+        "root_label": "tb371fc-r7-f45",
+        "root_options": "rw,relatime",
+        "root_source": "/dev/sda",
+        "root_transport": "/sys/devices/platform/soc@0/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda",
+        "root_type": "ext4",
+        "sample": 1,
+        "selinux_enforcing": true,
+        "units": {
+          "NetworkManager.service": {
+            "ActiveState": "active",
+            "Id": "NetworkManager.service",
+            "MainPID": "351",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "dbus-broker.service": {
+            "ActiveState": "active",
+            "Id": "dbus-broker.service",
+            "MainPID": "339",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "graphical.target": {
+            "ActiveState": "active",
+            "Id": "graphical.target",
+            "SubState": "active"
+          },
+          "multi-user.target": {
+            "ActiveState": "active",
+            "Id": "multi-user.target",
+            "SubState": "active"
+          },
+          "serial-getty@ttyMSM0.service": {
+            "ActiveState": "active",
+            "Id": "serial-getty@ttyMSM0.service",
+            "MainPID": "396",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-logind.service": {
+            "ActiveState": "active",
+            "Id": "systemd-logind.service",
+            "MainPID": "356",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-udevd.service": {
+            "ActiveState": "active",
+            "Id": "systemd-udevd.service",
+            "MainPID": "288",
+            "Result": "success",
+            "SubState": "running"
+          }
+        },
+        "uptime_seconds": 153.04
+      },
+      "removed_timestamp_messages": [
+        "[  153.206736] systemd-journald[258]: Compressed data object 1484 -> 593 using zstd\r\n",
+        "[  153.206736] systemd-journald[258]: Compressed data object 1484 -> 593 using zstd\r\n"
+      ],
+      "serial_byte_end": 4779030,
+      "serial_byte_start": 4777382
+    },
+    {
+      "kind": "HEARTBEAT",
+      "original_span_sha256": "d952e8f1289b8348852914944a9792e11032f78f293fe7a840f6827b6627cc19",
+      "record": {
+        "boot_id": "2742395e-7832-492e-a3fb-2941701e9ce9",
+        "failed_units": [],
+        "module_signature_enforcing": true,
+        "pid1_context": "system_u:system_r:init_t:s0",
+        "pid1_executable": "/usr/lib/systemd/systemd",
+        "root_device": "8:0",
+        "root_label": "tb371fc-r7-f45",
+        "root_options": "rw,relatime",
+        "root_source": "/dev/sda",
+        "root_transport": "/sys/devices/platform/soc@0/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda",
+        "root_type": "ext4",
+        "sample": 2,
+        "selinux_enforcing": true,
+        "units": {
+          "NetworkManager.service": {
+            "ActiveState": "active",
+            "Id": "NetworkManager.service",
+            "MainPID": "351",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "dbus-broker.service": {
+            "ActiveState": "active",
+            "Id": "dbus-broker.service",
+            "MainPID": "339",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "graphical.target": {
+            "ActiveState": "active",
+            "Id": "graphical.target",
+            "SubState": "active"
+          },
+          "multi-user.target": {
+            "ActiveState": "active",
+            "Id": "multi-user.target",
+            "SubState": "active"
+          },
+          "serial-getty@ttyMSM0.service": {
+            "ActiveState": "active",
+            "Id": "serial-getty@ttyMSM0.service",
+            "MainPID": "396",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-logind.service": {
+            "ActiveState": "active",
+            "Id": "systemd-logind.service",
+            "MainPID": "356",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-udevd.service": {
+            "ActiveState": "active",
+            "Id": "systemd-udevd.service",
+            "MainPID": "288",
+            "Result": "success",
+            "SubState": "running"
+          }
+        },
+        "uptime_seconds": 187.33
+      },
+      "removed_timestamp_messages": [
+        "[  187.483858] systemd-journald[258]: Compressed data object 1484 -> 592 using zstd\r\n",
+        "[  187.483858] systemd-journald[258]: Compressed data object 1484 -> 592 using zstd\r\n"
+      ],
+      "serial_byte_end": 4876253,
+      "serial_byte_start": 4874605
+    },
+    {
+      "kind": "VERIFIED",
+      "original_span_sha256": "52a99f3626d11f38bc2c7c26bd7ffa130d125aa8996c0210d8f8157325403e79",
+      "record": {
+        "boot_id": "2742395e-7832-492e-a3fb-2941701e9ce9",
+        "graphical_output_tested": false,
+        "module_files_verified": 80,
+        "physical_tablet_tested": false,
+        "runtime_files_verified": 177,
+        "samples": 3,
+        "schema": "tb371fc-native-userspace-readonly-v1",
+        "scope": "native QEMU development profile with derived debug UART DT",
+        "stable_guest_seconds": 66.57000000000001
+      },
+      "removed_timestamp_messages": [],
+      "serial_byte_end": 4876674,
+      "serial_byte_start": 4876282
+    }
+  ],
+  "root_derivation": {
+    "bytes": 6516,
+    "path": "/work/r7-native-userspace-proof-1248-01/result.json",
+    "sha256": "5fc799601325bae9cab41525c8a16312382cf52235c0fde05f4a5fe99abd19fd"
+  },
+  "runner": {
+    "bytes": 9816,
+    "path": "/work/r7-native-psci-init-1248-20261129-11/run.py",
+    "sha256": "8c661538b16b433a56ba464b03181ad49a3b9d9472f5aceab9770f6cc024a20b"
+  },
+  "schema": "tb371fc-native-userspace-observation-v1",
+  "scope": "Frozen full08 QEMU development profile with explicit derived debug UART DT",
+  "serial": {
+    "bytes": 4877332,
+    "path": "/work/r7-native-psci-init-1248-20261129-11/board-run-01/serial.log",
+    "sha256": "67fc9bae592ef6f0b754d2d0f5877c34bfd9e6ddeb36a93a45b57c1111de5646"
+  },
+  "serial_gzip": {
+    "bytes": 416728,
+    "path": "/work/r7-native-psci-init-1248-20261129-11/serial.log.gz",
+    "sha256": "26ac5db59858c48c8da1d85a4b6d4669d1fb276e3b06980feee0b20e6f5db8bd"
+  },
+  "stable_guest_seconds": 66.57,
+  "status": "native-root-userspace-and-timed-responsiveness-verified"
+}

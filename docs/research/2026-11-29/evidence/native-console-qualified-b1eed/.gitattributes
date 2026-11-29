@@ -1,0 +1,2 @@
+# Preserve original captured log bytes without line-ending conversion.
+*.log -text

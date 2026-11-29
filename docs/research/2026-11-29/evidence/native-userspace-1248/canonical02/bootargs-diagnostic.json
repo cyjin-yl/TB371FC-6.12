@@ -1,0 +1,18 @@
+{
+  "release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "kernel_load_base": 2684354560,
+  "bootargs": "earlycon=qcom_geni,0xa90000 console=tty0 console=ttyMSM0,115200n8 rdinit=/init.tmpfs rd.tb371fc.early-selinux=1 rd.tb371fc.tmpfs-root=1 root=LABEL=tb371fc-r7-f45 rw rootwait enforcing=1 module.sig_enforce=1 loglevel=8 panic=0 initcall_debug keep_bootcon selinux=1 systemd.log_target=kmsg systemd.log_level=debug systemd.show_status=yes tb371fc.native-verify=1",
+  "derivation": {
+    "purpose": "native GENI UART console with builtin ICC providers",
+    "previous_bootargs_manifest": "/work/r7-native-psci-init-1248-20261129-06/bootargs-diagnostic.json",
+    "removed_arguments": [
+      "cpuidle.off=1",
+      "clk_ignore_unused"
+    ],
+    "derived_dtb": "/work/r7-debug-uart-dtb-1248-20261129-02/result.json",
+    "physical_tablet_claimed": false,
+    "dtb_serialization": "Canonical zero padding; exact same node/property tree as DT01.",
+    "native_userspace_probe": "/work/r7-native-userspace-proof-1248-01/result.json",
+    "new_argument": "tb371fc.native-verify=1"
+  }
+}
