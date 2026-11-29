@@ -548,7 +548,8 @@ class LauncherTests(unittest.TestCase):
         self.assertNotIn("input_profile", run.call_args.args[0])
 
     def test_frozen_or_unknown_profiles_keep_120_second_bound(self):
-        for profile in (None, *launch.INPUT_PROFILES, "unknown-development-profile"):
+        for profile in (None, *(p for p in launch.INPUT_PROFILES if p != launch.NATIVE_CONSOLE_PROFILE),
+                        "unknown-development-profile", "r7-native-console-v2"):
             with self.subTest(profile=profile):
                 if profile is None:
                     self.inputs.pop("input_profile", None)
@@ -569,6 +570,31 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(result["cleanup"]["child_reaped"])
         self.assertFalse(result["userspace_verified"])
         self.assertFalse(result["boot_completed_verified"])
+
+    def test_native_console_600_second_window_preserves_layout_and_scope(self):
+        self.inputs['input_profile'] = launch.NATIVE_CONSOLE_PROFILE
+        for value in (601, True, 600.0):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.run_fixture(run_seconds=value)
+            self.assertFalse(self.out.exists())
+        result = self.run_fixture(run_seconds=600, reject_layout=True)
+        self.assert_never_continued(result)
+        self.assertEqual(result['observation_limit_seconds'], 600)
+        self.assertFalse(result['userspace_verified'])
+
+    def test_native_console_cli_selects_bound_profile_and_window(self):
+        self.inputs['input_profile'] = launch.NATIVE_CONSOLE_PROFILE
+        result = {'status': 'fixture', 'exit_code': 0, 'layout_gate_passed': True,
+                  'cont_issued': True, 'controller_errors': []}
+        args = ['--manifest', str(self.root / 'manifest'), '--out', str(self.out),
+                '--input-profile', launch.NATIVE_CONSOLE_PROFILE, '--input-contract', str(self.root / 'contract'),
+                '--input-contract-sha256', 'f' * 64, '--run-seconds', '600']
+        with mock.patch('second_stage_r7_inputs.verify_inputs', return_value=self.inputs), \
+             mock.patch.object(launch, 'run_prepared', return_value=result) as run, redirect_stdout(io.StringIO()):
+            self.assertEqual(launch.main(args), 0)
+        self.assertEqual(run.call_args.args[2], 600)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            launch.main(args[:-1] + ['601'])
 
     def test_native_development_window_is_bounded_and_never_bypasses_layout(self):
         self.inputs["input_profile"] = "r7-native-development-v1"

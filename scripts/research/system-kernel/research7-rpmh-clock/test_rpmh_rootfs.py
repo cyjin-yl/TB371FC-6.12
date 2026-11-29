@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import re
+import stat
 import subprocess
 from pathlib import Path
 import tempfile
@@ -182,6 +183,41 @@ class DerivationTests(unittest.TestCase):
             protocol_path = directory / "recipe/transient_protocol.py"
             protocol = rootfs.load_module(protocol_path, "r7_cleanup_behavior")
             syntax = ast.parse(protocol_path.read_text())
+            # The host observer must enforce the same exact runtime policy as
+            # the actual derived protocol, including rejection of the old 8s.
+            runtime = next(node.value.rsplit("=", 1)[1] for node in ast.walk(syntax)
+                           if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                           and node.value.startswith("--property=RuntimeMaxSec="))
+            self.assertEqual(runtime, "15s")
+            host = next(node for node in ast.parse(repaired_boot).body
+                        if isinstance(node, ast.FunctionDef) and node.name == "descriptor_route_matches")
+            context, profile_sha = "system_u:system_r:sysadm_t:s0", "b" * 64
+            scope = {"re": re, "MANAGEMENT_CONTEXT": context}
+            exec(compile(ast.Module(body=[host], type_ignores=[]), "derived-host-comparator", "exec"), scope)
+            unit = "tb371fc-r4f-pids-proof.service"
+            worker = {"selinux_context": context, "observed_while_waiting_for_go": True,
+                      "pid": 42, "starttime_ticks": 1, "cgroup": "0::/system.slice/" + unit,
+                      "argv": ["/usr/bin/python3", "/usr/libexec/tb371fc-r4f-worker.py", "pids",
+                               "--nonce", "a" * 32, "--profile-sha256", profile_sha], "descriptors": {}}
+            proof = {"creator": {"selinux_context": context}, "actual_worker": worker,
+                     "actual_client": {"selinux_context": context, "pid": 43, "starttime_ticks": 2,
+                                       "observed_while_worker_waiting_for_go": True},
+                     "worker_premise_verified_by_actual_readback": True, "installed_worker_sha256": "c" * 64,
+                     "unit_properties": {"MainPID": "42", "ControlGroup": "/system.slice/" + unit,
+                                         "SELinuxContext": context, "RuntimeMaxUSec": runtime,
+                                         "RestrictFileSystems": "~", "TasksMax": "3"}, "forwarded": {}}
+            for fd in range(3):
+                inode = 100 + fd
+                item = {"creator_context": context, "inode_selinux_context": context,
+                        "mode": 0o010600, "access_mode": int(fd != 0), "flags": int(fd != 0),
+                        "device": 1, "inode": inode}
+                proof["forwarded"][str(fd)] = item
+                worker["descriptors"][str(fd)] = {**item, "target": "pipe:[" + str(inode) + "]"}
+            for actual, expected in ((runtime, True), ("8s", False), ("16s", False), ("", False)):
+                with self.subTest(host_runtime=actual):
+                    proof["unit_properties"]["RuntimeMaxUSec"] = actual
+                    self.assertIs(scope["descriptor_route_matches"](
+                        proof, "pids", "~", {"transient_worker_sha256": "c" * 64}, profile_sha), expected)
             operation = next(node for node in syntax.body
                              if isinstance(node, ast.FunctionDef) and node.name == "run_transient")
             final = next(node for node in operation.body if isinstance(node, ast.Try)).finalbody
@@ -542,8 +578,10 @@ class TransientRuntimePolicyTests(unittest.TestCase):
         wrapper, native = constants(wrapper_path), constants(HERE.parents[1] / "second_stage_r7_inputs.py")
         constructor_sha = rootfs.identity(HERE / "build_rpmh_rootfs.py")["sha256"]
         self.assertEqual(wrapper["CONSTRUCTOR_SHA"], constructor_sha)
-        self.assertEqual(native["CONSTRUCTOR_SHA"], constructor_sha)
-        self.assertEqual(native["GENERIC_VM_WRAPPER_SHA"], rootfs.identity(wrapper_path)["sha256"])
+        self.assertEqual(native["CURRENT_CONSTRUCTOR_SHA"], constructor_sha)
+        self.assertEqual(native["CURRENT_GENERIC_VM_WRAPPER_SHA"], rootfs.identity(wrapper_path)["sha256"])
+        self.assertEqual(native["CONSTRUCTOR_SHA"], "f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1")
+        self.assertEqual(native["GENERIC_VM_WRAPPER_SHA"], "7ef6d7e12f904b79f87d9365f7a6230428c1552c03d548043f78387762e8172a")
         legacy_id = rootfs.identity(self.variants["legacy"]["recipe"] / "boot_system_vm.py")
         for name, wrapper_pin, native_pin in (("legacy", "DRIVER_SHA", "GENERIC_VM_DRIVER_SHA"),
                                               ("portable", "PORTABLE_DRIVER_SHA", "PORTABLE_VM_DRIVER_SHA")):
@@ -561,6 +599,132 @@ class TransientRuntimePolicyTests(unittest.TestCase):
                 self.assertEqual(policy["base"]["boot_system_vm.py"]["sha256"],
                                  "1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da")
                 self.assertEqual(policy["derived"]["boot_system_vm.py"], legacy_id)
+
+
+class NativeConsoleTests(unittest.TestCase):
+    @staticmethod
+    def receipts():
+        b, s, a = evidence_fixture()
+        builtin = set(rootfs.NATIVE_CONSOLE_BUILTINS)
+        b['modules'] = {name: value for name, value in b['modules'].items()
+                        if name.split('/' + rootfs.RELEASE + '/', 1)[1] not in builtin}
+        s['modules'] = [row for row in s['modules'] if row['path'].split('/' + rootfs.RELEASE + '/', 1)[1] not in builtin]
+        a['modules'] = [row for row in a['modules'] if row['path'] not in builtin]
+        for value in (b, s, a):
+            value['module_count'] = 80
+        b['recipe']['sha256'] = rootfs.CURRENT_BUILD_RECIPE_SHA
+        b['artifacts']['kernel.config']['sha256'] = rootfs.NATIVE_CONSOLE_CONFIG_SHA
+        b.update(construction_profile=rootfs.NATIVE_CONSOLE_PROFILE,
+                 native_console_providers_builtin=True, native_debug_uart_dtb_enabled=False,
+                 newly_builtin_modules=list(rootfs.NATIVE_CONSOLE_BUILTINS),
+                 inputs={'native_console_fragment': dict(rootfs.NATIVE_CONSOLE_FRAGMENT)})
+        return b, s, a
+
+    def test_exact_80_module_profile_and_separate_legacy_path(self):
+        b, s, a = self.receipts()
+        prefix, names = rootfs.validate_evidence(b, s, a, native_console=True)
+        self.assertEqual(len(names), 80)
+        self.assertFalse(set(names) & set(rootfs.NATIVE_CONSOLE_BUILTINS))
+        with self.assertRaises(ValueError):
+            rootfs.validate_evidence(b, s, a)
+        with self.assertRaises(ValueError):
+            rootfs.validate_evidence(*evidence_fixture(), native_console=True)
+        for value in (1, 'true', None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                rootfs.validate_evidence(b, s, a, native_console=value)
+
+    def test_native_receipt_cannot_drop_a_module_or_reuse_old_builder(self):
+        for kind in ('old-recipe', 'missing-builtin', 'config', 'signature', 'module-count', 'path-swap'):
+            b, s, a = self.receipts()
+            if kind == 'old-recipe': b['recipe']['sha256'] = rootfs.BUILD_RECIPE_SHA
+            elif kind == 'missing-builtin': b['newly_builtin_modules'].pop()
+            elif kind == 'config': b['artifacts']['kernel.config']['sha256'] = rootfs.CONFIG_SHA
+            elif kind == 'signature': s['passed'] = False
+            elif kind == 'module-count': a['module_count'] = 84
+            else:
+                old = next(iter(b['modules'])); value = b['modules'].pop(old)
+                b['modules'][old + '.foreign'] = value
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                rootfs.validate_evidence(b, s, a, native_console=True)
+
+    def test_native_initramfs_requires_only_remaining_loadable_suppliers(self):
+        regulator = 'kernel/drivers/regulator/qcom-rpmh-regulator.ko'
+        self.assertEqual(rootfs.dependency_closure({regulator: []}, native_console=True), [regulator])
+        with self.assertRaises(ValueError):
+            rootfs.dependency_closure({}, native_console=True)
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        materializer = rootfs.load_module(REPO / 'scripts/research/rootfs/materialize_r5_fedora_recipe.py', 'native_materializer')
+        with tempfile.TemporaryDirectory() as name:
+            work = Path(name)
+            rootfs.derive_recipe(REPO, work / 'template', work / 'recipe', materializer, stage, native_console=True)
+            early = (work / 'recipe/early_initramfs.py').read_text()
+            self.assertIn("'--add-drivers', 'qcom-rpmh-regulator'", early)
+            self.assertEqual(rootfs.identity(work / 'recipe/boot_system_vm.py')['sha256'],
+                             'bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8')
+
+    def test_probe_is_pinned_and_installed_before_vm_with_opt_in(self):
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            record = rootfs.install_native_probe(REPO, root, stage)
+            self.assertEqual(record['commandline_opt_in'], 'tb371fc.native-verify=1')
+            self.assertFalse(record['automatic_generic_execution'])
+            self.assertTrue(record['installed_before_generic_vm'])
+            unit = (root / rootfs.NATIVE_PROBE_UNIT.lstrip('/')).read_text()
+            self.assertEqual(unit.count('ConditionKernelCommandLine=tb371fc.native-verify=1\n'), 1)
+            self.assertEqual(os.readlink(root / rootfs.NATIVE_PROBE_LINK), rootfs.NATIVE_PROBE_UNIT)
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                rootfs.install_native_probe(REPO, root, stage)
+
+    def test_probe_source_modes_do_not_change_required_installation_mode(self):
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        for source_mode in (0o664, 0o600):
+            with self.subTest(source_mode=oct(source_mode)), tempfile.TemporaryDirectory() as name:
+                fixture, root = Path(name) / 'repo', Path(name) / 'root'
+                root.mkdir()
+                for basename, spec in rootfs.NATIVE_PROBE_FILES.items():
+                    source = fixture / rootfs.NATIVE_PROBE_SOURCE_DIR / basename
+                    source.parent.mkdir(parents=True, exist_ok=True)
+                    source.write_bytes((REPO / rootfs.NATIVE_PROBE_SOURCE_DIR / basename).read_bytes())
+                    source.chmod(source_mode)
+                result = rootfs.install_native_probe(fixture, root, stage)
+                for basename, spec in rootfs.NATIVE_PROBE_FILES.items():
+                    source = fixture / rootfs.NATIVE_PROBE_SOURCE_DIR / basename
+                    target = root / spec['target']
+                    expected = {key: spec[key] for key in ('bytes', 'sha256')}
+                    self.assertEqual(rootfs.identity(source), expected)
+                    self.assertEqual(stat.S_IMODE(source.stat().st_mode), source_mode)
+                    self.assertEqual(stage.identity(target), {**expected, 'mode': 0o644})
+                    self.assertEqual(result['files'][spec['target']], {**expected, 'mode': 0o644})
+
+    def test_probe_source_mode_handling_still_rejects_changed_payload(self):
+        stage = rootfs.load_module(REPO / 'scripts/research/rootfs/stage_r5_fedora.py', 'stage_r5_fedora')
+        for when in ('before-pin', 'after-pin'):
+            with self.subTest(when=when), tempfile.TemporaryDirectory() as name:
+                fixture, root = Path(name) / 'repo', Path(name) / 'root'
+                root.mkdir()
+                basename, spec = next(iter(rootfs.NATIVE_PROBE_FILES.items()))
+                source = fixture / rootfs.NATIVE_PROBE_SOURCE_DIR / basename
+                source.parent.mkdir(parents=True)
+                raw = (REPO / rootfs.NATIVE_PROBE_SOURCE_DIR / basename).read_bytes()
+                source.write_bytes(raw + b'\n# changed\n' if when == 'before-pin' else raw)
+                source.chmod(0o664)
+                def changed_identity(path):
+                    path.write_bytes(raw + b'\n# changed after pin\n')
+                    return stage.identity(path)
+                reader = stage if when == 'before-pin' else SimpleNamespace(
+                    under=stage.under, identity=changed_identity, copy_exact=stage.copy_exact)
+                with self.assertRaises(ValueError):
+                    rootfs.install_native_probe(fixture, root, reader)
+                self.assertFalse((root / spec['target']).exists())
+
+    def test_probe_requires_all_eight_online_cpus_without_duplicates(self):
+        probe = rootfs.load_module(HERE / 'native_userspace_probe.py', 'native_console_probe')
+        self.assertEqual(probe.online_cpus('0-7'), list(range(8)))
+        self.assertEqual(probe.online_cpus('0-3,4-7'), list(range(8)))
+        for value in ('0-6', '0-8', '0-7,7', '0-3,5-7', '0-4,4-7', '7-0', ''):
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                probe.online_cpus(value)
 
 
 if __name__ == "__main__":

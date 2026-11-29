@@ -1,0 +1,15 @@
+[Unit]
+Description=Read-only native TB371FC userspace verification
+Documentation=file:/usr/share/tb371fc/runtime.json
+ConditionKernelCommandLine=tb371fc.native-verify=1
+After=systemd-udevd.service dbus-broker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /usr/libexec/tb371fc-native-userspace.py
+RemainAfterExit=yes
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

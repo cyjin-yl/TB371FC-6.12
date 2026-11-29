@@ -1,0 +1,128 @@
+{
+  "completed_utc": "2026-11-29T04:39:38.086854+00:00",
+  "files": [
+    {
+      "bytes": 320282,
+      "copied_bytes_identical": true,
+      "file": "serial.log",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "f928593192b29215f267d8553e80157886484cb45e562cc66cfcb5f29b916ed1",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/run/serial.log",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 0,
+      "copied_bytes_identical": true,
+      "file": "qemu-stderr.log",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/run/qemu-stderr.log",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 0,
+      "copied_bytes_identical": true,
+      "file": "qemu-stdout.log",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/run/qemu-stdout.log",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 111782,
+      "copied_bytes_identical": true,
+      "file": "launcher-result.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "26d6dacca54448d156a3238e3558a2f28576c1c31b121b1e0c7d0333eafd0b39",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/run/result.json",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 3068,
+      "copied_bytes_identical": true,
+      "file": "launcher-command.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "44204b4008106b9ad84aceec28e25d8c71ac3675c8653c05b5871743e58ae2b1",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/run/command.json",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 7087,
+      "copied_bytes_identical": true,
+      "file": "native-controller-result.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "02076a212a341c436a5e726e41cc88d53e35b974dd04f075e6a10d71dea860dc",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/controller-result.json",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 2266,
+      "copied_bytes_identical": true,
+      "file": "input-manifest.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "9ac4334117f09f7b527a283ef3c665c74747444a89cf5fc78aa8ea0f3f46ff55",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/inputs/input-manifest.json",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 4365,
+      "copied_bytes_identical": true,
+      "file": "input-contract.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "ac550adeb422528c8b133c6007c780ae8f8904ce653057cd797f61855bf92934",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/inputs/input-contract.json",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 23491,
+      "copied_bytes_identical": true,
+      "file": "native-userspace-receipt.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "544a2f66fd4fa2d8b8819062c32a75fa58801f558b3456446cede845ee3f586c",
+      "source_original_path": "/work/r7-native-console-b1eed/native-console001/native-userspace-receipt001.json",
+      "source_surface": "container"
+    },
+    {
+      "bytes": 23315,
+      "copied_bytes_identical": true,
+      "file": "collect_native_userspace.py",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "6db3caefd4531c474573d339c8c83e8836145f9bb3794b7840d9e1a685dd73ce",
+      "source_original_path": "/tank/shared/projects/tb371fc-linux/.git/migration-b1eed/collector/version002/collect_native_userspace.py",
+      "source_surface": "host"
+    },
+    {
+      "bytes": 12938,
+      "copied_bytes_identical": true,
+      "file": "test_collect_native_userspace.py",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "f061509399559128cacb0ad79076ac17d347ebfeabf50e44d05c3502257ee7f6",
+      "source_original_path": "/tank/shared/projects/tb371fc-linux/.git/migration-b1eed/collector/version002/test_collect_native_userspace.py",
+      "source_surface": "host"
+    },
+    {
+      "bytes": 739,
+      "copied_bytes_identical": true,
+      "file": "fixture-result.json",
+      "original_bytes_unchanged_after_export": true,
+      "sha256": "431027c1161fabc256ac7b1692449f1c8d8bf9dd97c50c774e2fdfe6c94e7e4c",
+      "source_original_path": "/tank/shared/projects/tb371fc-linux/.git/migration-b1eed/collector/version002/fixture-result.json",
+      "source_surface": "host"
+    }
+  ],
+  "fixtures_are_guest_evidence": false,
+  "graphical_output_tested": false,
+  "guest_executed_by_export": false,
+  "launcher_qualification_flags_preserved": {
+    "boot_completed_verified": false,
+    "physical_boot_verified": false,
+    "userspace_verified": false
+  },
+  "native_userspace_verified": true,
+  "normalization": "None; every exported source file is copied byte for byte",
+  "original_files_modified": false,
+  "physical_tablet_tested": false,
+  "schema": "tb371fc-native-public-evidence-export-v1",
+  "scope": "Original raw completed QEMU evidence and reviewed collector fixtures; no guest action",
+  "source_commit": "c3ea70c1796f91cd49eb04d02c7a6f66c3efbc2f"
+}

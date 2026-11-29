@@ -316,3 +316,11 @@ cover both configurations and exact module-count validation.
 Kernel construction, DT preparation and offline media checks do not establish
 a registered UART or real-root userspace. The follow-up evidence records
 the actual diagnostic boundary and QEMU wiring defect separately.
+
+## R7 parent integration
+
+The native construction keeps one independent 15-second host-runtime derivation
+after the historical failure-shutdown checkpoint. The equivalent parent-branch
+substitution is not applied a second time. Both branches' host comparator tests
+are retained. Historical retrospective qualification remains a separate schema;
+only the matching successful canonical generic receipt qualifies native inputs.
