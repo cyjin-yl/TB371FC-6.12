@@ -450,11 +450,49 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     values = {name: (template / name).read_bytes() for name in original["derived"]}
     # --collect may unload a successful unit between the first read and stop.
     # Recheck afterward; the existing final collection wait still requires absence.
-    values["transient_protocol.py"] = once(values["transient_protocol.py"].decode(),
+    protocol = once(values["transient_protocol.py"].decode(),
         "                require(stopped.returncode == 0, 'owned transient unit could not be stopped')\n",
         "                state = show_unit(name, ['LoadState'])['LoadState']\n"
         "                require(stopped.returncode == 0 or state == 'not-found',\n"
-        "                        'owned transient unit could not be stopped')\n").encode()
+        "                        'owned transient unit could not be stopped')\n")
+    # TCG observation uses one shared qualification deadline, capped by the
+    # operation deadline. These are test-policy bounds, not measured minima.
+    for old, new in (
+        ("'--property=RuntimeMaxSec=8s'", "'--property=RuntimeMaxSec=15s'"),
+        ("deadline = started + 12.0", "deadline = started + 20.0"),
+        ("exceeded its 12s deadline", "exceeded its 20s deadline"),
+        ("actual_properties['RuntimeMaxUSec'] == '8s'",
+         "actual_properties['RuntimeMaxUSec'] == '15s'"),
+        ("                        observation_started = time.monotonic()\n",
+         "                        observation_started = time.monotonic()\n"
+         "                        qualification_deadline = min(deadline, observation_started + 5.0)\n"
+         "                        progress('transient_ready_received', {'unit': name, 'mode': mode,\n"
+         "                            'ready_received_after_start_seconds': observation_started - started,\n"
+         "                            'qualification_budget_seconds': qualification_deadline - observation_started})\n"),
+        ("                        # One manager query supplies all relevant unit properties.\n"
+         "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
+         "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=1.5)\n",
+         "                        # One manager query shares the remaining qualification/operation budget.\n"
+         "                        query_remaining = qualification_deadline - time.monotonic()\n"
+         "                        require(query_remaining > 0, 'external qualification exhausted the worker GO budget')\n"
+         "                        actual_properties = show_unit(name, ['MainPID', 'ControlGroup', 'SELinuxContext',\n"
+         "                            'RestrictFileSystems', 'TasksMax', 'RuntimeMaxUSec'], timeout=query_remaining)\n"),
+        ("                        require(time.monotonic() - observation_started < 2.5,\n",
+         "                        qualification_finished = time.monotonic()\n"
+         "                        require(qualification_finished < qualification_deadline,\n"),
+        ("                            'unit_properties': actual_properties,\n",
+         "                            'unit_properties': actual_properties,\n"
+         "                            'timing': {'ready_received_after_start_seconds': observation_started - started,\n"
+         "                                'qualification_seconds': qualification_finished - observation_started,\n"
+         "                                'qualification_finished_after_start_seconds': qualification_finished - started},\n"),
+        ("        child.wait(timeout=1)\n",
+         "        remaining = deadline - time.monotonic()\n"
+         "        require(remaining > 0, 'owned system-bus operation exceeded its 20s deadline')\n"
+         "        child.wait(timeout=min(1, remaining))\n"
+         "        require(time.monotonic() < deadline, 'owned system-bus operation exceeded its 20s deadline')\n"),
+    ):
+        protocol = once(protocol, old, new)
+    values["transient_protocol.py"] = protocol.encode()
     guest = once(values["guest_verify_system.py"].decode(),
                  "profile['root_label'] == 'tb371fc-r5-f45'",
                  "profile['root_label'] == '" + LABEL + "'")
@@ -482,6 +520,8 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     require(hashlib.sha256(values["boot_system_vm.py"]).hexdigest() ==
             "1843945b757fafd2c3d50753886faa21b13a0aced0f3a4bd894645be4bf038da",
             "VM driver failure-shutdown derivation differs")
+    values["guest_verify_system.py"] = once(values["guest_verify_system.py"].decode(),
+        "active 12-second budget.", "active operation budget.").encode()
     failure_shutdown = {"scope": "R7 failure evidence shutdown only; acceptance gates unchanged",
         "base": {"guest_verify_system.py": guest_before, "boot_system_vm.py": boot_before},
         "derived": {name: {"bytes": len(values[name]), "sha256": hashlib.sha256(values[name]).hexdigest()}
@@ -493,6 +533,10 @@ def derive_recipe(repo, template, recipe, materializer, staging, portable_bootst
     worker = once(worker, "'worker is limited to the owned research5 ARM64 kernel'",
                   "'worker is limited to the owned research7 ARM64 kernel'")
     worker = once(worker, "profile['root_label'] == 'tb371fc-r5-f45'", "profile['root_label'] == '" + LABEL + "'")
+    worker = once(worker, "deadline = time.monotonic() + 3.0", "deadline = time.monotonic() + 6.0")
+    worker = once(worker, "    require(bytes(received) == ('GO ' + nonce + '\\n').encode('ascii'),\n",
+                  "    require(time.monotonic() < deadline, 'bounded GO input deadline elapsed')\n"
+                  "    require(bytes(received) == ('GO ' + nonce + '\\n').encode('ascii'),\n")
     values["guest_transient_worker.py"] = worker.encode()
     common = values["system_common.py"].decode()
     for old, new in (("R5-specific", "R7-specific"), ("tb371fc-r5-f45", LABEL),

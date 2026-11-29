@@ -225,3 +225,24 @@ failed stop remains a failure. The existing final four-second collection wait
 still requires `not-found`; the state queries retain their separate timeouts.
 This cleanup cannot convert a preceding protocol or worker failure to success.
 The frozen V9 protocol and receipts from earlier attempts remain unchanged.
+
+
+## Transient observation deadlines
+
+The R7 derivation gives each owned system-bus operation 20 seconds, its
+systemd unit a 15-second runtime limit, and its worker six seconds to receive
+GO. The parent qualifies a received READY within five seconds, capped by the
+same operation deadline. Its one manager-property query uses the remaining
+qualification budget instead of a separate 1.5-second timeout. The parent
+rechecks that deadline before GO; the worker checks its own deadline after
+reading GO, and the parent checks the operation deadline before accepting the
+reaped client's result. Actual unit properties must still report the exact
+15-second runtime limit.
+
+These values are explicit TCG test-policy limits, not measured minimum
+requirements. READY receipt and successful qualification timing are retained
+in the existing bounded progress records. There is no retry or relaxation of
+SELinux, process identity, descriptor, property, or worker-result checks.
+Cleanup retains its separate command timeouts and final four-second
+collection window. Earlier failed VM receipts and the frozen V9 sources are
+unchanged.
