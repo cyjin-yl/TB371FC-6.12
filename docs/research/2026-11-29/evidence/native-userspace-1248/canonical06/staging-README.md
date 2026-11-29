@@ -1,0 +1,15 @@
+# Linux16 canonical coherent06 observation
+
+The frozen coherent06 binary b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3 passed the unchanged strict native userspace collector.
+
+Three read-only guest responses occurred at 133.17, 163.94 and 194.76 seconds of guest uptime: a 61.59-second observed span. The actual UFS root was /dev/sda (ext4, rw); PID1 was /usr/lib/systemd/systemd with init_t, SELinux enforcing and module signatures enforced. All seven required units/targets were active, the five services were running, and the guest verified 177 runtime files including 80 same-build modules. Graphical target activation does not certify graphical output.
+
+The source kernel, initramfs, rootfs, derived debug-UART DT, bootargs and probe are the same as Linux15. The runner only changes its new output directory. The collector changes its directory, expected coherent06 hash and display scope; its records() AST and all 177/80/three-heartbeat/minimum-60-second checks are unchanged. The existing runner performed one current full 4GiB rootfs hash before starting QEMU. No media was copied or repacked.
+
+This run used the dedicated tb371fc-linux-runtime-1248 container, fixed image sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f, 8GiB memory, 2 CPU quota, no extra swap and network=none. /work was read-only; only the new Linux16 output directory was read-write. runtime-environment.json records the actual mounts, cgroup limits, dynamic-loader/import checks and exact source-media inode/stat equality with the SSD namespace. runtime-final.json records their preservation, peak memory 2053500928 bytes, no OOM, and no remaining QEMU process.
+
+The raw serial remains unchanged at its original SSD path. It contains no NUL bytes. The existing parser removed 0/1/1/0 timestamped UART insertions for HB0/HB1/HB2/VERIFIED and retained the original spans and hashes. No missing bytes or corrupted proof were repaired. The real GENI console enabled at 5.175803 guest seconds and the bootconsole disabled at 5.176890.
+
+The owned normal run used agent-heavy admission and a tmux controller. After the complete guest proof, the existing diagnostic-stop request froze the board, captured its state and requested QMP quit. QEMU, the launcher, the host controller and the strict collector all returned 0; the child was reaped, with no kill/terminate, fatal event or changed input. The completed tmux pane was no longer present at final observation; the original controller exit receipt and process absence are recorded without inventing a pane status.
+
+native-userspace-result.json, runtime-environment.json, runtime-final.json and the other 20 listed inputs/receipts are exact byte copies; source-identities.json binds their original paths, sizes and hashes. No large serial, media image or replacement probe implementation is included. This is a native QEMU Linux development profile with an explicitly derived debug-UART DT. It does not certify physical-tablet boot, graphical output, Android userspace or XNU userspace. Earlier Linux13/14 failures and Linux15 success remain unchanged.

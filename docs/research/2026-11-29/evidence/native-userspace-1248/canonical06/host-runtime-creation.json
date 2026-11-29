@@ -1,0 +1,65 @@
+{
+  "argv": [
+    "sudo",
+    "-n",
+    "pct",
+    "exec",
+    "102",
+    "--",
+    "docker",
+    "run",
+    "-d",
+    "--name",
+    "tb371fc-linux-runtime-1248",
+    "--memory",
+    "8g",
+    "--memory-swap",
+    "8g",
+    "--cpus",
+    "2",
+    "--network",
+    "none",
+    "--label",
+    "tb371fc.owner=/root/lun_connect",
+    "--label",
+    "tb371fc.run=linux16",
+    "--label",
+    "tb371fc.scope=normal-native-userspace",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123,dst=/work,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-build-20261123/r7-native-psci-init-1248-20261129-16,dst=/work/r7-native-psci-init-1248-20261129-16",
+    "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+    "sleep",
+    "infinity"
+  ],
+  "container_id": "3735a5187a7c23cccb14a1bdc0d011b6809618bff5880e9f8649c508ac2a42e0",
+  "container_name": "tb371fc-linux-runtime-1248",
+  "created_utc": "2026-11-29T06:48:11.124532+00:00",
+  "credentials_or_existing_container_snapshot_used": false,
+  "guest_started": false,
+  "host_memory_before": {
+    "MemAvailable": 26220929024,
+    "MemFree": 24852377600
+  },
+  "image_id": "sha256:fb12f4c02e029303b49c18dd617ee965b9506ec85a0da93f023fe0ee97970f0f",
+  "memory_bytes": 8589934592,
+  "memory_swap_total_bytes": 8589934592,
+  "mounts": [
+    {
+      "Destination": "/work",
+      "RW": false,
+      "Source": "/tank/hot/tb371fc-build-20261123",
+      "Type": "bind"
+    },
+    {
+      "Destination": "/work/r7-native-psci-init-1248-20261129-16",
+      "RW": true,
+      "Source": "/tank/hot/tb371fc-build-20261123/r7-native-psci-init-1248-20261129-16",
+      "Type": "bind"
+    }
+  ],
+  "nano_cpus": 2000000000,
+  "network_mode": "none",
+  "schema": "tb371fc-linux16-runtime-creation-v1"
+}

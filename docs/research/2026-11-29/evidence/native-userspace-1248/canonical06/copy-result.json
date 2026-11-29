@@ -1,0 +1,15 @@
+{
+  "all_original_bytes_verified": true,
+  "copied_utc": "2026-11-29T07:01:32.025656+00:00",
+  "large_serial_or_media_copied": false,
+  "native_receipt_sha256": "dfc3886097e7c2764823b246f9fe01cd62fbce7d71fc845f3114782caeb8e316",
+  "original_bytes": 200398,
+  "original_files": 23,
+  "passed": true,
+  "preflight_filename": "runtime-environment.json",
+  "preflight_sha256": "f0469cd095c27b75a9ad4e0d11979a838178bb8dcd7590bb1670b9ba68ba4c9c",
+  "readme_sha256": "24a866c6e68127ff374ba0b07061a305109111324054801fbf79415679de84d3",
+  "runtime_final_sha256": "45b83ca2d1dd59bfbbca30457441ba81c98c12b953c942639c81f2c60481a25f",
+  "schema": "tb371fc-linux16-evidence-copy-v1",
+  "source_identities_sha256": "ca0355bc4f7b60dc59ef89cc2dcf7a9d199224ec875a7edfb41b3ce26e55a7e0"
+}

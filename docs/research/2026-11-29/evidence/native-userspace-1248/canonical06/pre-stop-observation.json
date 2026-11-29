@@ -1,0 +1,31 @@
+{
+  "guest_uptime_samples_seconds": [
+    133.17,
+    163.94,
+    194.76
+  ],
+  "module_files_verified": 80,
+  "observed_utc": "2026-11-29T06:55:04.135301+00:00",
+  "qualification_waits_for_final_collector_and_clean_launcher_result": true,
+  "raw_serial_snapshot": {
+    "bytes": 3413269,
+    "nul_bytes": 0,
+    "sha256": "2879aacc85797feed2ef2870fe54d27aa2234d10687fcd4156fdad047ff4c7be"
+  },
+  "record_span_sha256": [
+    "c43815917f086290061e1820079635979b1c9df6e1c06548f1efd5f08c3ccf8a",
+    "ad10df690c0a6e57233e91dfbca6ec2b2b68d089af1a8c5facb929bb87312f69",
+    "d0e44343009e750ff79ee0fbdafe2bf122e264245392cc4a34505fe7e12b48e9",
+    "01a7d1a22d7857834144308c192a8a2efa6344aedd08ce11a96e8bc25c4bdf52"
+  ],
+  "removed_insertions": [
+    0,
+    1,
+    1,
+    0
+  ],
+  "runtime_files_verified": 177,
+  "schema": "tb371fc-linux16-pre-stop-observation-v1",
+  "stable_guest_seconds": 61.59,
+  "strict_guest_records_valid": true
+}

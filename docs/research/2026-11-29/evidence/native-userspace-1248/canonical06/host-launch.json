@@ -1,0 +1,20 @@
+{
+  "owner": "/root/lun_connect",
+  "launched_utc": "2026-11-29T06:50:00.808904+00:00",
+  "session": "tb371fc-userspace-1248",
+  "window": "linux16",
+  "pane": "%1636",
+  "pane_pid": 2630956,
+  "controller": {
+    "path": "/tank/shared/projects/tb371fc-linux/.git/r7-linux16-controller-1248.py",
+    "bytes": 1504,
+    "sha256": "e31ef0f7c6087a0d88ba3bbf1834380e8d5e649c934fa08b85a11b5ef85e7369"
+  },
+  "runtime_container": "tb371fc-linux-runtime-1248",
+  "run_directory": "/work/r7-native-psci-init-1248-20261129-16",
+  "qemu_sha256": "b9a67d8be85aaac728a6dccccd67ed36b4cea419783e45282ceb1530141816b3",
+  "admission": "agent-heavy --wait 180",
+  "normal_regression_gate_sha256": "4de30ff60b753fca40a64642586e118f0a56edbff3756f01a3bc0242867ed4ab",
+  "preflight_sha256": "f0469cd095c27b75a9ad4e0d11979a838178bb8dcd7590bb1670b9ba68ba4c9c",
+  "single_launch_requested": true
+}
