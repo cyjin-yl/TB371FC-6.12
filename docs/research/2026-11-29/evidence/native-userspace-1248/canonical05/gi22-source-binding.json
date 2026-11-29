@@ -1,0 +1,17 @@
+{
+  "expected_identity": 1195979314,
+  "previous_expected_identity": 1195979825,
+  "source_snapshot": "/work/qemu-final-userspace-1248/coherent03/source/",
+  "sources": {
+    "include/hw/misc/qcom-sm8250-geni-i2c.h": {
+      "sha256": "35379bf254015e969a711d536624e93f8eebde9118e0642e5636827b614a826a",
+      "bytes": 1938
+    },
+    "hw/arm/lenovo-tb371fc.c": {
+      "sha256": "2f124817e5ec74f4d6baeb9647db93536425230316bb7ca5c1840dbbc87df4ba",
+      "bytes": 177018
+    }
+  },
+  "canonical_header_declaration": "QCOM_GENI_I2C_PROFILE_ID UINT32_C(0x47493232)",
+  "canonical_board_policy": "Retained command-line alias; enabled topology is always GI22."
+}

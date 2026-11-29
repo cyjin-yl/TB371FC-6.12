@@ -1,0 +1,35 @@
+{
+  "schema": "tb371fc-linux14-15-boundary-independent-review-v1",
+  "owner": "/root/xnu_chain",
+  "created": 1795928667.7981458,
+  "review_passed": true,
+  "linux14_qualified": false,
+  "linux15_runtime_qualified_by_this_review": false,
+  "inputs": {
+    "strict-collector-execution.json": "80d5dcb41b2156438a372f1576b2ec24d8a933ae7e2931124d18c4e44b1e3b48",
+    "handoff-evidence.json": "c82cf7a371c76e0f4220cce2bb3d88ff1be6aa16e451007b80ba7608f75d3d82",
+    "linux15-bootargs.diff": "5360f7bd6ae2a50493c2732a4fbf493d99f8e9a83c4368357d45cda32dc4ff3b",
+    "linux15-preparation.json": "b066eb19f2b017e79141e1cf86995fa5fa1e6eafb91e60cf1420518efce6cbb6"
+  },
+  "serial_sha256": "e4b10a4894c36d8e5fcbf1abf81ff6cab1fe3f2615a1d561c876ddbaa7d15d00",
+  "strict_collector_rc": 1,
+  "damaged_records_repaired": false,
+  "console_cause": "Unproven handoff hypothesis; overlapping consoles and NULs are observations, not a demonstrated causal result.",
+  "only_bootarg_token_removed": "keep_bootcon",
+  "other_bootarg_tokens_equal": true,
+  "collector14_sha256": "80b53b98087d29d1868ac839d231989063003d7048c72aada2fcd82076ca2272",
+  "collector15_template_sha256": "2b68a195ea0d8969a2b3ac93aaa2596b7f58e327d984a142226d357706bc1ade",
+  "collector15_final_sha256": "c982d3ad0ff864dc84cc9ee97b7b527d1f90f4222eef744fcc7c2d6b2ff134cb",
+  "collector_records_ast_equal_14_template_final": true,
+  "final_collector_expected_qemu": "aa38dd949c97e76a41bc84e70ba755283e723aced3163391bd801fe680ed7f7e",
+  "unchanged_acceptance": [
+    "reject optimized Python without assertions",
+    "177 runtime files",
+    "80 module files",
+    "guest uptime span at least60 seconds",
+    "fixed probe c77a5ac2099a9976639069253919a891e2594e806298638d8ccf33b2d803417d"
+  ],
+  "guest_started_by_review": false,
+  "media_opened_or_rehashed_by_review": false,
+  "old_evidence_modified": false
+}
