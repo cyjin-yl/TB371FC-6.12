@@ -272,7 +272,7 @@ def psci_cpuidle_reference_arguments(enabled):
 
 
 def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=None,
-                 pdc_reference=False, psci_cpuidle_reference=False):
+                 pdc_reference=False, psci_cpuidle_reference=False, serial_socket=None):
     paths = {name: str(path) for name, path in inputs["paths"].items()}
     root = paths["rootfs"]
     require(not any(c in root for c in (",", "\n", "\r", "\0")),
@@ -283,11 +283,21 @@ def make_command(inputs, out, qmp_path, firmware_profile="none", hyp_timer_ppi=N
     machine_suffix, global_arguments = profile_arguments(firmware_profile)
     machine_suffix += hyp_timer_arguments(hyp_timer_ppi)
     machine_suffix += psci_cpuidle_reference_arguments(psci_cpuidle_reference)
+    serial_arguments = ["-serial", "file:" + str(out / "serial.log")]
+    if serial_socket is not None:
+        for path in (serial_socket, out / "serial.log"):
+            require(not any(c in str(path) for c in (",", "\n", "\r", "\0")),
+                    "console paths cannot contain QEMU option delimiters")
+        serial_arguments = [
+            "-chardev", "socket,id=stage2-serial,path=" + str(serial_socket) +
+            ",server=on,wait=off,logfile=" + str(out / "serial.log") + ",logappend=off",
+            "-serial", "chardev:stage2-serial",
+        ]
     return [paths["qemu"], "-M", "tb371fc,kernel-load-base=" + hex(base) + machine_suffix,
             *global_arguments, *pdc_reference_arguments(pdc_reference, firmware_profile),
             "-accel", "tcg,thread=multi", "-m", "8G", "-smp", "8",
             "-display", "none", "-monitor", "none", "-nic", "none",
-            "-serial", "file:" + str(out / "serial.log"), "-no-reboot",
+            *serial_arguments, "-no-reboot",
             "-S", "-qmp", "unix:" + str(qmp_path) + ",server=on,wait=off",
             "-kernel", paths["kernel"], "-initrd", paths["initrd"],
             "-dtb", paths["dtb"], "-append", inputs["bootargs"],
@@ -639,20 +649,21 @@ def read_development_stop_request(out, profile):
 def run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                  qmp_factory=open_qmp, unchanged=None, validator=None,
                  firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
-                 psci_cpuidle_reference=False):
+                 psci_cpuidle_reference=False, interactive_console=False):
     with record_interrupts() as interrupts:
         return _run_prepared(inputs, out, run_seconds, process_factory=process_factory,
                              qmp_factory=qmp_factory, unchanged=unchanged,
                              validator=validator, interrupts=interrupts,
                              firmware_profile=firmware_profile, hyp_timer_ppi=hyp_timer_ppi,
                              pdc_reference=pdc_reference,
-                             psci_cpuidle_reference=psci_cpuidle_reference)
+                             psci_cpuidle_reference=psci_cpuidle_reference,
+                             interactive_console=interactive_console)
 
 
 def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Popen,
                   qmp_factory=open_qmp, unchanged=None, validator=None, interrupts,
                   firmware_profile="none", hyp_timer_ppi=None, pdc_reference=False,
-                  psci_cpuidle_reference=False):
+                  psci_cpuidle_reference=False, interactive_console=False):
     # Development callers bind their new artifacts explicitly through this API.
     # Keep every frozen CLI profile at its historical observation bound.
     run_limit = 600 if inputs.get("input_profile") == NATIVE_DEVELOPMENT_PROFILE else 120
@@ -662,6 +673,7 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
     hyp_timer_arguments(hyp_timer_ppi)
     pdc_arguments = pdc_reference_arguments(pdc_reference, firmware_profile)
     psci_cpuidle_reference_arguments(psci_cpuidle_reference)
+    require(type(interactive_console) is bool, "interactive-console must be a boolean")
     out = Path(out)
     # Exclusive creation is deliberate and remains active under python -O.
     out.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -694,8 +706,10 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
     errors = []
     try:
         with tempfile.TemporaryDirectory(prefix="tb-stage2-", dir="/tmp") as runtime:
+            serial_socket = Path(runtime) / "console.sock" if interactive_console else None
             command = make_command(inputs, out, Path(runtime) / "qmp.sock", firmware_profile,
-                                   hyp_timer_ppi, pdc_reference, psci_cpuidle_reference)
+                                   hyp_timer_ppi, pdc_reference, psci_cpuidle_reference,
+                                   serial_socket)
             record["command"] = command
             (out / "command.json").write_text(json.dumps(command, indent=2) + "\n")
             unchanged(inputs)
@@ -706,6 +720,16 @@ def _run_prepared(inputs, out, run_seconds=0, *, process_factory=subprocess.Pope
                                               stdout=stdout, stderr=stderr,
                                               start_new_session=True)
                     qmp = qmp_factory(Path(runtime) / "qmp.sock", process, 15)
+                    if serial_socket is not None:
+                        record["serial_console"] = {
+                            "transport": "unix-socket", "socket": str(serial_socket),
+                            "output_log": str(out / "serial.log"),
+                            "available_while": "the owned QEMU process is running",
+                            "guest_authentication_modified_by_launcher": False,
+                        }
+                        (out / "serial-console.json").write_text(
+                            json.dumps(record["serial_console"], indent=2) + "\n")
+                        print("Serial console: " + str(serial_socket), flush=True)
                     record["qemu_version"] = qmp.command("query-version")
                     record["layout"] = check_paused_layout(
                         inputs, out, qmp, validator, firmware_profile, hyp_timer_ppi, pdc_reference,
@@ -819,6 +843,8 @@ def main(argv=None):
                         help="Explicit synthetic PDC legacy version 0x20000; native reference v2 selects it automatically")
     parser.add_argument("--psci-cpuidle-reference", action="store_true",
                         help="Explicit virtual PSCI idle policy; default keeps the machine policy unchanged")
+    parser.add_argument("--interactive-console", action="store_true",
+                        help="Expose a private Unix serial socket and retain serial.log; does not change guest authentication")
     args = parser.parse_args(argv)
     if not 0 <= args.run_seconds <= 120:
         parser.error("--run-seconds must be 0..120")
@@ -839,7 +865,8 @@ def main(argv=None):
         result = run_prepared(inputs, args.out, args.run_seconds,
                               firmware_profile=args.firmware_profile, hyp_timer_ppi=args.hyp_timer_ppi,
                               pdc_reference=args.pdc_reference,
-                              psci_cpuidle_reference=args.psci_cpuidle_reference)
+                              psci_cpuidle_reference=args.psci_cpuidle_reference,
+                              interactive_console=args.interactive_console)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps({"status": "preflight_failed", "error": str(error),
                           "physical_boot_verified": False}), file=sys.stderr)
