@@ -1,0 +1,791 @@
+{
+  "schema": "tb371fc-native-console-diagnostics-public-v1",
+  "review_status": "passed_for_bound_native_userspace_scope_with_diagnostics_retained",
+  "source_commit": "c3ea70c1796f91cd49eb04d02c7a6f66c3efbc2f",
+  "input_profile": "r7-native-console-v1",
+  "run": "native-console001",
+  "evidence_identities": {
+    "controller": {
+      "bytes": 7087,
+      "sha256": "02076a212a341c436a5e726e41cc88d53e35b974dd04f075e6a10d71dea860dc"
+    },
+    "launch": {
+      "bytes": 111782,
+      "sha256": "26d6dacca54448d156a3238e3558a2f28576c1c31b121b1e0c7d0333eafd0b39"
+    },
+    "receipt": {
+      "bytes": 23491,
+      "sha256": "544a2f66fd4fa2d8b8819062c32a75fa58801f558b3456446cede845ee3f586c"
+    },
+    "serial": {
+      "bytes": 320282,
+      "sha256": "f928593192b29215f267d8553e80157886484cb45e562cc66cfcb5f29b916ed1"
+    },
+    "manifest": {
+      "bytes": 2266,
+      "sha256": "9ac4334117f09f7b527a283ef3c665c74747444a89cf5fc78aa8ea0f3f46ff55"
+    },
+    "contract": {
+      "bytes": 4365,
+      "sha256": "ac550adeb422528c8b133c6007c780ae8f8904ce653057cd797f61855bf92934"
+    },
+    "collector_source": {
+      "bytes": 23315,
+      "sha256": "6db3caefd4531c474573d339c8c83e8836145f9bb3794b7840d9e1a685dd73ce"
+    }
+  },
+  "observed_acceptance": {
+    "host_observation_seconds": 600,
+    "stop_reason": "observation_deadline",
+    "launcher_started_utc": "2026-11-29T04:26:31.618097+00:00",
+    "launcher_completed_utc": "2026-11-29T04:36:34.664735+00:00",
+    "native_userspace_verified": true,
+    "guest_uptime_samples_seconds": [
+      70.39,
+      101.02,
+      131.51
+    ],
+    "sampled_guest_responsiveness_span_seconds": 61.12,
+    "sampling_scope": "Three guest samples span 61.12 seconds; the completed 600-second host observation is not a claim of continuous guest responsiveness sampling.",
+    "online_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "runtime_files_verified": 179,
+    "module_files_verified": 80,
+    "firmware_files_verified": 69,
+    "root_source": "/dev/sda",
+    "root_type": "ext4",
+    "root_transport": "UFS",
+    "root_read_write": true,
+    "selinux_enforcing_in_all_samples": true,
+    "module_signature_enforcing_in_all_samples": true,
+    "failed_units_in_all_samples": [],
+    "physical_tablet_tested": false,
+    "graphical_output_tested": false,
+    "launcher_flags_preserved": {
+      "userspace_verified": false,
+      "boot_completed_verified": false,
+      "physical_boot_verified": false,
+      "native_boot_readiness": "blocked",
+      "owner_native_linux_passes_added": 0
+    }
+  },
+  "independent_readback": {
+    "source_files_rehashed": 10,
+    "probe_source_files_rehashed": 2,
+    "collector_ast_unchanged_except_reviewed_commit_and_verifier_binding": true,
+    "contract_and_manifest_pins_matched": true,
+    "construction_and_generic_evidence_files_rehashed": 21,
+    "input_files_rehashed": [
+      "qemu",
+      "kernel",
+      "initrd",
+      "config",
+      "dtb",
+      "certificate"
+    ],
+    "loaded_payloads_rehashed": {
+      "final.dtb": {
+        "bytes": 273922,
+        "sha256": "829652e9c65f5e716a692e3eb834720089add6338a57182fd6b21c294a7f13b7"
+      },
+      "loaded-initrd.bin": {
+        "bytes": 32513337,
+        "sha256": "3c58a1397b5dff4d9aaa56da78e412be47dd5a770802acc213ba055a0ef94a04"
+      },
+      "loaded-kernel.bin": {
+        "bytes": 41228296,
+        "sha256": "08cf9dc0f887b8372bb8758368886c3f5461936a1664069633d3c71e6d9ff90f"
+      }
+    },
+    "qemu_identity": {
+      "bytes": 64362752,
+      "sha256": "56899f0c2d7c2569d7537d115b7f1181b23f25468f8ddb949b49a684c627c572"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "sha256": "f644fb2d1bda90c4660171bf49420fda6ccc520dac9bdbe6cc25baa6662af8e5",
+      "complete_hash_reverified_by_bound_collector": true,
+      "independent_reviewer_repeated_full_rootfs_hash": false
+    },
+    "runtime_manifest": {
+      "bytes": 28027,
+      "sha256": "23b39bf6a0ebdb326dff2f15e8d7112effa9f4229dcc401ab78fbb6524a64281"
+    },
+    "original_serial_and_launcher_report_rechecked_unchanged": true,
+    "collector_reexecuted_by_independent_reviewer": false,
+    "guest_started_by_independent_reviewer": false
+  },
+  "raw_serial": {
+    "bytes": 320282,
+    "sha256": "f928593192b29215f267d8553e80157886484cb45e562cc66cfcb5f29b916ed1",
+    "decoded_splitlines": 4286,
+    "full_scan": true,
+    "raw_log_modified": false,
+    "proof_repaired_or_joined": false,
+    "line_reference_convention": "1-based str.splitlines() over the unchanged UTF-8-decoded serial log; proof records additionally retain original byte spans.",
+    "proof_record_order": [
+      "WAITING",
+      "HEARTBEAT",
+      "HEARTBEAT",
+      "HEARTBEAT",
+      "VERIFIED"
+    ],
+    "proof_records": [
+      {
+        "kind": "WAITING",
+        "serial_byte_start": 309301,
+        "serial_byte_end": 309383,
+        "original_span_sha256": "0e2b84980e27a63e8c4821ac749961ffa849f76a1cdc4d861a47492e0805b379"
+      },
+      {
+        "kind": "HEARTBEAT",
+        "serial_byte_start": 313901,
+        "serial_byte_end": 315419,
+        "original_span_sha256": "d84b381fe8f90f29a9e9ff6615fecd9343604041d349ca3dae80c956f49bd998"
+      },
+      {
+        "kind": "HEARTBEAT",
+        "serial_byte_start": 316746,
+        "serial_byte_end": 318265,
+        "original_span_sha256": "70187216994e5f591d506ab5563ee4f0faee2184fa1aab0d52152e3eac31d53c"
+      },
+      {
+        "kind": "HEARTBEAT",
+        "serial_byte_start": 318294,
+        "serial_byte_end": 319813,
+        "original_span_sha256": "86d7a279d6ebe24aaf5c38a655d284dd5ce4082a1e57ce70ed33bde0b3e9eb90"
+      },
+      {
+        "kind": "VERIFIED",
+        "serial_byte_start": 319842,
+        "serial_byte_end": 320282,
+        "original_span_sha256": "d7d540a9a6ca247b1f29cc21688ceda9e6746e3cbce7ab4d19e8a54729643b17"
+      }
+    ],
+    "failed_proof_markers": 0
+  },
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false,
+    "remaining_owned_processes": 0,
+    "qmp_temporary_directory_present": false,
+    "end_diagnostics_paused_confirmed": true
+  },
+  "visible_serial_counts": {
+    "avc_colon": 0,
+    "audit_type_1400": 0,
+    "denied_word": 0,
+    "warning_headers": 3,
+    "call_trace_headers": 3,
+    "kernel_panic": 0,
+    "fatal_exception": 0,
+    "hung_task": 0,
+    "soft_or_hard_lockup": 0,
+    "bug_header": 0,
+    "distinct_warning_timestamp_message_pairs": 2,
+    "audit_suppression_notice_raw_lines": 6,
+    "audit_suppression_notice_distinct_timestamp_message_pairs": 3
+  },
+  "audit_visibility": {
+    "visible_avc_messages": 0,
+    "visible_audit_type_1400_messages": 0,
+    "visible_denied_word_matches": 0,
+    "suppression_notices": [
+      {
+        "guest_seconds": 49.821029,
+        "reported_callbacks": 13,
+        "raw_lines": [
+          3996,
+          3997
+        ]
+      },
+      {
+        "guest_seconds": 61.546606,
+        "reported_callbacks": 3,
+        "raw_lines": [
+          4205,
+          4206
+        ]
+      },
+      {
+        "guest_seconds": 75.503497,
+        "reported_callbacks": 2,
+        "raw_lines": [
+          4276,
+          4277
+        ]
+      }
+    ],
+    "conclusion": "No AVC or denial is visible in the captured serial. kauditd reports callback suppression, so this is not proof that the guest produced no audit denials; the suppressed contents are unknown.",
+    "source_policy_pin": "ff65a5f262d917891e9c3b85283052e4cb9f6f3cb17e04ab8abf971d2a693798",
+    "optional_pr39_oomd_policy_applied_to_this_root": false
+  },
+  "warnings": [
+    {
+      "id": "gpu-cx-gdsc",
+      "raw_warning_headers": 1,
+      "raw_call_trace_headers": 1,
+      "observed": "gpu_cx_gdsc remained off during gdsc_toggle_logic and emitted a WARN during the GPU IOMMU probe.",
+      "source_lines": [
+        1453,
+        1454,
+        1472,
+        1498
+      ],
+      "examples": [
+        {
+          "line": 1453,
+          "text": "[    2.832854] gpu_cx_gdsc status stuck at 'off'"
+        },
+        {
+          "line": 1454,
+          "text": "[    2.833555] WARNING: CPU: 7 PID: 1 at drivers/clk/qcom/gdsc.c:185 gdsc_toggle_logic+0x120/0x138"
+        }
+      ],
+      "later_observation": "3da0000.iommu and 3d00000.gpu subsequently returned probe status 0 at 5.590755 and 5.598233 guest seconds. The earlier WARN remains part of this run; graphical output was not tested.",
+      "later_source_lines": [
+        2571,
+        2572,
+        2575,
+        2576
+      ]
+    },
+    {
+      "id": "usb-primary-sleep-clock",
+      "raw_warning_headers": 2,
+      "raw_call_trace_headers": 2,
+      "observed": "gcc_usb30_prim_sleep_clk remained off; clk_branch_toggle WARN was followed by dwc3-qcom clock acquisition -EBUSY and probe error -16.",
+      "source_lines": [
+        3136,
+        3137,
+        3138,
+        3139,
+        3176,
+        3177,
+        3234,
+        3235,
+        3236,
+        3237
+      ],
+      "examples": [
+        {
+          "line": 3136,
+          "text": "[   26.815211] gcc_usb30_prim_sleep_clk status stuck at 'off'"
+        },
+        {
+          "line": 3138,
+          "text": "[   26.816306] WARNING: CPU: 5 PID: 162 at drivers/clk/qcom/clk-branch.c:88 clk_branch_toggle+0x130/0x180"
+        },
+        {
+          "line": 3236,
+          "text": "[   26.886662] dwc3-qcom a6f8800.usb: probe with driver dwc3-qcom failed with error -16"
+        }
+      ],
+      "duplicate_note": "The WARN and trace each appear twice with identical timestamp and text; raw counts and original bytes are preserved.",
+      "later_successful_probe_observed": false
+    }
+  ],
+  "device_diagnostics": [
+    {
+      "id": "display-and-backlight",
+      "observed": "MDSS and simple-framebuffer probes timed out with -110. The primary synchronized KTZ8866 backlight failed with -ENXIO; the secondary half registered, which does not establish working display output.",
+      "source_lines": [
+        2831,
+        2832,
+        2833,
+        2834,
+        2837,
+        2838,
+        2839,
+        2840,
+        4155,
+        4156,
+        4159,
+        4160
+      ],
+      "examples": [
+        {
+          "line": 2833,
+          "text": "[   15.830318] msm-mdss ae00000.display-subsystem: probe with driver msm-mdss failed with error -110"
+        },
+        {
+          "line": 2839,
+          "text": "[   15.833244] simple-framebuffer 9c000000.framebuffer: probe with driver simple-framebuffer failed with error -110"
+        },
+        {
+          "line": 4155,
+          "text": "[   59.318094] tb371fc-ktz8866 5-0011: error -ENXIO: failed to initialize synchronized backlight"
+        },
+        {
+          "line": 4159,
+          "text": "[   59.424895] tb371fc-ktz8866 11-0011: registered secondary TB371FC backlight half"
+        }
+      ]
+    },
+    {
+      "id": "pmic-gpio-and-interrupts",
+      "observed": "Four PMIC GPIO instances reported register-read failure. IRQ translation/IRQ-index failures were recorded for RTC, three ADC instances, three temperature-alarm instances, and power/resin keys.",
+      "gpio_read_failure_raw_lines": 4,
+      "missing_irq_index_raw_lines": 14,
+      "source_lines": [
+        1560,
+        1567,
+        1571,
+        1575,
+        1763,
+        1764,
+        1900,
+        1903,
+        1906,
+        2585,
+        2586,
+        2591,
+        2592,
+        2597,
+        2598,
+        4185,
+        4186,
+        4191,
+        4192
+      ],
+      "examples": [
+        {
+          "line": 1560,
+          "text": "[    3.130168] qcom-spmi-gpio c440000.spmi:pmic@0:gpio@c000: read 0x4 failed"
+        },
+        {
+          "line": 1764,
+          "text": "[    3.294465] rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: error -ENXIO: IRQ index 0 not found"
+        },
+        {
+          "line": 1900,
+          "text": "[    3.494319] qcom-spmi-adc5 c440000.spmi:pmic@0:adc@3100: error -ENXIO: IRQ index 0 not found"
+        },
+        {
+          "line": 2585,
+          "text": "[    5.605745] spmi-temp-alarm c440000.spmi:pmic@0:temp-alarm@2400: error -ENXIO: IRQ index 0 not found"
+        },
+        {
+          "line": 4185,
+          "text": "[   60.145269] pm8941-pwrkey c440000.spmi:pmic@0:pon@800:pwrkey: error -ENXIO: IRQ index 0 not found"
+        }
+      ]
+    },
+    {
+      "id": "spi-pinctrl",
+      "observed": "880000.spi could not request GPIO_40; pinctrl returned -EINVAL and the SPI setting was reverted.",
+      "source_lines": [
+        2501,
+        2502,
+        2503,
+        2504
+      ],
+      "examples": [
+        {
+          "line": 2502,
+          "text": "[    4.373930] sm8250-pinctrl f100000.pinctrl: error -EINVAL: could not request pin 40 (GPIO_40) from group gpio40 on device f100000.pinctrl"
+        },
+        {
+          "line": 2503,
+          "text": "[    4.374646] geni_spi 880000.spi: Error applying setting, reverse things back"
+        }
+      ]
+    },
+    {
+      "id": "fuel-gauge",
+      "observed": "MM8013 at 3-0055 was not found (-ENXIO).",
+      "source_lines": [
+        2520,
+        2521
+      ],
+      "examples": [
+        {
+          "line": 2520,
+          "text": "[    5.458158] mm8013 3-0055: error -ENXIO: MM8013 not found"
+        }
+      ]
+    },
+    {
+      "id": "additional-uart",
+      "observed": "998000.serial reported Invalid line -19 and a nonzero probe result. This is separate from the selected debug UART used by the successful console proof.",
+      "source_lines": [
+        2525,
+        2526
+      ],
+      "examples": [
+        {
+          "line": 2525,
+          "text": "[    5.494128] qcom_geni_serial 998000.serial: Invalid line -19"
+        }
+      ]
+    },
+    {
+      "id": "coresight-etr",
+      "observed": "6048000.etr failed twice with -13. The separate STM instance later probed successfully.",
+      "source_lines": [
+        1919,
+        1920,
+        2487,
+        2488
+      ],
+      "examples": [
+        {
+          "line": 1919,
+          "text": "[    3.538168] coresight-tmc 6048000.etr: probe with driver coresight-tmc failed with error -13"
+        },
+        {
+          "line": 2487,
+          "text": "[    4.302966] coresight-tmc 6048000.etr: probe with driver coresight-tmc failed with error -13"
+        }
+      ]
+    },
+    {
+      "id": "i2c-hid",
+      "observed": "13-0060 used dummy vdd/vddl regulators and its last captured probe result was 6. Input-device functionality was not established by the userspace proof.",
+      "source_lines": [
+        2541,
+        2542,
+        2543,
+        2544,
+        2737,
+        2738
+      ],
+      "examples": [
+        {
+          "line": 2541,
+          "text": "[    5.561680] i2c_hid_of 13-0060: supply vdd not found, using dummy regulator"
+        },
+        {
+          "line": 2543,
+          "text": "[    5.564271] i2c_hid_of 13-0060: supply vddl not found, using dummy regulator"
+        },
+        {
+          "line": 2737,
+          "text": "[    7.733881] probe of 13-0060 returned 6 after 2180035 usecs"
+        }
+      ]
+    },
+    {
+      "id": "remote-processors",
+      "observed": "SLPI, CDSP and ADSP probes registered and requested firmware, but all three subsequently reported failed load-state toggling and can't start rproc with -110.",
+      "instances": [
+        "5c00000.remoteproc/slpi",
+        "8300000.remoteproc/cdsp",
+        "17300000.remoteproc/adsp"
+      ],
+      "start_failure_raw_lines": 6,
+      "source_lines": [
+        4105,
+        4106,
+        4107,
+        4108,
+        4137,
+        4138,
+        4139,
+        4140,
+        4177,
+        4178,
+        4179,
+        4180
+      ],
+      "examples": [
+        {
+          "line": 4107,
+          "text": "[   57.630336] remoteproc remoteproc0: can't start rproc slpi: -110"
+        },
+        {
+          "line": 4139,
+          "text": "[   58.682676] remoteproc remoteproc1: can't start rproc cdsp: -110"
+        },
+        {
+          "line": 4179,
+          "text": "[   59.698489] remoteproc remoteproc2: can't start rproc adsp: -110"
+        }
+      ]
+    },
+    {
+      "id": "continued-probe-deferral",
+      "observed": "These instances have no successful probe in the captured log; their final visible probe attempts return 517. This records the log state and does not claim permanent hardware failure.",
+      "instances": [
+        {
+          "name": "18591000.cpufreq",
+          "raw_observations": 30,
+          "observed_codes": [
+            -517,
+            517
+          ],
+          "last_observed": {
+            "line_number": 4164,
+            "return_code": 517
+          },
+          "first_nonzero": {
+            "line_number": 699,
+            "return_code": -517
+          },
+          "success_observed": false
+        },
+        {
+          "name": "gpio-keys",
+          "raw_observations": 26,
+          "observed_codes": [
+            517
+          ],
+          "last_observed": {
+            "line_number": 4168,
+            "return_code": 517
+          },
+          "first_nonzero": {
+            "line_number": 2625,
+            "return_code": 517
+          },
+          "success_observed": false
+        },
+        {
+          "name": "33c0000.pinctrl",
+          "raw_observations": 18,
+          "observed_codes": [
+            -517,
+            517
+          ],
+          "last_observed": {
+            "line_number": 4170,
+            "return_code": 517
+          },
+          "first_nonzero": {
+            "line_number": 3346,
+            "return_code": -517
+          },
+          "success_observed": false
+        },
+        {
+          "name": "aux_bridge.aux_bridge.0",
+          "raw_observations": 16,
+          "observed_codes": [
+            517
+          ],
+          "last_observed": {
+            "line_number": 4166,
+            "return_code": 517
+          },
+          "first_nonzero": {
+            "line_number": 3358,
+            "return_code": 517
+          },
+          "success_observed": false
+        },
+        {
+          "name": "3370000.codec",
+          "raw_observations": 4,
+          "observed_codes": [
+            517
+          ],
+          "last_observed": {
+            "line_number": 4172,
+            "return_code": 517
+          },
+          "first_nonzero": {
+            "line_number": 4099,
+            "return_code": 517
+          },
+          "success_observed": false
+        }
+      ],
+      "cause_examples": [
+        {
+          "line": 2855,
+          "text": "[   15.842227] platform 18591000.cpufreq: deferred probe pending: qcom-cpufreq-hw: Failed to find icc paths"
+        },
+        {
+          "line": 2861,
+          "text": "[   15.844713] platform gpio-keys: deferred probe pending: gpio-keys: failed to get gpio"
+        }
+      ]
+    },
+    {
+      "id": "scm-download-mode",
+      "observed": "SCM failed to set download mode with -1.",
+      "source_lines": [
+        954
+      ],
+      "examples": [
+        {
+          "line": 954,
+          "text": "[    2.111185] qcom_scm firmware:scm: failed to set download mode: -1"
+        }
+      ]
+    },
+    {
+      "id": "ufs-reference-assumptions",
+      "observed": "UFS reported a missing frequency table and vdd-hba supply, assumed the supply enabled, and used a default 255us reference-clock gating wait. UFS subsequently probed successfully and supplied the verified read/write ext4 root.",
+      "source_lines": [
+        3340,
+        3341,
+        3342,
+        3343,
+        3394,
+        3395,
+        3396,
+        3397,
+        3410,
+        3411
+      ],
+      "examples": [
+        {
+          "line": 3394,
+          "text": "[   29.734212] ufshcd-qcom 1d84000.ufshc: freq-table-hz property not specified"
+        },
+        {
+          "line": 3396,
+          "text": "[   29.734872] ufshcd-qcom 1d84000.ufshc: ufshcd_populate_vreg: Unable to find vdd-hba-supply regulator, assuming enabled"
+        },
+        {
+          "line": 3410,
+          "text": "[   29.813661] ufshcd-qcom 1d84000.ufshc: Undefined ref clk gating wait time, use default 255us"
+        }
+      ]
+    },
+    {
+      "id": "systemd-os-release-copy",
+      "observed": "systemd reported an ignored os-release propagation copy failure. The three later guest samples each reported an empty failed-unit list.",
+      "source_lines": [
+        2829,
+        2830
+      ],
+      "examples": [
+        {
+          "line": 2830,
+          "text": "[   15.822446] systemd[1]: Failed to copy os-release for propagation, ignoring: No such file or directory"
+        }
+      ]
+    }
+  ],
+  "recovered_probe_observations": [
+    {
+      "name": "6002000.stm",
+      "raw_observations": 2,
+      "observed_codes": [
+        0,
+        517
+      ],
+      "last_observed": {
+        "line_number": 2486,
+        "return_code": 0
+      },
+      "first_nonzero": {
+        "line_number": 1940,
+        "return_code": 517
+      },
+      "success_observed": true
+    },
+    {
+      "name": "3da0000.iommu",
+      "raw_observations": 3,
+      "observed_codes": [
+        0,
+        517
+      ],
+      "last_observed": {
+        "line_number": 2572,
+        "return_code": 0
+      },
+      "first_nonzero": {
+        "line_number": 1498,
+        "return_code": 517
+      },
+      "success_observed": true
+    },
+    {
+      "name": "3d00000.gpu",
+      "raw_observations": 3,
+      "observed_codes": [
+        -517,
+        0
+      ],
+      "last_observed": {
+        "line_number": 2576,
+        "return_code": 0
+      },
+      "first_nonzero": {
+        "line_number": 1518,
+        "return_code": -517
+      },
+      "success_observed": true
+    },
+    {
+      "name": "88e8000.phy",
+      "raw_observations": 16,
+      "observed_codes": [
+        -517,
+        0
+      ],
+      "last_observed": {
+        "line_number": 3370,
+        "return_code": 0
+      },
+      "first_nonzero": {
+        "line_number": 1387,
+        "return_code": -517
+      },
+      "success_observed": true
+    },
+    {
+      "name": "1d87000.phy",
+      "raw_observations": 16,
+      "observed_codes": [
+        -517,
+        0
+      ],
+      "last_observed": {
+        "line_number": 3377,
+        "return_code": 0
+      },
+      "first_nonzero": {
+        "line_number": 1394,
+        "return_code": -517
+      },
+      "success_observed": true
+    },
+    {
+      "name": "1d84000.ufshc",
+      "raw_observations": 17,
+      "observed_codes": [
+        -517,
+        0,
+        517
+      ],
+      "last_observed": {
+        "line_number": 3401,
+        "return_code": 0
+      },
+      "first_nonzero": {
+        "line_number": 1829,
+        "return_code": -517
+      },
+      "success_observed": true
+    }
+  ],
+  "interpretation_limits": [
+    "The raw log is not warning-free; all three WARN headers and all three call-trace headers remain in the published serial.",
+    "Repeated timestamp-identical console lines are counted as raw records, not assumed to be independent failures.",
+    "Early deferrals that later show probe status 0 are not presented as final failures.",
+    "A nonzero driver-probe attempt alone is not an exhaustive count of broken devices; driver matching and deferrals can later succeed.",
+    "Userspace file verification and active targets do not establish that every device, remote processor, display path or firmware function operates.",
+    "The native result establishes the bound QEMU console profile and its timed userspace samples; it is not a physical-tablet or graphical-output result."
+  ],
+  "qemu_log_bytes": {
+    "stdout": 0,
+    "stderr": 0
+  }
+}

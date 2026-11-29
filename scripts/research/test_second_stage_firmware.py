@@ -3,6 +3,7 @@
 """Reference-profile gate tests; QMP is a fixture and no guest executes."""
 import base64
 import copy
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -121,12 +122,13 @@ class FirmwareProfileTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def run_fixture(self, **options):
+    def run_fixture(self, *, firmware_profile=fw.REFERENCE_PROFILE,
+                    pdc_reference=False, **options):
         def qmp_factory(path, process, timeout):
             self.qmp = ReferenceQMP(process, self.inputs, self.out, **options)
             return self.qmp
         return launch.run_prepared(self.inputs, self.out, 1,
-            firmware_profile=fw.REFERENCE_PROFILE,
+            firmware_profile=firmware_profile, pdc_reference=pdc_reference,
             process_factory=lambda *a, **k: self.process, qmp_factory=qmp_factory,
             unchanged=lambda inputs: None)
 
@@ -217,6 +219,96 @@ class FirmwareProfileTests(unittest.TestCase):
     def test_unexpected_resume_during_capture_blocks_cont(self):
         result = self.rejected(resume_during_capture=True)
         self.assertIn("resumed during reference", " ".join(result["controller_errors"]))
+
+    def test_native_reference_selection_matches_captured_controller(self):
+        # Golden selection from controller SHA04d98f2498c22fd769a19b18b64548ab04d360521737c58e48d9a46af3a924a0.
+        # PDC is the sole omitted controller global; launch adds and observes it.
+        suffix, globals_ = fw.profile_arguments(fw.NATIVE_REFERENCE_PROFILE)
+        old_suffix, old_globals = fw.profile_arguments(fw.REFERENCE_PROFILE)
+        self.assertTrue(suffix.startswith(old_suffix + ","))
+        self.assertEqual(globals_[:2], old_globals)
+        self.assertEqual(globals_[::2], ["-global"] * 25)
+        selection = {"machine": suffix[len(old_suffix) + 1:].split(","),
+                     "globals": globals_[3::2]}
+        self.assertEqual(len(selection["machine"]), 4)
+        self.assertEqual(len(selection["globals"]), 24)
+        self.assertEqual(len(set(globals_[1::2])), 25)
+        self.assertFalse(any("qcom-pdc." in option for option in globals_))
+        self.assertEqual(hashlib.sha256(json.dumps(selection, sort_keys=True,
+                         separators=(",", ":")).encode()).hexdigest(),
+                         "f0289955eca480393e69840139f8847ce959972440d3c09cb6eb348783018319")
+        globals_.append("untrusted=option")
+        self.assertNotIn("untrusted=option", fw.profile_arguments(fw.NATIVE_REFERENCE_PROFILE)[1])
+
+    def test_reference_profile_discriminator_is_explicit_and_typed(self):
+        self.assertFalse(fw.is_reference_profile("none"))
+        self.assertTrue(fw.is_reference_profile(fw.REFERENCE_PROFILE))
+        self.assertTrue(fw.is_reference_profile(fw.NATIVE_REFERENCE_PROFILE))
+        for name in (True, None, 2, [], "linux-native-reference-v2,spmi-profile=off"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "unknown.*profile"):
+                fw.is_reference_profile(name)
+        with self.assertRaisesRegex(ValueError, "reference firmware profile required"):
+            fw.validate_reference_firmware(None, None, None, None, None, profile="none")
+
+    def test_native_profile_verifies_complete_regions_and_auto_pdc_once(self):
+        for explicit_pdc in (False, True):
+            with self.subTest(explicit_pdc=explicit_pdc):
+                self.out = self.root / ("native-pdc-" + str(explicit_pdc))
+                self.process = FakeProcess()
+                result = self.run_fixture(firmware_profile=fw.NATIVE_REFERENCE_PROFILE,
+                                          pdc_reference=explicit_pdc)
+                self.assertEqual(result["exit_code"], 0, result["controller_errors"])
+                self.assertIs(result["pdc_reference"], True)
+                self.assertIs(result["pdc_reference_requested"], explicit_pdc)
+                self.assertEqual(result["command"].count("qcom-pdc.reference-version=0x20000"), 1)
+                evidence = result["layout"]["reference_firmware"]
+                self.assertEqual(evidence["profile"], "linux-native-reference-v2")
+                self.assertEqual(evidence["memory_bytes_read"], 2232320)
+                self.assertIs(evidence["complete_regions_verified"], True)
+                self.assertEqual({n: row["sha256"] for n, row in evidence["measured_regions"].items()},
+                                 {row["name"]: row["sha256"] for row in fw.REFERENCE_REGIONS})
+                selection = evidence["digital_reference_selection"]
+                self.assertIs(selection["pdc_reference_required"], True)
+                self.assertIs(selection["reference_values_are_physical_observations"], False)
+                self.assertIs(selection["digital_provider_behavior_verified"], False)
+                self.assertIs(evidence["physical_boot_verified"], False)
+                self.assertIs(result["userspace_verified"], False)
+                commands = self.qmp.commands
+                continued = next(i for i, (name, _) in enumerate(commands) if name == "cont")
+                self.assertEqual(sum(name == "cont" for name, _ in commands), 1)
+                self.assertLess(max(i for i, (name, _) in enumerate(commands) if name == "pmemsave"), continued)
+                for prop in ("reference-version", "num-pins"):
+                    self.assertLess(commands.index(("qom-get", {"path": "/machine/pdc", "property": prop})), continued)
+
+    def test_native_profile_each_full_region_tail_corruption_blocks_cont(self):
+        for region in ("command-db", "aop-msgram", "smem"):
+            with self.subTest(region=region):
+                self.out = self.root / ("native-corrupt-" + region)
+                self.process = FakeProcess()
+                result = self.rejected(firmware_profile=fw.NATIVE_REFERENCE_PROFILE, corrupt=region)
+                self.assertIn("complete reference firmware bytes differ", " ".join(result["controller_errors"]))
+
+    def test_native_profile_keeps_rom_dt_and_paused_gates(self):
+        cases = ({"missing_reservation": True}, {"duplicate_reservation": True},
+                 {"rom_change": {"start": 0x80901000}}, {"extra_reservation": True},
+                 {"changed_psci": True}, {"changed_node": True},
+                 {"resume_during_capture": True})
+        for index, options in enumerate(cases):
+            with self.subTest(options=options):
+                self.out = self.root / ("native-gate-" + str(index))
+                self.process = FakeProcess()
+                self.rejected(firmware_profile=fw.NATIVE_REFERENCE_PROFILE, **options)
+
+    def test_native_profile_rejects_wrong_or_missing_pdc_before_cont(self):
+        cases = ({"pdc_version": 0}, {"pdc_version": "131072"},
+                 {"pdc_pins": 137}, {"pdc_error": "reference-version"},
+                 {"pdc_error": "num-pins"})
+        for index, options in enumerate(cases):
+            with self.subTest(options=options):
+                self.out = self.root / ("native-readback-" + str(index))
+                self.process = FakeProcess()
+                result = self.rejected(firmware_profile=fw.NATIVE_REFERENCE_PROFILE, **options)
+                self.assertIn("PDC", " ".join(result["controller_errors"]))
 
 
 if __name__ == "__main__":

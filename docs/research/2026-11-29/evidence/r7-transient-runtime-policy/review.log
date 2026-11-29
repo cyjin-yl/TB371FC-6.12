@@ -1,0 +1,28 @@
+test_foreign_missing_and_duplicate_dependency_rows_fail (__main__.DependencyTests.test_foreign_missing_and_duplicate_dependency_rows_fail) ... ok
+test_missing_supplier_fails_closed (__main__.DependencyTests.test_missing_supplier_fails_closed) ... ok
+test_supplier_closure_expands_dependency_chain (__main__.DependencyTests.test_supplier_closure_expands_dependency_chain) ... ok
+test_actual_frozen_sources_derive_without_weakening_acceptance (__main__.DerivationTests.test_actual_frozen_sources_derive_without_weakening_acceptance) ... ok
+test_derivation_anchor_changes_fail_instead_of_guessing (__main__.DerivationTests.test_derivation_anchor_changes_fail_instead_of_guessing) ... ok
+test_another_recipe_cannot_claim_qualification (__main__.EvidenceTests.test_another_recipe_cannot_claim_qualification) ... ok
+test_consistent_receipts_are_bound_to_the_exact_profile (__main__.EvidenceTests.test_consistent_receipts_are_bound_to_the_exact_profile) ... ok
+test_duplicate_receipt_rows_cannot_hide_a_missing_module (__main__.EvidenceTests.test_duplicate_receipt_rows_cannot_hide_a_missing_module) ... ok
+test_metadata_and_crc_export_sources_are_bound (__main__.EvidenceTests.test_metadata_and_crc_export_sources_are_bound) ... ok
+test_old_private_key_or_objects_are_rejected (__main__.EvidenceTests.test_old_private_key_or_objects_are_rejected) ... ok
+test_old_release_cannot_be_relabelled (__main__.EvidenceTests.test_old_release_cannot_be_relabelled) ... ok
+test_signature_and_abi_must_cover_the_same_module_bytes (__main__.EvidenceTests.test_signature_and_abi_must_cover_the_same_module_bytes) ... ok
+test_signature_certificate_mismatch_is_rejected (__main__.EvidenceTests.test_signature_certificate_mismatch_is_rejected) ... ok
+test_unfinished_build_cannot_construct_a_root (__main__.EvidenceTests.test_unfinished_build_cannot_construct_a_root) ... ok
+test_actual_property_mismatch_still_rejects_before_go (__main__.TransientDeadlineTests.test_actual_property_mismatch_still_rejects_before_go) ... ok
+test_expired_qualification_never_queries_or_sends_go (__main__.TransientDeadlineTests.test_expired_qualification_never_queries_or_sends_go) ... ok
+test_late_query_or_final_identity_read_cannot_authorize_go (__main__.TransientDeadlineTests.test_late_query_or_final_identity_read_cannot_authorize_go) ... ok
+test_query_can_use_existing_qualification_time_beyond_1_5_seconds (__main__.TransientDeadlineTests.test_query_can_use_existing_qualification_time_beyond_1_5_seconds) ... ok
+test_real_query_timeout_is_propagated_without_retry_or_go (__main__.TransientDeadlineTests.test_real_query_timeout_is_propagated_without_retry_or_go) ... ok
+test_whole_operation_deadline_limits_query_and_go (__main__.TransientDeadlineTests.test_whole_operation_deadline_limits_query_and_go) ... ok
+test_worker_observation_consumes_budget_without_refreshing_it (__main__.TransientDeadlineTests.test_worker_observation_consumes_budget_without_refreshing_it) ... ok
+test_driver_checkpoints_and_consumer_pins_bind_both_variants (__main__.TransientRuntimePolicyTests.test_driver_checkpoints_and_consumer_pins_bind_both_variants) ... ok
+test_protocol_runtime_is_enforced_by_both_generated_host_gates (__main__.TransientRuntimePolicyTests.test_protocol_runtime_is_enforced_by_both_generated_host_gates) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.622s
+
+OK

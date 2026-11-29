@@ -1,0 +1,189 @@
+{
+  "schema": "tb371fc-native-console-execution-v1",
+  "owner": "/root/b1eed6ae4ac7",
+  "source_commit": "c3ea70c1796f91cd49eb04d02c7a6f66c3efbc2f",
+  "status": "bounded_native_observation_completed",
+  "started_utc": "2026-11-29T04:26:12.839418+00:00",
+  "steps": [
+    {
+      "label": "prepare_inputs",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "-u",
+        "/work/r7-native-console-b1eed/source-runtime002/scripts/research/prepare_r7_second_stage_inputs.py",
+        "--plan",
+        "/work/r7-native-console-b1eed/native-console001/plan.json",
+        "--out",
+        "/work/r7-native-console-b1eed/native-console001/inputs",
+        "--input-profile",
+        "r7-native-console-v1",
+        "--build-result-sha256",
+        "157c9ae0d07ac0e4b86f95fb4f23b0c5401d03c7a66860df6d68f06fbfb240e7",
+        "--construction-result-sha256",
+        "d1431d63d32ded0fb95dfeb8f18d0387073449e7447cfad57bd32fe5832acd97",
+        "--generic-vm-result-sha256",
+        "0c53854826e031abb84930d4caab420dadeb875ff4ec582197b2f8ecad241cf7"
+      ],
+      "started_utc": "2026-11-29T04:26:13.217423+00:00",
+      "exit_code": 0,
+      "child_reaped": true,
+      "pid": 292746,
+      "finished_utc": "2026-11-29T04:26:22.407286+00:00",
+      "controller_cleanup": {
+        "required": false,
+        "terminate_sent": false,
+        "kill_sent": false,
+        "errors": []
+      },
+      "log": {
+        "bytes": 444,
+        "sha256": "97e8d820f655f36759290fcb306b6094b33607d1ab1dc2f73736fd1086c329fc"
+      }
+    },
+    {
+      "label": "native_board",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "-u",
+        "/work/r7-native-console-b1eed/source-runtime002/scripts/research/launch_second_stage.py",
+        "--manifest",
+        "/work/r7-native-console-b1eed/native-console001/inputs/input-manifest.json",
+        "--out",
+        "/work/r7-native-console-b1eed/native-console001/run",
+        "--input-profile",
+        "r7-native-console-v1",
+        "--input-contract",
+        "/work/r7-native-console-b1eed/native-console001/inputs/input-contract.json",
+        "--input-contract-sha256",
+        "ac550adeb422528c8b133c6007c780ae8f8904ce653057cd797f61855bf92934",
+        "--firmware-profile",
+        "linux-native-reference-v2",
+        "--hyp-timer-ppi",
+        "10",
+        "--psci-cpuidle-reference",
+        "--run-seconds",
+        "600"
+      ],
+      "started_utc": "2026-11-29T04:26:22.412715+00:00",
+      "exit_code": 0,
+      "child_reaped": true,
+      "pid": 292747,
+      "finished_utc": "2026-11-29T04:36:34.929072+00:00",
+      "controller_cleanup": {
+        "required": false,
+        "terminate_sent": false,
+        "kill_sent": false,
+        "errors": []
+      },
+      "log": {
+        "bytes": 269,
+        "sha256": "4a76923c3867d133976ee05dea461b071415596e4b1248d9635331a5ba0ae8ad"
+      }
+    }
+  ],
+  "run_seconds": 600,
+  "input_profile": "r7-native-console-v1",
+  "userspace_verified": false,
+  "physical_hardware_tested": false,
+  "scope": "Qualified native-console inputs and bounded actual QEMU board observation; userspace proof collected independently",
+  "source_files": {
+    "scripts/research/second_stage_r7_inputs.py": {
+      "bytes": 65722,
+      "sha256": "8af15d69965aa5405d1bb195f03ea08d8cff3453ee25e49c22026bbbd6e1e977"
+    },
+    "scripts/research/prepare_r7_second_stage_inputs.py": {
+      "bytes": 7667,
+      "sha256": "e790d6d7052f7199672e7ec8d935b1bd55c2a8e6637879032811682cd49b6a89"
+    },
+    "scripts/research/launch_second_stage.py": {
+      "bytes": 46190,
+      "sha256": "371bdcc17fc8d78c99eedf750ca63e1e65ce72cb8454405b00a17e5f1094abe3"
+    },
+    "configs/research7-native-console-qualified.cmdline": {
+      "bytes": 352,
+      "sha256": "178c1e4a8c20ebc41d51cb40ba69bb6ad1261cd46eeb894a8f6d0c141a49b6b8"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/native_userspace_probe.py": {
+      "bytes": 7925,
+      "sha256": "392e0d49ef9aec5d937f194c671f92b7085744827292d3c72cd59c17ef260e49"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/native_userspace_probe.service": {
+      "bytes": 430,
+      "sha256": "474b96da2c24a43ac4958224ffc2130e7cc03078083bef5ac38da1b1cad4aaed"
+    },
+    "scripts/research/test_second_stage_r7_inputs.py": {
+      "bytes": 64835,
+      "sha256": "1531ff81ad7b959c9f3450ae096b3da440cabf758e7eb19a8ec5fbb5c7988218"
+    },
+    "scripts/research/test_launch_second_stage.py": {
+      "bytes": 49191,
+      "sha256": "6979c8d91e711843116eed09367255ccfb1393d027993a89b1acfdf5cd852755"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py": {
+      "bytes": 71469,
+      "sha256": "118008e9e91ee97c9924c361e41f8d79b00df365117ed42c045d3e5e32a29989"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_rpmh_generic_vm.py": {
+      "bytes": 28663,
+      "sha256": "4c948dbb3a5cdc473bd1fe89803af9ea7d1e40e53545109f5b7577f3544bcf3a"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_rootfs.py": {
+      "bytes": 46225,
+      "sha256": "c6f1e82cb54eb182c0cfc405fd81d3e35637d46e7856490da620103b16efb216"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_generic_vm.py": {
+      "bytes": 14269,
+      "sha256": "051b5b6fb035c3f4f113383b934bf011acb25168ed1d5c4d8c7e3be3c758e39b"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py": {
+      "bytes": 30078,
+      "sha256": "cca202ff01c1902274b9dd4a6bbaa502e9a16ca07abac45a8b760c372869ae22"
+    }
+  },
+  "materials": {
+    "bytes": 29843,
+    "sha256": "0d995d3ece5375922a4180e88a417a2d1e3b58dd5ef788f83c7eb232cdc30d55"
+  },
+  "qemu_qualification": {
+    "bytes": 77579,
+    "sha256": "18038248c23bbad5c3456495215f1e8cf746ae265d82e64906e2689e2f30e840"
+  },
+  "qemu": {
+    "bytes": 64362752,
+    "sha256": "56899f0c2d7c2569d7537d115b7f1181b23f25468f8ddb949b49a684c627c572"
+  },
+  "receipt_pins": {
+    "build": {
+      "bytes": 35274,
+      "sha256": "157c9ae0d07ac0e4b86f95fb4f23b0c5401d03c7a66860df6d68f06fbfb240e7"
+    },
+    "construction": {
+      "bytes": 46573,
+      "sha256": "d1431d63d32ded0fb95dfeb8f18d0387073449e7447cfad57bd32fe5832acd97"
+    },
+    "generic_vm": {
+      "bytes": 8959,
+      "sha256": "0c53854826e031abb84930d4caab420dadeb875ff4ec582197b2f8ecad241cf7"
+    }
+  },
+  "plan_path": "/work/r7-native-console-b1eed/native-console001/plan.json",
+  "inputs_path": "/work/r7-native-console-b1eed/native-console001/inputs",
+  "run_path": "/work/r7-native-console-b1eed/native-console001/run",
+  "input_contract": {
+    "bytes": 4365,
+    "sha256": "ac550adeb422528c8b133c6007c780ae8f8904ce653057cd797f61855bf92934"
+  },
+  "native_result": {
+    "bytes": 111782,
+    "sha256": "26d6dacca54448d156a3238e3558a2f28576c1c31b121b1e0c7d0333eafd0b39"
+  },
+  "serial": {
+    "bytes": 320282,
+    "sha256": "f928593192b29215f267d8553e80157886484cb45e562cc66cfcb5f29b916ed1"
+  },
+  "userspace_proof_status": "pending_independent_collection",
+  "source_inputs_reverified": true,
+  "finished_utc": "2026-11-29T04:36:35.364482+00:00"
+}

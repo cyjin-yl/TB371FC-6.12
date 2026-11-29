@@ -1,0 +1,50 @@
+{
+  "child_reaped": true,
+  "completed": true,
+  "error": null,
+  "exit_code": 0,
+  "finished_utc": "2026-11-29T00:43:16.017966+00:00",
+  "guest_executed": false,
+  "log": {
+    "bytes": 3382,
+    "sha256": "a11c4862e16c30fcb6ecf9efcb5a0a09bd21cf64e8d368fa9146fa82e71546e9"
+  },
+  "sources_after": {
+    "repo/scripts/research/second_stage_r7_inputs.py": {
+      "bytes": 54748,
+      "sha256": "57ca911577f90a7ddf0e53eea3fb5070664102eaa9ab4c321c912e862f96c091"
+    },
+    "repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py": {
+      "bytes": 63838,
+      "sha256": "f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1"
+    },
+    "repo/scripts/research/system-kernel/research7-rpmh-clock/run_rpmh_generic_vm.py": {
+      "bytes": 26786,
+      "sha256": "7ef6d7e12f904b79f87d9365f7a6230428c1552c03d548043f78387762e8172a"
+    },
+    "repo/scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_rootfs.py": {
+      "bytes": 34904,
+      "sha256": "108c158f2f349cfbb56d10a37c93cbd2effeacbce5e697bfc2519264e67b074e"
+    }
+  },
+  "sources_before": {
+    "repo/scripts/research/second_stage_r7_inputs.py": {
+      "bytes": 54748,
+      "sha256": "57ca911577f90a7ddf0e53eea3fb5070664102eaa9ab4c321c912e862f96c091"
+    },
+    "repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py": {
+      "bytes": 63838,
+      "sha256": "f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1"
+    },
+    "repo/scripts/research/system-kernel/research7-rpmh-clock/run_rpmh_generic_vm.py": {
+      "bytes": 26786,
+      "sha256": "7ef6d7e12f904b79f87d9365f7a6230428c1552c03d548043f78387762e8172a"
+    },
+    "repo/scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_rootfs.py": {
+      "bytes": 34904,
+      "sha256": "108c158f2f349cfbb56d10a37c93cbd2effeacbce5e697bfc2519264e67b074e"
+    }
+  },
+  "sources_unchanged": true,
+  "started_utc": "2026-11-29T00:43:11.601106+00:00"
+}

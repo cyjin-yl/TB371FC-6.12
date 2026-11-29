@@ -1,0 +1,34 @@
+{
+  "child_reaped": true,
+  "completed": true,
+  "error": null,
+  "exit_code": 0,
+  "finished_utc": "2026-11-29T00:22:09.097225+00:00",
+  "guest_executed": false,
+  "log": {
+    "bytes": 3042,
+    "sha256": "658ffc91e9fbb12b4541fd15e51a6a1eda681d7c1f3073718bbd8b33094f1cbe"
+  },
+  "sources_after": {
+    "build_rpmh_rootfs.py": {
+      "bytes": 60401,
+      "sha256": "03bbecb4e70ec483806cfcfae2e3a34967419146b40e47c847829304939e3a47"
+    },
+    "test_rpmh_rootfs.py": {
+      "bytes": 20668,
+      "sha256": "6a3735af0dbe8b09ca744902f2da93debcb6dd73c829fd0c077182e626fb1184"
+    }
+  },
+  "sources_before": {
+    "build_rpmh_rootfs.py": {
+      "bytes": 60401,
+      "sha256": "03bbecb4e70ec483806cfcfae2e3a34967419146b40e47c847829304939e3a47"
+    },
+    "test_rpmh_rootfs.py": {
+      "bytes": 20668,
+      "sha256": "6a3735af0dbe8b09ca744902f2da93debcb6dd73c829fd0c077182e626fb1184"
+    }
+  },
+  "sources_unchanged": true,
+  "started_utc": "2026-11-29T00:22:06.277507+00:00"
+}

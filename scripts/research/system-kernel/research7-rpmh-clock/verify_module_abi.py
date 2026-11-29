@@ -137,7 +137,9 @@ def module_abi(data, release, exported):
             "imported_symbol_crcs_match": True, "btf": identity(btf), "debug_info_stripped": True}
 
 
-def verify(modules, release, symvers_path, expected_paths):
+def verify(modules, release, symvers_path, expected_paths, *, expected_count=84):
+    require(type(expected_count) is int and 1 <= expected_count <= 4096,
+            "expected module count must be an integer in 1..4096")
     require(modules.is_dir() and not modules.is_symlink(), "ordinary module root required")
     before = {}
     raw, before[symvers_path] = read(symvers_path, 16 * 1024**2)
@@ -145,7 +147,7 @@ def verify(modules, release, symvers_path, expected_paths):
     paths = sorted(modules.rglob("*.ko"))
     observed = [str(p.relative_to(modules)) for p in paths]
     require(observed == sorted(expected_paths), "module relative path set differs from R6")
-    require(len(observed) == 84, "expected exactly 84 rebuilt modules")
+    require(len(observed) == expected_count, f"expected exactly {expected_count} rebuilt modules")
     result = {"schema_version": 1, "passed": False,
               "scope": "offline module ABI, retained BTF and bounded BTF header/section checks",
               "btf_semantic_type_validation": False,
@@ -167,9 +169,12 @@ if __name__ == "__main__":
     p.add_argument("--release", required=True)
     p.add_argument("--symvers", type=Path, required=True)
     p.add_argument("--expected-paths", type=Path, required=True)
+    p.add_argument("--expected-count", type=int, default=84,
+                   help="exact module count for an explicit build profile (default: 84)")
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    result = verify(args.modules, args.release, args.symvers, json.loads(args.expected_paths.read_text()))
+    result = verify(args.modules, args.release, args.symvers,
+                    json.loads(args.expected_paths.read_text()), expected_count=args.expected_count)
     with args.output.open("x") as stream:
         json.dump(result, stream, indent=2, sort_keys=True)
         stream.write("\n")

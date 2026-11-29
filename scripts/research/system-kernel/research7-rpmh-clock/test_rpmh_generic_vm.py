@@ -42,6 +42,25 @@ class Identities(unittest.TestCase):
             json.loads('{"passed": false, "passed": true}', object_pairs_hook=vm.unique_object)
 
 
+class NativeConsoleConstruction(unittest.TestCase):
+    def test_requires_matching_new_80_module_construction_before_vm(self):
+        record = {'complete': True, 'kernel_release': vm.RELEASE,
+                  'constructor': {'sha256': vm.CONSTRUCTOR_SHA}, 'retained_inputs_reverified': True,
+                  'construction_profile': vm.NATIVE_CONSOLE_PROFILE, 'module_count': 80,
+                  'owner_native_linux_passes_added': 0, 'physical_boot_verified': False,
+                  'userspace_verified': False, 'runtime_signature_enforcement_verified': False,
+                  'portable_bootstrap': {'fixture': 'validated separately by pinned source derivation'}}
+        vm.validate_construction_receipt(record, native_console=True)
+        with self.assertRaises(ValueError):
+            vm.validate_construction_receipt(record)
+        for key, value in (('module_count', 84), ('construction_profile', 'r7-rpmh-v1'),
+                           ('portable_bootstrap', None), ('owner_native_linux_passes_added', False),
+                           ('complete', 1), ('userspace_verified', True),
+                           ('constructor', {'sha256': 'f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1'})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                vm.validate_construction_receipt({**record, key: value}, native_console=True)
+
+
 class CommandContract(unittest.TestCase):
     def test_maintenance_substitution_rejected_before_mutable_label_boot(self):
         maintenance = {'bytes': 22, 'sha256': 'e' * 64}

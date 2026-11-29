@@ -16,7 +16,8 @@ import launch_second_stage as launch
 import prepare_r7_second_stage_inputs as prepare
 import second_stage_inputs as r5
 import second_stage_r7_inputs as r7
-from test_boot_formats import image
+from test_boot_formats import Tree, image
+from test_native_dt import cells
 from test_second_stage_layout import dt, RAM
 
 
@@ -33,32 +34,74 @@ def module_paths():
                   for name in json.loads(raw)['modules'])
 
 
+def console_dt(*, enabled=False, extra=False):
+    """Tiny format-valid DT; only the four production delta rules are modelled."""
+    tree = Tree().begin("").prop("compatible", b"lenovo,tb371fc\0qcom,sm8250\0")
+    tree.prop("#address-cells", cells(2)).prop("#size-cells", cells(2))
+    tree.begin("memory@80000000").prop("device_type", b"memory\0")
+    tree.prop("reg", r7.RAM_BYTES if enabled else cells(0, 0x80000000, 0, 0)).end()
+    tree.begin("aliases")
+    if enabled:
+        tree.prop("serial0", r7.NATIVE_CONSOLE_UART.encode() + b"\0")
+    tree.end().begin("chosen")
+    tree.prop("stdout-path", (r7.NATIVE_CONSOLE_UART + ":115200n8").encode() + b"\0" if enabled else b"serial1\0")
+    tree.end().begin("soc@0").begin("geniqup@ac0000").begin("serial@a90000")
+    tree.prop("compatible", b"qcom,geni-debug-uart\0").prop("reg", cells(0, 0xa90000, 0, 0x4000))
+    tree.prop("status", b"okay\0" if enabled else b"disabled\0")
+    if extra:
+        tree.prop("clock-frequency", cells(19200000))
+    tree.end().end().end().end()
+    return tree.finish()
+
+
 class Fixture:
     """Small fabricated payloads model identity binding only, never execution."""
-    def __init__(self, root):
+    def __init__(self, root, *, input_profile=r7.INPUT_PROFILE, kernel_effective=None):
         self.root = root
+        self.input_profile = input_profile
+        native_profile = input_profile in (r7.NATIVE_PROFILE, r7.NATIVE_CONSOLE_PROFILE)
+        self.console = input_profile == r7.NATIVE_CONSOLE_PROFILE
+        self.module_count = 80 if self.console else 84
+        self.constructor_sha = r7.CURRENT_CONSTRUCTOR_SHA if self.console else r7.CONSTRUCTOR_SHA
+        self.build_sha = r7.CURRENT_BUILD_RECIPE_SHA if self.console else r7.BUILD_RECIPE_SHA
+        self.wrapper_sha = r7.CURRENT_GENERIC_VM_WRAPPER_SHA if self.console else r7.GENERIC_VM_WRAPPER_SHA
         self.names = module_paths()
+        if self.console:
+            self.names = sorted(set(self.names) - set(r7.NATIVE_CONSOLE_BUILTINS))
         self.certificate = b'fixture-public-certificate-not-an-actual-DER'
-        self.kernel = image(stored=80, effective=4 * 1024**2) + self.certificate
+        if kernel_effective is None:
+            kernel_effective = (64 if native_profile else 4) * 1024**2
+        self.kernel = image(stored=80, effective=kernel_effective) + self.certificate
         self.config = b'CONFIG_QCOM_CLK_RPMH=y\n'
-        self.native, self.candidate = dt(), dt(ram=RAM)
+        self.native, self.candidate = (console_dt(), console_dt(enabled=True)) if self.console else (dt(), dt(ram=RAM))
         self.initrd, self.disk = b'fixture-production-initrd', b'fixture-unbooted-root'
         self.patches = {'CONFIG': r7.raw_id(self.config), 'NATIVE_DTB': r7.raw_id(self.native),
                         'STAGE2_DTB': r7.raw_id(self.candidate), 'ROOTFS_BYTES': len(self.disk)}
+        if self.console:
+            self.patches.update(NATIVE_CONSOLE_CONFIG=r7.raw_id(self.config),
+                                NATIVE_CONSOLE_DTB=r7.raw_id(self.candidate))
         self.artifacts = {name: ('fixture-artifact-' + name).encode() for name in r7.ARTIFACTS}
         self.artifacts.update({'Image': self.kernel, 'kernel.config': self.config,
             'board.dtb': self.native, 'kernel.release': (r7.RELEASE + '\n').encode(),
             'signing-cert.der': self.certificate, 'modules.order': ('\n'.join(self.names) + '\n').encode()})
+        if self.console:
+            self.artifacts['modules.builtin'] = ('\n'.join(r7.NATIVE_CONSOLE_BUILTINS) + '\n').encode()
         self.modules = {r7.PREFIX + name: ('fixture-signed-module-' + name).encode() for name in self.names}
         self.build = {'schema_version': 1, 'passed': True, 'kernel_release': r7.RELEASE,
-            'recipe': {'sha256': r7.BUILD_RECIPE_SHA}, 'retained_inputs_reverified': True,
+            'recipe': {'sha256': self.build_sha}, 'retained_inputs_reverified': True,
             'offline_modules_qualified': True, 'old_objects_copied': False, 'old_private_key_copied': False,
             'runtime_signature_enforcement_verified': False, 'native_hardware_passes_added': 0,
-            'module_count': 84, 'modules': {name: r7.raw_id(raw) for name, raw in self.modules.items()},
+            'module_count': self.module_count, 'modules': {name: r7.raw_id(raw) for name, raw in self.modules.items()},
             'artifacts': {name: r7.raw_id(raw) for name, raw in self.artifacts.items()},
             'inputs': {'signature_verifier': {'sha256': r7.SIGNATURE_VERIFIER_SHA},
                        'abi_verifier': {'sha256': r7.ABI_VERIFIER_SHA}}}
         build = self.build
+        if self.console:
+            build.update(construction_profile=r7.NATIVE_CONSOLE_PROFILE,
+                         native_console_providers_builtin=True, native_debug_uart_dtb_enabled=False,
+                         newly_builtin_modules=list(r7.NATIVE_CONSOLE_BUILTINS))
+            build['inputs']['abi_verifier']['sha256'] = r7.CURRENT_ABI_VERIFIER_SHA
+            build['inputs']['native_console_fragment'] = dict(r7.NATIVE_CONSOLE_FRAGMENT)
         build['candidate_config'] = r7.raw_id(self.config)
         build['new_signing_certificate'] = r7.raw_id(self.certificate)
         build['module_metadata'] = {name: {'built': build['artifacts'][name],
@@ -66,7 +109,7 @@ class Fixture:
             'Kbuild kernel-prefix and .o-to-.ko transform' if name == 'modules.order' else 'byte-identical'}
             for name in r7.METADATA}
         self.sig = {'schema_version': 1, 'passed': True, 'input_snapshot_stable': True,
-            'module_count': 84, 'expected_count': 84, 'runtime_signature_enforcement_verified': False,
+            'module_count': self.module_count, 'expected_count': self.module_count, 'runtime_signature_enforcement_verified': False,
             'kernel_keyring_trust_verified': False, 'module_loadability_verified': False,
             'private_key_accessed': False, 'certificate_chain_validation': False,
             'verifier_source': {'sha256': r7.SIGNATURE_VERIFIER_SHA}, 'compressed_modules_not_verified': [],
@@ -77,7 +120,7 @@ class Fixture:
                          'verified_signer_der_sha256': r7.raw_id(self.certificate)['sha256']}
                         for name, raw in self.modules.items()]}
         self.abi = {'schema_version': 1, 'passed': True, 'input_snapshot_stable': True,
-            'module_count': 84, 'kernel_release': r7.RELEASE,
+            'module_count': self.module_count, 'kernel_release': r7.RELEASE,
             'runtime_signature_enforcement_verified': False, 'runtime_module_loading_verified': False,
             'btf_semantic_type_validation': False, 'module_symvers': build['artifacts']['Module.symvers'],
             'modules': [{'path': name[len(r7.PREFIX):], **r7.raw_id(raw),
@@ -85,6 +128,15 @@ class Fixture:
                 'vermagic': r7.RELEASE + ' SMP preempt mod_unload modversions aarch64'}
                 for name, raw in self.modules.items()]}
         self.source = b'{"fixture":"source inventory, not real kernel source"}\n'
+        if native_profile:
+            # These remain fabricated receipts. Only their binding/validation
+            # logic is exercised; no kernel source is compiled or executed.
+            self.source = encoded({r7.NATIVE_PGTABLE_SOURCE: {
+                'type': 'file', 'executable': False, **r7.NATIVE_PGTABLE_SOURCE_ID}})
+            build['candidate_source_delta'] = [r7.NATIVE_PGTABLE_SOURCE]
+            build['inputs'].update(early_pgtable_patch=dict(r7.NATIVE_PGTABLE_PATCH),
+                                   early_pgtable_test=dict(r7.NATIVE_PGTABLE_TEST))
+            build['commands'] = [{'name': 'actual-early-pgtable-regression', 'exit_code': 0}]
         build.update(offline_signature_result=r7.raw_id(encoded(self.sig)),
                      offline_abi_result=r7.raw_id(encoded(self.abi)), source_inventory=r7.raw_id(self.source))
         self.build_id = r7.raw_id(encoded(build))
@@ -103,18 +155,18 @@ class Fixture:
                 'native_depmod_provenance_not_verified')},
             **{key: False for key in ('binary_index_semantics_verified', 'rootfs_runtime_ready',
                 'physical_hardware_tested', 'rootfs_modified', 'target_code_executed')},
-            'kernel_release': r7.RELEASE, 'module_count_expected': 84, 'indexes': [],
+            'kernel_release': r7.RELEASE, 'module_count_expected': self.module_count, 'indexes': [],
             'module_files': [row for row in report_rows if row['path'].endswith('.ko')],
             'kbuild_metadata': [row for row in report_rows if not row['path'].endswith('.ko')]}})
         save('r7-module-contract.json', {'schema_version': 1, 'scope': 'fixture',
-            'kernel': {'release': r7.RELEASE, 'module_count': 84}, 'build_result': self.build_id,
+            'kernel': {'release': r7.RELEASE, 'module_count': self.module_count}, 'build_result': self.build_id,
             'physical_boot_verified': False,
             'kernel_files': [{'path': name, **entry, 'mode': 0o644} for name, entry in sorted(files.items())]})
         tree = {name[len(r7.PREFIX):]: {**entry, 'mode': 0o644} for name, entry in files.items()}
         firmware = {'lib/firmware/fixture-' + str(n): {**r7.raw_id(str(n).encode()), 'mode': 0o644} for n in range(69)}
-        self.closure = sorted(r7.SUPPLIERS)
+        self.closure = sorted(r7.SUPPLIERS - set(r7.NATIVE_CONSOLE_BUILTINS) if self.console else r7.SUPPLIERS)
         stage_id = save('r7-runtime-stage.json', {'complete': True, 'kernel_release': r7.RELEASE,
-            'owner_native_linux_passes_added': 0, 'stage_source': {'sha256': r7.CONSTRUCTOR_SHA},
+            'owner_native_linux_passes_added': 0, 'stage_source': {'sha256': self.constructor_sha},
             'build_result': self.build_id, 'root_module_report': {**report, 'mode': 0o600}, 'module_tree': tree,
             'journal_acls': {}, 'firmware_inventory': firmware, 'supplier_closure': self.closure})
         meta = 'usr/share/tb371fc/' + r7.RELEASE + '/'
@@ -123,7 +175,7 @@ class Fixture:
             'kernel.config': 'boot/config-' + r7.RELEASE, 'System.map': 'boot/System.map-' + r7.RELEASE,
             **{name: meta + name for name in ('signing-cert.der', 'kernel.btf', 'Module.symvers', 'kernel.release')}}
         runtime_id = save('runtime.json', {'schema_version': 1, 'kernel_release': r7.RELEASE,
-            'module_count': 84, 'firmware_file_count': 69, 'physical_tablet_tested': False,
+            'module_count': self.module_count, 'firmware_file_count': 69, 'physical_tablet_tested': False,
             'firmware_selection_verified': False, 'runtime_files': {
                 **{'usr/lib/modules/' + r7.RELEASE + '/' + name: entry['sha256'] for name, entry in tree.items()},
                 **{'usr/' + name: entry['sha256'] for name, entry in firmware.items()},
@@ -131,13 +183,18 @@ class Fixture:
                 **{meta + name: entry['sha256'] for name, entry in {'research7-build.json': self.build_id,
                     'source-manifest.json': build['source_inventory'], 'module-signatures.json': build['offline_signature_result'],
                     'module-abi.json': build['offline_abi_result']}.items()}}})
+        if self.console:
+            runtime = self.docs['runtime.json']
+            runtime['input_profile'] = r7.NATIVE_CONSOLE_PROFILE
+            runtime['runtime_files'].update({name: entry['sha256'] for name, entry in r7.NATIVE_PROBE_FILES.items()})
+            runtime_id = r7.raw_id(encoded(runtime))
         derived = {name: {**r7.raw_id(name.encode()), 'mode': 0o644} for name in
                    ('guest_transient_worker.py', 'guest_result_file.py', 'read_vm_result.py')}
         save('recipe/derivation.json', {'schema_version': 1, 'kernel_release': r7.RELEASE,
             'profile': r7.SYSTEM_PROFILE, 'root_label': r7.LABEL, 'derived': derived,
             'frozen_recipe_written': False, 'runtime_acceptance_verified': False})
         profile_id = save('system-profile.json', {'schema_version': 1, 'kernel_release': r7.RELEASE,
-            'profile': r7.SYSTEM_PROFILE, 'root_label': r7.LABEL, 'module_count': 84, 'firmware_file_count': 69,
+            'profile': r7.SYSTEM_PROFILE, 'root_label': r7.LABEL, 'module_count': self.module_count, 'firmware_file_count': 69,
             'runtime_manifest_sha256': runtime_id['sha256'], 'kernel_image_sha256': self.launch_ids['kernel']['sha256'],
             'board_dtb_sha256': self.patches['NATIVE_DTB']['sha256'],
             'kernel_btf_sha256': build['artifacts']['kernel.btf']['sha256'],
@@ -165,17 +222,26 @@ class Fixture:
             for role in ('production', 'maintenance')}
         save('r7-initrd-modules.json', archives)
         save('r7-construction-result.json', {'schema_version': 1, 'complete': True,
-            'kernel_release': r7.RELEASE, 'retained_inputs_reverified': True, 'module_count': 84,
-            'constructor': {'sha256': r7.CONSTRUCTOR_SHA}, 'physical_boot_verified': False,
+            'kernel_release': r7.RELEASE, 'retained_inputs_reverified': True, 'module_count': self.module_count,
+            'constructor': {'sha256': self.constructor_sha}, 'physical_boot_verified': False,
             'userspace_verified': False, 'runtime_signature_enforcement_verified': False,
             'owner_native_linux_passes_added': 0, 'build_result': self.build_id, 'profile': profile_id,
             'rootfs': {'path': '/work/fixture/root.ext4', 'label': r7.LABEL, **r7.raw_id(self.disk)},
             'initrd': {'path': '/work/fixture/initrd', **r7.raw_id(self.initrd)},
             'supplier_closure': self.closure, 'archive_module_checks': archives})
-        self.contract = {'schema': r7.CONTRACT_SCHEMA, 'input_profile': r7.INPUT_PROFILE,
+        if self.console:
+            self.docs['r7-construction-result.json']['construction_profile'] = r7.NATIVE_CONSOLE_PROFILE
+            self.docs['r7-construction-result.json']['frozen_recipe_inputs'] = copy.deepcopy(r7.NATIVE_PROBE_SOURCE_FILES)
+            self.docs['r7-construction-result.json']['native_userspace_probe'] = {
+                'schema': 'tb371fc-native-console-probe-install-v1',
+                'commandline_opt_in': 'tb371fc.native-verify=1', 'files': copy.deepcopy(r7.NATIVE_PROBE_FILES),
+                'wants_link': {'path': 'etc/systemd/system/multi-user.target.wants/tb371fc-native-userspace.service',
+                              'target': '/usr/lib/systemd/system/tb371fc-native-userspace.service'},
+                'installed_before_generic_vm': True, 'automatic_generic_execution': False}
+        self.contract = {'schema': r7.NATIVE_CONSOLE_CONTRACT_SCHEMA if self.console else r7.CONTRACT_SCHEMA, 'input_profile': self.input_profile,
             'release': r7.RELEASE, 'build_result': self.build_id,
             'construction_files': {name: r7.raw_id(encoded(doc)) for name, doc in self.docs.items()},
-            'launch_files': self.launch_ids, 'dtb_derivation': 'native-memory-reg-only-v1',
+            'launch_files': self.launch_ids, 'dtb_derivation': 'native-memory-debug-uart-v1' if self.console else 'native-memory-reg-only-v1',
             'rootfs_phase': r7.ROOTFS_PHASE}
         self.evidence_logs = {}
 
@@ -255,18 +321,21 @@ class Fixture:
                 'process_group_empty': True, 'all_owned_descendants_reaped': True,
                 'orphan_descendants_found': [], 'acceptance_reparsed': True}
             rows.append(row); previous = after
-        self.docs['r7-generic-vm-result.json'] = {'schema': 'tb371fc-r7-generic-vm-v1',
+        self.docs['r7-generic-vm-result.json'] = {'schema': 'tb371fc-r7-native-console-generic-vm-v1' if self.console else 'tb371fc-r7-generic-vm-v1',
             'rootfs_phase': r7.GENERIC_VM_PHASE, 'passed': True, 'kernel_release': r7.RELEASE,
             'started_utc': 'fixture-start', 'finished_utc': 'fixture-end',
-            'wrapper_source': {'bytes': 100, 'sha256': r7.GENERIC_VM_WRAPPER_SHA},
+            'wrapper_source': {'bytes': 100, 'sha256': r7.CURRENT_GENERIC_VM_WRAPPER_SHA if self.console else r7.GENERIC_VM_WRAPPER_SHA},
             'construction_result': self.contract['construction_files']['r7-construction-result.json'],
             'profile': profile_id, 'initial_rootfs': r7.stripped_id(construction['rootfs']),
             'final_rootfs': self.launch_ids['rootfs'], 'tools': r7.GENERIC_VM_TOOLS,
             'source_inputs': {'scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py':
-                              {'bytes': 100, 'sha256': r7.CONSTRUCTOR_SHA}},
+                              {'bytes': 100, 'sha256': self.constructor_sha}},
             'phases': rows, 'inputs_reverified': True, 'generic_virt_acceptance': True,
             'board_model_verified': False, 'physical_boot_verified': False, 'native_userspace_verified': False,
             'owner_native_linux_passes_added': 0, 'error': None}
+        if self.console:
+            self.docs['r7-generic-vm-result.json']['construction_profile'] = r7.NATIVE_CONSOLE_PROFILE
+            self.docs['r7-generic-vm-result.json']['source_inputs'].update(copy.deepcopy(r7.NATIVE_PROBE_SOURCE_FILES))
         self.contract['rootfs_phase'] = r7.GENERIC_VM_PHASE
         self.contract['generic_vm_files'] = {name: r7.raw_id(self.evidence_logs[name] if name in self.evidence_logs
             else encoded(self.docs[name])) for name in r7.GENERIC_VM_FILES}
@@ -291,11 +360,16 @@ class Fixture:
             path = self.root / name
             path.write_bytes(raw)
             path.chmod(0o700 if name == 'qemu' else 0o600)
-        self.manifest = {'schema_version': 1, 'input_profile': r7.INPUT_PROFILE, 'release': r7.RELEASE,
+        self.manifest = {'schema_version': 1, 'input_profile': self.input_profile, 'release': r7.RELEASE,
             'kernel_bundle': str(self.kernel_root), 'construction_bundle': str(self.construction_root),
             'kernel_load_base': 0xa0000000, 'bootargs': 'console=ttyMSM0 ' + ' '.join(
                 key + '=' + value for key, value in r7.REQUIRED_ARGS.items()),
             'files': {name: {'path': str(self.root / name), **r7.raw_id(raw)} for name, raw in launched.items()}}
+        if self.console:
+            self.manifest['bootargs'] = self.manifest['bootargs'].replace('console=ttyMSM0 ', 'console=ttyMSM0,115200n8 ')
+            self.manifest['bootargs'] += ' tb371fc.native-verify=1'
+        if self.input_profile in (r7.NATIVE_PROFILE, r7.NATIVE_CONSOLE_PROFILE):
+            self.manifest['bootargs'] += ' ' + ' '.join(r7.NATIVE_OBSERVABILITY_FLAGS)
         self.manifest_path, self.contract_path = self.root / 'manifest.json', self.root / 'contract.json'
         self.manifest_path.write_bytes(encoded(self.manifest))
         self.contract_path.write_bytes(encoded(self.contract))
@@ -318,6 +392,241 @@ class R7InputsTests(unittest.TestCase):
     def construction(self):
         return r7.validate_construction(self.fx.docs, self.fx.contract['construction_files'],
                                         self.fx.build, self.fx.build_id, self.fx.launch_ids)
+
+    def native_fixture(self, *, kernel_effective=None, generic=True, portable=True):
+        self.fx = Fixture(self.fx.root / 'native', input_profile=r7.NATIVE_PROFILE,
+                          kernel_effective=kernel_effective)
+        if portable:
+            self.fx.use_portable_bootstrap()
+        if generic:
+            self.fx.add_generic_vm()
+        self.fx.write()
+
+    def console_fixture(self):
+        self.fx = Fixture(self.fx.root / 'console', input_profile=r7.NATIVE_CONSOLE_PROFILE)
+        self.fx.use_portable_bootstrap()
+        self.fx.add_generic_vm()
+        self.fx.write()
+        patch = mock.patch.multiple(r7, **self.fx.patches)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_native_console_qualifies_80_modules_and_exact_uart_delta(self):
+        self.console_fixture()
+        result = self.verify()
+        self.assertEqual(result['kernel_bundle_qualification']['module_count'], 80)
+        self.assertEqual(result['input_profile'], 'r7-native-console-v1')
+        self.assertEqual(len(result['evidence_bindings']['dtb_derivation']), 4)
+        self.assertEqual(result['evidence_bindings']['native_embedded_allocator']['build_recipe_sha256'],
+                         r7.CURRENT_BUILD_RECIPE_SHA)
+        self.assertTrue(result['evidence_bindings']['generic_vm_recorded_acceptance'])
+        self.assertFalse(result['kernel_bundle_qualification']['userspace_verified'])
+        self.assertFalse(result['evidence_bindings']['physical_boot_verified'])
+        out = self.fx.root / 'fresh-native-console-plan'
+        result = self.prepare(out, input_profile=r7.NATIVE_CONSOLE_PROFILE)
+        self.assertEqual(result['status'], 'verified')
+        contract = json.loads((out / 'input-contract.json').read_bytes())
+        self.assertEqual(contract['schema'], r7.NATIVE_CONSOLE_CONTRACT_SCHEMA)
+        self.assertEqual(contract['dtb_derivation'], 'native-memory-debug-uart-v1')
+
+    def test_native_console_rejects_legacy_or_mixed_build_receipts(self):
+        self.console_fixture()
+        with self.assertRaises(ValueError):
+            r7.validate_build(self.fx.build, self.fx.sig, self.fx.abi)
+        cases = (
+            ('old-builder', lambda b, s, a: b['recipe'].update(sha256=r7.BUILD_RECIPE_SHA)),
+            ('old-config', lambda b, s, a: b['candidate_config'].update(sha256='0' * 64)),
+            ('old-abi-verifier', lambda b, s, a: b['inputs']['abi_verifier'].update(sha256=r7.ABI_VERIFIER_SHA)),
+            ('missing-builtin', lambda b, s, a: b['newly_builtin_modules'].pop()),
+            ('fragment-changed', lambda b, s, a: b['inputs']['native_console_fragment'].update(sha256='0' * 64)),
+            ('module-count', lambda b, s, a: s.update(module_count=84)),
+            ('signature-coverage', lambda b, s, a: s.update(expected_count=84)),
+            ('disabled-signatures', lambda b, s, a: s.update(passed=False)),
+            ('wrong-module-bytes', lambda b, s, a: a['modules'][0].update(sha256='0' * 64)),
+        )
+        for label, mutate in cases:
+            b, s, a = copy.deepcopy((self.fx.build, self.fx.sig, self.fx.abi))
+            mutate(b, s, a)
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                r7.validate_build(b, s, a, input_profile=r7.NATIVE_CONSOLE_PROFILE)
+
+    def test_historical_constructor_rejects_new_84_module_builder(self):
+        build = copy.deepcopy(self.fx.build)
+        build['recipe']['sha256'] = r7.CURRENT_BUILD_RECIPE_SHA
+        build.update(construction_profile=r7.INPUT_PROFILE, native_console_providers_builtin=False,
+                     native_debug_uart_dtb_enabled=False, newly_builtin_modules=[])
+        with self.assertRaisesRegex(ValueError, 'historical constructor cannot qualify'):
+            r7.validate_construction(self.fx.docs, self.fx.contract['construction_files'],
+                                     build, self.fx.build_id, self.fx.launch_ids)
+
+    def test_native_console_cannot_reuse_legacy_generic_or_constructor_pass(self):
+        self.console_fixture()
+        ids = {**self.fx.contract['construction_files'], **self.fx.contract['generic_vm_files']}
+        original = self.fx.docs
+        mutations = (
+            lambda d: d['r7-generic-vm-result.json'].update(schema='tb371fc-r7-generic-vm-v1'),
+            lambda d: d['r7-generic-vm-result.json']['wrapper_source'].update(sha256=r7.GENERIC_VM_WRAPPER_SHA),
+            lambda d: d['r7-construction-result.json']['constructor'].update(sha256=r7.CONSTRUCTOR_SHA),
+            lambda d: d['r7-generic-vm-result.json'].update(construction_profile=r7.INPUT_PROFILE),
+            lambda d: d['r7-generic-vm-result.json']['phases'][1].update(acceptance_reparsed=False),
+        )
+        for index, mutate in enumerate(mutations):
+            docs = copy.deepcopy(original)
+            mutate(docs)
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                r7.validate_generic_vm(docs, ids, self.fx.launch_ids, input_profile=r7.NATIVE_CONSOLE_PROFILE)
+
+    def test_native_console_probe_must_be_bound_before_generic_qualification(self):
+        self.console_fixture()
+        ids = {**self.fx.contract['construction_files'], **self.fx.contract['generic_vm_files']}
+        for target in ('install', 'runtime', 'constructor-source', 'generic-source'):
+            docs = copy.deepcopy(self.fx.docs)
+            if target == 'install':
+                docs['r7-construction-result.json']['native_userspace_probe']['installed_before_generic_vm'] = False
+            elif target == 'runtime':
+                docs['runtime.json']['runtime_files'].pop('usr/libexec/tb371fc-native-userspace.py')
+            elif target == 'constructor-source':
+                docs['r7-construction-result.json']['frozen_recipe_inputs'] = {}
+            else:
+                key = next(iter(r7.NATIVE_PROBE_SOURCE_FILES))
+                docs['r7-generic-vm-result.json']['source_inputs'][key]['sha256'] = '0' * 64
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, 'probe'):
+                r7.validate_construction(docs, ids, self.fx.build, self.fx.build_id,
+                                         self.fx.launch_ids, rootfs_phase=r7.GENERIC_VM_PHASE,
+                                         input_profile=r7.NATIVE_CONSOLE_PROFILE)
+
+    def test_native_console_rejects_bypasses_and_ambiguous_console(self):
+        self.console_fixture()
+        for suffix in (' cpuidle.off', ' cpuidle.off=1', ' clk_ignore_unused',
+                       ' clk-ignore-unused=1', ' console=ttyAMA0', ' enforcing=0',
+                       ' tb371fc.native-verify=1', ' tb371fc.native_verify=1'):
+            manifest = copy.deepcopy(self.fx.manifest)
+            manifest['bootargs'] += suffix
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                r7.validate_manifest(manifest, self.fx.contract)
+        contract = copy.deepcopy(self.fx.contract)
+        contract['schema'] = r7.CONTRACT_SCHEMA
+        with self.assertRaises(ValueError):
+            r7.validate_contract(contract)
+
+    def test_native_console_dt_is_limited_to_four_changes(self):
+        self.assertEqual(len(r7.check_native_console_delta(console_dt(), console_dt(enabled=True))), 4)
+        for candidate in (console_dt(enabled=True, extra=True),
+                          console_dt(enabled=True).replace(b'okay\0', b'evil\0'),
+                          console_dt(enabled=True).replace(b'115200n8\0', b'115200n7\0')):
+            with self.subTest(sha=r7.raw_id(candidate)), self.assertRaises(ValueError):
+                r7.check_native_console_delta(console_dt(), candidate)
+
+    def test_native_profile_qualifies_complete_post_vm_bundle(self):
+        self.native_fixture()
+        result = self.verify()
+        self.assertEqual(result['input_profile'], r7.NATIVE_PROFILE)
+        self.assertEqual(result['kernel_bundle_qualification']['input_profile'], r7.NATIVE_PROFILE)
+        self.assertTrue(result['evidence_bindings']['generic_vm_recorded_acceptance'])
+        proof = result['evidence_bindings']['native_embedded_allocator']
+        self.assertEqual(proof['mode'], 'embedded-default')
+        self.assertEqual(proof['qualified_pool_pages'], 4110)
+        self.assertEqual(proof['qualified_pool_bytes'], 16834560)
+        self.assertEqual(proof['allocator_source'], {
+            'path': r7.NATIVE_PGTABLE_SOURCE, **r7.NATIVE_PGTABLE_SOURCE_ID})
+        self.assertEqual(proof['source_inventory'], self.fx.build['source_inventory'])
+        self.assertEqual(proof['image'], self.fx.launch_ids['kernel'])
+        self.assertFalse(proof['runtime_pool_occupancy_verified'])
+        self.assertFalse(proof['physical_boot_verified'])
+        self.assertFalse(result['kernel_bundle_qualification']['userspace_verified'])
+        r7.verify_unchanged(result)
+
+    def test_native_profile_requires_generic_vm_and_exact_profile_agreement(self):
+        self.native_fixture(generic=False)
+        with self.assertRaisesRegex(ValueError, 'completed generic VM'):
+            r7.validate_contract(self.fx.contract)
+        self.fx.add_generic_vm(); self.fx.write()
+        for manifest_profile, contract_profile in ((r7.INPUT_PROFILE, r7.NATIVE_PROFILE),
+                                                    (r7.NATIVE_PROFILE, r7.INPUT_PROFILE),
+                                                    ('r7-native-embedded-v2', r7.NATIVE_PROFILE)):
+            manifest, contract = copy.deepcopy(self.fx.manifest), copy.deepcopy(self.fx.contract)
+            manifest['input_profile'], contract['input_profile'] = manifest_profile, contract_profile
+            with self.subTest(manifest=manifest_profile, contract=contract_profile):
+                with self.assertRaisesRegex(ValueError, 'input profile'):
+                    r7.validate_manifest(manifest, contract)
+        self.fx.manifest['input_profile'] = r7.INPUT_PROFILE
+        self.fx.manifest_path.write_bytes(encoded(self.fx.manifest))
+        with mock.patch.object(r7, 'read_bundle') as bundle:
+            with self.assertRaisesRegex(ValueError, 'input profile'):
+                self.verify()
+            bundle.assert_not_called()
+
+    def test_native_generic_vm_pass_cannot_qualify_legacy_virt_only_bootstrap(self):
+        self.native_fixture(portable=False)
+        with self.assertRaisesRegex(ValueError, 'constructor-qualified portable bootstrap'):
+            self.verify()
+        out = self.fx.root / 'legacy-loader-native-preparation'
+        with self.assertRaisesRegex(ValueError, 'constructor-qualified portable bootstrap'):
+            self.prepare(out, input_profile=r7.NATIVE_PROFILE)
+        result = json.loads((out / 'qualification.json').read_bytes())
+        self.assertEqual(result['status'], 'failed')
+        self.assertFalse(result['qemu_started'])
+        self.assertFalse(result['contract_auto_activated'])
+
+    def test_native_profile_rejects_every_allocator_override_form(self):
+        self.native_fixture()
+        original = self.fx.manifest['bootargs']
+        for extra in ('tb371fc.early_pgtable', 'tb371fc.early_pgtable=',
+                      'tb371fc.early_pgtable=memblock', 'tb371fc.early_pgtable=embedded',
+                      'tb371fc.early_pgtable=unknown', 'tb371fc.early-pgtable=embedded',
+                      'tb371fc.early-pgtable=memblock tb371fc.early_pgtable=embedded',
+                      'tb371fc.early_pgtable=embedded tb371fc.early_pgtable=embedded'):
+            manifest = copy.deepcopy(self.fx.manifest)
+            manifest['bootargs'] = original + ' ' + extra
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, 'early_pgtable'):
+                r7.validate_manifest(manifest, self.fx.contract)
+        for extra in ('rodata=off', 'selinux=0', 'enforcing=0', '-- init=/bin/sh'):
+            manifest = copy.deepcopy(self.fx.manifest)
+            manifest['bootargs'] = original + ' ' + extra
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                r7.validate_manifest(manifest, self.fx.contract)
+
+    def test_native_pool_requires_current_source_patch_and_actual_regression(self):
+        self.native_fixture()
+        inventory = json.loads(self.fx.source)
+        header = r7.parse_arm64_image(self.fx.kernel)
+        mutations = (
+            ('old-builder', lambda b, i: b['recipe'].update(sha256='dcf48c7491181343406f3d60053c80a3f1fef768040b17e912952aa653d23213')),
+            ('old-patch', lambda b, i: b['inputs']['early_pgtable_patch'].update(sha256='297c52bf389f50759d15422e8e51023e0e92d0548f6be6234c9622724a74a50a')),
+            ('missing-patch', lambda b, i: b['inputs'].pop('early_pgtable_patch')),
+            ('wrong-test', lambda b, i: b['inputs']['early_pgtable_test'].update(sha256='0' * 64)),
+            ('source-delta', lambda b, i: b.update(candidate_source_delta=[])),
+            ('old256-source', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(bytes=45429, sha256='27cf3be8c966c1cfe84f5c3cb715aedd3c3d4a8f5ef522c5737212476dc8a0fb')),
+            ('missing-source', lambda b, i: i.clear()),
+            ('source-symlink', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(type='symlink')),
+            ('source-executable', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(executable=0)),
+            ('source-length-type', lambda b, i: i[r7.NATIVE_PGTABLE_SOURCE].update(bytes=46501.0)),
+            ('no-regression', lambda b, i: b.update(commands=[])),
+            ('failed-regression', lambda b, i: b['commands'][0].update(exit_code=1)),
+            ('boolean-regression', lambda b, i: b['commands'][0].update(exit_code=False)),
+            ('repeated-regression', lambda b, i: b['commands'].append(dict(b['commands'][0]))),
+        )
+        for name, mutate in mutations:
+            build, source = copy.deepcopy(self.fx.build), copy.deepcopy(inventory)
+            mutate(build, source)
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                r7.validate_native_pool(build, source, header)
+
+    def test_native_observability_flags_are_exact_and_unique(self):
+        self.native_fixture()
+        for flag in r7.NATIVE_OBSERVABILITY_FLAGS:
+            for replacement in ('', flag + ' ' + flag, flag + '=1', flag.replace('_', '-')):
+                manifest = copy.deepcopy(self.fx.manifest)
+                manifest['bootargs'] = manifest['bootargs'].replace(flag, replacement)
+                with self.subTest(flag=flag, replacement=replacement), self.assertRaisesRegex(ValueError, flag):
+                    r7.validate_manifest(manifest, self.fx.contract)
+
+    def test_native_old_image_footprint_cannot_masquerade_as_4110_pool(self):
+        # Rebind every synthetic artifact/receipt to the small Image, so the
+        # failure is the new BSS requirement rather than an incidental hash gap.
+        self.native_fixture(kernel_effective=4 * 1024**2)
+        with self.assertRaisesRegex(ValueError, 'memory footprint'):
+            self.verify()
 
     def test_complete_synthetic_bundle_and_scope(self):
         with mock.patch.object(r7, 'read_file', wraps=r7.read_file) as reader:
@@ -366,7 +675,8 @@ class R7InputsTests(unittest.TestCase):
                     original + ' init=/bin/sh', original + ' -- enforcing=0',
                     original + ' mem=2G', original.replace('rdinit=/init.tmpfs', 'rdinit=/init'),
                     original.replace('selinux=1', ''), original + ' selinux=1',
-                    original + ' rd.tb371fc.audit-printk-unlimited=1'):
+                    original + ' rd.tb371fc.audit-printk-unlimited=1',
+                    original + ' nokaslr', original + ' nokaslr=1'):
             manifest = copy.deepcopy(self.fx.manifest)
             manifest['bootargs'] = bad
             with self.subTest(args=bad), self.assertRaises(ValueError):
@@ -610,6 +920,38 @@ class R7InputsTests(unittest.TestCase):
         self.assertEqual(result['status'], 'failed')
         self.assertFalse(result['qemu_started'])
         self.assertFalse(result['contract_auto_activated'])
+
+    def test_native_materializer_keeps_legacy_default_and_explicit_selection(self):
+        self.native_fixture()
+        legacy = self.fx.root / 'implicit-legacy'
+        default_result = self.prepare(legacy)
+        self.assertEqual(default_result['kernel_bundle_qualification']['input_profile'], r7.INPUT_PROFILE)
+        self.assertNotIn('native_embedded_allocator', default_result['evidence_bindings'])
+        self.assertEqual(json.loads((legacy / 'input-manifest.json').read_bytes())['input_profile'], r7.INPUT_PROFILE)
+        out = self.fx.root / 'prepared-native'
+        result = self.prepare(out, input_profile=r7.NATIVE_PROFILE)
+        self.assertEqual(result['status'], 'verified')
+        self.assertFalse(result['qemu_started'])
+        self.assertFalse(result['contract_auto_activated'])
+        self.assertEqual(result['kernel_bundle_qualification']['input_profile'], r7.NATIVE_PROFILE)
+        for filename in ('input-contract.json', 'input-manifest.json'):
+            self.assertEqual(json.loads((out / filename).read_bytes())['input_profile'], r7.NATIVE_PROFILE)
+        self.assertEqual(result['evidence_bindings']['native_embedded_allocator']['qualified_pool_pages'], 4110)
+
+    def test_native_preparer_cli_and_unknown_profile(self):
+        argv = ['--plan', '/fixture/plan', '--out', '/fixture/out',
+                '--build-result-sha256', '1' * 64, '--construction-result-sha256', '2' * 64,
+                '--generic-vm-result-sha256', '3' * 64]
+        report = {'status': 'verified', 'input_contract': {}, 'input_manifest': {}}
+        for profile in (None, r7.NATIVE_PROFILE):
+            options = [] if profile is None else ['--input-profile', profile]
+            with mock.patch.object(prepare, 'prepare', return_value=report) as run, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(prepare.main(argv + options), 0)
+                self.assertEqual(run.call_args.kwargs['input_profile'], profile or r7.INPUT_PROFILE)
+        with mock.patch.object(prepare, 'prepare') as run, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                prepare.main(argv + ['--input-profile', 'unknown'])
+            run.assert_not_called()
 
 
 if __name__ == '__main__':

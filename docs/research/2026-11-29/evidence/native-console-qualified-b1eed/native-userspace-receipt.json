@@ -1,0 +1,695 @@
+{
+  "cleanup": {
+    "child_reaped": true,
+    "errors": [],
+    "kill_sent": false,
+    "qemu_returncode": 0,
+    "quit_requested": true,
+    "terminate_sent": false
+  },
+  "collector": {
+    "bytes": 23315,
+    "path": "/work/r7-native-console-b1eed/collector002/collect_native_userspace.py",
+    "sha256": "6db3caefd4531c474573d339c8c83e8836145f9bb3794b7840d9e1a685dd73ce"
+  },
+  "completed_utc": "2026-11-29T04:37:04.290147Z",
+  "evidence_bindings": {
+    "build_result": {
+      "bytes": 35274,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/build-result.json",
+      "sha256": "157c9ae0d07ac0e4b86f95fb4f23b0c5401d03c7a66860df6d68f06fbfb240e7"
+    },
+    "construction_files": {
+      "r7-construction-result.json": {
+        "bytes": 46573,
+        "mode": 384,
+        "sha256": "d1431d63d32ded0fb95dfeb8f18d0387073449e7447cfad57bd32fe5832acd97"
+      },
+      "r7-generic-vm-result.json": {
+        "bytes": 8959,
+        "mode": 384,
+        "sha256": "0c53854826e031abb84930d4caab420dadeb875ff4ec582197b2f8ecad241cf7"
+      },
+      "r7-generic-vm/label.driver.log": {
+        "bytes": 4129,
+        "mode": 384,
+        "sha256": "89bb7f39bcadba181d5622d7d5b06427eb727b4d18ccf3c6c1cd144acdfff42b"
+      },
+      "r7-generic-vm/reparse-label/inspection.json": {
+        "bytes": 3009,
+        "mode": 384,
+        "sha256": "3c1a4cecaea450d0228b80036fbf8418a2fbef4240e21eeb29d7ca2048fda696"
+      },
+      "r7-generic-vm/reparse-verify/guest-result.json": {
+        "bytes": 415461,
+        "mode": 384,
+        "sha256": "c2f99b185145bba5fdbc5cb6dd360af99077552115d97a220905eea7961dba6f"
+      },
+      "r7-generic-vm/reparse-verify/inspection.json": {
+        "bytes": 678007,
+        "mode": 384,
+        "sha256": "3624dadf560e068fa4a7704db409da7d1b2bcc086b04a9c98844325eb904d593"
+      },
+      "r7-generic-vm/verify.driver.log": {
+        "bytes": 679177,
+        "mode": 384,
+        "sha256": "af98349ed3f4b589e90362c34440ddc47696b934843d6a69b2cd01ab2aa4a72e"
+      },
+      "r7-initrd-modules.json": {
+        "bytes": 9578,
+        "mode": 384,
+        "sha256": "8a7015eeb17a809f59b8eccb0fe3352d608913a2c8e49c773cb13c1eb5742b31"
+      },
+      "r7-module-contract.json": {
+        "bytes": 21543,
+        "mode": 384,
+        "sha256": "d6e5bba06e76fe06155b825ae34627158d19112d9862acfc5e087d25f1ee4d65"
+      },
+      "r7-runtime-stage.json": {
+        "bytes": 30847,
+        "mode": 384,
+        "sha256": "37ab929ec9f83029c9850b99c7abff41869c79ae9d67bc2c1b75cff2260532a7"
+      },
+      "recipe/derivation.json": {
+        "bytes": 5510,
+        "mode": 384,
+        "sha256": "b448266b5ea000d3bbf8518177b9f7fc2ab05c57214f800a2fe71e76cc68d58a"
+      },
+      "root-module-report.json": {
+        "bytes": 21182,
+        "mode": 384,
+        "sha256": "73f06525fa5f7fca02cab4e3eff1dccd2edcd6755e7f4b9cf40e5e343a3d2e2a"
+      },
+      "runtime.json": {
+        "bytes": 28027,
+        "mode": 384,
+        "sha256": "23b39bf6a0ebdb326dff2f15e8d7112effa9f4229dcc401ab78fbb6524a64281"
+      },
+      "system-profile.json": {
+        "bytes": 2907,
+        "mode": 384,
+        "sha256": "31ffc3fab68b4a8d5dbd94c86d2b1e2cdbaf53946693ba0d1529376675c42479"
+      },
+      "vm-label-01/command.json": {
+        "bytes": 1071,
+        "mode": 384,
+        "sha256": "0caaed0d04317a693ac86abc944bef87adefc1b6ea9911c16e74276424c116b8"
+      },
+      "vm-label-01/result.json": {
+        "bytes": 4129,
+        "mode": 384,
+        "sha256": "89bb7f39bcadba181d5622d7d5b06427eb727b4d18ccf3c6c1cd144acdfff42b"
+      },
+      "vm-label-01/serial.log": {
+        "bytes": 1096733,
+        "mode": 384,
+        "sha256": "923c79e52d0a2a7e150c5ef3097b2365a055fc368192ab659bc358fd9d479543"
+      },
+      "vm-verify-01/command.json": {
+        "bytes": 1166,
+        "mode": 384,
+        "sha256": "74abddcbcb2592ad861f429a18b9d4424bbff0b1d6ea90ca4a8a1f9d11733ff4"
+      },
+      "vm-verify-01/guest-result.json": {
+        "bytes": 415461,
+        "mode": 384,
+        "sha256": "c2f99b185145bba5fdbc5cb6dd360af99077552115d97a220905eea7961dba6f"
+      },
+      "vm-verify-01/result.json": {
+        "bytes": 679177,
+        "mode": 384,
+        "sha256": "af98349ed3f4b589e90362c34440ddc47696b934843d6a69b2cd01ab2aa4a72e"
+      },
+      "vm-verify-01/serial.log": {
+        "bytes": 1372778,
+        "mode": 384,
+        "sha256": "883630e91a66b1fb5a32070c5f32bc9117ab83976deded4bf0026f40c0b4bdc0"
+      }
+    },
+    "dtb_derivation": [
+      {
+        "after_hex": "0000000080000000000000003bb0000000000000c000000000000001c0000000",
+        "before_hex": "00000000800000000000000000000000",
+        "path": "/memory@80000000",
+        "property": "reg"
+      },
+      {
+        "after_hex": "6f6b617900",
+        "before_hex": "64697361626c656400",
+        "path": "/soc@0/geniqup@ac0000/serial@a90000",
+        "property": "status"
+      },
+      {
+        "after_hex": "2f736f6340302f67656e69717570406163303030302f73657269616c4061393030303000",
+        "before_hex": null,
+        "path": "/aliases",
+        "property": "serial0"
+      },
+      {
+        "after_hex": "2f736f6340302f67656e69717570406163303030302f73657269616c406139303030303a3131353230306e3800",
+        "before_hex": "2f63686f73656e2f6672616d6562756666657240396330303030303000",
+        "path": "/chosen",
+        "property": "stdout-path"
+      }
+    ],
+    "full_rootfs_bytes_hashed": 4294967296,
+    "generic_vm_acceptance_reexecuted": false,
+    "generic_vm_recorded_acceptance": true,
+    "input_contract": {
+      "bytes": 4365,
+      "path": "/work/r7-native-console-b1eed/native-console001/inputs/input-contract.json",
+      "sha256": "ac550adeb422528c8b133c6007c780ae8f8904ce653057cd797f61855bf92934"
+    },
+    "manifest": {
+      "bytes": 2266,
+      "path": "/work/r7-native-console-b1eed/native-console001/inputs/input-manifest.json",
+      "sha256": "9ac4334117f09f7b527a283ef3c665c74747444a89cf5fc78aa8ea0f3f46ff55"
+    },
+    "module_signatures_reexecuted": false,
+    "native_embedded_allocator": {
+      "allocator_override_absent": true,
+      "allocator_source": {
+        "bytes": 46501,
+        "path": "arch/arm64/mm/mmu.c",
+        "sha256": "916dc632ea8f337dc4ca3a0fe86e692e76cdea1daa1e93a386a0e2ba58997d55"
+      },
+      "build_recipe_sha256": "cca202ff01c1902274b9dd4a6bbaa502e9a16ca07abac45a8b760c372869ae22",
+      "image": {
+        "bytes": 41228296,
+        "sha256": "08cf9dc0f887b8372bb8758368886c3f5461936a1664069633d3c71e6d9ff90f"
+      },
+      "mode": "embedded-default",
+      "patch": {
+        "bytes": 3991,
+        "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702"
+      },
+      "permanent_image_bss": true,
+      "physical_boot_verified": false,
+      "qualified_pool_bytes": 16834560,
+      "qualified_pool_pages": 4110,
+      "qualified_ram_span_bytes": 8589934592,
+      "regression_source": {
+        "bytes": 17334,
+        "sha256": "6fe25dd838e13d8f79fd760f934c27d274c04e27f3c4b5ee89777471c2b2f12d"
+      },
+      "runtime_pool_occupancy_verified": false,
+      "source_inventory": {
+        "bytes": 17407164,
+        "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+      }
+    },
+    "physical_boot_verified": false,
+    "rootfs_source": "generic-vm-verified-v1",
+    "runtime_signature_enforcement_verified": false
+  },
+  "full_rootfs_bytes_rehashed": 4294967296,
+  "graphical_output_tested": false,
+  "guest_interval_seconds": [
+    30.629999999999995,
+    30.489999999999995
+  ],
+  "guest_proof": {
+    "boot_id": "b4652ffe-528d-4a1e-99b5-82eb710ac96b",
+    "firmware_files_verified": 69,
+    "graphical_output_tested": false,
+    "module_files_verified": 80,
+    "online_cpu_count": 8,
+    "physical_tablet_tested": false,
+    "runtime_files_verified": 179,
+    "samples": 3,
+    "schema": "tb371fc-native-console-readonly-v1",
+    "scope": "native console QEMU profile with derived debug UART DT",
+    "stable_guest_seconds": 61.11999999999999
+  },
+  "guest_uptime_samples_seconds": [
+    70.39,
+    101.02,
+    131.51
+  ],
+  "input_identities": {
+    "certificate": {
+      "bytes": 1324,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/artifacts/signing-cert.der",
+      "sha256": "0d5059fbdf5740e9003fdfbd160aeb16b4ecb324fe7cb6afa27dca2eead0f8cf"
+    },
+    "config": {
+      "bytes": 223490,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/artifacts/kernel.config",
+      "sha256": "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+    },
+    "dtb": {
+      "bytes": 126961,
+      "path": "/work/r7-debug-uart-dtb-1248-20261129-02/board-debug-uart.dtb",
+      "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49"
+    },
+    "initrd": {
+      "bytes": 32513337,
+      "path": "/work/fedora-r7-system-native-console-b1eed-02/initramfs-production-qualified.img",
+      "sha256": "3c58a1397b5dff4d9aaa56da78e412be47dd5a770802acc213ba055a0ef94a04"
+    },
+    "kernel": {
+      "bytes": 41228296,
+      "path": "/work/r7-native-console-b1eed/root-chain002/kernel-bundle/artifacts/Image",
+      "sha256": "08cf9dc0f887b8372bb8758368886c3f5461936a1664069633d3c71e6d9ff90f"
+    },
+    "qemu": {
+      "bytes": 64362752,
+      "path": "/work/qemu-ci-native-b1eed-01/bin/qemu-system-aarch64",
+      "sha256": "56899f0c2d7c2569d7537d115b7f1181b23f25468f8ddb949b49a684c627c572"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "path": "/work/fedora-r7-system-native-console-b1eed-02/fedora45-research7-rpmh-clock.ext4",
+      "sha256": "f644fb2d1bda90c4660171bf49420fda6ccc520dac9bdbe6cc25baa6662af8e5"
+    }
+  },
+  "inputs_reverified": true,
+  "launcher_generic_qualification_flags_preserved": {
+    "boot_completed_verified": false,
+    "physical_boot_verified": false,
+    "userspace_verified": false
+  },
+  "launcher_receipt_modified": false,
+  "launcher_result": {
+    "bytes": 111782,
+    "path": "/work/r7-native-console-b1eed/native-console001/run/result.json",
+    "sha256": "26d6dacca54448d156a3238e3558a2f28576c1c31b121b1e0c7d0333eafd0b39"
+  },
+  "loaded_payload_identities": {
+    "final.dtb": {
+      "bytes": 273922,
+      "sha256": "829652e9c65f5e716a692e3eb834720089add6338a57182fd6b21c294a7f13b7"
+    },
+    "loaded-initrd.bin": {
+      "bytes": 32513337,
+      "sha256": "3c58a1397b5dff4d9aaa56da78e412be47dd5a770802acc213ba055a0ef94a04"
+    },
+    "loaded-kernel.bin": {
+      "bytes": 41228296,
+      "sha256": "08cf9dc0f887b8372bb8758368886c3f5461936a1664069633d3c71e6d9ff90f"
+    }
+  },
+  "native_userspace_verified": true,
+  "normalization": "None. Parse only contiguous raw single-line JSON; retain LF/CRLF spans.",
+  "physical_tablet_tested": false,
+  "probe_source_identities": {
+    "scripts/research/system-kernel/research7-rpmh-clock/native_userspace_probe.py": {
+      "bytes": 7925,
+      "sha256": "392e0d49ef9aec5d937f194c671f92b7085744827292d3c72cd59c17ef260e49"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/native_userspace_probe.service": {
+      "bytes": 430,
+      "sha256": "474b96da2c24a43ac4958224ffc2130e7cc03078083bef5ac38da1b1cad4aaed"
+    }
+  },
+  "records": [
+    {
+      "kind": "WAITING",
+      "line_complete": true,
+      "original_span_sha256": "0e2b84980e27a63e8c4821ac749961ffa849f76a1cdc4d861a47492e0805b379",
+      "record": {
+        "scope": "read-only native QEMU verification"
+      },
+      "serial_byte_end": 309383,
+      "serial_byte_start": 309301
+    },
+    {
+      "kind": "HEARTBEAT",
+      "line_complete": true,
+      "original_span_sha256": "d84b381fe8f90f29a9e9ff6615fecd9343604041d349ca3dae80c956f49bd998",
+      "record": {
+        "boot_id": "b4652ffe-528d-4a1e-99b5-82eb710ac96b",
+        "failed_units": [],
+        "module_signature_enforcing": true,
+        "online_cpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "pid1_context": "system_u:system_r:init_t:s0",
+        "pid1_executable": "/usr/lib/systemd/systemd",
+        "root_device": "8:0",
+        "root_label": "tb371fc-r7-f45",
+        "root_options": "rw,relatime",
+        "root_source": "/dev/sda",
+        "root_transport": "/sys/devices/platform/soc@0/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda",
+        "root_type": "ext4",
+        "sample": 0,
+        "selinux_enforcing": true,
+        "units": {
+          "NetworkManager.service": {
+            "ActiveState": "active",
+            "Id": "NetworkManager.service",
+            "MainPID": "363",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "dbus-broker.service": {
+            "ActiveState": "active",
+            "Id": "dbus-broker.service",
+            "MainPID": "354",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "graphical.target": {
+            "ActiveState": "active",
+            "Id": "graphical.target",
+            "SubState": "active"
+          },
+          "multi-user.target": {
+            "ActiveState": "active",
+            "Id": "multi-user.target",
+            "SubState": "active"
+          },
+          "serial-getty@ttyMSM0.service": {
+            "ActiveState": "active",
+            "Id": "serial-getty@ttyMSM0.service",
+            "MainPID": "408",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-logind.service": {
+            "ActiveState": "active",
+            "Id": "systemd-logind.service",
+            "MainPID": "368",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-udevd.service": {
+            "ActiveState": "active",
+            "Id": "systemd-udevd.service",
+            "MainPID": "301",
+            "Result": "success",
+            "SubState": "running"
+          }
+        },
+        "uptime_seconds": 70.39
+      },
+      "serial_byte_end": 315419,
+      "serial_byte_start": 313901
+    },
+    {
+      "kind": "HEARTBEAT",
+      "line_complete": true,
+      "original_span_sha256": "70187216994e5f591d506ab5563ee4f0faee2184fa1aab0d52152e3eac31d53c",
+      "record": {
+        "boot_id": "b4652ffe-528d-4a1e-99b5-82eb710ac96b",
+        "failed_units": [],
+        "module_signature_enforcing": true,
+        "online_cpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "pid1_context": "system_u:system_r:init_t:s0",
+        "pid1_executable": "/usr/lib/systemd/systemd",
+        "root_device": "8:0",
+        "root_label": "tb371fc-r7-f45",
+        "root_options": "rw,relatime",
+        "root_source": "/dev/sda",
+        "root_transport": "/sys/devices/platform/soc@0/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda",
+        "root_type": "ext4",
+        "sample": 1,
+        "selinux_enforcing": true,
+        "units": {
+          "NetworkManager.service": {
+            "ActiveState": "active",
+            "Id": "NetworkManager.service",
+            "MainPID": "363",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "dbus-broker.service": {
+            "ActiveState": "active",
+            "Id": "dbus-broker.service",
+            "MainPID": "354",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "graphical.target": {
+            "ActiveState": "active",
+            "Id": "graphical.target",
+            "SubState": "active"
+          },
+          "multi-user.target": {
+            "ActiveState": "active",
+            "Id": "multi-user.target",
+            "SubState": "active"
+          },
+          "serial-getty@ttyMSM0.service": {
+            "ActiveState": "active",
+            "Id": "serial-getty@ttyMSM0.service",
+            "MainPID": "408",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-logind.service": {
+            "ActiveState": "active",
+            "Id": "systemd-logind.service",
+            "MainPID": "368",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-udevd.service": {
+            "ActiveState": "active",
+            "Id": "systemd-udevd.service",
+            "MainPID": "301",
+            "Result": "success",
+            "SubState": "running"
+          }
+        },
+        "uptime_seconds": 101.02
+      },
+      "serial_byte_end": 318265,
+      "serial_byte_start": 316746
+    },
+    {
+      "kind": "HEARTBEAT",
+      "line_complete": true,
+      "original_span_sha256": "86d7a279d6ebe24aaf5c38a655d284dd5ce4082a1e57ce70ed33bde0b3e9eb90",
+      "record": {
+        "boot_id": "b4652ffe-528d-4a1e-99b5-82eb710ac96b",
+        "failed_units": [],
+        "module_signature_enforcing": true,
+        "online_cpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "pid1_context": "system_u:system_r:init_t:s0",
+        "pid1_executable": "/usr/lib/systemd/systemd",
+        "root_device": "8:0",
+        "root_label": "tb371fc-r7-f45",
+        "root_options": "rw,relatime",
+        "root_source": "/dev/sda",
+        "root_transport": "/sys/devices/platform/soc@0/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda",
+        "root_type": "ext4",
+        "sample": 2,
+        "selinux_enforcing": true,
+        "units": {
+          "NetworkManager.service": {
+            "ActiveState": "active",
+            "Id": "NetworkManager.service",
+            "MainPID": "363",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "dbus-broker.service": {
+            "ActiveState": "active",
+            "Id": "dbus-broker.service",
+            "MainPID": "354",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "graphical.target": {
+            "ActiveState": "active",
+            "Id": "graphical.target",
+            "SubState": "active"
+          },
+          "multi-user.target": {
+            "ActiveState": "active",
+            "Id": "multi-user.target",
+            "SubState": "active"
+          },
+          "serial-getty@ttyMSM0.service": {
+            "ActiveState": "active",
+            "Id": "serial-getty@ttyMSM0.service",
+            "MainPID": "408",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-logind.service": {
+            "ActiveState": "active",
+            "Id": "systemd-logind.service",
+            "MainPID": "368",
+            "Result": "success",
+            "SubState": "running"
+          },
+          "systemd-udevd.service": {
+            "ActiveState": "active",
+            "Id": "systemd-udevd.service",
+            "MainPID": "301",
+            "Result": "success",
+            "SubState": "running"
+          }
+        },
+        "uptime_seconds": 131.51
+      },
+      "serial_byte_end": 319813,
+      "serial_byte_start": 318294
+    },
+    {
+      "kind": "VERIFIED",
+      "line_complete": true,
+      "original_span_sha256": "d7d540a9a6ca247b1f29cc21688ceda9e6746e3cbce7ab4d19e8a54729643b17",
+      "record": {
+        "boot_id": "b4652ffe-528d-4a1e-99b5-82eb710ac96b",
+        "firmware_files_verified": 69,
+        "graphical_output_tested": false,
+        "module_files_verified": 80,
+        "online_cpu_count": 8,
+        "physical_tablet_tested": false,
+        "runtime_files_verified": 179,
+        "samples": 3,
+        "schema": "tb371fc-native-console-readonly-v1",
+        "scope": "native console QEMU profile with derived debug UART DT",
+        "stable_guest_seconds": 61.11999999999999
+      },
+      "serial_byte_end": 320282,
+      "serial_byte_start": 319842
+    }
+  ],
+  "runtime_manifest": {
+    "bytes": 28027,
+    "path": "/work/r7-native-console-b1eed/root-chain002/construction-bundle/runtime.json",
+    "sha256": "23b39bf6a0ebdb326dff2f15e8d7112effa9f4229dcc401ab78fbb6524a64281"
+  },
+  "runtime_observation": {
+    "boot_completed_verified": false,
+    "fatal_detected": false,
+    "fatal_lines": [],
+    "logs": {
+      "qemu-stderr.log": {
+        "bytes": 0,
+        "matches": {
+          "call_trace": 0,
+          "fatal_exception": 0,
+          "kernel_banner": 0,
+          "panic": 0
+        },
+        "present": true,
+        "scan_complete": true,
+        "scanned_bytes": 0,
+        "scanned_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "qemu-stdout.log": {
+        "bytes": 0,
+        "matches": {
+          "call_trace": 0,
+          "fatal_exception": 0,
+          "kernel_banner": 0,
+          "panic": 0
+        },
+        "present": true,
+        "scan_complete": true,
+        "scanned_bytes": 0,
+        "scanned_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "serial.log": {
+        "bytes": 320282,
+        "matches": {
+          "call_trace": 3,
+          "fatal_exception": 0,
+          "kernel_banner": 1,
+          "panic": 0
+        },
+        "present": true,
+        "scan_complete": true,
+        "scanned_bytes": 320282,
+        "scanned_sha256": "f928593192b29215f267d8553e80157886484cb45e562cc66cfcb5f29b916ed1"
+      }
+    },
+    "trace_lines": [
+      {
+        "file": "serial.log",
+        "line": "[    2.841451] Call trace:"
+      },
+      {
+        "file": "serial.log",
+        "line": "[   26.865977] Call trace:"
+      },
+      {
+        "file": "serial.log",
+        "line": "[   26.865977] Call trace:"
+      }
+    ],
+    "userspace_verified": false
+  },
+  "schema": "tb371fc-native-console-observation-v1",
+  "scope": "Read-only native QEMU console profile with derived debug UART DT",
+  "serial": {
+    "bytes": 320282,
+    "path": "/work/r7-native-console-b1eed/native-console001/run/serial.log",
+    "sha256": "f928593192b29215f267d8553e80157886484cb45e562cc66cfcb5f29b916ed1"
+  },
+  "source_commit": "c3ea70c1796f91cd49eb04d02c7a6f66c3efbc2f",
+  "source_identities": {
+    "boot_formats.py": {
+      "bytes": 17028,
+      "sha256": "b0936334329df6bab43fe47a5536c3cb4e279804163ffb880987530166c3d64e"
+    },
+    "derive_boot_candidate.py": {
+      "bytes": 17700,
+      "sha256": "b77daada7463320e68f1a4b52679da0a03be97cf60167095002582fc250dbd1c"
+    },
+    "derive_second_stage_dtb.py": {
+      "bytes": 8488,
+      "sha256": "b397f68b753e04d386e6deedeec63685477559fbc55c499cbf70eb9535cafec0"
+    },
+    "launch_second_stage.py": {
+      "bytes": 46190,
+      "sha256": "371bdcc17fc8d78c99eedf750ca63e1e65ce72cb8454405b00a17e5f1094abe3"
+    },
+    "native_dt.py": {
+      "bytes": 27586,
+      "sha256": "d805f5f6be2ae96e2fb4555a7d7a380ea48f1ebb1a4918966ab75fc0c4828e9d"
+    },
+    "qualify_boot_bundle.py": {
+      "bytes": 16900,
+      "sha256": "5cd0c3f649ace02c1d8f7166ebefb3c9710f7d3eb7bb9f2b034cab5122eb7210"
+    },
+    "second_stage_firmware.py": {
+      "bytes": 8534,
+      "sha256": "cb006fe7e2c84e07712242a0e5e38f1f468fec5fb4260495d588f6f5a590066b"
+    },
+    "second_stage_inputs.py": {
+      "bytes": 10800,
+      "sha256": "60ba03d52a3582142fec0c44b7a1f99d2014d0208e64b4df394369a2f311134e"
+    },
+    "second_stage_layout.py": {
+      "bytes": 18946,
+      "sha256": "6505fa8fcabd5ec4b251040e86d939b0b3068383429ef6600c10b233453a1194"
+    },
+    "second_stage_r7_inputs.py": {
+      "bytes": 65722,
+      "sha256": "8af15d69965aa5405d1bb195f03ea08d8cff3453ee25e49c22026bbbd6e1e977"
+    }
+  },
+  "stable_guest_seconds": 61.11999999999999,
+  "status": "native-root-userspace-and-timed-responsiveness-verified"
+}

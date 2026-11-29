@@ -1,0 +1,38 @@
+From: TB371FC contributors
+Subject: [PATCH] usb: typec: wire the PS5169 backport into Linux 6.12
+
+Copy mainline-port/drivers/usb/typec/mux/ps5169.c and the supplied
+parade,ps5169.yaml into the kernel before applying this wiring patch.
+The implementation derives from Esteban Urrutia's Linux-USB v3 series.
+
+diff --git a/drivers/usb/typec/mux/Kconfig b/drivers/usb/typec/mux/Kconfig
+--- a/drivers/usb/typec/mux/Kconfig
++++ b/drivers/usb/typec/mux/Kconfig
+@@ -56,6 +56,17 @@
+ 	  Say Y or M if your system has a On Semiconductor NB7VPQ904M Type-C
+ 	  redriver chip found on some devices with a Type-C port.
+ 
++config TYPEC_MUX_PS5169
++	tristate "Parade PS5169 Type-C redriver driver"
++	depends on I2C && GPIOLIB
++	depends on DRM || DRM=n
++	select DRM_AUX_BRIDGE if DRM_BRIDGE && OF
++	select REGMAP_I2C
++	help
++	  Support the Parade PS5169 USB 3 / DisplayPort redriver.
++	  Supply the board reset, power and signal settings in its device tree.
++	  The module is named ps5169.
++
+ config TYPEC_MUX_PTN36502
+ 	tristate "NXP PTN36502 Type-C redriver driver"
+ 	depends on I2C
+diff --git a/drivers/usb/typec/mux/Makefile b/drivers/usb/typec/mux/Makefile
+--- a/drivers/usb/typec/mux/Makefile
++++ b/drivers/usb/typec/mux/Makefile
+@@ -6,5 +6,6 @@
+ obj-$(CONFIG_TYPEC_MUX_INTEL_PMC)	+= intel_pmc_mux.o
+ obj-$(CONFIG_TYPEC_MUX_IT5205)		+= it5205.o
+ obj-$(CONFIG_TYPEC_MUX_NB7VPQ904M)	+= nb7vpq904m.o
++obj-$(CONFIG_TYPEC_MUX_PS5169)		+= ps5169.o
+ obj-$(CONFIG_TYPEC_MUX_PTN36502)	+= ptn36502.o
+ obj-$(CONFIG_TYPEC_MUX_WCD939X_USBSS)	+= wcd939x-usbss.o

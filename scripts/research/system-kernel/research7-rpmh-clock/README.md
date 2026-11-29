@@ -117,9 +117,11 @@ RAM address span needs thousands of PTE pages. Patch 0023 now derives a
 The [native budget report](../../../../docs/research/2026-11-29/native-page-table-budget.md)
 records the calculation and its limits. The checked exhaustion path remains.
 
-R7 retains `tb371fc.early_pgtable=memblock` for the explicit board-model
-experiment. The `r7-rpmh-v1` launcher requires exactly one canonical option
-and rejects duplicate, aliased or conflicting tokens before execution.
+R7 retains `tb371fc.early_pgtable=memblock` for an explicit allocator
+diagnostic. The `r7-rpmh-v1` contract accepts either the default allocator or
+one canonical diagnostic option, and rejects duplicate, aliased or conflicting
+values. The separate `r7-native-embedded-v1` profile requires the default
+embedded allocator and rejects every override.
 Generic `virt` retains its original command line and allocator branch.
 Neither mode establishes DMA quiescence or native boot acceptance.
 
@@ -226,29 +228,99 @@ still requires `not-found`; the state queries retain their separate timeouts.
 This cleanup cannot convert a preceding protocol or worker failure to success.
 The frozen V9 protocol and receipts from earlier attempts remain unchanged.
 
+## Historical fde0 shared-deadline candidate after CF805-02
 
-## Transient observation deadlines
+The corrected-GC root reached three complete transient observations, then the
+restricted proc-read manager query hit its independent 1.5-second timeout. The
+full failure receipt remains failed (`ead1b8b50c7761ed4635afa996fc18bdaca4a455038bd6774b5bfabbf59a23b0`);
+its formal verify had zero values in all eleven warning/audit counters. The
+worker's 8-second runtime limit fired later during cleanup, not before the
+initial query exception. No complete restricted-proc observation is claimed.
 
-The R7 derivation gives each owned system-bus operation 20 seconds, its
-systemd unit a 15-second runtime limit, and its worker six seconds to receive
-GO. The parent qualifies a received READY within five seconds, capped by the
-same operation deadline. Its one manager-property query uses the remaining
-qualification budget instead of a separate 1.5-second timeout. The parent
-rechecks that deadline before GO; the worker checks its own deadline after
-reading GO, and the parent checks the operation deadline before accepting the
-reaped client's result. Actual unit properties must still report the exact
-15-second runtime limit.
+The historical `fde0e63a` candidate used the remaining time before the earlier
+of the existing READY qualification deadline and whole-operation deadline. It
+checked that same absolute deadline again after the six manager properties and
+final worker identity readback, before sending GO. That candidate retained the
+2.5-second qualification, 3-second worker wait, 8-second RuntimeMax and 12-second
+operation limits, with no retry, deadline refresh or exception suppression.
+Its frozen v9 worker, host parser, verifier, 82-query policy matrix and cleanup
+requirements were unchanged.
 
-These values are explicit TCG test-policy limits, not measured minimum
-requirements. READY receipt and successful qualification timing are retained
-in the existing bounded progress records. There is no retry or relaxation of
-SELinux, process identity, descriptor, property, or worker-result checks.
-Cleanup retains its separate command timeouts and final four-second
-collection window. Earlier failed VM receipts and the frozen V9 sources are
-unchanged.
+The actual established-container run passed all 21 rootfs regression methods
+(original 14 plus 7 deadline cases). The first test dispatch used an incorrect
+flattened package layout and failed before importing any tests; that evidence
+is preserved. A fresh directory with the correct repository layout ran the
+same frozen source bytes. That candidate was not used to construct a new root:
+the admission check observed the original owner's CF805-03 construction and
+stopped before creating or uploading the competing execution namespace. The
+21-test result belongs to those historical source bytes.
 
-The R7 host descriptor observer also requires the protocol’s exact 15-second
-runtime policy. The frozen V9 observer retains its original eight-second
-policy; it must not be used unchanged to assess an R7 invocation with the new
-policy. A corrected retrospective assessment preserves the failed original
-receipt and binds the complete retained evidence to its corrected observer.
+## Current PR33 policy and independent host runtime binding
+
+The current R7 derivation retains PR33's explicit TCG test-policy limits:
+five seconds for parent qualification, six seconds for the worker's GO wait,
+15 seconds for the transient unit and 20 seconds for the operation. The single
+manager query uses the remaining qualification budget capped by the operation
+deadline. The parent checks that same absolute deadline before GO and the
+operation deadline around final client reaping; the worker checks its deadline
+after reading GO. READY and completed qualification progress retain actual
+timing. These limits are declared policy, not measured minimum requirements.
+No query retry or deadline refresh is added.
+
+PR33 changed the unit command and guest property check to 15 seconds but left
+the independent host descriptor gate requiring eight seconds. This made the
+guest and host contracts incompatible. The R7 constructor now derives that
+host predicate to require exactly `RuntimeMaxUSec == '15s'` for both legacy and
+portable observers. Eight seconds, other values and missing properties remain
+rejected. Process, context, cgroup, nonce, profile, worker identity, descriptor
+and audit checks are preserved; the frozen V9 source is untouched.
+
+The original failure-shutdown derivation still records its accurate intermediate
+driver identity (`1843945b...`). A separate `transient_runtime_derivation` records
+the subsequent exact host-predicate change before the optional portable marker.
+The final legacy driver is `bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8`;
+the final portable driver is `5c704acc868b37ff42e7b2ed297f921eb237d53272984a86be1ebd02c766f83e`.
+The constructor, generic wrapper and native input verifier bind those identities
+together. Prior roots and generic receipts cannot be relabelled with the new
+constructor or driver identities; this correction requires a new construction
+and a fresh complete generic run before native preparation.
+
+The regression source contains 23 methods: the 14 PR33 methods (including its
+deadline/GO/reap and GC subcases), all seven complete-property and late-GO tests
+from fde0 adapted to the current policy, and two cross-contract tests. The latter
+execute the actual derived legacy and portable host functions for all four
+transient routes, reject old/wrong/missing runtime values and other bad identity
+or FD properties, and verify the generated drivers against every consumer pin
+and the separate derivation checkpoints. This source update does not claim that
+the new 23-method candidate or a new guest has already passed.
+
+## Optional native console interconnect profile
+
+Use `--native-console` on the existing fresh candidate builder to resolve the
+GENI UART's SM8250 interconnect and BCM voter dependencies as built-ins.
+The default profile and its exact configuration remain unchanged. The option
+adds exactly five `m -> y` Kconfig changes, verified against an exact expected
+config, and converts exactly four known module paths into built-ins: the
+installed set is 80 instead of 84. It does not enable a DT node or change
+pinmux. Its construction profile is `r7-native-console-v1`; it must not be
+substituted for an existing 84-module qualification receipt.
+
+The [executed native console follow-up](../../../../docs/research/2026-11-29/evidence/r7-native-console/README.md)
+retains the actual development build and same-build media refresh, including
+80 root and 20 initramfs modules, and the separate three-property debug UART
+DT derivative. That incremental run preserved its previous signing key;
+the supported fresh builder still creates its own new key and checks all
+original source/security constraints. Thirty focused candidate/ABI cases
+cover both configurations and exact module-count validation.
+
+Kernel construction, DT preparation and offline media checks do not establish
+a registered UART or real-root userspace. The follow-up evidence records
+the actual diagnostic boundary and QEMU wiring defect separately.
+
+## R7 parent integration
+
+The native construction keeps one independent 15-second host-runtime derivation
+after the historical failure-shutdown checkpoint. The equivalent parent-branch
+substitution is not applied a second time. Both branches' host comparator tests
+are retained. Historical retrospective qualification remains a separate schema;
+only the matching successful canonical generic receipt qualifies native inputs.

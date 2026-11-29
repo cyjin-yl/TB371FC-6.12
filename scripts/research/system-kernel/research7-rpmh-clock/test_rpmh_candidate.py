@@ -119,6 +119,26 @@ class ABITests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bounded BTF"):
             abi.module_abi(data, REL, self.exports)
 
+    def test_explicit_module_count_preserves_default(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "test.ko").write_bytes(module_fixture())
+            symvers = root / "Module.symvers"
+            symvers.write_text("0x12345678\ttest_symbol\tvmlinux\tEXPORT_SYMBOL\t\n"
+                               "0xabcdef12\tmodule_layout\tvmlinux\tEXPORT_SYMBOL\t\n")
+            with self.assertRaisesRegex(ValueError, "exactly 84"):
+                abi.verify(root, REL, symvers, ["test.ko"])
+            with self.assertRaisesRegex(ValueError, "exactly 2"):
+                abi.verify(root, REL, symvers, ["test.ko"], expected_count=2)
+            result = abi.verify(root, REL, symvers, ["test.ko"], expected_count=1)
+            self.assertTrue(result["passed"])
+            self.assertEqual(result["module_count"], 1)
+
+    def test_explicit_module_count_shape_rejected(self):
+        for count in (0, -1, True, 4097, 1.0, "80"):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, "module count"):
+                abi.verify(Path("/absent"), REL, Path("/absent"), [], expected_count=count)
+
     def test_symvers_rejects_duplicate(self):
         with self.assertRaisesRegex(ValueError, "duplicate Module.symvers"):
             abi.symvers(b"0x12345678\tsym\tvmlinux\tEXPORT_SYMBOL\t\n" * 2)
@@ -134,6 +154,40 @@ class ConstructionTests(unittest.TestCase):
                        "ARM_PSCI_CPUIDLE_DOMAIN", "CPU_IDLE_MULTIPLE_DRIVERS",
                        "DT_IDLE_STATES", "DT_IDLE_GENPD"):
             self.assertIn(("CONFIG_" + symbol + "=y\n").encode(), expected)
+
+    def test_native_console_exact_config(self):
+        config = HERE.parents[3] / "docs/research/2026-11-26/evidence/tianma-r6-build/kernel.config"
+        raw = config.read_bytes()
+        normal = build.expected_config(raw)
+        native = build.expected_config(raw, native_console=True)
+        self.assertEqual(hashlib.sha256(normal).hexdigest(), build.R7_CONFIG_SHA)
+        self.assertEqual(hashlib.sha256(native).hexdigest(), build.NATIVE_CONSOLE_CONFIG_SHA)
+        self.assertEqual(len(native), len(normal))
+        differences = [(a, b) for a, b in zip(normal.splitlines(), native.splitlines()) if a != b]
+        self.assertEqual(len(differences), 5)
+        self.assertEqual({a.decode().split("=")[0] for a, _ in differences},
+                         {"CONFIG_" + symbol for symbol in build.NATIVE_CONSOLE_SYMBOLS})
+        self.assertTrue(all(a.endswith(b"=m") and b.endswith(b"=y") for a, b in differences))
+        self.assertIn(b"CONFIG_REGULATOR_QCOM_RPMH=m\n", native)
+
+    def test_native_console_module_conversion_is_exact(self):
+        baseline = sorted(list(build.NATIVE_CONSOLE_BUILTINS) +
+                          [f"kernel/other/module-{i}.ko" for i in range(80)])
+        self.assertEqual(build.expected_module_paths(baseline), baseline)
+        native = build.expected_module_paths(baseline, native_console=True)
+        self.assertEqual(len(native), 80)
+        self.assertEqual(set(baseline) - set(native), set(build.NATIVE_CONSOLE_BUILTINS))
+        changed = list(baseline)
+        changed[changed.index(build.NATIVE_CONSOLE_BUILTINS[0])] = "kernel/unrelated.ko"
+        with self.assertRaisesRegex(ValueError, "baseline modules missing"):
+            build.expected_module_paths(changed, native_console=True)
+        with self.assertRaisesRegex(ValueError, "exact R6 module baseline"):
+            build.expected_module_paths(baseline[:-1], native_console=True)
+
+    def test_native_console_option_shape_rejected(self):
+        for value in (None, 1, "true"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "must be a boolean"):
+                build.expected_config(b"", native_console=value)
 
     def test_config_tamper(self):
         with self.assertRaisesRegex(ValueError, "complete R6 config differs"):

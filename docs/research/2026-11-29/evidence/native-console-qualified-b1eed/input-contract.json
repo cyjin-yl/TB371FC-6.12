@@ -1,0 +1,125 @@
+{
+  "build_result": {
+    "bytes": 35274,
+    "sha256": "157c9ae0d07ac0e4b86f95fb4f23b0c5401d03c7a66860df6d68f06fbfb240e7"
+  },
+  "construction_files": {
+    "r7-construction-result.json": {
+      "bytes": 46573,
+      "sha256": "d1431d63d32ded0fb95dfeb8f18d0387073449e7447cfad57bd32fe5832acd97"
+    },
+    "r7-initrd-modules.json": {
+      "bytes": 9578,
+      "sha256": "8a7015eeb17a809f59b8eccb0fe3352d608913a2c8e49c773cb13c1eb5742b31"
+    },
+    "r7-module-contract.json": {
+      "bytes": 21543,
+      "sha256": "d6e5bba06e76fe06155b825ae34627158d19112d9862acfc5e087d25f1ee4d65"
+    },
+    "r7-runtime-stage.json": {
+      "bytes": 30847,
+      "sha256": "37ab929ec9f83029c9850b99c7abff41869c79ae9d67bc2c1b75cff2260532a7"
+    },
+    "recipe/derivation.json": {
+      "bytes": 5510,
+      "sha256": "b448266b5ea000d3bbf8518177b9f7fc2ab05c57214f800a2fe71e76cc68d58a"
+    },
+    "root-module-report.json": {
+      "bytes": 21182,
+      "sha256": "73f06525fa5f7fca02cab4e3eff1dccd2edcd6755e7f4b9cf40e5e343a3d2e2a"
+    },
+    "runtime.json": {
+      "bytes": 28027,
+      "sha256": "23b39bf6a0ebdb326dff2f15e8d7112effa9f4229dcc401ab78fbb6524a64281"
+    },
+    "system-profile.json": {
+      "bytes": 2907,
+      "sha256": "31ffc3fab68b4a8d5dbd94c86d2b1e2cdbaf53946693ba0d1529376675c42479"
+    }
+  },
+  "dtb_derivation": "native-memory-debug-uart-v1",
+  "generic_vm_files": {
+    "r7-generic-vm-result.json": {
+      "bytes": 8959,
+      "sha256": "0c53854826e031abb84930d4caab420dadeb875ff4ec582197b2f8ecad241cf7"
+    },
+    "r7-generic-vm/label.driver.log": {
+      "bytes": 4129,
+      "sha256": "89bb7f39bcadba181d5622d7d5b06427eb727b4d18ccf3c6c1cd144acdfff42b"
+    },
+    "r7-generic-vm/reparse-label/inspection.json": {
+      "bytes": 3009,
+      "sha256": "3c1a4cecaea450d0228b80036fbf8418a2fbef4240e21eeb29d7ca2048fda696"
+    },
+    "r7-generic-vm/reparse-verify/guest-result.json": {
+      "bytes": 415461,
+      "sha256": "c2f99b185145bba5fdbc5cb6dd360af99077552115d97a220905eea7961dba6f"
+    },
+    "r7-generic-vm/reparse-verify/inspection.json": {
+      "bytes": 678007,
+      "sha256": "3624dadf560e068fa4a7704db409da7d1b2bcc086b04a9c98844325eb904d593"
+    },
+    "r7-generic-vm/verify.driver.log": {
+      "bytes": 679177,
+      "sha256": "af98349ed3f4b589e90362c34440ddc47696b934843d6a69b2cd01ab2aa4a72e"
+    },
+    "vm-label-01/command.json": {
+      "bytes": 1071,
+      "sha256": "0caaed0d04317a693ac86abc944bef87adefc1b6ea9911c16e74276424c116b8"
+    },
+    "vm-label-01/result.json": {
+      "bytes": 4129,
+      "sha256": "89bb7f39bcadba181d5622d7d5b06427eb727b4d18ccf3c6c1cd144acdfff42b"
+    },
+    "vm-label-01/serial.log": {
+      "bytes": 1096733,
+      "sha256": "923c79e52d0a2a7e150c5ef3097b2365a055fc368192ab659bc358fd9d479543"
+    },
+    "vm-verify-01/command.json": {
+      "bytes": 1166,
+      "sha256": "74abddcbcb2592ad861f429a18b9d4424bbff0b1d6ea90ca4a8a1f9d11733ff4"
+    },
+    "vm-verify-01/guest-result.json": {
+      "bytes": 415461,
+      "sha256": "c2f99b185145bba5fdbc5cb6dd360af99077552115d97a220905eea7961dba6f"
+    },
+    "vm-verify-01/result.json": {
+      "bytes": 679177,
+      "sha256": "af98349ed3f4b589e90362c34440ddc47696b934843d6a69b2cd01ab2aa4a72e"
+    },
+    "vm-verify-01/serial.log": {
+      "bytes": 1372778,
+      "sha256": "883630e91a66b1fb5a32070c5f32bc9117ab83976deded4bf0026f40c0b4bdc0"
+    }
+  },
+  "input_profile": "r7-native-console-v1",
+  "launch_files": {
+    "certificate": {
+      "bytes": 1324,
+      "sha256": "0d5059fbdf5740e9003fdfbd160aeb16b4ecb324fe7cb6afa27dca2eead0f8cf"
+    },
+    "config": {
+      "bytes": 223490,
+      "sha256": "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
+    },
+    "dtb": {
+      "bytes": 126961,
+      "sha256": "c0df167f539e3f68d7aed019a27ac323109c276c016cf5db6ba67326c0e11e49"
+    },
+    "initrd": {
+      "bytes": 32513337,
+      "sha256": "3c58a1397b5dff4d9aaa56da78e412be47dd5a770802acc213ba055a0ef94a04"
+    },
+    "kernel": {
+      "bytes": 41228296,
+      "sha256": "08cf9dc0f887b8372bb8758368886c3f5461936a1664069633d3c71e6d9ff90f"
+    },
+    "rootfs": {
+      "bytes": 4294967296,
+      "sha256": "f644fb2d1bda90c4660171bf49420fda6ccc520dac9bdbe6cc25baa6662af8e5"
+    }
+  },
+  "release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "rootfs_phase": "generic-vm-verified-v1",
+  "schema": "tb371fc-r7-native-console-input-contract-v1"
+}
