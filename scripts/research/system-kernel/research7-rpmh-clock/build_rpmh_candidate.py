@@ -40,6 +40,25 @@ NATIVE_CONSOLE_BUILTINS = tuple("kernel/drivers/interconnect/qcom/" + name + ".k
                               for name in ("icc-bcm-voter", "icc-rpmh",
                                            "interconnect_qcom", "qnoc-sm8250"))
 
+NATIVE_DISPLAY_CONFIG_SHA = {
+    False: "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+    True: "cb51c1ccbe9a40259e457ffa555ca8c224025a9a57df0817aac4ee4cb114dae4",
+}
+NATIVE_DISPLAY_SYMBOLS = (
+    "REGULATOR_QCOM_USB_VBUS", "DRM_AUX_HPD_BRIDGE", "TYPEC_TCPM",
+    "TYPEC_QCOM_PMIC", "TYPEC_MUX_FSA4480", "TYPEC_MUX_NB7VPQ904M",
+    "TYPEC_DP_ALTMODE",
+)
+NATIVE_DISPLAY_BUILTINS = (
+    "kernel/drivers/regulator/qcom_usb_vbus-regulator.ko",
+    "kernel/drivers/gpu/drm/bridge/aux-hpd-bridge.ko",
+    "kernel/drivers/usb/typec/tcpm/tcpm.ko",
+    "kernel/drivers/usb/typec/tcpm/qcom/qcom_pmic_tcpm.ko",
+    "kernel/drivers/usb/typec/mux/fsa4480.ko",
+    "kernel/drivers/usb/typec/mux/nb7vpq904m.ko",
+    "kernel/drivers/usb/typec/altmodes/typec_displayport.ko",
+)
+
 R6_BUILD_SHA = "f37fbe20624e7f49bdf09eeda28b536fe4da24f9379143efeac598da5a110cc7"
 R6_SIGNATURE_SHA = "ab6e20a596985377ab112f6a258f861fdb28c307cb88342166fc54d29f1f5dfa"
 R5_RECIPE_SHA = "053178a79838a69440a5e18f01f4fc9a9dc8a81c11347f1689c8e062d530439a"
@@ -93,8 +112,9 @@ def write_new(path, value):
         stream.write("\n")
 
 
-def expected_config(raw, *, native_console=False):
+def expected_config(raw, *, native_console=False, native_display=False):
     require(type(native_console) is bool, "native-console must be a boolean")
+    require(type(native_display) is bool, "native-display must be a boolean")
     require(hashlib.sha256(raw).hexdigest() == R6_CONFIG_SHA, "complete R6 config differs")
     old = b'CONFIG_LOCALVERSION="-tb371fc-research6-tianma-off"'
     new = b'CONFIG_LOCALVERSION="-tb371fc-research7-rpmh-clock"'
@@ -122,6 +142,28 @@ def expected_config(raw, *, native_console=False):
             result = result.replace(original, ("CONFIG_" + symbol + "=y\n").encode())
         require(hashlib.sha256(result).hexdigest() == NATIVE_CONSOLE_CONFIG_SHA,
                 "native console config expectation differs")
+    if native_display:
+        for symbol in ("REGULATOR_QCOM_USB_VBUS", "TYPEC_MUX_FSA4480",
+                       "TYPEC_MUX_NB7VPQ904M"):
+            original = ("# CONFIG_" + symbol + " is not set\n").encode()
+            require(result.count(original) == 1, "ambiguous native display configuration")
+            result = result.replace(original, ("CONFIG_" + symbol + "=y\n").encode())
+        # These additions include the disabled menus made visible by the actual
+        # Linux 6.12.114 Kconfig closure, without enabling unrelated controllers.
+        for original, enabled in (
+            (b"CONFIG_DRM_AUX_BRIDGE=y\n",
+             b"CONFIG_DRM_AUX_BRIDGE=y\nCONFIG_DRM_AUX_HPD_BRIDGE=y\n"),
+            (b"# CONFIG_TYPEC_TCPM is not set\n",
+             b"CONFIG_TYPEC_TCPM=y\n# CONFIG_TYPEC_TCPCI is not set\n"
+             b"# CONFIG_TYPEC_FUSB302 is not set\nCONFIG_TYPEC_QCOM_PMIC=y\n"),
+            (b"# CONFIG_TYPEC_DP_ALTMODE is not set\n",
+             b"CONFIG_TYPEC_DP_ALTMODE=y\n# CONFIG_TYPEC_NVIDIA_ALTMODE is not set\n"),
+        ):
+            require(result.count(original) == 1, "ambiguous native display dependency closure")
+            result = result.replace(original, enabled)
+        require(len(result) == 223595 and
+                hashlib.sha256(result).hexdigest() == NATIVE_DISPLAY_CONFIG_SHA[native_console],
+                "native display config expectation differs")
     return result
 
 
@@ -206,8 +248,9 @@ def baseline_receipts(baseline):
     return build, sorted(name[len(prefix):] for name in modules)
 
 
-def build(repo, r5, baseline, work, *, native_console=False):
+def build(repo, r5, baseline, work, *, native_console=False, native_display=False):
     require(type(native_console) is bool, "native-console must be a boolean")
+    require(type(native_display) is bool, "native-display must be a boolean")
     require(work.is_absolute() and work.parent == Path("/work") and work.name.startswith("r7-rpmh-clock-")
             and not os.path.lexists(work), "fresh /work/r7-rpmh-clock-* required")
     require(os.environ.get("MAKEFLAGS") == "-j2", "use the admitted two-job build environment")
@@ -218,12 +261,19 @@ def build(repo, r5, baseline, work, *, native_console=False):
     sys.dont_write_bytecode = True
     work.mkdir(mode=0o700)
     started = time.monotonic()
+    construction_profile = {
+        (False, False): "r7-rpmh-v1",
+        (True, False): "r7-native-console-v1",
+        (False, True): "r7-native-display-v1",
+        (True, True): "r7-native-display-console-v1",
+    }[native_console, native_display]
     record = {"schema_version": 1, "started_utc": now(), "passed": False,
               "scope": "fresh R7 ARM64 construction and offline module qualification",
               "kernel_release": RELEASE, "native_hardware_passes_added": 0,
               "old_objects_copied": False, "old_private_key_copied": False,
-              "construction_profile": "r7-native-console-v1" if native_console else "r7-rpmh-v1",
+              "construction_profile": construction_profile,
               "native_console_providers_builtin": native_console,
+              "native_display_suppliers_builtin": native_display,
               "native_debug_uart_dtb_enabled": False,
               "runtime_signature_enforcement_verified": False, "commands": [], "inputs": {}}
     env = dict(os.environ)
@@ -325,8 +375,11 @@ def build(repo, r5, baseline, work, *, native_console=False):
                          Path(__file__).with_name("verify_module_abi.py"): identity(Path(__file__).with_name("verify_module_abi.py")),
                          Path(__file__).with_name("system.config"): identity(Path(__file__).with_name("system.config"))}
         console_fragment = Path(__file__).with_name("native-console.config")
+        display_fragment = Path(__file__).with_name("native-display.config")
         if native_console:
             recipe_inputs[console_fragment] = identity(console_fragment)
+        if native_display:
+            recipe_inputs[display_fragment] = identity(display_fragment)
         tools = {}
         record["toolchain"] = tools
         for name in TOOLCHAIN:
@@ -361,7 +414,7 @@ def build(repo, r5, baseline, work, *, native_console=False):
         record["inputs"]["r6_signatures"] = pinned(baseline / "module-signatures.json", R6_SIGNATURE_SHA)
         record["inputs"]["r6_config"] = pinned(baseline / "artifacts/kernel.config", R6_CONFIG_SHA)
         expected = expected_config((baseline / "artifacts/kernel.config").read_bytes(),
-                                   native_console=native_console)
+                                   native_console=native_console, native_display=native_display)
         r5_inventory = source_inventory(r5 / R5_SOURCE)
         r6_inventory = source_inventory(baseline / "linux")
         compare_sources(r5_inventory, r6_inventory)
@@ -392,6 +445,9 @@ def build(repo, r5, baseline, work, *, native_console=False):
         if native_console:
             fragments.append(console_fragment)
             record["inputs"]["native_console_fragment"] = identity(console_fragment)
+        if native_display:
+            fragments.append(display_fragment)
+            record["inputs"]["native_display_fragment"] = identity(display_fragment)
         shutil.copyfile(baseline / "artifacts/kernel.config", out / "base.config")
         run("merge-config", ["bash", target / "scripts/kconfig/merge_config.sh", "-m", "-O", out,
                              out / "base.config", *fragments], extra_env={"KCONFIG_CONFIG": str(out / ".config")})
@@ -406,8 +462,11 @@ def build(repo, r5, baseline, work, *, native_console=False):
                                     "CONFIG_CPU_IDLE_MULTIPLE_DRIVERS", "CONFIG_DT_IDLE_STATES",
                                     "CONFIG_DT_IDLE_GENPD"] +
                                     (["CONFIG_" + symbol for symbol in NATIVE_CONSOLE_SYMBOLS]
-                                     if native_console else []),
-                  "native_console_providers_builtin": native_console})
+                                     if native_console else []) +
+                                    (["CONFIG_" + symbol for symbol in NATIVE_DISPLAY_SYMBOLS]
+                                     if native_display else []),
+                  "native_console_providers_builtin": native_console,
+                  "native_display_suppliers_builtin": native_display})
         run("kernel-modules", argv + ["Image", "modules"])
         new_certificate = out / "certs/signing_key.x509"
         cert = identity(new_certificate)
@@ -438,7 +497,12 @@ def build(repo, r5, baseline, work, *, native_console=False):
             require(set(NATIVE_CONSOLE_BUILTINS) <=
                     set((installed_release / "modules.builtin").read_text().splitlines()),
                     "native console providers are absent from Kbuild builtin metadata")
+        if native_display:
+            require(set(NATIVE_DISPLAY_BUILTINS) <=
+                    set((installed_release / "modules.builtin").read_text().splitlines()),
+                    "native display suppliers are absent from Kbuild builtin metadata")
         record["newly_builtin_modules"] = list(NATIVE_CONSOLE_BUILTINS) if native_console else []
+        record["newly_enabled_builtin_modules"] = list(NATIVE_DISPLAY_BUILTINS) if native_display else []
         run("module-signatures", ["python3", "-B", signature_verifier, "--modules", work / "modules",
                                   "--certificate", new_certificate, "--expected-count", str(len(expected_modules)),
                                   "--output", work / "module-signatures.json"])
@@ -499,5 +563,8 @@ if __name__ == "__main__":
     p.add_argument("--work", type=Path, required=True)
     p.add_argument("--native-console", action="store_true",
                    help="build native GENI UART ICC providers in; base DT remains unchanged")
+    p.add_argument("--native-display", action="store_true",
+                   help="build the native DP Type-C, mux, VBUS and HPD suppliers in; DT unchanged")
     args = p.parse_args()
-    build(args.repo, args.r5, args.baseline, args.work, native_console=args.native_console)
+    build(args.repo, args.r5, args.baseline, args.work,
+          native_console=args.native_console, native_display=args.native_display)

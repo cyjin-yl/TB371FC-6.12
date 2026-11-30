@@ -33,7 +33,8 @@ NATIVE_CONSOLE_CONTRACT_SCHEMA = 'tb371fc-r7-native-console-input-contract-v1'
 ROOTFS_PHASE = 'constructed-unbooted-prelabel-v1'
 GENERIC_VM_PHASE = 'generic-vm-verified-v1'
 GENERIC_VM_WRAPPER_SHA = '7ef6d7e12f904b79f87d9365f7a6230428c1552c03d548043f78387762e8172a'
-CURRENT_GENERIC_VM_WRAPPER_SHA = '4c948dbb3a5cdc473bd1fe89803af9ea7d1e40e53545109f5b7577f3544bcf3a'
+PRE_DISPLAY_GENERIC_VM_WRAPPER_SHA = '4c948dbb3a5cdc473bd1fe89803af9ea7d1e40e53545109f5b7577f3544bcf3a'
+CURRENT_GENERIC_VM_WRAPPER_SHA = 'dbb09da4be7f4a756d0a63cb182ed1741a3e63047737ef6794dad30ef6d45751'
 GENERIC_VM_DRIVER_SHA = 'bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8'
 GENERIC_VM_TOOLS = {
     '/usr/bin/qemu-system-aarch64': {'bytes': 34073536, 'sha256': '2e7fe3008a900980493a85e606036793fd162153edac0228477579988c53e1f5'},
@@ -45,9 +46,11 @@ SYSTEM_PROFILE = 'research7-rpmh-clock-fedora45-derived-v9'
 PREFIX = 'modules/lib/modules/' + RELEASE + '/'
 ROOTFS_BYTES = 4 * 1024**3
 BUILD_RECIPE_SHA = '0d43407751d4da3efd18e237094f4d0e7e11e085dc8f40901ea5bdaf7cb89b47'
-CURRENT_BUILD_RECIPE_SHA = 'cca202ff01c1902274b9dd4a6bbaa502e9a16ca07abac45a8b760c372869ae22'
+PRE_DISPLAY_BUILD_RECIPE_SHA = 'cca202ff01c1902274b9dd4a6bbaa502e9a16ca07abac45a8b760c372869ae22'
+CURRENT_BUILD_RECIPE_SHA = 'de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a'
 CONSTRUCTOR_SHA = 'f0fa557a216ae8d08ee4edfb1d2580bbdf13243eeda59b7fa0e2562c84799ce1'
-CURRENT_CONSTRUCTOR_SHA = '118008e9e91ee97c9924c361e41f8d79b00df365117ed42c045d3e5e32a29989'
+PRE_DISPLAY_CONSTRUCTOR_SHA = '118008e9e91ee97c9924c361e41f8d79b00df365117ed42c045d3e5e32a29989'
+CURRENT_CONSTRUCTOR_SHA = '2445ba21835251870fdcdd0a813dc1f4d22cd36fc6bbd8cbc816e95e557be003'
 SIGNATURE_VERIFIER_SHA = '8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082'
 ABI_VERIFIER_SHA = '8e207831577a1537eec3e7a6d6f1ee0eeb0bd610db44c48f3736bf6af28734b9'
 CURRENT_ABI_VERIFIER_SHA = '3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb'
@@ -141,7 +144,8 @@ def build_binding(build, input_profile=INPUT_PROFILE):
         require(not settings['native_console'] and build.get('recipe', {}).get('sha256') == BUILD_RECIPE_SHA,
                 'historical R7 builder only qualifies the 84-module profile')
         return BUILD_RECIPE_SHA, ABI_VERIFIER_SHA
-    require(build.get('recipe', {}).get('sha256') == CURRENT_BUILD_RECIPE_SHA
+    source = build.get('recipe', {}).get('sha256')
+    require(source in (PRE_DISPLAY_BUILD_RECIPE_SHA, CURRENT_BUILD_RECIPE_SHA)
             and build.get('construction_profile') == settings['construction_profile']
             and build.get('native_console_providers_builtin') is settings['native_console']
             and build.get('native_debug_uart_dtb_enabled') is False
@@ -150,7 +154,11 @@ def build_binding(build, input_profile=INPUT_PROFILE):
     if settings['native_console']:
         require(build.get('inputs', {}).get('native_console_fragment') == NATIVE_CONSOLE_FRAGMENT,
                 'native console fragment differs from reviewed source')
-    return CURRENT_BUILD_RECIPE_SHA, CURRENT_ABI_VERIFIER_SHA
+    if source == CURRENT_BUILD_RECIPE_SHA:
+        require(build.get('native_display_suppliers_builtin') is False
+                and build.get('newly_enabled_builtin_modules') == [],
+                'display construction needs its own explicit input contract')
+    return source, CURRENT_ABI_VERIFIER_SHA
 
 
 def construction_binding(docs, input_profile=INPUT_PROFILE):
@@ -162,10 +170,12 @@ def construction_binding(docs, input_profile=INPUT_PROFILE):
         require(not settings['native_console'] and result.get('construction_profile') is None,
                 'historical construction does not qualify a native console profile')
         return CONSTRUCTOR_SHA, GENERIC_VM_WRAPPER_SHA, False
-    require(source == CURRENT_CONSTRUCTOR_SHA
+    generations = {PRE_DISPLAY_CONSTRUCTOR_SHA: PRE_DISPLAY_GENERIC_VM_WRAPPER_SHA,
+                   CURRENT_CONSTRUCTOR_SHA: CURRENT_GENERIC_VM_WRAPPER_SHA}
+    require(source in generations
             and result.get('construction_profile') == settings['construction_profile'],
             'reviewed construction source/profile differs')
-    return CURRENT_CONSTRUCTOR_SHA, CURRENT_GENERIC_VM_WRAPPER_SHA, True
+    return source, generations[source], True
 
 
 def check_native_console_delta(before, after):

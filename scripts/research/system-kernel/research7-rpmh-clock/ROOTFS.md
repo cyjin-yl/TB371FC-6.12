@@ -78,3 +78,24 @@ Production handoff retains `rdinit=/init.tmpfs`,
 checks remain separate work. The existing R5 launcher must continue to
 reject R7 substitutions; an R7 system launch requires its own reviewed input
 contract.
+
+## Explicit native display suppliers
+
+Pass `--native-display` to both `build_rpmh_candidate.py` and
+`build_rpmh_rootfs.py` for `r7-native-display-v1` (84 loadable modules).
+Combining it with `--native-console` in both commands selects
+`r7-native-display-console-v1` (80 loadable modules). The constructor checks the
+complete resolved config, reviewed fragment, all seven newly enabled builtins,
+actual `modules.builtin`, and the existing signature, CRC, artifact and source
+contracts. A historical builder or mismatched profile is rejected.
+
+The previous builder hash remains valid for its original default/console
+profiles. Fresh output from the display-capable builder must explicitly record
+whether display suppliers were enabled, including an empty new-builtin list
+when disabled. Unknown profiles and unreviewed builder hashes remain rejected.
+
+The new Image contains its newly generated public signing certificate. An old
+R7 initramfs carrying modules signed by the old key is not a qualified match,
+even though the release string is unchanged. Construct a fresh root and Linux
+initramfs from the tracked staging sources and the new signed module output.
+No previous private key, module output, rootfs or initramfs is edited in place.

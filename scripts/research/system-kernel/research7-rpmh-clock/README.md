@@ -68,6 +68,85 @@ implementation advertises the original format and does not implement
 model CPU-domain initialization or suspend/resume support. Keep the native
 DT relationships and report this model limitation separately.
 
+## Native DisplayPort supplier profile
+
+The unchanged native DT requires a complete Type-C supplier graph before the
+MSM DisplayPort component can register. The DP bridge chain traverses the QMP
+combo PHY, NB7VPQ904M retimer and PM8150B Type-C connector. Missing downstream
+bridges return `-EPROBE_DEFER` before `component_add()`, so this can block the
+shared MSM DRM device, including the internal DSI panel.
+
+Use the explicit `--native-display` build option to apply
+`native-display.config` after `system.config`. It builds the following
+providers into the kernel and retains the original DT graph:
+
+| Configuration | Native dependency |
+| --- | --- |
+| `TYPEC_TCPM` | Type-C and Power Delivery port manager |
+| `TYPEC_QCOM_PMIC` | PM8150B port/PD PHY and terminal HPD bridge registration |
+| `REGULATOR_QCOM_USB_VBUS` | PM8150B `vdd-vbus-supply` requested before TCPM registration |
+| `TYPEC_MUX_NB7VPQ904M` | Connector retimer/orientation switch and intermediate AUX bridge |
+| `TYPEC_MUX_FSA4480` | Connector port 2 mode/orientation switch required by Type-C registration |
+| `TYPEC_DP_ALTMODE` | Native connector's DisplayPort alternate mode |
+| `DRM_AUX_HPD_BRIDGE` | Selected by `TYPEC_QCOM_PMIC` through the existing DRM/OF configuration |
+
+The fragment explicitly requests the first six symbols. Linux 6.12.114 Kconfig
+selects the HPD bridge. Existing `TYPEC`, `DRM`, `DRM_BRIDGE`, `DRM_AUX_BRIDGE`,
+`I2C`, `REGMAP_I2C`, `SPMI`, `USB_ROLE_SWITCH` and `POWER_SUPPLY` providers are
+already enabled. `REGULATOR_QCOM_RPMH=m` remains available through the paired
+supplier initramfs; this option does not change that existing module policy.
+
+This option is independent of `--native-console`. The actual 6.12.114
+`merge_config.sh -m` / `olddefconfig` output was resolved for both combinations:
+
+| Profile | Resolved config SHA256, 223595 bytes |
+| --- | --- |
+| `--native-display` | `db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381` |
+| `--native-display --native-console` | `cb51c1ccbe9a40259e457ffa555ca8c224025a9a57df0817aac4ee4cb114dae4` |
+
+Exactly seven additional symbols change from disabled to built in. Kconfig
+also emits disabled entries for newly visible TCPCI, FUSB302 and NVIDIA menus.
+The builder requires the complete resolved configuration to match byte for
+byte, records the selected profile and fragment, and checks all seven expected
+paths in the generated `modules.builtin`. Since these were previously disabled,
+the loadable module path set stays at 84, or 80 with `--native-console`. The
+existing module signing, symbol CRC, BTF and source-identity checks still apply.
+The default and console-only configuration hashes remain unchanged.
+
+For a fresh admitted construction, add `--native-display` to the builder
+invocation below and choose a new `/work/r7-rpmh-clock-*` output. A resulting
+Image still needs its newly rebuilt, signed modules and separately qualified
+root/initramfs. The retained R7 Image and existing runtime receipts do not gain
+these providers retroactively.
+
+The source dependencies are in `drivers/usb/typec/tcpm/Kconfig`,
+`drivers/usb/typec/mux/Kconfig`, `drivers/usb/typec/altmodes/Kconfig`,
+`drivers/regulator/Kconfig`, and `drivers/gpu/drm/bridge/Kconfig`.
+`qcom_pmic_typec_port_probe()` requests VBUS, `typec_register_port()` acquires
+switch/mux/retimer providers, and `qcom_pmic_typec_probe()` adds the HPD bridge
+after TCPM, port and PD PHY startup. Compiling these drivers establishes the
+software dependency closure; actual I2C/SPMI transactions, interrupts and DP
+link behavior remain runtime requirements.
+
+A bounded ARM64 Kbuild check compiled all ten translation units belonging to
+these seven drivers with the resolved display profile, Clang 19.1.7 and `-j2`.
+It checked the AArch64 relocatable ELF headers, archive membership and each
+Kbuild module identity. The targeted build completed with exit status 0 in
+131.15 seconds. It did not build a complete Image or execute a guest. From a
+fresh output containing the resolved configuration, the affected targets are:
+
+```bash
+make -C "$LINUX_SOURCE" O="$CHECK_OUT" ARCH=arm64 LLVM=1 \
+  "CC=clang --sysroot=$R5_ROOT/target-sysroot" -j2 \
+  drivers/usb/typec/tcpm/ drivers/usb/typec/mux/ \
+  drivers/usb/typec/altmodes/ \
+  drivers/gpu/drm/bridge/aux-hpd-bridge.o \
+  drivers/regulator/qcom_usb_vbus-regulator.o
+```
+
+The ordinary configuration/ABI regression now has 32 passing cases, including
+both display-profile combinations and rejection of non-boolean selectors.
+
 ## Guarded construction
 
 `build_rpmh_candidate.py` implements the recipe below. Run it inside the
@@ -97,7 +176,7 @@ After the existing cryptographic signature verifier,
 vermagic, each recorded imported symbol CRC and every undefined strong import,
 retained BTF sections with bounded nonoverlapping header ranges, and absence
 of DWARF debug sections. This does not semantically validate every BTF type or
-load any module. Twenty-five focused positive and negative cases run with:
+load any module. The focused positive and negative cases run with:
 
 ```bash
 python3 -B -O "$R7_REPO/scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_candidate.py"
@@ -310,7 +389,7 @@ retains the actual development build and same-build media refresh, including
 80 root and 20 initramfs modules, and the separate three-property debug UART
 DT derivative. That incremental run preserved its previous signing key;
 the supported fresh builder still creates its own new key and checks all
-original source/security constraints. Thirty focused candidate/ABI cases
+original source/security constraints. The focused candidate/ABI cases
 cover both configurations and exact module-count validation.
 
 Kernel construction, DT preparation and offline media checks do not establish

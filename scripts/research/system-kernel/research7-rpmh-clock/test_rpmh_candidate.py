@@ -189,6 +189,41 @@ class ConstructionTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "must be a boolean"):
                 build.expected_config(b"", native_console=value)
 
+    def test_native_display_exact_dependency_closure(self):
+        config = HERE.parents[3] / "docs/research/2026-11-26/evidence/tianma-r6-build/kernel.config"
+        raw = config.read_bytes()
+        # Independently enumerate the enabled providers required by the native
+        # connector graph and the PMIC's mandatory regulator request.
+        required = {
+            "CONFIG_REGULATOR_QCOM_USB_VBUS", "CONFIG_DRM_AUX_HPD_BRIDGE",
+            "CONFIG_TYPEC_TCPM", "CONFIG_TYPEC_QCOM_PMIC",
+            "CONFIG_TYPEC_MUX_FSA4480", "CONFIG_TYPEC_MUX_NB7VPQ904M",
+            "CONFIG_TYPEC_DP_ALTMODE",
+        }
+        def values(data):
+            return dict(line.split("=", 1) for line in data.decode().splitlines()
+                        if line.startswith("CONFIG_"))
+        for console in (False, True):
+            with self.subTest(native_console=console):
+                normal = build.expected_config(raw, native_console=console)
+                native = build.expected_config(raw, native_console=console, native_display=True)
+                before, after = values(normal), values(native)
+                changes = {key: (before.get(key, "n"), after.get(key, "n"))
+                           for key in before.keys() | after.keys()
+                           if before.get(key, "n") != after.get(key, "n")}
+                self.assertEqual(changes, {key: ("n", "y") for key in required})
+                self.assertEqual(hashlib.sha256(native).hexdigest(),
+                                 build.NATIVE_DISPLAY_CONFIG_SHA[console])
+                self.assertEqual(len(native), 223595)
+                self.assertEqual(after["CONFIG_REGULATOR_QCOM_RPMH"], "m")
+                self.assertEqual(after["CONFIG_MODULE_SIG_ALL"], "y")
+                self.assertEqual(after["CONFIG_MODVERSIONS"], "y")
+
+    def test_native_display_option_shape_rejected(self):
+        for value in (None, 1, "true"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "must be a boolean"):
+                build.expected_config(b"", native_display=value)
+
     def test_config_tamper(self):
         with self.assertRaisesRegex(ValueError, "complete R6 config differs"):
             build.expected_config(b"CONFIG_QCOM_CLK_RPMH=y\n")

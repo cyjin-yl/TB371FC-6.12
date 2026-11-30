@@ -61,6 +61,29 @@ class NativeConsoleConstruction(unittest.TestCase):
                 vm.validate_construction_receipt({**record, key: value}, native_console=True)
 
 
+class NativeDisplayConstruction(unittest.TestCase):
+    def test_display_profiles_are_explicit_and_keep_their_module_count(self):
+        for console in (False, True):
+            record = {'complete': True, 'kernel_release': vm.RELEASE,
+                      'constructor': {'sha256': vm.CONSTRUCTOR_SHA}, 'retained_inputs_reverified': True,
+                      'construction_profile': vm.NATIVE_DISPLAY_PROFILES[console],
+                      'module_count': 80 if console else 84,
+                      'owner_native_linux_passes_added': 0, 'physical_boot_verified': False,
+                      'userspace_verified': False, 'runtime_signature_enforcement_verified': False,
+                      'portable_bootstrap': {'fixture': 'checked separately'} if console else None}
+            vm.validate_construction_receipt(record, native_console=console, native_display=True)
+            with self.subTest(console=console), self.assertRaises(ValueError):
+                vm.validate_construction_receipt(record, native_console=console)
+            for key, value in (('construction_profile', 'r7-unknown-v1'), ('module_count', 79),
+                               ('constructor', {'sha256': '0' * 64})):
+                with self.subTest(console=console, key=key), self.assertRaises(ValueError):
+                    vm.validate_construction_receipt({**record, key: value},
+                                                     native_console=console, native_display=True)
+            for value in (None, 1, 'true'):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    vm.validate_construction_receipt(record, native_console=console, native_display=value)
+
+
 class CommandContract(unittest.TestCase):
     def test_maintenance_substitution_rejected_before_mutable_label_boot(self):
         maintenance = {'bytes': 22, 'sha256': 'e' * 64}

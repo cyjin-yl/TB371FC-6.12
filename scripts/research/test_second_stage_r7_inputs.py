@@ -155,7 +155,8 @@ class Fixture:
         if self.console:
             build.update(construction_profile=r7.NATIVE_CONSOLE_PROFILE,
                          native_console_providers_builtin=True, native_debug_uart_dtb_enabled=False,
-                         newly_builtin_modules=list(r7.NATIVE_CONSOLE_BUILTINS))
+                         newly_builtin_modules=list(r7.NATIVE_CONSOLE_BUILTINS),
+                         native_display_suppliers_builtin=False, newly_enabled_builtin_modules=[])
             build['inputs']['abi_verifier']['sha256'] = r7.CURRENT_ABI_VERIFIER_SHA
             build['inputs']['native_console_fragment'] = dict(r7.NATIVE_CONSOLE_FRAGMENT)
         build['candidate_config'] = r7.raw_id(self.config)
@@ -510,7 +511,8 @@ class R7InputsTests(unittest.TestCase):
         build = copy.deepcopy(self.fx.build)
         build['recipe']['sha256'] = r7.CURRENT_BUILD_RECIPE_SHA
         build.update(construction_profile=r7.INPUT_PROFILE, native_console_providers_builtin=False,
-                     native_debug_uart_dtb_enabled=False, newly_builtin_modules=[])
+                     native_debug_uart_dtb_enabled=False, newly_builtin_modules=[],
+                     native_display_suppliers_builtin=False, newly_enabled_builtin_modules=[])
         with self.assertRaisesRegex(ValueError, 'historical constructor cannot qualify'):
             r7.validate_construction(self.fx.docs, self.fx.contract['construction_files'],
                                      build, self.fx.build_id, self.fx.launch_ids)
@@ -1008,6 +1010,48 @@ class R7InputsTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 prepare.main(argv + ['--input-profile', 'unknown'])
             run.assert_not_called()
+
+
+
+class ReviewedGenerationBindings(unittest.TestCase):
+    def test_previous_and_current_builder_remain_exact(self):
+        record = {'recipe': {'sha256': r7.CURRENT_BUILD_RECIPE_SHA},
+                  'construction_profile': r7.INPUT_PROFILE,
+                  'native_console_providers_builtin': False, 'native_debug_uart_dtb_enabled': False,
+                  'newly_builtin_modules': [], 'native_display_suppliers_builtin': False,
+                  'newly_enabled_builtin_modules': []}
+        self.assertEqual(r7.build_binding(record),
+                         (r7.CURRENT_BUILD_RECIPE_SHA, r7.CURRENT_ABI_VERIFIER_SHA))
+        record['recipe']['sha256'] = r7.PRE_DISPLAY_BUILD_RECIPE_SHA
+        del record['native_display_suppliers_builtin'], record['newly_enabled_builtin_modules']
+        self.assertEqual(r7.build_binding(record),
+                         (r7.PRE_DISPLAY_BUILD_RECIPE_SHA, r7.CURRENT_ABI_VERIFIER_SHA))
+        record['recipe']['sha256'] = '0' * 64
+        with self.assertRaises(ValueError):
+            r7.build_binding(record)
+
+    def test_constructor_generations_keep_their_corresponding_wrapper(self):
+        for constructor, wrapper in (
+            (r7.PRE_DISPLAY_CONSTRUCTOR_SHA, r7.PRE_DISPLAY_GENERIC_VM_WRAPPER_SHA),
+            (r7.CURRENT_CONSTRUCTOR_SHA, r7.CURRENT_GENERIC_VM_WRAPPER_SHA),
+        ):
+            docs = {'r7-construction-result.json': {
+                'constructor': {'sha256': constructor}, 'construction_profile': r7.INPUT_PROFILE}}
+            self.assertEqual(r7.construction_binding(docs), (constructor, wrapper, True))
+        docs['r7-construction-result.json']['constructor']['sha256'] = '0' * 64
+        with self.assertRaises(ValueError):
+            r7.construction_binding(docs)
+
+    def test_display_receipt_cannot_masquerade_as_existing_input_profile(self):
+        record = {'recipe': {'sha256': r7.CURRENT_BUILD_RECIPE_SHA},
+                  'construction_profile': r7.INPUT_PROFILE,
+                  'native_console_providers_builtin': False, 'native_debug_uart_dtb_enabled': False,
+                  'newly_builtin_modules': [], 'native_display_suppliers_builtin': True,
+                  'newly_enabled_builtin_modules': []}
+        with self.assertRaises(ValueError):
+            r7.build_binding(record)
+        with self.assertRaises(ValueError):
+            r7.profile_settings('r7-unknown-v1')
 
 
 if __name__ == '__main__':
