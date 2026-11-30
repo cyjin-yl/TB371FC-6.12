@@ -1,0 +1,80 @@
+--- preparation02/run_media.py
++++ preparation03/run_media.py
+@@ -28,7 +28,7 @@
+ sys.dont_write_bytecode = True
+ REPO = Path("/work/continue-91bf-linux/ktz-sync-repo")
+ HERE = REPO / "scripts/research/system-kernel/research7-rpmh-clock"
+-PREP = Path("/work/continue-91bf-linux/hwen-media-wrapper-preparation02")
++PREP = Path("/work/continue-91bf-linux/hwen-media-wrapper-preparation03")
+ SELF = PREP / "run_media.py"
+ PLAN = Path("/work/continue-91bf-linux/hwen-media-launch-preparation01/plan.json")
+ PLAN_SHA = "3dcd4de772fac31f36dd755005d3e8c60666cc60e14a414f825c2d30ae3587ae"
+@@ -557,35 +557,46 @@
+             self.record.setdefault("error", "construction deadline expired before terminal receipt seal")
+ 
+     def publish_terminal(self):
+-        # Terminal commit follows source/log verification and a receipt fsync.
+-        # Block cancellation only for publication, then check pending signals
+-        # after the write. A cancellation during it rewrites failure, never
+-        # leaves a successful receipt paired with cancelled_signal != None.
++        # RESULT remains the last incomplete checkpoint until a complete
++        # private draft has been fsynced and the final cancellation/deadline
++        # decision has been made. Never publish success and then correct it.
++        require(not self.terminal_sealed, "terminal receipt is already sealed")
+         watched = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
+         previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, watched)
+-        written = False
++        published = False
+         try:
+             self.terminal_outcome()
+-            before = (self.record["complete"], self.record["passed"], self.cancelled)
+-            try:
+-                self.checkpoint(first=self.result_stamp is None)
+-                written = True
+-            except BaseException as error:
+-                self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
+-            self.terminal_outcome()
+-            after = (self.record["complete"], self.record["passed"], self.cancelled)
+-            if written and after != before:
+-                try:
+-                    self.checkpoint()
+-                except BaseException as error:
+-                    written = False
+-                    self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
+-            # This is the completion boundary. Signals after it are outside
+-            # the completed attempt; the temporary handler no longer mutates it.
++            # Success can become failure once; cancellation can become known
++            # once. Three exclusive drafts cover both monotonic transitions.
++            for number in range(1, 4):
++                state = (self.record["complete"], self.record["passed"],
++                         self.cancelled, self.record.get("error"))
++                draft = RESULT.with_name(RESULT.name + ".terminal-draft-%02d" % number)
++                raw = (json.dumps(self.record, sort_keys=True, indent=2) + "\n").encode()
++                write_new(draft, raw)  # O_EXCL, O_NOFOLLOW, flush and fsync.
++                require(self.result_stamp is not None and stamp(RESULT) == self.result_stamp,
++                        "owned incomplete wrapper receipt changed")
++                self.terminal_outcome()
++                decided = (self.record["complete"], self.record["passed"],
++                           self.cancelled, self.record.get("error"))
++                if decided != state:
++                    continue
++                # Completion boundary: this final check and the single atomic
++                # publication. Later signals cannot revise a completed attempt.
++                # No fallible verification/rewrite follows successful replace.
++                self.terminal_sealed = True
++                os.replace(draft, RESULT)
++                published = True
++                break
++            require(published, "terminal state did not stabilize before publication")
++        except BaseException as error:
++            self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
++            # Every failure before replace leaves RESULT incomplete, including
++            # ENOSPC while preparing a cancellation/failure draft.
+             self.terminal_sealed = True
+         finally:
+             signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+-        return written
++        return published
+ 
+     def validate_media(self):
+         self.check(floor=True)

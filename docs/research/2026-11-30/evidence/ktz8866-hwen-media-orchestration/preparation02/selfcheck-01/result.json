@@ -1,0 +1,489 @@
+{
+  "cases": [
+    {
+      "both_processes_gone": true,
+      "error": null,
+      "expected_failure": false,
+      "name": "normal",
+      "passed": true,
+      "pids": {
+        "grandchild_pid": 413101,
+        "parent_pid": 413100
+      },
+      "real_signal_during_terminal_write_rejected": true,
+      "record": {
+        "already_reaped_ECHILD": true,
+        "cancelled_signal": 15,
+        "candidate_outer_wrapper_acceptance_is_external": true,
+        "child_finished_utc": "2026-11-30T09:49:25.716574+00:00",
+        "child_reaped": true,
+        "child_started": true,
+        "child_started_utc": "2026-11-30T09:49:24.897284+00:00",
+        "complete": false,
+        "construction_budget_seconds": 7200,
+        "elapsed_seconds": 0.8790769249899313,
+        "ended_utc": "2026-11-30T09:49:25.739896+00:00",
+        "error": "cancelled before terminal receipt seal",
+        "exit_code": 0,
+        "full_media_export_executed": false,
+        "guest_executed": false,
+        "owned_cleanup_grace_seconds": 0.2,
+        "owned_final_wait_seconds": 0.2,
+        "owned_kill_grace_seconds": 1.0,
+        "owned_process_group": 413100,
+        "owned_tree_recovered": true,
+        "passed": false,
+        "pid": 413100,
+        "private_key_read_by_wrapper": false,
+        "process_tree": {
+          "adopted_actual_reaps": [],
+          "backend": "Linux-subreaper-and-pidfd",
+          "observed_owned_processes": [
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413100,
+                "pid": 413100,
+                "ppid": 413094,
+                "sid": 413100,
+                "starttime_ticks": 48378955,
+                "state": "R"
+              },
+              "observed_utc": "2026-11-30T09:49:24.897260+00:00",
+              "ownership_evidence": "direct-Popen-child"
+            },
+            {
+              "actually_reaped_by_outer": false,
+              "identity": {
+                "pgid": 413101,
+                "pid": 413101,
+                "ppid": 413100,
+                "sid": 413101,
+                "starttime_ticks": 48378985,
+                "state": "S"
+              },
+              "observed_utc": "2026-11-30T09:49:25.236724+00:00",
+              "ownership_evidence": "observed-PPID-chain:413100:48378955"
+            }
+          ],
+          "preexisting_children": [],
+          "remaining_owned": [],
+          "root_actually_reaped": true,
+          "root_pid": 413100,
+          "root_waits": [
+            {
+              "called": "Popen.wait",
+              "exit_code": 0,
+              "timeout_seconds": 0.2
+            }
+          ],
+          "signals": [],
+          "signals_to_preexisting_processes": false
+        },
+        "schema": "tb371fc-hwen-media-outer-wrapper-v1",
+        "started_utc": "2026-11-30T09:49:24.866445+00:00",
+        "wrapper_pid": 413094
+      },
+      "terminal_receipt": {
+        "bytes": 2160,
+        "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/selfcheck-01/normal/wrapper-result.json",
+        "sha256": "d63c6b854a4151218aaf3503f835ff416bce91ad72e79f0a54214a722a025975",
+        "stat": {
+          "st_ctime_ns": 1796032165740034866,
+          "st_dev": 53,
+          "st_ino": 4757098,
+          "st_mtime_ns": 1796032165740034866,
+          "st_size": 2160
+        }
+      }
+    },
+    {
+      "both_processes_gone": true,
+      "error": "ValueError('direct child exited while owned descendants remained')",
+      "expected_failure": true,
+      "name": "abrupt",
+      "passed": true,
+      "pids": {
+        "grandchild_pid": 413103,
+        "parent_pid": 413102
+      },
+      "record": {
+        "already_reaped_ECHILD": true,
+        "candidate_outer_wrapper_acceptance_is_external": true,
+        "child_finished_utc": "2026-11-30T09:49:26.058942+00:00",
+        "child_reaped": true,
+        "child_started": true,
+        "child_started_utc": "2026-11-30T09:49:25.747851+00:00",
+        "complete": false,
+        "construction_budget_seconds": 7200,
+        "exit_code": 7,
+        "full_media_export_executed": false,
+        "guest_executed": false,
+        "owned_cleanup_grace_seconds": 0.2,
+        "owned_final_wait_seconds": 0.2,
+        "owned_kill_grace_seconds": 1.0,
+        "owned_process_group": 413102,
+        "owned_tree_recovered": true,
+        "passed": false,
+        "pid": 413102,
+        "private_key_read_by_wrapper": false,
+        "process_tree": {
+          "adopted_actual_reaps": [
+            {
+              "called": "os.waitpid(WNOHANG)",
+              "exit_code": -9,
+              "pid": 413103,
+              "starttime_ticks": 48379045
+            }
+          ],
+          "backend": "Linux-subreaper-and-pidfd",
+          "observed_owned_processes": [
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413102,
+                "pid": 413102,
+                "ppid": 413094,
+                "sid": 413102,
+                "starttime_ticks": 48379040,
+                "state": "R"
+              },
+              "observed_utc": "2026-11-30T09:49:25.747834+00:00",
+              "ownership_evidence": "direct-Popen-child"
+            },
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413103,
+                "pid": 413103,
+                "ppid": 413094,
+                "sid": 413103,
+                "starttime_ticks": 48379045,
+                "state": "S"
+              },
+              "observed_utc": "2026-11-30T09:49:25.842191+00:00",
+              "ownership_evidence": "subreaper-adoption"
+            }
+          ],
+          "preexisting_children": [],
+          "remaining_owned": [],
+          "root_actually_reaped": true,
+          "root_pid": 413102,
+          "root_waits": [
+            {
+              "called": "Popen.wait",
+              "exit_code": 7,
+              "timeout_seconds": 0.1967265200219117
+            }
+          ],
+          "signals": [
+            {
+              "pgid": 413103,
+              "pid": 413103,
+              "sid": 413103,
+              "signal": "SIGTERM",
+              "starttime_ticks": 48379045,
+              "via": "pidfd_send_signal"
+            },
+            {
+              "pgid": 413103,
+              "pid": 413103,
+              "sid": 413103,
+              "signal": "SIGKILL",
+              "starttime_ticks": 48379045,
+              "via": "pidfd_send_signal"
+            }
+          ],
+          "signals_to_preexisting_processes": false
+        },
+        "schema": "tb371fc-hwen-media-outer-wrapper-v1",
+        "started_utc": "2026-11-30T09:49:25.742134+00:00",
+        "termination_requested": true,
+        "wrapper_pid": 413094
+      }
+    },
+    {
+      "both_processes_gone": true,
+      "error": "ValueError('total media construction deadline exceeded')",
+      "expected_failure": true,
+      "name": "timeout",
+      "passed": true,
+      "pids": {
+        "grandchild_pid": 413105,
+        "parent_pid": 413104
+      },
+      "record": {
+        "already_reaped_ECHILD": true,
+        "candidate_outer_wrapper_acceptance_is_external": true,
+        "child_finished_utc": "2026-11-30T09:49:26.789206+00:00",
+        "child_reaped": true,
+        "child_started": true,
+        "child_started_utc": "2026-11-30T09:49:26.066927+00:00",
+        "complete": false,
+        "construction_budget_seconds": 7200,
+        "exit_code": -15,
+        "full_media_export_executed": false,
+        "guest_executed": false,
+        "owned_cleanup_grace_seconds": 0.2,
+        "owned_final_wait_seconds": 0.2,
+        "owned_kill_grace_seconds": 1.0,
+        "owned_process_group": 413104,
+        "owned_tree_recovered": true,
+        "passed": false,
+        "pid": 413104,
+        "private_key_read_by_wrapper": false,
+        "process_tree": {
+          "adopted_actual_reaps": [
+            {
+              "called": "os.waitpid(WNOHANG)",
+              "exit_code": -9,
+              "pid": 413105,
+              "starttime_ticks": 48379075
+            }
+          ],
+          "backend": "Linux-subreaper-and-pidfd",
+          "observed_owned_processes": [
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413104,
+                "pid": 413104,
+                "ppid": 413094,
+                "sid": 413104,
+                "starttime_ticks": 48379072,
+                "state": "R"
+              },
+              "observed_utc": "2026-11-30T09:49:26.066919+00:00",
+              "ownership_evidence": "direct-Popen-child"
+            },
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413105,
+                "pid": 413105,
+                "ppid": 413104,
+                "sid": 413105,
+                "starttime_ticks": 48379075,
+                "state": "S"
+              },
+              "observed_utc": "2026-11-30T09:49:26.140550+00:00",
+              "ownership_evidence": "observed-PPID-chain:413104:48379072"
+            }
+          ],
+          "preexisting_children": [],
+          "remaining_owned": [],
+          "root_actually_reaped": true,
+          "root_pid": 413104,
+          "root_waits": [
+            {
+              "called": "Popen.wait",
+              "exit_code": -15,
+              "timeout_seconds": 0.19436352199409157
+            }
+          ],
+          "signals": [
+            {
+              "pgid": 413104,
+              "pid": 413104,
+              "sid": 413104,
+              "signal": "SIGTERM",
+              "starttime_ticks": 48379072,
+              "via": "pidfd_send_signal"
+            },
+            {
+              "pgid": 413105,
+              "pid": 413105,
+              "sid": 413105,
+              "signal": "SIGTERM",
+              "starttime_ticks": 48379075,
+              "via": "pidfd_send_signal"
+            },
+            {
+              "pgid": 413105,
+              "pid": 413105,
+              "sid": 413105,
+              "signal": "SIGKILL",
+              "starttime_ticks": 48379075,
+              "via": "pidfd_send_signal"
+            }
+          ],
+          "signals_to_preexisting_processes": false
+        },
+        "schema": "tb371fc-hwen-media-outer-wrapper-v1",
+        "started_utc": "2026-11-30T09:49:26.064160+00:00",
+        "termination_requested": true,
+        "wrapper_pid": 413094
+      }
+    },
+    {
+      "both_processes_gone": true,
+      "error": "OSError(28, 'injected first post-Popen checkpoint ENOSPC')",
+      "expected_failure": true,
+      "name": "checkpoint",
+      "passed": true,
+      "pids": {
+        "grandchild_pid": 413107,
+        "parent_pid": 413106
+      },
+      "record": {
+        "already_reaped_ECHILD": true,
+        "candidate_outer_wrapper_acceptance_is_external": true,
+        "child_finished_utc": "2026-11-30T09:49:27.110288+00:00",
+        "child_reaped": true,
+        "child_started": true,
+        "child_started_utc": "2026-11-30T09:49:26.796002+00:00",
+        "complete": false,
+        "construction_budget_seconds": 7200,
+        "exit_code": -15,
+        "full_media_export_executed": false,
+        "guest_executed": false,
+        "owned_cleanup_grace_seconds": 0.2,
+        "owned_final_wait_seconds": 0.2,
+        "owned_kill_grace_seconds": 1.0,
+        "owned_process_group": 413106,
+        "owned_tree_recovered": true,
+        "passed": false,
+        "pid": 413106,
+        "private_key_read_by_wrapper": false,
+        "process_tree": {
+          "adopted_actual_reaps": [
+            {
+              "called": "os.waitpid(WNOHANG)",
+              "exit_code": -9,
+              "pid": 413107,
+              "starttime_ticks": 48379150
+            }
+          ],
+          "backend": "Linux-subreaper-and-pidfd",
+          "observed_owned_processes": [
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413106,
+                "pid": 413106,
+                "ppid": 413094,
+                "sid": 413106,
+                "starttime_ticks": 48379145,
+                "state": "R"
+              },
+              "observed_utc": "2026-11-30T09:49:26.795993+00:00",
+              "ownership_evidence": "direct-Popen-child"
+            },
+            {
+              "actually_reaped_by_outer": true,
+              "identity": {
+                "pgid": 413107,
+                "pid": 413107,
+                "ppid": 413106,
+                "sid": 413107,
+                "starttime_ticks": 48379150,
+                "state": "S"
+              },
+              "observed_utc": "2026-11-30T09:49:26.891192+00:00",
+              "ownership_evidence": "observed-PPID-chain:413106:48379145"
+            }
+          ],
+          "preexisting_children": [],
+          "remaining_owned": [],
+          "root_actually_reaped": true,
+          "root_pid": 413106,
+          "root_waits": [
+            {
+              "called": "Popen.wait",
+              "exit_code": -15,
+              "timeout_seconds": 0.19505474402103573
+            }
+          ],
+          "signals": [
+            {
+              "pgid": 413106,
+              "pid": 413106,
+              "sid": 413106,
+              "signal": "SIGTERM",
+              "starttime_ticks": 48379145,
+              "via": "pidfd_send_signal"
+            },
+            {
+              "pgid": 413107,
+              "pid": 413107,
+              "sid": 413107,
+              "signal": "SIGTERM",
+              "starttime_ticks": 48379150,
+              "via": "pidfd_send_signal"
+            },
+            {
+              "pgid": 413107,
+              "pid": 413107,
+              "sid": 413107,
+              "signal": "SIGKILL",
+              "starttime_ticks": 48379150,
+              "via": "pidfd_send_signal"
+            }
+          ],
+          "signals_to_preexisting_processes": false
+        },
+        "schema": "tb371fc-hwen-media-outer-wrapper-v1",
+        "started_utc": "2026-11-30T09:49:26.792197+00:00",
+        "termination_requested": true,
+        "wrapper_pid": 413094
+      }
+    }
+  ],
+  "large_payloads_opened": false,
+  "media_constructed": false,
+  "passed": true,
+  "private_key_accessed": false,
+  "schema": "tb371fc-hwen-outer02-lifecycle-selfcheck-v1",
+  "source_after": {
+    "test": {
+      "bytes": 6879,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/test_lifecycle.py",
+      "sha256": "dfd9943d72965ee2cfc25a6f116014f655e1e510a7705fb4fc2cec148fcf40fa",
+      "stat": {
+        "st_ctime_ns": 1796032134436613287,
+        "st_dev": 53,
+        "st_ino": 4759987,
+        "st_mtime_ns": 1796032134436613287,
+        "st_size": 6879
+      }
+    },
+    "wrapper": {
+      "bytes": 37286,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/run_media.py",
+      "sha256": "b581e744c0389cac7e9c1439f7dbe8ae778afe8e78b40a2e66202f8d7f071ae0",
+      "stat": {
+        "st_ctime_ns": 1796032134435613241,
+        "st_dev": 53,
+        "st_ino": 4759986,
+        "st_mtime_ns": 1796032134435613241,
+        "st_size": 37286
+      }
+    }
+  },
+  "source_before": {
+    "test": {
+      "bytes": 6879,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/test_lifecycle.py",
+      "sha256": "dfd9943d72965ee2cfc25a6f116014f655e1e510a7705fb4fc2cec148fcf40fa",
+      "stat": {
+        "st_ctime_ns": 1796032134436613287,
+        "st_dev": 53,
+        "st_ino": 4759987,
+        "st_mtime_ns": 1796032134436613287,
+        "st_size": 6879
+      }
+    },
+    "wrapper": {
+      "bytes": 37286,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/run_media.py",
+      "sha256": "b581e744c0389cac7e9c1439f7dbe8ae778afe8e78b40a2e66202f8d7f071ae0",
+      "stat": {
+        "st_ctime_ns": 1796032134435613241,
+        "st_dev": 53,
+        "st_ino": 4759986,
+        "st_mtime_ns": 1796032134435613241,
+        "st_size": 37286
+      }
+    }
+  }
+}

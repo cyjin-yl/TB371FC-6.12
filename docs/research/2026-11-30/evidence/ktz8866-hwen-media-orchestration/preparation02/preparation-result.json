@@ -1,0 +1,33 @@
+{
+  "all_Popen_wait_calls_bounded": true,
+  "files": {
+    "diff": {
+      "bytes": 23556,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/change.diff",
+      "sha256": "af83cdd3e47beb102a2da37de79819943e4ee42f77148ac7cc86097705c0415b"
+    },
+    "source": {
+      "bytes": 37286,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/run_media.py",
+      "sha256": "b581e744c0389cac7e9c1439f7dbe8ae778afe8e78b40a2e66202f8d7f071ae0"
+    },
+    "test": {
+      "bytes": 6879,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/test_lifecycle.py",
+      "sha256": "dfd9943d72965ee2cfc25a6f116014f655e1e510a7705fb4fc2cec148fcf40fa"
+    }
+  },
+  "media_constructed": false,
+  "old_wrapper_unchanged": true,
+  "schema": "tb371fc-hwen-outer02-source-preparation-v1",
+  "selfcheck_executed": false,
+  "sole_Popen": 1,
+  "unchanged_gate_methods": [
+    "preflight",
+    "validate_media",
+    "read",
+    "load",
+    "checkpoint",
+    "check"
+  ]
+}
