@@ -1,0 +1,26 @@
+{
+  "context_counts": {
+    "system_u:object_r:boot_t:s0": 3,
+    "system_u:object_r:modules_dep_t:s0": 14,
+    "system_u:object_r:modules_object_t:s0": 84,
+    "system_u:object_r:system_map_t:s0": 1,
+    "system_u:object_r:usr_t:s0": 11
+  },
+  "file_modes": [
+    384
+  ],
+  "module_count": 84,
+  "new_media_receipt": {
+    "bytes": 13236,
+    "sha256": "c72aa29ce2aa8dfc65ef62dbf7c7b46c497d56f6f25357d07e523ca09b959713"
+  },
+  "old_archive_read": false,
+  "raw_context_pairs_equal": 113,
+  "replacement_count": 113,
+  "replacement_manifest": {
+    "bytes": 43288,
+    "path": "/work/native-display-media-91bf-02/root-replacements.json",
+    "sha256": "1ac94ac1d5b837bdddc5bf0fb059415c339de30755c49400a11689994320e033"
+  },
+  "scope": "Read-back manifest and raw-label sidecars; complete payload checks were performed by the recorded constructor and independently cross-checked against the build receipt."
+}

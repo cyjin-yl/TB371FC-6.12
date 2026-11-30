@@ -1,0 +1,20 @@
+{
+  "child_reaped": true,
+  "complete": false,
+  "error": "ValueError('command failed: root-depmod')",
+  "exit_code": 1,
+  "failed_outputs_preserved": true,
+  "frontier": "root-depmod: temporary module root lacked Fedora lib -> usr/lib alias",
+  "receipt": {
+    "bytes": 2560,
+    "path": "/work/native-display-media-91bf-01/media-result.json",
+    "sha256": "da49ffdd3377b72e047a131b8af1818ca216763aa561e59c9ffc820a38ed35d8"
+  },
+  "repair": "Add that fixed alias only to the new temporary root-replacements tree; keep all module/signature/namespace gates unchanged.",
+  "source_or_new_ext4_changed": false,
+  "wrapper": {
+    "bytes": 1546,
+    "path": "/work/continue-91bf-linux/native-media01-wrapper-result.json",
+    "sha256": "6334eaacfdc0da74312c38282a0ca29b219d2c01b1d0c6a464d36d5e60b3b9c6"
+  }
+}

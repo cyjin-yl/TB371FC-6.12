@@ -1,0 +1,132 @@
+{
+  "artifact": {
+    "bytes": 73176,
+    "interpreter": "/lib/ld-linux-aarch64.so.1",
+    "mode": 493,
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "path": "/work/continue-91bf-linux/early-suppliers-display01/early-init",
+    "sha256": "f47926f16dd2be78d252e43d3cc71d60ad820363e232dbae7f33a1a596073223"
+  },
+  "candidate_policy": {
+    "hash_must_also_be_checked_by_archive_and_runtime_recipe": true,
+    "input_path": "/work/selinux-oomd-journal-cf805-20261129/build-001/candidate/etc/selinux/targeted/policy/policy.35",
+    "sha256": "250a1e13c712ac62ec60638fd208062cb1164a809a5e12b3cb6f85206b698f75",
+    "size": 3835480,
+    "version": 35
+  },
+  "command": [
+    "/usr/bin/aarch64-linux-gnu-gcc",
+    "-std=gnu11",
+    "-O2",
+    "-g0",
+    "-D_FORTIFY_SOURCE=3",
+    "-fPIE",
+    "-fstack-protector-strong",
+    "-fno-ident",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I",
+    "/work/continue-91bf-linux/early-suppliers-display01/headers",
+    "/work/continue-91bf-linux/early-suppliers-display01/early_init.c",
+    "-pie",
+    "-Wl,--build-id=sha1,-z,relro,-z,now,--no-undefined",
+    "-ldl",
+    "-o",
+    "/work/continue-91bf-linux/early-suppliers-display01/early-init"
+  ],
+  "compile_exit_code": 0,
+  "completed": true,
+  "derived_source_sha256": "f46059e485644eeca031d51c55ad278f3983641679af14839b6e48e645ccc01d",
+  "failure_diagnostics": "best-effort /dev/kmsg mirror; original stderr and exit failure preserved",
+  "finished_utc": "2026-11-30T02:33:43.744642+00:00",
+  "fragment": {
+    "bytes": 5358,
+    "sha256": "5bacf246a5eee89a0da7a2910b876f96c1734514f730028735f64438f4f00bd3"
+  },
+  "generic_virt_action": "skip",
+  "hardware_tested": false,
+  "inputs_unchanged": true,
+  "marker": "TB371FC_EARLY_SELINUX_SUPPLIERS_V1",
+  "module_inventory": "actual modules.dep/modules.builtin; no fixed module count",
+  "native_action": "normal kmod after Enforcing policy and complete relabel, before systemd",
+  "parent_build_result": {
+    "bytes": 14521,
+    "path": "/work/r7-oomd-native-initramfs-cf805-01/bootstrap-build-01/build-result.json",
+    "sha256": "96745c89f9544413e9d8ada149d06f72f8f5477f4a3041d0722b75e1d2f70a8b"
+  },
+  "parent_elf_sha256": "39b88fad04bfe696444dad4a30091402780a5cb68bd14b54e13aa24f4ad01b9b",
+  "parent_profile": "oomd-journal-v1",
+  "parent_recipe_sha256": "f64af89d4b563effd0d2d46e8330cdbd4ecf68b9f01776e1e9ce7be54db2fd49",
+  "parent_source_sha256": "3c6361da86b7e1e9be52561d1adb03dc714c467135497682eed46058412eb6ee",
+  "recipe_sha256": "33503b8474fb580d7c3148d835351ad5ec72e0b1e6cdbd736b988c554c1333c9",
+  "runtime_executed": false,
+  "runtime_observation_contract": {
+    "absent_option_changes_printk_or_audit_settings": false,
+    "audit_rate_backlog_enforcing_modified": false,
+    "burst_must_remain_unchanged": true,
+    "fixed_write": {
+      "ascii": "0\n",
+      "path": "/proc/sys/kernel/printk_ratelimit"
+    },
+    "fresh_readback_interval": 0,
+    "option_required": false,
+    "required_actual_compatible": "linux,dummy-virt",
+    "required_unique_opt_in": "rd.tb371fc.audit-printk-unlimited=1",
+    "runtime_execution_performed_by_this_build": false,
+    "scope": "portable loader; explicit observation remains generic-VM-only",
+    "separate_full_serial_audit_loss_gates_required": true,
+    "write_and_readback_requirements_apply_when": "the unique explicit option is present"
+  },
+  "schema": "tb371fc-early-suppliers-build-v1",
+  "scope": "source derivation and compilation only; no guest or module execution",
+  "started_utc": "2026-11-30T02:33:09.927826+00:00",
+  "suppliers": [
+    "qcom_rpmh_regulator",
+    "qnoc_sm8250",
+    "dispcc_sm8250"
+  ],
+  "waiter": {
+    "bytes": 71872,
+    "interpreter": "/lib/ld-linux-aarch64.so.1",
+    "mode": 493,
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "only_source_change": "HELPER_SIZE 72528 -> 73176",
+    "original_elf_sha256": "7e593ef9b2c40834b97ad35b1bc21fcd54b00e34dce72381832f88329e28b3ec",
+    "original_source_sha256": "59f83f1654d7d4d12f82ba577d3f2c760bcade4d261d9db6aa959dd1f5473143",
+    "path": "/work/continue-91bf-linux/early-suppliers-display01/init.tmpfs-wait",
+    "sha256": "3fcc8b94529b20814d6cc0a598bd7462a091fa6fe66f471af94f044fa146ee4e",
+    "source_sha256": "c4b6e18e6bd6d8db2ccd59f76701d5a9586d4a61547e8062d5904708888118ab",
+    "target_init": {
+      "bytes": 73176,
+      "sha256": "f47926f16dd2be78d252e43d3cc71d60ad820363e232dbae7f33a1a596073223"
+    }
+  },
+  "waiter_compile": {
+    "command": [
+      "/usr/bin/aarch64-linux-gnu-gcc",
+      "-std=gnu11",
+      "-O2",
+      "-g0",
+      "-D_FORTIFY_SOURCE=3",
+      "-fPIE",
+      "-fstack-protector-strong",
+      "-fno-ident",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/work/continue-91bf-linux/early-suppliers-display01/wait_and_exec.c",
+      "-pie",
+      "-Wl,--build-id=sha1,-z,relro,-z,now,--no-undefined",
+      "-o",
+      "/work/continue-91bf-linux/early-suppliers-display01/init.tmpfs-wait"
+    ],
+    "exit_code": 0
+  }
+}
