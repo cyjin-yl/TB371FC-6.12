@@ -1,0 +1,21 @@
+test_actual_mapping_shape_and_overlay_source (__main__.ContractTests.test_actual_mapping_shape_and_overlay_source) ... ok
+test_destination_freshness_and_alias (__main__.ContractTests.test_destination_freshness_and_alias) ... ok
+test_exact_completed_phase_contract (__main__.ContractTests.test_exact_completed_phase_contract) ... ok
+test_explicit_hashes_and_wrong_recipe_rejected_before_docker (__main__.ContractTests.test_explicit_hashes_and_wrong_recipe_rejected_before_docker) ... ok
+test_final_payload_check_is_stat_only (__main__.ContractTests.test_final_payload_check_is_stat_only) ... ok
+test_regular_file_rejects_symlink_hardlink_and_changed_stat (__main__.ContractTests.test_regular_file_rejects_symlink_hardlink_and_changed_stat) ... ok
+test_small_receipt_wrong_pin_and_original_ns_bytes (__main__.ContractTests.test_small_receipt_wrong_pin_and_original_ns_bytes) ... ok
+test_source_only_four_fixed_keys (__main__.ContractTests.test_source_only_four_fixed_keys) ... ok
+test_wrong_volume_shadow_mount_and_container_rejected (__main__.ContractTests.test_wrong_volume_shadow_mount_and_container_rejected) ... ok
+test_actual_worker_lease_loss_aborts_partial_copy (__main__.CopyTests.test_actual_worker_lease_loss_aborts_partial_copy) ... ok
+test_checkpoint_enospc_never_authorizes_payload_read (__main__.CopyTests.test_checkpoint_enospc_never_authorizes_payload_read) ... ok
+test_exit_zero_without_done_is_not_success (__main__.CopyTests.test_exit_zero_without_done_is_not_success) ... ok
+test_real_exclusive_small_stream_and_handshake (__main__.CopyTests.test_real_exclusive_small_stream_and_handshake) ... ok
+test_real_partial_failure_is_retained_and_cannot_overwrite (__main__.CopyTests.test_real_partial_failure_is_retained_and_cannot_overwrite) ... ok
+test_real_short_success_and_oversize_both_fail (__main__.CopyTests.test_real_short_success_and_oversize_both_fail) ... ok
+test_real_timeout_reaps_and_keeps_partial_file (__main__.CopyTests.test_real_timeout_reaps_and_keeps_partial_file) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.298s
+
+OK

@@ -1,0 +1,78 @@
+{
+  "base_commit": "3a989909a745ca9f5639ee58799983fd076614e6",
+  "consumer": {
+    "container": "qemu-tb371fc-dev",
+    "root": "/work/continue-91bf/hwen-media-inputs-01"
+  },
+  "consumer_check": "full hashes and stat through actual QEMU Docker namespace",
+  "ct_destination": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/hwen-media-inputs-01",
+  "export_result_receipts_count": 1,
+  "files": {
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-public-export/tests01.json": {
+      "bytes": 1400,
+      "sha256": "c85a7f1d84870a9f33b84983c7b816c5378fddc19025bfd39b38729b1cf5726b"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-public-export/tests01.log": {
+      "bytes": 2105,
+      "sha256": "8048e7693b859decce2ef9c0fcb4934158e5603a9fae680eff4cedd48ffffbbf"
+    },
+    "docs/research/2026-11-30/ktz8866-hwen-public-export.md": {
+      "bytes": 10287,
+      "sha256": "4aa710484165ca8585200d86dd5be5dd92a726db8ae92b5a55aaa11c98f96eeb"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py": {
+      "bytes": 26562,
+      "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_export_native_hwen_media.py": {
+      "bytes": 14824,
+      "sha256": "5f5983f515ff7a75edc8fa0eb683c2b2b623fa6135d286bc55a316f04b2a5316"
+    }
+  },
+  "fresh_actual_mount_inspection_required_at_execution": true,
+  "guest_executed": false,
+  "kernel_or_media_constructed": false,
+  "live_export_executed": false,
+  "original_receipts_count": 3,
+  "payload_count": 4,
+  "phase_count": 9,
+  "private_key_read_or_exported": false,
+  "raw_evidence": {
+    "tests01.json": {
+      "bytes": 1400,
+      "sha256": "c85a7f1d84870a9f33b84983c7b816c5378fddc19025bfd39b38729b1cf5726b",
+      "source_path": "/work/continue-91bf-linux/ktz-hwen-export-tests01/result.json"
+    },
+    "tests01.log": {
+      "bytes": 2105,
+      "sha256": "8048e7693b859decce2ef9c0fcb4934158e5603a9fae680eff4cedd48ffffbbf",
+      "source_path": "/work/continue-91bf-linux/ktz-hwen-export-tests01/tests.log"
+    }
+  },
+  "required_input_receipts": [
+    "completed dedicated candidate build-result.json exact SHA256",
+    "completed dedicated media-result.json exact SHA256",
+    "completed runtime DT dt-result.json SHA256 0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+  ],
+  "schema": "tb371fc-hwen-public-export-preparation-v1",
+  "source": {
+    "container": "tb371fc-build-ssd-20261123",
+    "root": "/build-hwen-91bf"
+  },
+  "source_hash_checks": [
+    "admission full hash",
+    "copy-stream full hash"
+  ],
+  "source_last_check": "stat only",
+  "status": "source-and-tiny-fixtures-only-no-live-export",
+  "tests": {
+    "count": 16,
+    "outer_child_reaped": true,
+    "outer_exit_code": 0,
+    "passed": true,
+    "python_optimized": true,
+    "real_docker_commands_in_tests": false,
+    "real_media_read_or_copied": false,
+    "source_before_after_equal": true
+  }
+}
