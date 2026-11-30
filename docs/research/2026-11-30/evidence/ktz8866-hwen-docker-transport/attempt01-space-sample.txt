@@ -1,0 +1,5 @@
+exit_code: 0
+stdout:
+{"path": "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-01/ct-run01/normal", "bytes": {"total": 389364318208, "used": 388837933056, "free": 526385152}, "production_floor_bytes": 1073741824, "below_production_floor_now": true, "files": []}
+
+stderr:

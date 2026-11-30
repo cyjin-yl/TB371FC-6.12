@@ -1,0 +1,180 @@
+{
+  "actual_cases": [
+    {
+      "case": "normal",
+      "done_observed": true,
+      "original_worker_absent": true,
+      "payload": {
+        "bytes": 99,
+        "sha256": "016aecbc3257325e41b33320252db685f0faab5052f5184eb3a558eb41003149"
+      },
+      "production_remote_cleanup": null,
+      "transport_exit_code": 0,
+      "worker_token": {
+        "pid": 385869,
+        "starttime_ticks": 47941319
+      }
+    },
+    {
+      "case": "timeout",
+      "done_observed": false,
+      "original_worker_absent": true,
+      "payload": {
+        "bytes": 17,
+        "sha256": "feb132a607b7ddfef98b5535bf1c698ec9f043a768728935dfdceaa190b690f3"
+      },
+      "production_remote_cleanup": {
+        "child_reaped": true,
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "{\"owned_worker_stop_requested\": true, \"pid\": 385902}\n"
+      },
+      "transport_exit_code": 137,
+      "worker_token": {
+        "pid": 385902,
+        "starttime_ticks": 47941921
+      }
+    },
+    {
+      "case": "closed-lease",
+      "done_observed": false,
+      "original_worker_absent": true,
+      "payload": {
+        "bytes": 17,
+        "sha256": "feb132a607b7ddfef98b5535bf1c698ec9f043a768728935dfdceaa190b690f3"
+      },
+      "production_remote_cleanup": {
+        "child_reaped": true,
+        "exit_code": 0,
+        "stderr": "",
+        "stdout": "{\"owned_worker_stop_requested\": true, \"pid\": 386018}\n"
+      },
+      "transport_exit_code": 1,
+      "worker_token": {
+        "pid": 386018,
+        "starttime_ticks": 47943500
+      }
+    }
+  ],
+  "actual_fixture_elapsed_seconds": 24.108371458016336,
+  "actual_local_client_count": 12,
+  "actual_local_clients_already_reaped_ECHILD": true,
+  "actual_local_exit_counts": {
+    "0": 10,
+    "1": 1,
+    "137": 1
+  },
+  "actual_original_worker_count_absent": 3,
+  "actual_outer_elapsed_seconds": 24.608126437000465,
+  "base_commit": "961f148efa6d6ba6f2a162cb3655a4286e34b315",
+  "candidate_four_inputs_unchanged": true,
+  "container_and_volume_before_after_equal": true,
+  "draft_until_actual_candidate_media_export_qualification": true,
+  "files": {
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/attempt01-space-sample.txt": {
+      "bytes": 298,
+      "sha256": "a6b35fd6661d8b9b296df35cc34b33917e05bbe573d50d0281093b111c18a482"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/result01.json": {
+      "bytes": 2918,
+      "sha256": "a262b809ad3eaa157fce972fbdd6f16d5b2fb6c3a0366551b19aac4eaf3454d3"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/result02.json": {
+      "bytes": 15637,
+      "sha256": "0acaf2393765df03be20fad19a7fdd6d0a9f84ba8aa95e7f91aaacb8d0894162"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/transport-fixture02.py": {
+      "bytes": 18448,
+      "sha256": "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/transport-wrapper02.py": {
+      "bytes": 5019,
+      "sha256": "9f12dc6e6738a686e0c08f0ad8cbfb5c5af7ed4146c0e7f4fa86e815d89c8b9a"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/wrapper01.json": {
+      "bytes": 3851,
+      "sha256": "9fff50dee15c76df4e13f788c43004fe2712ff79091579b60e952102000889de"
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-docker-transport/wrapper02.json": {
+      "bytes": 3749,
+      "sha256": "d8e441e1f1cfbc6021c2713114c4efe85cea1ff2ca66584bbb208f2b2c97cc60"
+    },
+    "docs/research/2026-11-30/ktz8866-hwen-docker-transport.md": {
+      "bytes": 7771,
+      "sha256": "6362113c65dcbd365df3fd504b67ec86336f7d35315352707be6e4986da970bb"
+    }
+  },
+  "first_attempt": {
+    "complete": false,
+    "diagnosis": "Low-space pre-spawn admission from pinned source plus subsequent readonly space sample; the original ValueError text was obscured by a fixture IndexError.",
+    "observed_exception": "IndexError('list index out of range')",
+    "original_valueerror_not_retained": true,
+    "outer_already_reaped_ECHILD": true,
+    "outer_exit_code": 1,
+    "passed": false,
+    "space_sample": {
+      "free_bytes": 526385152,
+      "production_floor_bytes": 1073741824,
+      "representation": "exact readonly tool-return text, captured after failed attempt; exact UTC not in return"
+    },
+    "transport_commands": 0,
+    "transport_workers_started": 0
+  },
+  "limits": {
+    "actual_full_media_export": false,
+    "guest_executed": false,
+    "invalid_token_or_pid_reuse_injected": false,
+    "new_hwen_kernel_media_qualified_by_this_fixture": false,
+    "qemu_consumer_namespace_tested": false,
+    "real_kernel_source_output_media_or_private_key_read_by_worker": false,
+    "source_admit_executed": false
+  },
+  "new_output_namespace": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/hwen-export-transport-02/ct-run01",
+  "original_artifacts": {
+    "result01.json": {
+      "bytes": 2918,
+      "path": "/work/continue-91bf-linux/hwen-export-transport-01/ct-run01/result.json",
+      "sha256": "a262b809ad3eaa157fce972fbdd6f16d5b2fb6c3a0366551b19aac4eaf3454d3"
+    },
+    "result02.json": {
+      "bytes": 15637,
+      "original_ct_path": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data/continue-91bf/hwen-export-transport-02/ct-run01/result.json",
+      "path": "/work/continue-91bf-linux/hwen-export-transport-02/actual-result02.json",
+      "sha256": "0acaf2393765df03be20fad19a7fdd6d0a9f84ba8aa95e7f91aaacb8d0894162"
+    },
+    "transport-fixture02.py": {
+      "bytes": 18448,
+      "path": "/work/continue-91bf-linux/hwen-export-transport-02/transport_fixture.py",
+      "sha256": "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548"
+    },
+    "transport-wrapper02.py": {
+      "bytes": 5019,
+      "path": "/work/continue-91bf-linux/hwen-export-transport-02/transport-wrapper01.py",
+      "sha256": "9f12dc6e6738a686e0c08f0ad8cbfb5c5af7ed4146c0e7f4fa86e815d89c8b9a"
+    },
+    "wrapper01.json": {
+      "bytes": 3851,
+      "path": "/work/continue-91bf-linux/hwen-export-transport-01/wrapper-result.json",
+      "sha256": "9fff50dee15c76df4e13f788c43004fe2712ff79091579b60e952102000889de"
+    },
+    "wrapper02.json": {
+      "bytes": 3749,
+      "path": "/work/continue-91bf-linux/hwen-export-transport-02/wrapper-result.json",
+      "sha256": "d8e441e1f1cfbc6021c2713114c4efe85cea1ff2ca66584bbb208f2b2c97cc60"
+    }
+  },
+  "original_integer_ns_fields_preserved": true,
+  "outer_already_reaped_ECHILD": true,
+  "outer_exit_code": 0,
+  "outer_forced_kill": false,
+  "production_exporter": {
+    "path": "scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py",
+    "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29",
+    "unchanged": true
+  },
+  "production_one_gib_floor_unchanged": true,
+  "publication_status": "recorded-small-transport-only",
+  "raw_receipts_copied_byte_for_byte": true,
+  "schema": "tb371fc-hwen-real-docker-transport-evidence-v1",
+  "source_before_and_after_sha_and_metadata_equal": true
+}

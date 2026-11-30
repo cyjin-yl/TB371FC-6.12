@@ -1,0 +1,517 @@
+{
+  "actual_local_children": [
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "inspect-before/client",
+      "pid": 1392860
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "inspect-before/client",
+      "pid": 1392875
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "normal/client",
+      "pid": 1392892
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "normal/absence-probe/client",
+      "pid": 1393043
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 137,
+      "kind": "timeout/client",
+      "pid": 1393076
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "timeout/remote-stop",
+      "pid": 1393390
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "timeout/absence-probe/client",
+      "pid": 1393425
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 1,
+      "kind": "closed-lease/client",
+      "pid": 1393459
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "closed-lease/remote-stop",
+      "pid": 1393500
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "closed-lease/absence-probe/client",
+      "pid": 1393536
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "inspect-after/client",
+      "pid": 1393597
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "exit_code": 0,
+      "kind": "inspect-after/client",
+      "pid": 1393613
+    }
+  ],
+  "actual_local_children_terminal": [
+    {
+      "exit_code": 0,
+      "kind": "inspect-before/client",
+      "pid": 1392860
+    },
+    {
+      "exit_code": 0,
+      "kind": "inspect-before/client",
+      "pid": 1392875
+    },
+    {
+      "exit_code": 0,
+      "kind": "normal/client",
+      "pid": 1392892
+    },
+    {
+      "exit_code": 0,
+      "kind": "normal/absence-probe/client",
+      "pid": 1393043
+    },
+    {
+      "exit_code": 137,
+      "kind": "timeout/client",
+      "pid": 1393076
+    },
+    {
+      "exit_code": 0,
+      "kind": "timeout/remote-stop",
+      "pid": 1393390
+    },
+    {
+      "exit_code": 0,
+      "kind": "timeout/absence-probe/client",
+      "pid": 1393425
+    },
+    {
+      "exit_code": 1,
+      "kind": "closed-lease/client",
+      "pid": 1393459
+    },
+    {
+      "exit_code": 0,
+      "kind": "closed-lease/remote-stop",
+      "pid": 1393500
+    },
+    {
+      "exit_code": 0,
+      "kind": "closed-lease/absence-probe/client",
+      "pid": 1393536
+    },
+    {
+      "exit_code": 0,
+      "kind": "inspect-after/client",
+      "pid": 1393597
+    },
+    {
+      "exit_code": 0,
+      "kind": "inspect-after/client",
+      "pid": 1393613
+    }
+  ],
+  "actual_public_export_executed": false,
+  "cases": [
+    {
+      "case": "normal",
+      "commands": [
+        {
+          "argv_sha256": "e5836dc81035fee00de97ec40cce35fb853ad93ef62e143d2c9ffdeee0fcfe5f",
+          "child_reaped": true,
+          "child_started": true,
+          "container": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+          "copy_name": "Image",
+          "destination_stat": {
+            "st_ctime_ns": 1796027793545767309,
+            "st_dev": 60,
+            "st_gid": 0,
+            "st_ino": 21906434,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796027793545767309,
+            "st_nlink": 1,
+            "st_size": 99,
+            "st_uid": 0
+          },
+          "exit_code": 0,
+          "name": "fixture-normal",
+          "pid": 1392892,
+          "remote_completion": {
+            "mode": "source-copy",
+            "pid": 385869,
+            "result": {
+              "bytes": 99,
+              "fixture": "normal",
+              "sha256": "016aecbc3257325e41b33320252db685f0faab5052f5184eb3a558eb41003149"
+            },
+            "starttime_ticks": 47941319
+          },
+          "remote_completion_observed": true,
+          "remote_start": {
+            "pid": 385869,
+            "starttime_ticks": 47941319
+          },
+          "remote_work_authorized": true,
+          "stderr": "HWEN_START {\"pid\": 385869, \"starttime_ticks\": 47941319}\nHWEN_FIXTURE_WITNESS {\"case\": \"normal\", \"pgrp\": 385869, \"phase\": \"after-real-GO\", \"pid\": 385869, \"session\": 385869, \"starttime_ticks\": 47941319}\nHWEN_DONE {\"pid\": 385869, \"starttime_ticks\": 47941319, \"mode\": \"source-copy\", \"result\": {\"fixture\": \"normal\", \"bytes\": 99, \"sha256\": \"016aecbc3257325e41b33320252db685f0faab5052f5184eb3a558eb41003149\"}}\n",
+          "stdout_identity": null
+        }
+      ],
+      "complete": false,
+      "expected_error": null,
+      "payload": {
+        "bytes": 99,
+        "sha256": "016aecbc3257325e41b33320252db685f0faab5052f5184eb3a558eb41003149"
+      },
+      "transport_case_passed": true,
+      "worker_after_client_wait": {
+        "last": null,
+        "observed_token": {
+          "pid": 385869,
+          "starttime_ticks": 47941319
+        },
+        "original_worker_absent": true
+      },
+      "worker_identity_after_GO": {
+        "case": "normal",
+        "pgrp": 385869,
+        "phase": "after-real-GO",
+        "pid": 385869,
+        "session": 385869,
+        "starttime_ticks": 47941319
+      }
+    },
+    {
+      "case": "timeout",
+      "commands": [
+        {
+          "argv_sha256": "63703c6db1c19686c78ff85bc974be357a3a6be8ab41b9b41b1f299ff42248f4",
+          "child_reaped": true,
+          "child_started": true,
+          "container": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+          "copy_name": "Image",
+          "destination_stat": {
+            "st_ctime_ns": 1796027794694797481,
+            "st_dev": 60,
+            "st_gid": 0,
+            "st_ino": 21905715,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796027794694797481,
+            "st_nlink": 1,
+            "st_size": 17,
+            "st_uid": 0
+          },
+          "error": "ValueError('export phase deadline exceeded')",
+          "exit_code": 137,
+          "name": "fixture-timeout",
+          "pid": 1393076,
+          "remote_cleanup": {
+            "child_reaped": true,
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "{\"owned_worker_stop_requested\": true, \"pid\": 385902}\n"
+          },
+          "remote_completion_observed": false,
+          "remote_start": {
+            "pid": 385902,
+            "starttime_ticks": 47941921
+          },
+          "remote_work_authorized": true,
+          "stderr": "HWEN_START {\"pid\": 385902, \"starttime_ticks\": 47941921}\nHWEN_FIXTURE_WITNESS {\"case\": \"timeout\", \"pgrp\": 385902, \"phase\": \"after-real-GO\", \"pid\": 385902, \"session\": 385902, \"starttime_ticks\": 47941921}\n",
+          "stdout_identity": null,
+          "termination_requested": true
+        }
+      ],
+      "complete": false,
+      "expected_error": "export phase deadline exceeded",
+      "original_runner_error": "ValueError('export phase deadline exceeded')",
+      "payload": {
+        "bytes": 17,
+        "sha256": "feb132a607b7ddfef98b5535bf1c698ec9f043a768728935dfdceaa190b690f3"
+      },
+      "transport_case_passed": true,
+      "worker_after_client_wait": {
+        "last": null,
+        "observed_token": {
+          "pid": 385902,
+          "starttime_ticks": 47941921
+        },
+        "original_worker_absent": true
+      },
+      "worker_identity_after_GO": {
+        "case": "timeout",
+        "pgrp": 385902,
+        "phase": "after-real-GO",
+        "pid": 385902,
+        "session": 385902,
+        "starttime_ticks": 47941921
+      }
+    },
+    {
+      "case": "closed-lease",
+      "commands": [
+        {
+          "argv_sha256": "3a188d633751b231c01ce3c5374498739dcf02eadf1ffef4dcfac4ebb2821488",
+          "child_reaped": true,
+          "child_started": true,
+          "container": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+          "copy_name": "Image",
+          "destination_stat": {
+            "st_ctime_ns": 1796027810587214800,
+            "st_dev": 60,
+            "st_gid": 0,
+            "st_ino": 21900215,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796027810587214800,
+            "st_nlink": 1,
+            "st_size": 17,
+            "st_uid": 0
+          },
+          "error": "ValueError('export command failed')",
+          "exit_code": 1,
+          "name": "fixture-closed-lease",
+          "pid": 1393459,
+          "remote_cleanup": {
+            "child_reaped": true,
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "{\"owned_worker_stop_requested\": true, \"pid\": 386018}\n"
+          },
+          "remote_completion_observed": false,
+          "remote_start": {
+            "pid": 386018,
+            "starttime_ticks": 47943500
+          },
+          "remote_work_authorized": true,
+          "stderr": "HWEN_START {\"pid\": 386018, \"starttime_ticks\": 47943500}\nHWEN_FIXTURE_WITNESS {\"case\": \"closed-lease\", \"pgrp\": 386018, \"phase\": \"after-real-GO\", \"pid\": 386018, \"session\": 386018, \"starttime_ticks\": 47943500}\nTraceback (most recent call last):\n  File \"<string>\", line 166, in <module>\n    worker_main()\n    ~~~~~~~~~~~^^\n  File \"<string>\", line 130, in worker_main\n    result=work(mode,packet)\n  File \"<string>\", line 163, in work\n    check_lease()\n    ~~~~~~~~~~~^^\n  File \"<string>\", line 13, in check_lease\n    raise InterruptedError(\"export owner closed the input lease\")\nInterruptedError: export owner closed the input lease\n",
+          "stdout_identity": null,
+          "termination_requested": true
+        }
+      ],
+      "complete": false,
+      "expected_error": "export command failed",
+      "lease_closed_after_prefix_ns": 479435246926808,
+      "original_runner_error": "ValueError('export command failed')",
+      "payload": {
+        "bytes": 17,
+        "sha256": "feb132a607b7ddfef98b5535bf1c698ec9f043a768728935dfdceaa190b690f3"
+      },
+      "transport_case_passed": true,
+      "worker_after_client_wait": {
+        "last": null,
+        "observed_token": {
+          "pid": 386018,
+          "starttime_ticks": 47943500
+        },
+        "original_worker_absent": true
+      },
+      "worker_identity_after_GO": {
+        "case": "closed-lease",
+        "pgrp": 386018,
+        "phase": "after-real-GO",
+        "pid": 386018,
+        "session": 386018,
+        "starttime_ticks": 47943500
+      }
+    }
+  ],
+  "commands_use_real_docker": true,
+  "complete": true,
+  "container_after": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": true,
+        "Source": "/tank/hot/tb371fc-build-20261123",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/linux-6.12.114.tar.xz",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/downloads/linux-6.12.114.tar.xz",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/source-manifest.json",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/source-manifest.json",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "container_before": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": true,
+        "Source": "/tank/hot/tb371fc-build-20261123",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/linux-6.12.114.tar.xz",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/downloads/linux-6.12.114.tar.xz",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/source-manifest.json",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/source-manifest.json",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "elapsed_seconds": 24.108371458016336,
+  "passed": true,
+  "production_commit": "961f148efa6d6ba6f2a162cb3655a4286e34b315",
+  "production_source_modified": false,
+  "real_build_media_or_key_read": false,
+  "schema": "tb371fc-hwen-docker-transport-fixture-v1",
+  "source_admit_called": false,
+  "source_after": {
+    "fixture": {
+      "identity": {
+        "bytes": 18448,
+        "sha256": "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548"
+      },
+      "stat": {
+        "st_ctime_ns": 1796027480015534324,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759013,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796027480015534324,
+        "st_nlink": 1,
+        "st_size": 18448,
+        "st_uid": 0
+      }
+    },
+    "production": {
+      "identity": {
+        "bytes": 26562,
+        "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29"
+      },
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "fixture": {
+      "identity": {
+        "bytes": 18448,
+        "sha256": "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548"
+      },
+      "stat": {
+        "st_ctime_ns": 1796027480015534324,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759013,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796027480015534324,
+        "st_nlink": 1,
+        "st_size": 18448,
+        "st_uid": 0
+      }
+    },
+    "production": {
+      "identity": {
+        "bytes": 26562,
+        "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29"
+      },
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "volume_after": {
+    "Driver": "local",
+    "Mountpoint": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+    "Name": "qemu-tb371fc-build",
+    "Scope": "local"
+  },
+  "volume_before": {
+    "Driver": "local",
+    "Mountpoint": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+    "Name": "qemu-tb371fc-build",
+    "Scope": "local"
+  },
+  "worker_program_sha256": "a34ae2c02c90f46bf9e6c675f9dbd0363bd8ea0ce7a549189721a18fd2c11b0e"
+}
