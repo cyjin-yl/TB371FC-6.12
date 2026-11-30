@@ -1,0 +1,57 @@
+{
+  "schema": "tb371fc-backlight-hwen-source-delta-v1",
+  "finished_utc": "2026-11-30T05:44:16.994624+00:00",
+  "source": "/work/r7-rpmh-clock-display-91bf-01/linux",
+  "source_delta": "/work/continue-91bf-linux/ktz-sync-verify02/prepared/source-delta",
+  "input_files": {
+    "drivers/video/backlight/tb371fc-ktz8866.c": {
+      "bytes": 5311,
+      "sha256": "5e52309b0c1d6b836273efd1161bf862683dbf6b8b58b3095d04a360f9faab59"
+    },
+    "drivers/video/backlight/Kconfig": {
+      "bytes": 14531,
+      "sha256": "3923e7bb7be44bef64c1eb5241101cf4d7b1dd95710e5c5ee6ea7e59a72df5d6"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts": {
+      "bytes": 22573,
+      "sha256": "288e8278b90770b16461073d32706c741abed79d6a45e4c33a3c1191c9b1e178"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts": {
+      "bytes": 2426,
+      "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test-6.12.dts": {
+      "bytes": 1587,
+      "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-input-test-6.12.dts": {
+      "bytes": 1177,
+      "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758"
+    }
+  },
+  "input_files_unchanged": true,
+  "patch": {
+    "path": "mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+    "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+  },
+  "dt_entrypoint": {
+    "path": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+    "bytes": 1492,
+    "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+  },
+  "replacement_files": {
+    "drivers/video/backlight/Kconfig": {
+      "bytes": 14544,
+      "sha256": "c293ee45e23f5d117f457d06d2b99a60772202fbc1d71c98105ec150ecec7f4c"
+    },
+    "drivers/video/backlight/tb371fc-ktz8866.c": {
+      "bytes": 6172,
+      "sha256": "eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99"
+    }
+  },
+  "full_kernel_tree_identity_claimed": false,
+  "kernel_or_modules_built": false,
+  "media_constructed": false,
+  "guest_started": false,
+  "physical_hardware_tested": false
+}

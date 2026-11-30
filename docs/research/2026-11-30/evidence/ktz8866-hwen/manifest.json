@@ -1,0 +1,121 @@
+{
+  "schema": "tb371fc-ktz-hwen-qualification-manifest-v1",
+  "base_commit": "be9eb7f483b5e0a7d3c7268a0b6a4dbf50a7ead8",
+  "recorded_utc": "2026-11-30T05:49:59.345816+00:00",
+  "qualification_ran_before_source_commit": true,
+  "current_source_files": {
+    "mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch": {
+      "bytes": 5513,
+      "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+    },
+    "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts": {
+      "bytes": 1492,
+      "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+    },
+    "mainline-port/Documentation/devicetree/bindings/leds/backlight/lenovo,tb371fc-ktz8866.yaml": {
+      "bytes": 2555,
+      "sha256": "cd89be9583846a3b26c3e9523a7697d0c12e4e0611e2277e335b26a0a184a8b7"
+    },
+    "scripts/research/display/prepare_ktz_hwen.py": {
+      "bytes": 5951,
+      "sha256": "66c5997e570d4d2f61a9a74ef53a8158732f7a62964cedac0f6d0fb6bcc6c593"
+    },
+    "scripts/research/display/qualify_ktz_hwen_dt.py": {
+      "bytes": 8059,
+      "sha256": "196ab79c6ae90d30a6d9436835c187e5bdd6f332d72076fb7f1b221115ab404f"
+    },
+    "scripts/research/display/ktz_hwen_host_test.c": {
+      "bytes": 10648,
+      "sha256": "7bf974cdd81b190feef8643c95f1257c57c1f234c2e525fc7a4f9078dc305f8e"
+    },
+    "scripts/research/display/test_ktz_hwen.py": {
+      "bytes": 3682,
+      "sha256": "c3748c55af04b41910b233f71ca22b3651111d5bcf21803942807c36d81ddcf1"
+    },
+    "docs/research/2026-11-30/ktz8866-hwen-supplier.md": {
+      "bytes": 8713,
+      "sha256": "2a3854855db75c6b62b7cdb3ddab03c9989005a92954a8dc31f7b203cb97cab6"
+    },
+    ".github/workflows/ktz-hwen.yml": {
+      "bytes": 1090,
+      "sha256": "2f0aee2e695a00200b59ec4d4f2b27b2016da94deb9d0adbbf4def96930dc66d"
+    }
+  },
+  "copied_receipts": {
+    "initial-qualification.json": {
+      "bytes": 10694,
+      "sha256": "acb3e21dc157e8fa7dbf9083099e943f04f44d6116287b334a3c3a6d978ffcbf",
+      "source_path": "/work/continue-91bf-linux/ktz-sync-verify01/result.json"
+    },
+    "final-policy.json": {
+      "bytes": 4039,
+      "sha256": "b17e48c4da6756c58bba455e1c8e36f5caca847550f54021b65f5fe580a70c4b",
+      "source_path": "/work/continue-91bf-linux/ktz-sync-verify02/result.json"
+    },
+    "final-dt.json": {
+      "bytes": 4067,
+      "sha256": "d73c80cb0bfdf322352cce9491b0b05c526fcdf13fe8cfac436a4ae74fac0538",
+      "source_path": "/work/continue-91bf-linux/ktz-sync-verify02/dt/result.json"
+    },
+    "source-delta.json": {
+      "bytes": 2294,
+      "sha256": "8c6196f662b6ebf5d07a4ac12234d90ee63d0598aae807918383d804e145dec7",
+      "source_path": "/work/continue-91bf-linux/ktz-sync-verify02/prepared/prepare-result.json"
+    },
+    "retained-negative.log": {
+      "bytes": 372,
+      "sha256": "937adf5c90bffd1a590ddda8c2150c62850f5c47d2ffc82de4f3920dd62492b3",
+      "source_path": "/work/continue-91bf-linux/ktz-sync-verify01/retained-negative.log"
+    },
+    "actual-driver.log": {
+      "bytes": 205,
+      "sha256": "516158318c521a9fe8768bea63c9d2af5b713c87826f58793d939ab5258276fb",
+      "source_path": "/work/continue-91bf-linux/ktz-sync-verify01/actual-driver.log"
+    }
+  },
+  "patched_c_payload": {
+    "bytes": 6172,
+    "sha256": "eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99"
+  },
+  "compiled_host_harness_matches_current_fixture_and_payload": true,
+  "host_harness": {
+    "bytes": 15714,
+    "sha256": "daa64a1159d737c80fc8aeb34e60dcb6ab12988d4fd905eb3494fd79e3281088"
+  },
+  "host_executable": {
+    "bytes": 122784,
+    "sha256": "1791b197ef35ea14bf295cbe53bf2df71940869055d0e56019ab5bfcd3a17ae4"
+  },
+  "aarch64_object": {
+    "bytes": 247160,
+    "sha256": "eee16b386dcd94ba375c632fe6a90e4f6e40f7e15483b113e91f137439af2662"
+  },
+  "final_dtb": {
+    "path": "/work/continue-91bf-linux/ktz-sync-verify02/dt/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dtb",
+    "bytes": 127320,
+    "sha256": "6739976f03cb2969283f185be821f611c5e6c0714bd1673fd0839374ad68116d"
+  },
+  "actual_driver_scenarios": 14,
+  "retained_driver_negative_control_reproduced": true,
+  "dt_negative_policies_rejected": [
+    "missing-regulator-boot-on",
+    "missing-regulator-always-on",
+    "panel-still-owns-gpio54",
+    "split-or-missing-shared-gate"
+  ],
+  "protected_source_checks": {
+    "initial_selected_input_metadata_unchanged": true,
+    "final_source_files_unchanged": true
+  },
+  "limits": {
+    "regulator_core_and_devres_mocked_in_host_fixture": true,
+    "final_provider_always_on": true,
+    "last_detach_means_gpio_low": false,
+    "dt_schema_validation_run": false,
+    "full_kernel_or_signed_modules_built": false,
+    "media_constructed": false,
+    "runtime_board_model_dtb_replaced": false,
+    "guest_started": false,
+    "physical_hardware_tested": false
+  }
+}

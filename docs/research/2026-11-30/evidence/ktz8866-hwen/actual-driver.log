@@ -1,0 +1,3 @@
+patching file drivers/video/backlight/tb371fc-ktz8866.c
+PASS: 14 actual-driver scenarios (mocked supplier/devres/transport)
+retained fixture work: /work/continue-91bf-linux/ktz-sync-verify01/actual-driver
