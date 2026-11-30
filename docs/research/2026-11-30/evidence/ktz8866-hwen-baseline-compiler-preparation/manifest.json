@@ -1,0 +1,1061 @@
+{
+  "all_raw_json_copied_as_original_bytes": true,
+  "baseline_body_budget_seconds": 21600,
+  "baseline_host_budget_seconds": 21900,
+  "baseline_live_checkpoint_or_inventory_body_included": false,
+  "baseline_qualified": false,
+  "baseline_state": "launched-pending-joint-qualification",
+  "bounded_construct_file_observations_included": true,
+  "compiler_body_budget_seconds": 600,
+  "compiler_host_budget_seconds": 900,
+  "compiler_probe_passed": true,
+  "compiler_queries": 5,
+  "complete_sysroot_closure_claimed": false,
+  "construction_coverage": {
+    "inventory_entries": 92484,
+    "new_regular": 1464,
+    "ordinary_makefile_kbuild": 3165,
+    "prior_failure_preserved": true,
+    "prior_global_final_stat_claimed": false,
+    "prior_regular": 1701,
+    "read02_actual_worker_body_published_as_separate_file": false,
+    "read02_actual_worker_source": {
+      "bytes": 477199,
+      "sha256": "363b7a5f47e23f1af7d792ff515f0d24e9336d940f99d64d880068be6dee256f",
+      "template_sha256": "0dd8c50264c734038c49adcfcd6f600828b03bd9960a18675562d0da3c47fcdc"
+    },
+    "read02_host_contains_template_and_exact_prior_binding_algorithm": true,
+    "same_basename_symlinks": 0,
+    "source_review_predates_actual_include_queries": true,
+    "userprogs_hit_files": 15,
+    "whole_source_tree_reverified": false
+  },
+  "created_utc": "2026-11-30T17:34:53.600347+00:00",
+  "current_binary_hashes_are_not_historical_binary_hashes": true,
+  "files": [
+    {
+      "bytes": 5094,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/README.md",
+      "sha256": "8b40947305af65d4b9f4fea4d1d4e7aee96b74b4633b62206326e61a23db9699",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249481606269,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205413,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249481606269,
+        "st_nlink": 1,
+        "st_size": 5094,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/README.md"
+    },
+    {
+      "bytes": 1640,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/derivation-checks.json",
+      "sha256": "d0bf31f69fd52638b870f35dff0c475979f4b3336761b0166253735ec745512d",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249484606435,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205417,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249484606435,
+        "st_nlink": 1,
+        "st_size": 1640,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/derivation-checks.json"
+    },
+    {
+      "bytes": 10514,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/hwen-baseline-recovery01-host.py",
+      "sha256": "ffe75799deeb99425e582727462f4d841646163cb7bd54d5e4aea73d9500f411",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249481606269,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205412,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249481606269,
+        "st_nlink": 1,
+        "st_size": 10514,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/hwen-baseline-recovery01-host.py"
+    },
+    {
+      "bytes": 3152,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/launch.json",
+      "sha256": "10cdd4705c18b16526ead8ef49cb2f250a29e8b13162a38964bb7c2717a6df6c",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055749633458582,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204272,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055749633458582,
+        "st_nlink": 1,
+        "st_size": 3152,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery01-host/launch.json"
+    },
+    {
+      "bytes": 30840,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/outer-from-c704.diff",
+      "sha256": "b8cb6a6cf5fb3e713db9dc0bc379e8afc8d737dfe7dba89d70e5d0ea6318f9e4",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249483606380,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205415,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249483606380,
+        "st_nlink": 1,
+        "st_size": 30840,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/outer-from-c704.diff"
+    },
+    {
+      "bytes": 2299,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/plan.json",
+      "sha256": "a5c5a0dccda3efd0c4312c3507d67c3ac83fcaae9630671532fd77f422744c83",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249483606380,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205416,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249483606380,
+        "st_nlink": 1,
+        "st_size": 2299,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/plan.json"
+    },
+    {
+      "bytes": 1846,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/prepared-source.json",
+      "sha256": "5671a2a2a1769c7765374d2eb48220bb6f515ff9059e7100f39b65fa2fcee69b",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249485606491,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205418,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249485606491,
+        "st_nlink": 1,
+        "st_size": 1846,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/prepared-source.json"
+    },
+    {
+      "bytes": 73604,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/producer-from-9bba.diff",
+      "sha256": "32360d598cf86fc3b57ee761d33376d71bcee899d56365daac85006ea194f09d",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249482606325,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205414,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249482606325,
+        "st_nlink": 1,
+        "st_size": 73604,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/producer-from-9bba.diff"
+    },
+    {
+      "bytes": 43999,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/recover_baseline.py",
+      "sha256": "0c85e739463d70b6ce30d182b8c7b2c34c7acbd350a678eaccdea2112801bb3c",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249479606158,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205410,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249479606158,
+        "st_nlink": 1,
+        "st_size": 43999,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/recover_baseline.py"
+    },
+    {
+      "bytes": 3302,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/root-static-review.json",
+      "sha256": "d0326435c602f833152bc832fb0676b3a8215e0eb95c90eb0b5bd90358df64ba",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055747998367211,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205526,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055747998367211,
+        "st_nlink": 1,
+        "st_size": 3302,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/review01/root-static-review.json"
+    },
+    {
+      "bytes": 40150,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/run_recovery.py",
+      "sha256": "1bd653745c3321a0fc2a3f7bcb160d4237a57dff44cbcb93567cb2cc5d6a3963",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055249480606213,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205411,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796055249480606213,
+        "st_nlink": 1,
+        "st_size": 40150,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-preparation01/run_recovery.py"
+    },
+    {
+      "bytes": 0,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/clang-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723116479785,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205867,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723116479785,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/clang-version.stderr"
+    },
+    {
+      "bytes": 118,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/clang-version.stdout",
+      "sha256": "d55fcb3e9abb393ac95ffffa5fe52c13c79abead018abb911a0f46a324b0f91d",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723117479840,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205868,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723117479840,
+        "st_nlink": 1,
+        "st_size": 118,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/clang-version.stdout"
+    },
+    {
+      "bytes": 0,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/compat-cc-include.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723117479840,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205869,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723117479840,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/compat-cc-include.stderr"
+    },
+    {
+      "bytes": 38,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/compat-cc-include.stdout",
+      "sha256": "764eadb8d5174a5340c34f0f8f6afccf990d83695ba02f75026289413476b437",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723118479895,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205870,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723118479895,
+        "st_nlink": 1,
+        "st_size": 38,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/compat-cc-include.stdout"
+    },
+    {
+      "bytes": 0,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/ld-lld-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723119479951,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205871,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723119479951,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/ld-lld-version.stderr"
+    },
+    {
+      "bytes": 48,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/ld-lld-version.stdout",
+      "sha256": "e3d624696544a4d73ac6c4f364ddf6f6fbcd9b1b959025c7997f02fe2ffa4a13",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723119479951,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205872,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723119479951,
+        "st_nlink": 1,
+        "st_size": 48,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/ld-lld-version.stdout"
+    },
+    {
+      "bytes": 0,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/main-cc-include.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723120480007,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205873,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723120480007,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/main-cc-include.stderr"
+    },
+    {
+      "bytes": 38,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/main-cc-include.stdout",
+      "sha256": "764eadb8d5174a5340c34f0f8f6afccf990d83695ba02f75026289413476b437",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723121480062,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204278,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723121480062,
+        "st_nlink": 1,
+        "st_size": 38,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/main-cc-include.stdout"
+    },
+    {
+      "bytes": 0,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/pahole-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723122480118,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204279,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723122480118,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/pahole-version.stderr"
+    },
+    {
+      "bytes": 6,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/pahole-version.stdout",
+      "sha256": "fc151023d2b883ab5535ed5fde59110788a12fa1e6f179a30992d81bee72c311",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723122480118,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204280,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723122480118,
+        "st_nlink": 1,
+        "st_size": 6,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/pahole-version.stdout"
+    },
+    {
+      "bytes": 29202,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/actual/result.json",
+      "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723123480173,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204281,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723123480173,
+        "st_nlink": 1,
+        "st_size": 29202,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/result.json"
+    },
+    {
+      "bytes": 1923,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/agent-actual-review.json",
+      "sha256": "f1cba71dbe4a34f9d77c49ee90dffa84d90cd5fea6e6c5e7aa9c436b67b8ae24",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057936919343958,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206396,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057936919343958,
+        "st_nlink": 1,
+        "st_size": 1923,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/agent-actual-review.json"
+    },
+    {
+      "bytes": 67290,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/host-result.json",
+      "sha256": "07059611d74220cc20ab85bf0d0b3308c97bb67fedb6c2848485d7d5acbe71b1",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057723130480561,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204283,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057723127480395,
+        "st_nlink": 1,
+        "st_size": 67290,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/host-result.json"
+    },
+    {
+      "bytes": 37381,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/host.py",
+      "sha256": "5dea6028a0e139bb535cd91c0a811862e2308c443fe83994c72708dc2958ce5b",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057621436837461,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205439,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057621436837461,
+        "st_nlink": 1,
+        "st_size": 37381,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/host.py"
+    },
+    {
+      "bytes": 1809,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/plan.json",
+      "sha256": "6c49020f4c5379fd329b66acc1abe99a0758ae0c66ceb0163edc2f5b559a2df8",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057621437837516,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207360,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057621437837516,
+        "st_nlink": 1,
+        "st_size": 1809,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/plan.json"
+    },
+    {
+      "bytes": 1772,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/prepared-source.json",
+      "sha256": "0dfaf2d86e7cfd1a805d7218cf0de015159f89d34cdc430e68f0b9f6f081a9f2",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057621437837516,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207361,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057621437837516,
+        "st_nlink": 1,
+        "st_size": 1772,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/prepared-source.json"
+    },
+    {
+      "bytes": 18964,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/compiler/probe.py",
+      "sha256": "e2bc63242728df5a693dfd077c8153fad9aff03092ce96333fab49116c8e5984",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057621434837350,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205436,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057621434837350,
+        "st_nlink": 1,
+        "st_size": 18964,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/probe.py"
+    },
+    {
+      "bytes": 9759,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/audit-host-result.json",
+      "sha256": "7e53ac26fc27b26dcea6e8e679dc0855e4ce585cd7d34a9bdae5ee7f0b81c4cd",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057794162422208,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206760,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057794162422208,
+        "st_nlink": 1,
+        "st_size": 9759,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-historical-public-inputs-audit01/host-result.json"
+    },
+    {
+      "bytes": 12417,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/audit-host.py",
+      "sha256": "d89924670c8ccb3d30895cd4d5c3ce2060b729ca6d703092b9c47421ca25ab44",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057773851295119,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207363,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057773851295119,
+        "st_nlink": 1,
+        "st_size": 12417,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-historical-public-inputs-audit01.py"
+    },
+    {
+      "bytes": 64808,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/audit-result.json",
+      "sha256": "b46aae34b372f5977d887b2ba4999439b3af8024cd293272bdebfbe2295c7a13",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796059577004354214,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205876,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059577004354214,
+        "st_nlink": 1,
+        "st_size": 64808,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-receipts-capture01/historical-audit-result.json"
+    },
+    {
+      "bytes": 5105,
+      "extraction": {
+        "actual_argv_last_argument_bytes_equal": true,
+        "actual_invocation_host_receipt_sha256": "7e53ac26fc27b26dcea6e8e679dc0855e4ce585cd7d34a9bdae5ee7f0b81c4cd",
+        "constant": "WORKER",
+        "method": "ast.literal_eval of exact frozen host source"
+      },
+      "kind": "verbatim-extracted-actual-worker",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/audit-worker.py",
+      "sha256": "f55534d3e41b7b0acb003f1c7e3849c2c1541d3c3acd5a0749e2e6961c7e5cc8",
+      "source_container_identity": {
+        "bytes": 12417,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-historical-public-inputs-audit01.py",
+        "sha256": "d89924670c8ccb3d30895cd4d5c3ce2060b729ca6d703092b9c47421ca25ab44"
+      },
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057773851295119,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207363,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057773851295119,
+        "st_nlink": 1,
+        "st_size": 12417,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-historical-public-inputs-audit01.py"
+    },
+    {
+      "bytes": 107898,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/capture-host-result.json",
+      "sha256": "e7c844f404ff3618281c6d713763c6ee01d7fd3e6f28603d5fb89a9214b0a60e",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796059578071413426,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204911,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059578071413426,
+        "st_nlink": 1,
+        "st_size": 107898,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-receipts-capture01/host-result.json"
+    },
+    {
+      "bytes": 6732,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/capture-host.py",
+      "sha256": "df2317a43272c4fe45710d23411670f102a446a12d6f4f54db9214aa166e0ea9",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796059555600166470,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205681,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796059555600166470,
+        "st_nlink": 1,
+        "st_size": 6732,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-receipts-capture01.py"
+    },
+    {
+      "bytes": 9207,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/copy-host-result.json",
+      "sha256": "9e9d0f607fdce5fc47516538989d6c2fedddfad92bd13940bbee2abe77c533ed",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057440784783046,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206754,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057440783782990,
+        "st_nlink": 1,
+        "st_size": 9207,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-recovery01/host-result.json"
+    },
+    {
+      "bytes": 11641,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/copy-host.py",
+      "sha256": "bd3300b31534bb36e6a559263c7e78def01e66bbe13965d47744133809bbb760",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057399818502121,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204897,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057399818502121,
+        "st_nlink": 1,
+        "st_size": 11641,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-recovery01.py"
+    },
+    {
+      "bytes": 9351,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/copy-result.json",
+      "sha256": "a4bb2ceb3d2c0dc58a74a8f1299bc1b456e4853ba6ce2e033657e42f01f095a7",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796059577006354325,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205877,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059577006354325,
+        "st_nlink": 1,
+        "st_size": 9351,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-receipts-capture01/public-copy-result.json"
+    },
+    {
+      "bytes": 4640,
+      "extraction": {
+        "actual_argv_last_argument_bytes_equal": true,
+        "actual_invocation_host_receipt_sha256": "9e9d0f607fdce5fc47516538989d6c2fedddfad92bd13940bbee2abe77c533ed",
+        "constant": "WORKER",
+        "method": "ast.literal_eval of exact frozen host source"
+      },
+      "kind": "verbatim-extracted-actual-worker",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/public-inputs/copy-worker.py",
+      "sha256": "6846076b38a14bf2fd8d62b87fbedce77767a973084a844572984291ba3522e1",
+      "source_container_identity": {
+        "bytes": 11641,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-recovery01.py",
+        "sha256": "bd3300b31534bb36e6a559263c7e78def01e66bbe13965d47744133809bbb760"
+      },
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057399818502121,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204897,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796057399818502121,
+        "st_nlink": 1,
+        "st_size": 11641,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-public-input-recovery01.py"
+    },
+    {
+      "bytes": 2573,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/primary/Kbuild",
+      "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057009497769799,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206616,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057009497769799,
+        "st_nlink": 1,
+        "st_size": 2573,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-review01/primary-public-source/Kbuild"
+    },
+    {
+      "bytes": 1999,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/primary/kernel/bpf/Makefile",
+      "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057009498769855,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206619,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057009498769855,
+        "st_nlink": 1,
+        "st_size": 1999,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-review01/primary-public-source/kernel/bpf/Makefile"
+    },
+    {
+      "bytes": 6339,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read01/host-result.json",
+      "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055086095533456,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205734,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055086095533456,
+        "st_nlink": 1,
+        "st_size": 6339,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01/host-result.json"
+    },
+    {
+      "bytes": 26761,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read01/host.py",
+      "sha256": "c03bafabd285eb51d8fef1491377bc66b564b456cecc13198cb37b4daef7d7a8",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796054486793253824,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206236,
+        "st_mode": 33216,
+        "st_mtime_ns": 1796054486793253824,
+        "st_nlink": 1,
+        "st_size": 26761,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01.py"
+    },
+    {
+      "bytes": 2822526,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read01/partial.json",
+      "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796055086085532901,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205733,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055086085532901,
+        "st_nlink": 1,
+        "st_size": 2822526,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01/kernel-userprogs-public-inputs.json"
+    },
+    {
+      "bytes": 2136347,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read02/events.jsonl",
+      "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796056774339676641,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207107,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796056774339676641,
+        "st_nlink": 1,
+        "st_size": 2136347,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02/construction-difference-events.jsonl"
+    },
+    {
+      "bytes": 32866,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read02/host-result.json",
+      "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796056775594746520,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207136,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796056775594746520,
+        "st_nlink": 1,
+        "st_size": 32866,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02/host-result.json"
+    },
+    {
+      "bytes": 29794,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read02/host.py",
+      "sha256": "216c8565ec27cd55b8ebfc7351137c0ae05554398785d6b5f6ceaeffecfa7a5b",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796056081720015835,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14204778,
+        "st_mode": 33216,
+        "st_mtime_ns": 1796056081718015723,
+        "st_nlink": 1,
+        "st_size": 29794,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02.py"
+    },
+    {
+      "bytes": 58169,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/read02/terminal.json",
+      "sha256": "3b7eb0b99e76ea61049da0b12902c28318dec92be3a73f54ff5949ccf0efbb41",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796056774354677476,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207109,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796056774354677476,
+        "st_nlink": 1,
+        "st_size": 58169,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02/worker-terminal.json"
+    },
+    {
+      "bytes": 13726,
+      "kind": "verbatim-original",
+      "original_bytes_preserved": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/userprogs/review.json",
+      "sha256": "9ed834578b2d1ba405731541164dc3d29ec8d809217c207aecc1b141611b323f",
+      "source_observed_stat": {
+        "st_ctime_ns": 1796057009500769966,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206620,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057009500769966,
+        "st_nlink": 1,
+        "st_size": 13726,
+        "st_uid": 1000
+      },
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-review01/review-result.json"
+    },
+    {
+      "bytes": 19436,
+      "kind": "new-publication-draft",
+      "repo_path": "docs/research/2026-11-30/ktz8866-hwen-baseline-recovery-compiler.md",
+      "sha256": "801da3d3be5198159b649ece7f38ea68715d61452a8dc555dbda4007d0460f7d"
+    },
+    {
+      "bytes": 3236,
+      "kind": "new-publication-draft",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/README.md",
+      "sha256": "5b7883562a26efc46bb14883269a499f0e056958767d0a16d4aee60bfad11d3f"
+    }
+  ],
+  "git_commands_executed": false,
+  "include_file_contents_read": false,
+  "large_inventory_bodies_included": false,
+  "listed_file_count": 50,
+  "manifest_excluded_from_its_own_hash_list": true,
+  "new_compiler_admission_validator_runtime_qualification_included": false,
+  "old_sysroot_recreated": false,
+  "prerequisite": {
+    "added_file_count": 60,
+    "commit": "67444e6e13c4ae0790b9395265c4dfed35714b9f",
+    "manifest": "docs/research/2026-11-30/evidence/ktz8866-hwen-fd-recovery/manifest.json",
+    "report": "docs/research/2026-11-30/ktz8866-hwen-continuation-emfile.md",
+    "repository": "cyjin-yl/TB371FC-6.12",
+    "tree": "6c3d3621303f282de9e4540f99282a56a69c5885"
+  },
+  "previous_preparation_preserved": {
+    "manifest": {
+      "bytes": 24687,
+      "sha256": "a82125982ad99f19d0081c871265e133056ca936677da76fc55e8da69f6b6e28"
+    },
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-baseline-publication-preparation01"
+  },
+  "private_key_or_blocked_driver_body_included": false,
+  "public_input_recovery": {
+    "available_origin_count": 42,
+    "copied_bytes": 355620,
+    "old_namespace_continuity_claimed": false,
+    "only_unavailable_origin": "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509",
+    "origin_count": 43,
+    "receipts_captured_once_readonly": true,
+    "reference_payloads_reopened_by_capture": false,
+    "six_files_actual": true,
+    "unique_current_file_count": 40
+  },
+  "publication_status": "revision02-prepared-for-root-review-no-git-write",
+  "pushed": false,
+  "raw_diff_whitespace_exceptions": {
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/outer-from-c704.diff": {
+      "bytes": 30840,
+      "preserve_original_bytes": true,
+      "sha256": "b8cb6a6cf5fb3e713db9dc0bc379e8afc8d737dfe7dba89d70e5d0ea6318f9e4",
+      "trailing_context_whitespace_lines": [
+        26,
+        58,
+        89,
+        93,
+        108,
+        177,
+        198,
+        207,
+        265,
+        285,
+        317,
+        331,
+        425,
+        430,
+        508
+      ]
+    },
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-baseline-compiler-preparation/baseline/producer-from-9bba.diff": {
+      "bytes": 73604,
+      "preserve_original_bytes": true,
+      "sha256": "32360d598cf86fc3b57ee761d33376d71bcee899d56365daac85006ea194f09d",
+      "trailing_context_whitespace_lines": [
+        34,
+        332,
+        347,
+        623,
+        669,
+        1147
+      ]
+    }
+  },
+  "repository_files_written": false,
+  "schema": "tb371fc-hwen-baseline-compiler-publication-manifest-v2",
+  "source_stat_semantics": "Current nine-field host metadata; embedded historical/container receipt metadata copied without changes.",
+  "total_proposed_file_count_including_manifest": 51,
+  "verbatim_extracted_actual_worker_count": 2,
+  "verbatim_original_count": 46,
+  "whole_source_tree_cache_or_media_payloads_included": false
+}

@@ -1,0 +1,48 @@
+{
+  "all_forced_cleanup_false": true,
+  "all_owned_pidfd_closed_before_finalization": true,
+  "baseline_running_task_changed": false,
+  "binary_bytes_read_before_plus_after": 12007264,
+  "body": {
+    "bytes": 29202,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/result.json",
+    "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe"
+  },
+  "body_original_host_copy": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/actual-evidence/result.json",
+  "complete_sysroot_closure_claimed": false,
+  "five_actual_exit_zero_wait_reap_ECHILD": true,
+  "five_queries_exact": true,
+  "full9stat_before_after_equal": true,
+  "historical_tool_hashes_not_asserted": true,
+  "historical_versions_match_current": true,
+  "host": {
+    "bytes": 67290,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-host/host-result.json",
+    "sha256": "07059611d74220cc20ab85bf0d0b3308c97bb67fedb6c2848485d7d5acbe71b1"
+  },
+  "include_directory": {
+    "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+    "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+    "stat": {
+      "st_ctime_ns": 1795387806922033333,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 16436551,
+      "st_mode": 16877,
+      "st_mtime_ns": 1795387806922033333,
+      "st_nlink": 9,
+      "st_size": 210,
+      "st_uid": 0
+    },
+    "symlink_chain": []
+  },
+  "main_and_compat_include_same": true,
+  "old_sysroot_errno": 2,
+  "passed": true,
+  "reviewed_utc": "2026-11-30T16:58:56.920429+00:00",
+  "schema": "tb371fc-hwen-compiler-tools-probe-actual-review-v1",
+  "scope": "Five current resource/version queries and current public-tool/source identities; does not alone establish complete kernel compiler/sysroot closure.",
+  "source_count": 5,
+  "three_host_clients_actual_zero_reap_ECHILD": true,
+  "tool_count": 3
+}

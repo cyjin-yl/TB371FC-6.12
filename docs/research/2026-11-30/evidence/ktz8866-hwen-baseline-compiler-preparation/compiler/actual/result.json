@@ -1,0 +1,879 @@
+{
+  "automatic_retry_permitted": false,
+  "cancelled_signal": null,
+  "cc_argument": "CC=clang --sysroot=/work/research5-services/target-sysroot",
+  "cc_compat_definition": {
+    "CLANG_FLAGS_added_to_lookup": false,
+    "added_argv": [
+      "--target=arm-linux-gnueabi"
+    ],
+    "inherits_main_CC": true,
+    "source_path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/kernel/vdso32/Makefile",
+    "source_sha256": "04e158ea1d56c6c4269a3a0d0afa1cb93222d447d4f0669f8c53e4503a7acd92"
+  },
+  "combined_query_output_limit_bytes": 65536,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "clang",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 17.100444392999634,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:55:04.519694+00:00",
+      "forced_cleanup": false,
+      "name": "clang-version",
+      "output_limit_bytes": 65536,
+      "pid": 416180,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "historical_node_count": 1,
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416180,
+              "pid": 416180,
+              "ppid": 416174,
+              "sid": 416180,
+              "starttime_ticks": 50931211,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T16:54:47.459897+00:00",
+            "ownership_evidence": "direct-Popen-child",
+            "pidfd_retirement": {
+              "poll_events": 1,
+              "reason": "pidfd-poll-exit"
+            }
+          }
+        ],
+        "open_owned_pidfd_count": 0,
+        "pidfd_errors": [],
+        "pidfd_evidence_precedes_final_close": true,
+        "pidfd_lifecycle": {
+          "closed_at_finalization": 0,
+          "owned_closed": 1,
+          "owned_opened": 1,
+          "peak_owned_handles": 1,
+          "retired_after_actual_wait": 0,
+          "retired_on_poll_exit": 1
+        },
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416180,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "scan_errors": [],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "resolved_executable": "/usr/lib/llvm-19/bin/clang",
+      "started_utc": "2026-11-30T16:54:47.414136+00:00",
+      "stderr": {
+        "bytes": 0,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/clang-version.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": ""
+      },
+      "stdout": {
+        "bytes": 118,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/clang-version.stdout",
+        "sha256": "d55fcb3e9abb393ac95ffffa5fe52c13c79abead018abb911a0f46a324b0f91d",
+        "text": "Debian clang version 19.1.7 (3+b1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-19/bin\n"
+      },
+      "timeout_seconds": 45
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "ld.lld",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 0.8653777089784853,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:55:05.861613+00:00",
+      "forced_cleanup": false,
+      "name": "ld-lld-version",
+      "output_limit_bytes": 65536,
+      "pid": 416181,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "historical_node_count": 1,
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416181,
+              "pid": 416181,
+              "ppid": 416174,
+              "sid": 416181,
+              "starttime_ticks": 50932969,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T16:55:05.039205+00:00",
+            "ownership_evidence": "direct-Popen-child",
+            "pidfd_retirement": {
+              "poll_events": 1,
+              "reason": "pidfd-poll-exit"
+            }
+          }
+        ],
+        "open_owned_pidfd_count": 0,
+        "pidfd_errors": [],
+        "pidfd_evidence_precedes_final_close": true,
+        "pidfd_lifecycle": {
+          "closed_at_finalization": 0,
+          "owned_closed": 1,
+          "owned_opened": 1,
+          "peak_owned_handles": 1,
+          "retired_after_actual_wait": 0,
+          "retired_on_poll_exit": 1
+        },
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416181,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "scan_errors": [],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "resolved_executable": "/usr/lib/llvm-19/bin/lld",
+      "started_utc": "2026-11-30T16:55:04.996205+00:00",
+      "stderr": {
+        "bytes": 0,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/ld-lld-version.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": ""
+      },
+      "stdout": {
+        "bytes": 48,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/ld-lld-version.stdout",
+        "sha256": "e3d624696544a4d73ac6c4f364ddf6f6fbcd9b1b959025c7997f02fe2ffa4a13",
+        "text": "Debian LLD 19.1.7 (compatible with GNU linkers)\n"
+      },
+      "timeout_seconds": 45
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "pahole",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 1.1012804679921828,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:55:07.303098+00:00",
+      "forced_cleanup": false,
+      "name": "pahole-version",
+      "output_limit_bytes": 65536,
+      "pid": 416182,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "historical_node_count": 1,
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416182,
+              "pid": 416182,
+              "ppid": 416174,
+              "sid": 416182,
+              "starttime_ticks": 50933086,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T16:55:06.206559+00:00",
+            "ownership_evidence": "direct-Popen-child",
+            "pidfd_retirement": {
+              "poll_events": 1,
+              "reason": "pidfd-poll-exit"
+            }
+          }
+        ],
+        "open_owned_pidfd_count": 0,
+        "pidfd_errors": [],
+        "pidfd_evidence_precedes_final_close": true,
+        "pidfd_lifecycle": {
+          "closed_at_finalization": 0,
+          "owned_closed": 1,
+          "owned_opened": 1,
+          "peak_owned_handles": 1,
+          "retired_after_actual_wait": 0,
+          "retired_on_poll_exit": 1
+        },
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416182,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "scan_errors": [],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "resolved_executable": "/usr/bin/pahole",
+      "started_utc": "2026-11-30T16:55:06.201805+00:00",
+      "stderr": {
+        "bytes": 0,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/pahole-version.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": ""
+      },
+      "stdout": {
+        "bytes": 6,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/pahole-version.stdout",
+        "sha256": "fc151023d2b883ab5535ed5fde59110788a12fa1e6f179a30992d81bee72c311",
+        "text": "v1.30\n"
+      },
+      "timeout_seconds": 45
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "clang",
+        "--sysroot=/work/research5-services/target-sysroot",
+        "-print-file-name=include"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 1.5120733210351318,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:55:09.778546+00:00",
+      "forced_cleanup": false,
+      "name": "main-cc-include",
+      "output_limit_bytes": 65536,
+      "pid": 416183,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "historical_node_count": 1,
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416183,
+              "pid": 416183,
+              "ppid": 416174,
+              "sid": 416183,
+              "starttime_ticks": 50933292,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T16:55:08.276505+00:00",
+            "ownership_evidence": "direct-Popen-child",
+            "pidfd_retirement": {
+              "poll_events": 1,
+              "reason": "pidfd-poll-exit"
+            }
+          }
+        ],
+        "open_owned_pidfd_count": 0,
+        "pidfd_errors": [],
+        "pidfd_evidence_precedes_final_close": true,
+        "pidfd_lifecycle": {
+          "closed_at_finalization": 0,
+          "owned_closed": 1,
+          "owned_opened": 1,
+          "peak_owned_handles": 1,
+          "retired_after_actual_wait": 0,
+          "retired_on_poll_exit": 1
+        },
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416183,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "scan_errors": [],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "resolved_executable": "/usr/lib/llvm-19/bin/clang",
+      "started_utc": "2026-11-30T16:55:08.266467+00:00",
+      "stderr": {
+        "bytes": 0,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/main-cc-include.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": ""
+      },
+      "stdout": {
+        "bytes": 38,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/main-cc-include.stdout",
+        "sha256": "764eadb8d5174a5340c34f0f8f6afccf990d83695ba02f75026289413476b437",
+        "text": "/usr/lib/llvm-19/lib/clang/19/include\n"
+      },
+      "timeout_seconds": 45
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "clang",
+        "--sysroot=/work/research5-services/target-sysroot",
+        "--target=arm-linux-gnueabi",
+        "-print-file-name=include"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 1.8131726590218022,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:55:22.071784+00:00",
+      "forced_cleanup": false,
+      "name": "compat-cc-include",
+      "output_limit_bytes": 65536,
+      "pid": 416184,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "historical_node_count": 1,
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416184,
+              "pid": 416184,
+              "ppid": 416174,
+              "sid": 416184,
+              "starttime_ticks": 50934499,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T16:55:20.336013+00:00",
+            "ownership_evidence": "direct-Popen-child",
+            "pidfd_retirement": {
+              "poll_events": 1,
+              "reason": "pidfd-poll-exit"
+            }
+          }
+        ],
+        "open_owned_pidfd_count": 0,
+        "pidfd_errors": [],
+        "pidfd_evidence_precedes_final_close": true,
+        "pidfd_lifecycle": {
+          "closed_at_finalization": 0,
+          "owned_closed": 1,
+          "owned_opened": 1,
+          "peak_owned_handles": 1,
+          "retired_after_actual_wait": 0,
+          "retired_on_poll_exit": 1
+        },
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416184,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "scan_errors": [],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "resolved_executable": "/usr/lib/llvm-19/bin/clang",
+      "started_utc": "2026-11-30T16:55:20.229206+00:00",
+      "stderr": {
+        "bytes": 0,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/compat-cc-include.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "text": ""
+      },
+      "stdout": {
+        "bytes": 38,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/compat-cc-include.stdout",
+        "sha256": "764eadb8d5174a5340c34f0f8f6afccf990d83695ba02f75026289413476b437",
+        "text": "/usr/lib/llvm-19/lib/clang/19/include\n"
+      },
+      "timeout_seconds": 45
+    }
+  ],
+  "compile_or_make_executed": false,
+  "complete": true,
+  "complete_sysroot_closure_claimed": false,
+  "current_version_first_lines": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "pahole": "v1.30"
+  },
+  "elapsed_seconds": 41.1803447920247,
+  "exact_env": {
+    "LC_ALL": "C",
+    "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TZ": "UTC"
+  },
+  "finished_utc": "2026-11-30T16:55:22.676598+00:00",
+  "full_source_inventory_performed": false,
+  "historical_binary_hashes_available": false,
+  "historical_recorded_versions": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "pahole": "v1.30"
+  },
+  "include_directories": {
+    "compat-cc-include": {
+      "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "include_file_contents_read": false,
+      "lookup_argv": [
+        "clang",
+        "--sysroot=/work/research5-services/target-sysroot",
+        "--target=arm-linux-gnueabi",
+        "-print-file-name=include"
+      ],
+      "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "stat": {
+        "st_ctime_ns": 1795387806922033333,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16436551,
+        "st_mode": 16877,
+        "st_mtime_ns": 1795387806922033333,
+        "st_nlink": 9,
+        "st_size": 210,
+        "st_uid": 0
+      },
+      "stdout_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "symlink_chain": []
+    },
+    "main-cc-include": {
+      "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "include_file_contents_read": false,
+      "lookup_argv": [
+        "clang",
+        "--sysroot=/work/research5-services/target-sysroot",
+        "-print-file-name=include"
+      ],
+      "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "stat": {
+        "st_ctime_ns": 1795387806922033333,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16436551,
+        "st_mode": 16877,
+        "st_mtime_ns": 1795387806922033333,
+        "st_nlink": 9,
+        "st_size": 210,
+        "st_uid": 0
+      },
+      "stdout_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "symlink_chain": []
+    }
+  },
+  "include_directories_after": {
+    "compat-cc-include": {
+      "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "stat": {
+        "st_ctime_ns": 1795387806922033333,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16436551,
+        "st_mode": 16877,
+        "st_mtime_ns": 1795387806922033333,
+        "st_nlink": 9,
+        "st_size": 210,
+        "st_uid": 0
+      },
+      "symlink_chain": []
+    },
+    "main-cc-include": {
+      "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+      "stat": {
+        "st_ctime_ns": 1795387806922033333,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16436551,
+        "st_mode": 16877,
+        "st_mtime_ns": 1795387806922033333,
+        "st_nlink": 9,
+        "st_size": 210,
+        "st_uid": 0
+      },
+      "symlink_chain": []
+    }
+  },
+  "include_directory_metadata_stable": true,
+  "include_file_contents_read": false,
+  "missing_sysroot_recreated": false,
+  "missing_sysroot_stat": {
+    "errno": 2,
+    "error": "FileNotFoundError(2, 'No such file or directory')",
+    "observation": "ENOENT",
+    "path": "/work/research5-services/target-sysroot"
+  },
+  "old_initramfs_read": false,
+  "passed": true,
+  "private_key_read": false,
+  "query_count": 5,
+  "query_seconds": 45,
+  "resolved_tools_after": {
+    "clang": {
+      "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "bytes": 132352,
+      "canonical_path": "/usr/lib/llvm-19/bin/clang",
+      "name": "clang",
+      "requested_path": "/usr/lib/llvm-19/bin/clang",
+      "selected_path": "/usr/lib/llvm-19/bin/clang",
+      "sha256": "0a3c55936ac43954fbe4914e6e73b577ca9e35e75d89ef13d3e28c187f41ca1a",
+      "stat": {
+        "st_ctime_ns": 1795387810370222361,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16439995,
+        "st_mode": 33261,
+        "st_mtime_ns": 1749934299000000000,
+        "st_nlink": 1,
+        "st_size": 132352,
+        "st_uid": 0
+      },
+      "symlink_chain": []
+    },
+    "ld.lld": {
+      "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "bytes": 5634096,
+      "canonical_path": "/usr/lib/llvm-19/bin/lld",
+      "name": "ld.lld",
+      "requested_path": "/usr/lib/llvm-19/bin/ld.lld",
+      "selected_path": "/usr/lib/llvm-19/bin/ld.lld",
+      "sha256": "7a2fd87d82662beac4371a1a21067b37cd4b7d43777aa61c089d85c45f772f6e",
+      "stat": {
+        "st_ctime_ns": 1795387895772904098,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16443288,
+        "st_mode": 33261,
+        "st_mtime_ns": 1749934299000000000,
+        "st_nlink": 1,
+        "st_size": 5634096,
+        "st_uid": 0
+      },
+      "symlink_chain": [
+        {
+          "path": "/usr/lib/llvm-19/bin/ld.lld",
+          "stat": {
+            "st_ctime_ns": 1795387895772904098,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 16443290,
+            "st_mode": 41471,
+            "st_mtime_ns": 1749934299000000000,
+            "st_nlink": 1,
+            "st_size": 3,
+            "st_uid": 0
+          },
+          "target": "lld"
+        }
+      ]
+    },
+    "pahole": {
+      "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "bytes": 237184,
+      "canonical_path": "/usr/bin/pahole",
+      "name": "pahole",
+      "requested_path": "/usr/bin/pahole",
+      "selected_path": "/usr/bin/pahole",
+      "sha256": "b1e75981a1ef4a79eca394f420f63808ec6a8135ed742b46512430abe69c6134",
+      "stat": {
+        "st_ctime_ns": 1795387846439199647,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16441627,
+        "st_mode": 33261,
+        "st_mtime_ns": 1744957595000000000,
+        "st_nlink": 1,
+        "st_size": 237184,
+        "st_uid": 0
+      },
+      "symlink_chain": []
+    }
+  },
+  "resolved_tools_before": {
+    "clang": {
+      "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "bytes": 132352,
+      "canonical_path": "/usr/lib/llvm-19/bin/clang",
+      "name": "clang",
+      "requested_path": "/usr/lib/llvm-19/bin/clang",
+      "selected_path": "/usr/lib/llvm-19/bin/clang",
+      "sha256": "0a3c55936ac43954fbe4914e6e73b577ca9e35e75d89ef13d3e28c187f41ca1a",
+      "stat": {
+        "st_ctime_ns": 1795387810370222361,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16439995,
+        "st_mode": 33261,
+        "st_mtime_ns": 1749934299000000000,
+        "st_nlink": 1,
+        "st_size": 132352,
+        "st_uid": 0
+      },
+      "symlink_chain": []
+    },
+    "ld.lld": {
+      "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "bytes": 5634096,
+      "canonical_path": "/usr/lib/llvm-19/bin/lld",
+      "name": "ld.lld",
+      "requested_path": "/usr/lib/llvm-19/bin/ld.lld",
+      "selected_path": "/usr/lib/llvm-19/bin/ld.lld",
+      "sha256": "7a2fd87d82662beac4371a1a21067b37cd4b7d43777aa61c089d85c45f772f6e",
+      "stat": {
+        "st_ctime_ns": 1795387895772904098,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16443288,
+        "st_mode": 33261,
+        "st_mtime_ns": 1749934299000000000,
+        "st_nlink": 1,
+        "st_size": 5634096,
+        "st_uid": 0
+      },
+      "symlink_chain": [
+        {
+          "path": "/usr/lib/llvm-19/bin/ld.lld",
+          "stat": {
+            "st_ctime_ns": 1795387895772904098,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 16443290,
+            "st_mode": 41471,
+            "st_mtime_ns": 1749934299000000000,
+            "st_nlink": 1,
+            "st_size": 3,
+            "st_uid": 0
+          },
+          "target": "lld"
+        }
+      ]
+    },
+    "pahole": {
+      "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "bytes": 237184,
+      "canonical_path": "/usr/bin/pahole",
+      "name": "pahole",
+      "requested_path": "/usr/bin/pahole",
+      "selected_path": "/usr/bin/pahole",
+      "sha256": "b1e75981a1ef4a79eca394f420f63808ec6a8135ed742b46512430abe69c6134",
+      "stat": {
+        "st_ctime_ns": 1795387846439199647,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16441627,
+        "st_mode": 33261,
+        "st_mtime_ns": 1744957595000000000,
+        "st_nlink": 1,
+        "st_size": 237184,
+        "st_uid": 0
+      },
+      "symlink_chain": []
+    }
+  },
+  "schema": "tb371fc-hwen-compiler-tools-resource-probe-v1",
+  "single_executable_limit_bytes": 268435456,
+  "source_identities_before_after_equal": true,
+  "source_inputs_after": {
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01-preparation/probe.py": {
+      "bytes": 18964,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01-preparation/probe.py",
+      "sha256": "e2bc63242728df5a693dfd077c8153fad9aff03092ce96333fab49116c8e5984",
+      "stat": {
+        "st_ctime_ns": 1796057674667791310,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21989997,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796057674667791310,
+        "st_nlink": 1,
+        "st_size": 18964,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned_tree.py": {
+      "bytes": 13904,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796052350176314954,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21984296,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052350176314954,
+        "st_nlink": 1,
+        "st_size": 13904,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/Makefile": {
+      "bytes": 8563,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/Makefile",
+      "sha256": "5f5bd495541ee157d1688d217ee72bb17eaca09d3e198b9a14daf65f0a5ccd93",
+      "stat": {
+        "st_ctime_ns": 1796021392350295786,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21794308,
+        "st_mode": 33188,
+        "st_mtime_ns": 1792571469000000000,
+        "st_nlink": 1,
+        "st_size": 8563,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/kernel/vdso32/Makefile": {
+      "bytes": 5745,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/kernel/vdso32/Makefile",
+      "sha256": "04e158ea1d56c6c4269a3a0d0afa1cb93222d447d4f0669f8c53e4503a7acd92",
+      "stat": {
+        "st_ctime_ns": 1796021393271345563,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21796610,
+        "st_mode": 33188,
+        "st_mtime_ns": 1792571469000000000,
+        "st_nlink": 1,
+        "st_size": 5745,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out/.config": {
+      "bytes": 223595,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out/.config",
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+      "stat": {
+        "st_ctime_ns": 1796026366565565140,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21880471,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796026366565565140,
+        "st_nlink": 1,
+        "st_size": 223595,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_inputs_before": {
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01-preparation/probe.py": {
+      "bytes": 18964,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01-preparation/probe.py",
+      "sha256": "e2bc63242728df5a693dfd077c8153fad9aff03092ce96333fab49116c8e5984",
+      "stat": {
+        "st_ctime_ns": 1796057674667791310,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21989997,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796057674667791310,
+        "st_nlink": 1,
+        "st_size": 18964,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned_tree.py": {
+      "bytes": 13904,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796052350176314954,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21984296,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052350176314954,
+        "st_nlink": 1,
+        "st_size": 13904,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/Makefile": {
+      "bytes": 8563,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/Makefile",
+      "sha256": "5f5bd495541ee157d1688d217ee72bb17eaca09d3e198b9a14daf65f0a5ccd93",
+      "stat": {
+        "st_ctime_ns": 1796021392350295786,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21794308,
+        "st_mode": 33188,
+        "st_mtime_ns": 1792571469000000000,
+        "st_nlink": 1,
+        "st_size": 8563,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/kernel/vdso32/Makefile": {
+      "bytes": 5745,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/arch/arm64/kernel/vdso32/Makefile",
+      "sha256": "04e158ea1d56c6c4269a3a0d0afa1cb93222d447d4f0669f8c53e4503a7acd92",
+      "stat": {
+        "st_ctime_ns": 1796021393271345563,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21796610,
+        "st_mode": 33188,
+        "st_mtime_ns": 1792571469000000000,
+        "st_nlink": 1,
+        "st_size": 5745,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out/.config": {
+      "bytes": 223595,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out/.config",
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+      "stat": {
+        "st_ctime_ns": 1796026366565565140,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21880471,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796026366565565140,
+        "st_nlink": 1,
+        "st_size": 223595,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_inventory_reference": {
+    "bytes": 17407395,
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+  },
+  "started_utc": "2026-11-30T16:54:41.496557+00:00",
+  "tool_identities_before_after_equal": true,
+  "total_executable_content_bytes_read": 12007264,
+  "total_executable_content_read_limit_bytes": 536870912,
+  "worker_budget_seconds": 600,
+  "worker_pid": 416174
+}

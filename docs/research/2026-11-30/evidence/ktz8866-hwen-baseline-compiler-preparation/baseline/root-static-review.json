@@ -1,0 +1,89 @@
+{
+  "actual_fd02_component_required": true,
+  "baseline_success_not_yet_claimed": true,
+  "copy_and_isolation_share_7200_seconds": true,
+  "exact_five_phase_argv_reviewed": true,
+  "historical_failed_attempts_preserved": true,
+  "host_launch_and_cleanup_read": true,
+  "new_outer_admission_terminal_logic_read": true,
+  "new_producer_logic_read": true,
+  "no_make_media_or_guest": true,
+  "original_source_not_a_mutation_target": true,
+  "overall_21600_seconds": true,
+  "passed": true,
+  "patch_and_only_new_DTS_removal_share_60_seconds": true,
+  "reviewed_utc": "2026-11-30T16:22:27.999537+00:00",
+  "schema": "tb371fc-baseline-recovery-root-static-review-v1",
+  "source_pins": {
+    "derivation-checks.json": {
+      "bytes": 1640,
+      "sha256": "d0bf31f69fd52638b870f35dff0c475979f4b3336761b0166253735ec745512d"
+    },
+    "hwen-baseline-recovery01-host.py": {
+      "bytes": 10514,
+      "sha256": "ffe75799deeb99425e582727462f4d841646163cb7bd54d5e4aea73d9500f411"
+    },
+    "plan.json": {
+      "bytes": 2299,
+      "sha256": "a5c5a0dccda3efd0c4312c3507d67c3ac83fcaae9630671532fd77f422744c83"
+    },
+    "prepared-source.json": {
+      "bytes": 1846,
+      "sha256": "5671a2a2a1769c7765374d2eb48220bb6f515ff9059e7100f39b65fa2fcee69b"
+    },
+    "recover_baseline.py": {
+      "bytes": 43999,
+      "sha256": "0c85e739463d70b6ce30d182b8c7b2c34c7acbd350a678eaccdea2112801bb3c"
+    },
+    "run_recovery.py": {
+      "bytes": 40150,
+      "sha256": "1bd653745c3321a0fc2a3f7bcb160d4237a57dff44cbcb93567cb2cc5d6a3963"
+    }
+  },
+  "unchanged_lifecycle_AST_evidence": {
+    "checks": {
+      "ContinuationRunner_AST_unchanged": true,
+      "OwnedTree_AST_exact_actual5769": true,
+      "all_sources_and_embedded_reader_parse": true,
+      "fd_helper_process_info_AST_unchanged": true,
+      "fd_helper_process_snapshot_AST_unchanged": true,
+      "fd_helper_require_AST_unchanged": true,
+      "fd_helper_utc_AST_unchanged": true,
+      "host_now_AST_unchanged": true,
+      "host_proc_identity_AST_unchanged": true,
+      "host_require_AST_unchanged": true,
+      "host_run_client_AST_unchanged": true,
+      "outer_check_AST_unchanged": true,
+      "outer_checkpoint_AST_unchanged": true,
+      "outer_load_AST_unchanged": true,
+      "outer_publish_terminal_AST_unchanged": true,
+      "outer_read_AST_unchanged": true,
+      "outer_run_child_AST_unchanged": true,
+      "outer_stop_owned_AST_unchanged": true,
+      "outer_terminal_outcome_AST_unchanged": true,
+      "producer_publisher_only_fixed_result_filename": true
+    },
+    "entrypoints_imported_or_executed": false,
+    "host_parent": {
+      "bytes": 17337,
+      "sha256": "3c77d28d4c3c4232b7feb37768ba369f2d5229f591d66152b13e1890d00ade08"
+    },
+    "passed": true,
+    "runtime_tests_executed": false,
+    "schema": "tb371fc-baseline-recovery-static-derivation-v1",
+    "sources": {
+      "continue_hwen.py": {
+        "bytes": 47975,
+        "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e"
+      },
+      "owned_tree.py": {
+        "bytes": 13904,
+        "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6"
+      },
+      "run_continuation.py": {
+        "bytes": 35980,
+        "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+      }
+    }
+  }
+}

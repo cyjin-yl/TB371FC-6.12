@@ -1,0 +1,46 @@
+{
+  "checks": {
+    "ContinuationRunner_AST_unchanged": true,
+    "OwnedTree_AST_exact_actual5769": true,
+    "all_sources_and_embedded_reader_parse": true,
+    "fd_helper_process_info_AST_unchanged": true,
+    "fd_helper_process_snapshot_AST_unchanged": true,
+    "fd_helper_require_AST_unchanged": true,
+    "fd_helper_utc_AST_unchanged": true,
+    "host_now_AST_unchanged": true,
+    "host_proc_identity_AST_unchanged": true,
+    "host_require_AST_unchanged": true,
+    "host_run_client_AST_unchanged": true,
+    "outer_check_AST_unchanged": true,
+    "outer_checkpoint_AST_unchanged": true,
+    "outer_load_AST_unchanged": true,
+    "outer_publish_terminal_AST_unchanged": true,
+    "outer_read_AST_unchanged": true,
+    "outer_run_child_AST_unchanged": true,
+    "outer_stop_owned_AST_unchanged": true,
+    "outer_terminal_outcome_AST_unchanged": true,
+    "producer_publisher_only_fixed_result_filename": true
+  },
+  "entrypoints_imported_or_executed": false,
+  "host_parent": {
+    "bytes": 17337,
+    "sha256": "3c77d28d4c3c4232b7feb37768ba369f2d5229f591d66152b13e1890d00ade08"
+  },
+  "passed": true,
+  "runtime_tests_executed": false,
+  "schema": "tb371fc-baseline-recovery-static-derivation-v1",
+  "sources": {
+    "continue_hwen.py": {
+      "bytes": 47975,
+      "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e"
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6"
+    },
+    "run_continuation.py": {
+      "bytes": 35980,
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+    }
+  }
+}
