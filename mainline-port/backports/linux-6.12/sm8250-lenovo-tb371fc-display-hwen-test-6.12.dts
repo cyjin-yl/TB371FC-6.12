@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Explicit follow-up to the retained Linux 6.12 display/input profile.
+ * Pair with 0024-backlight-tb371fc-own-shared-hwen.patch after 0014.
+ * This is a logical HWEN gate; neither its voltage nor the KTZ VIN source
+ * is inferred from the panel's separate vddio rail.
+ */
+#include "sm8250-lenovo-tb371fc-display-input-test-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 shared backlight HWEN)";
+
+	backlight_hwen: regulator-backlight-hwen {
+		compatible = "regulator-fixed";
+		regulator-name = "tb371fc-backlight-hwen";
+		pinctrl-names = "default";
+		pinctrl-0 = <&backlight_hwen_default>;
+		gpio = <&tlmm 54 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		/*
+		 * Preserve an already high splash HWEN.  The provider requests
+		 * OUT_HIGH, never an initial OUT_LOW followed by enable.
+		 */
+		regulator-boot-on;
+		/* Preserve the legacy continuous-high handoff policy even when
+		 * modular consumers arrive after regulator late cleanup.
+		 */
+		regulator-always-on;
+		startup-delay-us = <150>;
+	};
+};
+
+&tlmm {
+	backlight_hwen_default: backlight-hwen-default-state {
+		pins = "gpio54";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+		/* The regulator owns the output level. */
+	};
+};
+
+/* The panel retains the other stock display GPIOs, without sharing GPIO54. */
+&display_active {
+	pins = "gpio33", "gpio77", "gpio78";
+};
+
+&backlight_a {
+	hwen-supply = <&backlight_hwen>;
+};
+
+&backlight_b {
+	hwen-supply = <&backlight_hwen>;
+};

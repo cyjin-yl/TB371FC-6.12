@@ -1,0 +1,7 @@
+patching file drivers/video/backlight/tb371fc-ktz8866.c
+FAIL: publication follows real initial writes
+FAIL: I2C must follow acquired HWEN and startup wait
+FAIL: original primary cannot qualify without HWEN ownership
+3 failed predicates
+retained fixture work: /work/continue-91bf-linux/ktz-sync-verify01/retained-negative
+PASS: retained post-0014 negative control rejected

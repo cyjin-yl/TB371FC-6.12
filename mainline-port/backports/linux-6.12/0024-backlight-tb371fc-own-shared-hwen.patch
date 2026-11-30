@@ -1,0 +1,156 @@
+Subject: [PATCH] backlight: tb371fc: acquire shared HWEN before the first I2C write
+
+The retained display DT lets the panel default pinctrl assert GPIO54, but
+the backlight may probe before the panel.  Neither successful registration
+nor a later high GPIO proves that the first I2C request met HWEN startup.
+
+Require a non-dummy hwen-supply shared by both halves.  Acquire/enable it
+before any register request and wait 150-200us even if boot-on or another
+consumer already enabled the gate.  Devres keeps the reference through
+remove and balances probe failures.  Initialize a secondary probed first,
+and publish the primary backlight only after the initial writes succeed.
+
+This supply is the shared logical HWEN gate, not a newly identified VIN
+rail.  Pair with sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts, which
+moves only GPIO54 out of the panel state and preserves an existing high
+splash level using regulator-boot-on.  Keep the retained base sources,
+0014 failure cleanup, and all historical recipe/media pins unchanged.
+
+Apply after 0014-backlight-tb371fc-unwind-failed-probe.patch to a fresh
+6.12.114 source copy.  A source delta is not a kernel/module/media receipt.
+
+diff --git a/drivers/video/backlight/tb371fc-ktz8866.c b/drivers/video/backlight/tb371fc-ktz8866.c
+--- a/drivers/video/backlight/tb371fc-ktz8866.c
++++ b/drivers/video/backlight/tb371fc-ktz8866.c
+@@ -9,12 +9,14 @@
+ 
+ #include <linux/backlight.h>
+ #include <linux/bitops.h>
++#include <linux/delay.h>
+ #include <linux/i2c.h>
+ #include <linux/list.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
+ #include <linux/of.h>
+ #include <linux/regmap.h>
++#include <linux/regulator/consumer.h>
+ 
+ #define TB371FC_KTZ8866_BRT_LSB		0x04
+ #define TB371FC_KTZ8866_BRT_MSB		0x05
+@@ -23,6 +25,7 @@
+ #define TB371FC_KTZ8866_ENABLE		BIT(6)
+ #define TB371FC_KTZ8866_MAX_BRIGHTNESS	2047
+ #define TB371FC_KTZ8866_DEFAULT_BRIGHTNESS 128
++#define TB371FC_KTZ8866_STARTUP_US		150
+ 
+ struct tb371fc_ktz8866 {
+ 	struct i2c_client *client;
+@@ -88,8 +91,9 @@
+ 	struct backlight_properties props = { 0 };
+ 	struct tb371fc_ktz8866 *ktz;
+ 	struct tb371fc_ktz8866 *peer;
++	unsigned int brightness;
+ 	bool primary;
+-	int ret = 0;
++	int ret;
+ 
+ 	ktz = devm_kzalloc(&client->dev, sizeof(*ktz), GFP_KERNEL);
+ 	if (!ktz)
+@@ -102,6 +106,24 @@
+ 		return dev_err_probe(&client->dev, PTR_ERR(ktz->regmap),
+ 				     "failed to initialize regmap\n");
+ 
++	/*
++	 * This shared supply represents HWEN, not an identified VIN rail.
++	 * The optional lookup forbids a dummy regulator: a missing supply is
++	 * an error, while an unbound supplier must retain -EPROBE_DEFER.
++	 */
++	ret = devm_regulator_get_enable_optional(&client->dev, "hwen");
++	if (ret)
++		return dev_err_probe(&client->dev, ret,
++				     "failed to enable shared HWEN gate\n");
++
++	/*
++	 * Keep our enable reference throughout probe/remove.  The supplier
++	 * may already be enabled by the bootloader or the other half, so
++	 * regulator_enable() need not execute its startup delay this time.
++	 */
++	usleep_range(TB371FC_KTZ8866_STARTUP_US,
++		     TB371FC_KTZ8866_STARTUP_US + 50);
++
+ 	primary = device_property_read_bool(&client->dev,
+ 					    "lenovo,primary-backlight");
+ 
+@@ -109,10 +131,26 @@
+ 	list_add_tail(&ktz->node, &tb371fc_ktz8866_devices);
+ 	i2c_set_clientdata(client, ktz);
+ 
+-	if (primary && !tb371fc_backlight) {
++	brightness = tb371fc_backlight ?
++		backlight_get_brightness(tb371fc_backlight) :
++		TB371FC_KTZ8866_DEFAULT_BRIGHTNESS;
++
++	/* A secondary probed first must initialize its own hardware too. */
++	if (primary) {
++		list_for_each_entry(peer, &tb371fc_ktz8866_devices, node) {
++			ret = tb371fc_ktz8866_write_level(peer, brightness);
++			if (ret)
++				break;
++		}
++	} else {
++		ret = tb371fc_ktz8866_write_level(ktz, brightness);
++	}
++
++	/* Do not publish a backlight supplier before its I2C writes succeed. */
++	if (!ret && primary && !tb371fc_backlight) {
+ 		props.type = BACKLIGHT_RAW;
+ 		props.max_brightness = TB371FC_KTZ8866_MAX_BRIGHTNESS;
+-		props.brightness = TB371FC_KTZ8866_DEFAULT_BRIGHTNESS;
++		props.brightness = brightness;
+ 		props.scale = BACKLIGHT_SCALE_LINEAR;
+ 
+ 		tb371fc_backlight = devm_backlight_device_register(
+@@ -123,22 +161,6 @@
+ 			tb371fc_backlight = NULL;
+ 		}
+ 	}
+-
+-	if (!ret && tb371fc_backlight) {
+-		unsigned int brightness =
+-			backlight_get_brightness(tb371fc_backlight);
+-
+-		/* If the secondary half probed first, initialize it now as well. */
+-		if (primary) {
+-			list_for_each_entry(peer, &tb371fc_ktz8866_devices, node) {
+-				ret = tb371fc_ktz8866_write_level(peer, brightness);
+-				if (ret)
+-					break;
+-			}
+-		} else {
+-			ret = tb371fc_ktz8866_write_level(ktz, brightness);
+-		}
+-	}
+ 	if (ret) {
+ 		/* Probe failure releases devres without calling remove(). */
+ 		list_del(&ktz->node);
+@@ -153,7 +175,7 @@
+ 		return dev_err_probe(&client->dev, ret,
+ 				     "failed to initialize synchronized backlight\n");
+ 
+-	dev_info(&client->dev, "registered %s TB371FC backlight half\n",
++	dev_info(&client->dev, "initialized %s TB371FC backlight half\n",
+ 		 primary ? "primary" : "secondary");
+ 	return 0;
+ }
+diff --git a/drivers/video/backlight/Kconfig b/drivers/video/backlight/Kconfig
+--- a/drivers/video/backlight/Kconfig
++++ b/drivers/video/backlight/Kconfig
+@@ -200,7 +200,7 @@
+ 
+ config BACKLIGHT_TB371FC_KTZ8866
+ 	tristate "Lenovo TB371FC synchronized dual KTZ8866 backlight"
+-	depends on I2C
++	depends on I2C && REGULATOR
+ 	select REGMAP_I2C
+ 	help
+ 	  The Lenovo TB371FC drives two halves of its LCD backlight with

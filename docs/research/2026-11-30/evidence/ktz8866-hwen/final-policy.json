@@ -1,0 +1,109 @@
+{
+  "schema": "tb371fc-ktz-hwen-final-policy-v1",
+  "started_utc": "2026-11-30T05:44:09.882360+00:00",
+  "commands": [
+    {
+      "name": "prepare-final-delta",
+      "argv": [
+        "python3",
+        "-B",
+        "-O",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/prepare_ktz_hwen.py",
+        "--repo",
+        "/work/continue-91bf-linux/ktz-sync-repo",
+        "--kernel-source",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "--output",
+        "/work/continue-91bf-linux/ktz-sync-verify02/prepared"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/work/continue-91bf-linux/ktz-sync-verify02/prepare-final-delta.log",
+        "bytes": 2294,
+        "sha256": "8c6196f662b6ebf5d07a4ac12234d90ee63d0598aae807918383d804e145dec7"
+      }
+    },
+    {
+      "name": "qualify-final-dt",
+      "argv": [
+        "python3",
+        "-B",
+        "-O",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/qualify_ktz_hwen_dt.py",
+        "--repo",
+        "/work/continue-91bf-linux/ktz-sync-repo",
+        "--kernel-source",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "--kernel-build",
+        "/work/r7-rpmh-clock-display-91bf-01/out",
+        "--source-delta",
+        "/work/continue-91bf-linux/ktz-sync-verify02/prepared/source-delta",
+        "--output",
+        "/work/continue-91bf-linux/ktz-sync-verify02/dt",
+        "--cpp",
+        "/usr/bin/clang-19"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/work/continue-91bf-linux/ktz-sync-verify02/qualify-final-dt.log",
+        "bytes": 4067,
+        "sha256": "d73c80cb0bfdf322352cce9491b0b05c526fcdf13fe8cfac436a4ae74fac0538"
+      }
+    }
+  ],
+  "passed": true,
+  "sanitizer_or_tu_rerun": false,
+  "guest_started": false,
+  "new_kernel_or_media_built": false,
+  "final_contract": {
+    "ktz_nodes": [
+      "/soc@0/geniqup@9c0000/i2c@994000/backlight@11",
+      "/soc@0/geniqup@ac0000/i2c@a8c000/backlight@11"
+    ],
+    "shared_gate": "/regulator-backlight-hwen",
+    "gpio54_pinctrl_owners": [
+      "/regulator-backlight-hwen"
+    ],
+    "panel": "/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0",
+    "panel_gpio_pins": [
+      "gpio33",
+      "gpio77",
+      "gpio78"
+    ],
+    "panel_vddio": "/soc@0/rsc@18200000/regulators-0/ldo14",
+    "startup_delay_us": 150,
+    "boot_on": true,
+    "always_on": true,
+    "vin_or_voltage_inferred": false,
+    "last_consumer_detach_means_gpio_low": false
+  },
+  "negative_dt_policies_rejected": {
+    "missing-regulator-boot-on": "startup/continuous-high handoff policy differs",
+    "missing-regulator-always-on": "startup/continuous-high handoff policy differs",
+    "panel-still-owns-gpio54": "panel retains HWEN or lost another pin",
+    "split-or-missing-shared-gate": "HWEN provider is not shared"
+  },
+  "retained_verify01_result": {
+    "path": "/work/continue-91bf-linux/ktz-sync-verify01/result.json",
+    "bytes": 10694,
+    "sha256": "acb3e21dc157e8fa7dbf9083099e943f04f44d6116287b334a3c3a6d978ffcbf"
+  },
+  "c_and_kconfig_unchanged_from_verify01": true,
+  "final_preparation": {
+    "path": "/work/continue-91bf-linux/ktz-sync-verify02/prepared/prepare-result.json",
+    "bytes": 2294,
+    "sha256": "8c6196f662b6ebf5d07a4ac12234d90ee63d0598aae807918383d804e145dec7"
+  },
+  "final_dt_result": {
+    "path": "/work/continue-91bf-linux/ktz-sync-verify02/dt/result.json",
+    "bytes": 4067,
+    "sha256": "d73c80cb0bfdf322352cce9491b0b05c526fcdf13fe8cfac436a4ae74fac0538"
+  },
+  "final_dtb": {
+    "path": "/work/continue-91bf-linux/ktz-sync-verify02/dt/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dtb",
+    "bytes": 127320,
+    "sha256": "6739976f03cb2969283f185be821f611c5e6c0714bd1673fd0839374ad68116d"
+  },
+  "actual_driver_log": "patching file drivers/video/backlight/tb371fc-ktz8866.c\nPASS: 14 actual-driver scenarios (mocked supplier/devres/transport)\nretained fixture work: /work/continue-91bf-linux/ktz-sync-verify01/actual-driver\n",
+  "finished_utc": "2026-11-30T05:44:31.430907+00:00"
+}

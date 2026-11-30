@@ -14,10 +14,22 @@ description: |
   same I2C address on separate buses.  Each device drives one half of the LCD
   backlight, so both must receive identical brightness and enable writes.
 
-  The panel pinctrl state owns the shared board-level hardware-enable and LCD
-  bias GPIOs.  One controller is marked primary and exposes the single Linux
-  backlight device; the board-specific driver mirrors all writes to both I2C
-  clients.
+  The HWEN-managed profile gives one shared fixed-regulator gate exclusive
+  ownership of GPIO54 and references it from both I2C clients.  hwen-supply
+  represents the shared logical hardware-enable gate, not an identified VIN
+  power rail; no voltage or upstream VIN connection is implied.  Its provider
+  preserves an already high splash enable and specifies a 150us startup time.
+  The explicit diagnostic profile also keeps this gate always on, retaining
+  the legacy continuous-high handoff policy across late regulator cleanup.
+  Consumer reference release does not claim a physical HWEN power-off.
+  The HWEN-managed driver requires this supply, rejects a missing/dummy
+  supplier, and waits after obtaining its own enable reference.
+
+  Retained legacy DTs omit hwen-supply and let the panel pinctrl own GPIO54.
+  They remain descriptions of the old driver profile, not valid inputs to the
+  HWEN-managed driver.  The panel keeps the other LCD GPIOs in both profiles.
+  One controller is primary and exposes the single Linux backlight device.
+  Each half must finish its own initialization before reporting readiness.
 
 allOf:
   - $ref: common.yaml#
@@ -28,6 +40,12 @@ properties:
 
   reg:
     maxItems: 1
+
+  hwen-supply:
+    description:
+      Shared logical HWEN enable gate. Both halves reference the same provider.
+      Required by the HWEN-managed driver profile; omission is supported only
+      by retained legacy profiles and does not authorize a dummy regulator.
 
   lenovo,primary-backlight:
     type: boolean

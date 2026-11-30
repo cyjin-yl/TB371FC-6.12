@@ -1,0 +1,118 @@
+{
+  "schema": "tb371fc-ktz-hwen-dt-qualification-v1",
+  "passed": true,
+  "commands": [
+    {
+      "name": "preprocess",
+      "argv": [
+        "/usr/bin/clang-19",
+        "-E",
+        "-nostdinc",
+        "-undef",
+        "-D__DTS__",
+        "-x",
+        "assembler-with-cpp",
+        "-I/work/r7-rpmh-clock-display-91bf-01/linux/scripts/dtc/include-prefixes",
+        "-I/work/r7-rpmh-clock-display-91bf-01/linux/arch/arm64/boot/dts/qcom",
+        "-I/work/r7-rpmh-clock-display-91bf-01/linux/include",
+        "-o",
+        "/work/continue-91bf-linux/ktz-sync-verify02/dt/hwen.preprocessed.dts",
+        "/work/continue-91bf-linux/ktz-sync-verify02/prepared/source-delta/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/work/continue-91bf-linux/ktz-sync-verify02/dt/preprocess.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "dtc",
+      "argv": [
+        "/work/r7-rpmh-clock-display-91bf-01/out/scripts/dtc/dtc",
+        "-I",
+        "dts",
+        "-O",
+        "dtb",
+        "-b",
+        "0",
+        "-i",
+        "/work/r7-rpmh-clock-display-91bf-01/linux/scripts/dtc/include-prefixes",
+        "-i",
+        "/work/r7-rpmh-clock-display-91bf-01/linux/arch/arm64/boot/dts/qcom",
+        "-o",
+        "/work/continue-91bf-linux/ktz-sync-verify02/dt/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dtb",
+        "/work/continue-91bf-linux/ktz-sync-verify02/dt/hwen.preprocessed.dts"
+      ],
+      "exit_code": 0,
+      "log": {
+        "path": "/work/continue-91bf-linux/ktz-sync-verify02/dt/dtc.log",
+        "bytes": 9048,
+        "sha256": "f7e3988134b1fc8afda2db0c706a0595d2527e0d5affa4f4cd099a404cc71713"
+      }
+    }
+  ],
+  "source_inputs": {
+    "drivers/video/backlight/tb371fc-ktz8866.c": {
+      "bytes": 5311,
+      "sha256": "5e52309b0c1d6b836273efd1161bf862683dbf6b8b58b3095d04a360f9faab59"
+    },
+    "drivers/video/backlight/Kconfig": {
+      "bytes": 14531,
+      "sha256": "3923e7bb7be44bef64c1eb5241101cf4d7b1dd95710e5c5ee6ea7e59a72df5d6"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts": {
+      "bytes": 22573,
+      "sha256": "288e8278b90770b16461073d32706c741abed79d6a45e4c33a3c1191c9b1e178"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts": {
+      "bytes": 2426,
+      "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test-6.12.dts": {
+      "bytes": 1587,
+      "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7"
+    },
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-input-test-6.12.dts": {
+      "bytes": 1177,
+      "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758"
+    }
+  },
+  "dt_source": {
+    "bytes": 1492,
+    "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+  },
+  "guest_started": false,
+  "physical_hardware_tested": false,
+  "full_kernel_or_modules_built": false,
+  "runtime_board_model_dtb_replaced": false,
+  "media_constructed": false,
+  "contract": {
+    "ktz_nodes": [
+      "/soc@0/geniqup@9c0000/i2c@994000/backlight@11",
+      "/soc@0/geniqup@ac0000/i2c@a8c000/backlight@11"
+    ],
+    "shared_gate": "/regulator-backlight-hwen",
+    "gpio54_pinctrl_owners": [
+      "/regulator-backlight-hwen"
+    ],
+    "panel": "/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0",
+    "panel_gpio_pins": [
+      "gpio33",
+      "gpio77",
+      "gpio78"
+    ],
+    "panel_vddio": "/soc@0/rsc@18200000/regulators-0/ldo14",
+    "startup_delay_us": 150,
+    "boot_on": true,
+    "always_on": true,
+    "vin_or_voltage_inferred": false,
+    "last_consumer_detach_means_gpio_low": false
+  },
+  "dtb": {
+    "bytes": 127320,
+    "sha256": "6739976f03cb2969283f185be821f611c5e6c0714bd1673fd0839374ad68116d"
+  },
+  "source_inputs_unchanged": true,
+  "finished_utc": "2026-11-30T05:44:29.674026+00:00"
+}
