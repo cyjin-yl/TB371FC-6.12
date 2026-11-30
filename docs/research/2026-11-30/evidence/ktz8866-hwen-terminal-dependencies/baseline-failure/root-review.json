@@ -1,0 +1,83 @@
+{
+  "EMFILE_reported": false,
+  "actual_phase": {
+    "argv": [
+      "python3",
+      "-B",
+      "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "inventory",
+      "--legacy",
+      "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py",
+      "--source",
+      "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+      "--output",
+      "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/source-before.json"
+    ],
+    "child_reaped": true,
+    "child_started": true,
+    "cleanup_elapsed_seconds": 0.6455703140236437,
+    "cleanup_finished_utc": "2026-11-30T18:23:00.209571+00:00",
+    "cleanup_grace_seconds": {
+      "final_wait": 1,
+      "term": 10
+    },
+    "cleanup_signals": [
+      "SIGTERM",
+      "SIGKILL-skipped-direct-already-reaped"
+    ],
+    "cleanup_started_utc": "2026-11-30T18:22:59.380395+00:00",
+    "deadline_trigger": "phase-deadline",
+    "error": "TimeoutExpired(['python3', '-B', '/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py', 'inventory', '--legacy', '/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py', '--source', '/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux', '--output', '/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/source-before.json'], 7199.999910375)",
+    "exit_code": -15,
+    "finished_utc": "2026-11-30T18:23:00.222508+00:00",
+    "log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "log_limit_bytes": 67108864,
+    "name": "verify-source",
+    "phase_deadline_monotonic_ns": 514603943187670,
+    "pid": 416150,
+    "remaining_descendants_delegated_to_bounded_outer": true,
+    "started_utc": "2026-11-30T16:22:59.284490+00:00",
+    "termination_requested": true,
+    "timeout_seconds": 7199.999910375
+  },
+  "baseline_inventory_qualified": false,
+  "baseline_recovery_passed": false,
+  "complete": true,
+  "host_elapsed_seconds": 7242.219814672018,
+  "inventory_reaped_by_producer": true,
+  "nine_control_inputs_unchanged": true,
+  "open_pidfds": 0,
+  "originals": {
+    "host": {
+      "bytes": 6533,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/original-host-result.json",
+      "sha256": "7ae7d12a919abc36a38a299dbeba1e0c463a96600add6b1be71ade1e861d29aa"
+    },
+    "outer": {
+      "bytes": 18957,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/outer-result.json",
+      "sha256": "4a04662c597e1ff31ad9c75a4cd78c0d893379b596099444548a2db7ada23b5a"
+    },
+    "producer": {
+      "bytes": 11443,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/producer-result.json",
+      "sha256": "06b3e09c1f2aece99241c5f34cabf6f1b7c0504655761088932016cdf402d66f"
+    }
+  },
+  "other_four_phases_started": false,
+  "outer_direct_child_reaped": true,
+  "outer_elapsed_seconds": 7218.375986242958,
+  "outer_reaped_both_processes_claimed": false,
+  "owned_pidfds_closed": 2,
+  "owned_pidfds_opened": 2,
+  "producer_elapsed_seconds": 7201.708936728013,
+  "remaining_owned": [],
+  "review_passed": true,
+  "reviewed_utc": "2026-11-30T18:38:27.964801+00:00",
+  "schema": "tb371fc-baseline-recovery-root-failure-review-v1",
+  "total_21600_budget_exhausted": false,
+  "whole_source_tree_verified": false
+}

@@ -1,0 +1,397 @@
+{
+  "D1_accessed": false,
+  "complete": true,
+  "copies": {
+    "host-result.json": {
+      "copy": {
+        "bytes": 9167,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01-actual-evidence/host-result.json",
+        "sha256": "8e2f7de23ca4b4027eb92ebdf6133525463f709ca0a712a76b681c53f179d13f",
+        "stat": {
+          "st_ctime_ns": 1796063674597510080,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206438,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063674596510026,
+          "st_nlink": 1,
+          "st_size": 9167,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 9167,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/host-result.json",
+        "sha256": "8e2f7de23ca4b4027eb92ebdf6133525463f709ca0a712a76b681c53f179d13f",
+        "stat": {
+          "st_ctime_ns": 1796063337050346224,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206072,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063337050346224,
+          "st_nlink": 1,
+          "st_size": 9167,
+          "st_uid": 1000
+        }
+      }
+    },
+    "hwen-bootstrap-tools-qualification01.launch.py": {
+      "copy": {
+        "bytes": 962,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01-actual-evidence/hwen-bootstrap-tools-qualification01.launch.py",
+        "sha256": "d0a1ec4e44ee851bd965d11db898eb1d45a72837696574423625562c33ca0e4d",
+        "stat": {
+          "st_ctime_ns": 1796063674600510241,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206442,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063674600510241,
+          "st_nlink": 1,
+          "st_size": 962,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 962,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01.launch.py",
+        "sha256": "d0a1ec4e44ee851bd965d11db898eb1d45a72837696574423625562c33ca0e4d",
+        "stat": {
+          "st_ctime_ns": 1796063315303175980,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206535,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063315303175980,
+          "st_nlink": 1,
+          "st_size": 962,
+          "st_uid": 1000
+        }
+      }
+    },
+    "hwen-bootstrap-tools-qualification01.launcher.log": {
+      "copy": {
+        "bytes": 675,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01-actual-evidence/hwen-bootstrap-tools-qualification01.launcher.log",
+        "sha256": "0ed6663db9328e6a2f5aa5af014df2b34aab98d664c2674f7417d3f908e33710",
+        "stat": {
+          "st_ctime_ns": 1796063674599510187,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206441,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063674599510187,
+          "st_nlink": 1,
+          "st_size": 675,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 675,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01.launcher.log",
+        "sha256": "0ed6663db9328e6a2f5aa5af014df2b34aab98d664c2674f7417d3f908e33710",
+        "stat": {
+          "st_ctime_ns": 1796063337051346278,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14208526,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063337051346278,
+          "st_nlink": 1,
+          "st_size": 675,
+          "st_uid": 1000
+        }
+      }
+    },
+    "qualify-tools.log": {
+      "copy": {
+        "bytes": 11605,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01-actual-evidence/qualify-tools.log",
+        "sha256": "67701fadb4b375955b927998a7e1fb01f32cd1ed5f8b51ab7e5fb6d070a562a7",
+        "stat": {
+          "st_ctime_ns": 1796063674599510187,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206440,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063674598510133,
+          "st_nlink": 1,
+          "st_size": 11605,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 11605,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/qualify-tools.log",
+        "sha256": "67701fadb4b375955b927998a7e1fb01f32cd1ed5f8b51ab7e5fb6d070a562a7",
+        "stat": {
+          "st_ctime_ns": 1796063335877283100,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206540,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063335877283100,
+          "st_nlink": 1,
+          "st_size": 11605,
+          "st_uid": 1000
+        }
+      }
+    },
+    "worker-result.json": {
+      "copy": {
+        "bytes": 11605,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01-actual-evidence/worker-result.json",
+        "sha256": "67701fadb4b375955b927998a7e1fb01f32cd1ed5f8b51ab7e5fb6d070a562a7",
+        "stat": {
+          "st_ctime_ns": 1796063674598510133,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206439,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063674597510080,
+          "st_nlink": 1,
+          "st_size": 11605,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 11605,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/worker-result.json",
+        "sha256": "67701fadb4b375955b927998a7e1fb01f32cd1ed5f8b51ab7e5fb6d070a562a7",
+        "stat": {
+          "st_ctime_ns": 1796063336043292033,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206067,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063336043292033,
+          "st_nlink": 1,
+          "st_size": 11605,
+          "st_uid": 1000
+        }
+      }
+    }
+  },
+  "early_poll_note": "A previous host-only monitor compared os.stat_result including atime and reported a changing snapshot. This review compares the approved nine fields, excluding read-induced atime; it does not alter the production receipts.",
+  "fixed_instance_before_equals_after": true,
+  "headers_job_started": false,
+  "host": {
+    "bytes": 9167,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/host-result.json",
+    "sha256": "8e2f7de23ca4b4027eb92ebdf6133525463f709ca0a712a76b681c53f179d13f",
+    "stat": {
+      "st_ctime_ns": 1796063337050346224,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14206072,
+      "st_mode": 33204,
+      "st_mtime_ns": 1796063337050346224,
+      "st_nlink": 1,
+      "st_size": 9167,
+      "st_uid": 1000
+    }
+  },
+  "host_ECHILD_claimed": false,
+  "host_client_count": 3,
+  "host_clients_actual_Popen_wait_reaped": true,
+  "host_elapsed_seconds": 21.63084015302593,
+  "installed_packages": {
+    "binutils-aarch64-linux-gnu": {
+      "architecture": "amd64",
+      "status_abbrev": "ii ",
+      "version": "2.44-3"
+    },
+    "gcc-14-aarch64-linux-gnu": {
+      "architecture": "amd64",
+      "status_abbrev": "ii ",
+      "version": "14.2.0-19cross1"
+    },
+    "libc6-dev-arm64-cross": {
+      "architecture": "all",
+      "status_abbrev": "ii ",
+      "version": "2.41-11cross1"
+    }
+  },
+  "new_elf_built": false,
+  "passed": true,
+  "queries_actual_wait_reap_ECHILD": true,
+  "queries_pidfd_opened_closed": true,
+  "query_count": 3,
+  "query_outputs": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/dpkg-query",
+        "-W",
+        "-f=${Package}\t${Version}\t${Architecture}\t${db:Status-Abbrev}\n",
+        "binutils-aarch64-linux-gnu",
+        "gcc-14-aarch64-linux-gnu",
+        "libc6-dev-arm64-cross"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "name": "three-installed-packages",
+      "stderr_utf8": "",
+      "stdout_utf8": "binutils-aarch64-linux-gnu\t2.44-3\tamd64\tii \ngcc-14-aarch64-linux-gnu\t14.2.0-19cross1\tamd64\tii \nlibc6-dev-arm64-cross\t2.41-11cross1\tall\tii \n"
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/aarch64-linux-gnu-gcc",
+        "--version"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "name": "cross-gcc-version",
+      "stderr_utf8": "",
+      "stdout_utf8": "aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/aarch64-linux-gnu-gcc",
+        "-dumpmachine"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "name": "cross-gcc-target",
+      "stderr_utf8": "",
+      "stdout_utf8": "aarch64-linux-gnu\n"
+    }
+  ],
+  "schema": "tb371fc-bootstrap-public-tools-actual-review-v1",
+  "source_before_equals_after": true,
+  "tool_identities": {
+    "/usr/bin/aarch64-linux-gnu-gcc": {
+      "invoked_path": "/usr/bin/aarch64-linux-gnu-gcc",
+      "resolved_file": {
+        "bytes": 1899904,
+        "path": "/usr/bin/aarch64-linux-gnu-gcc-14",
+        "sha256": "fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131",
+        "stat": {
+          "st_ctime_ns": 1795398752320056932,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 15712863,
+          "st_mode": 33261,
+          "st_mtime_ns": 1742366163000000000,
+          "st_nlink": 1,
+          "st_size": 1899904,
+          "st_uid": 0
+        }
+      },
+      "symlinks": [
+        {
+          "path": "/usr/bin/aarch64-linux-gnu-gcc",
+          "stat": {
+            "st_ctime_ns": 1795398752823084493,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 15715724,
+            "st_mode": 41471,
+            "st_mtime_ns": 1728546827000000000,
+            "st_nlink": 1,
+            "st_size": 24,
+            "st_uid": 0
+          },
+          "target": "aarch64-linux-gnu-gcc-14"
+        }
+      ]
+    },
+    "/usr/bin/dpkg-query": {
+      "invoked_path": "/usr/bin/dpkg-query",
+      "resolved_file": {
+        "bytes": 174864,
+        "path": "/usr/bin/dpkg-query",
+        "sha256": "095817337215129933918cacae5fd62e86202fe238591bea207a75b73561e8c5",
+        "stat": {
+          "st_ctime_ns": 1790105365359282342,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 639800,
+          "st_mode": 33261,
+          "st_mtime_ns": 1772766083000000000,
+          "st_nlink": 1,
+          "st_size": 174864,
+          "st_uid": 0
+        }
+      },
+      "symlinks": []
+    },
+    "/usr/bin/qemu-aarch64": {
+      "invoked_path": "/usr/bin/qemu-aarch64",
+      "resolved_file": {
+        "bytes": 16661520,
+        "path": "/usr/bin/qemu-aarch64",
+        "sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943",
+        "stat": {
+          "st_ctime_ns": 1795398757671350126,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 15714223,
+          "st_mode": 33261,
+          "st_mtime_ns": 1788026140000000000,
+          "st_nlink": 1,
+          "st_size": 16661520,
+          "st_uid": 0
+        }
+      },
+      "symlinks": []
+    },
+    "/usr/bin/readelf": {
+      "invoked_path": "/usr/bin/readelf",
+      "resolved_file": {
+        "bytes": 777864,
+        "path": "/usr/bin/x86_64-linux-gnu-readelf",
+        "sha256": "4a387d80a70e6e97ef940a666fab59d5c38e7cf19ff907192fa983cb8505a7de",
+        "stat": {
+          "st_ctime_ns": 1795387744220596069,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16432939,
+          "st_mode": 33261,
+          "st_mtime_ns": 1741035682000000000,
+          "st_nlink": 1,
+          "st_size": 777864,
+          "st_uid": 0
+        }
+      },
+      "symlinks": [
+        {
+          "path": "/usr/bin/readelf",
+          "stat": {
+            "st_ctime_ns": 1795387745081643271,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 16430585,
+            "st_mode": 41471,
+            "st_mtime_ns": 1741035682000000000,
+            "st_nlink": 1,
+            "st_size": 24,
+            "st_uid": 0
+          },
+          "target": "x86_64-linux-gnu-readelf"
+        }
+      ]
+    }
+  },
+  "tools_before_equals_after": true,
+  "worker": {
+    "bytes": 11605,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/worker-result.json",
+    "sha256": "67701fadb4b375955b927998a7e1fb01f32cd1ed5f8b51ab7e5fb6d070a562a7",
+    "stat": {
+      "st_ctime_ns": 1796063336043292033,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14206067,
+      "st_mode": 33204,
+      "st_mtime_ns": 1796063336043292033,
+      "st_nlink": 1,
+      "st_size": 11605,
+      "st_uid": 1000
+    }
+  },
+  "worker_elapsed_seconds": 5.607534097041935
+}

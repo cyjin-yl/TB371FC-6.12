@@ -1,0 +1,167 @@
+36: stderr_observed_bytes=0
+37: digest=hashlib.sha256()
+38: stream_bytes=0
+39: 
+40: def require(ok,message):
+41:  if not ok:raise RuntimeError(message)
+42: def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
+43: def stamp(path):
+44:  s=Path(path).lstat();return {k:getattr(s,k) for k in KEYS}
+45: def check():
+46:  require(time.monotonic()<deadline,"canonical tree qualification working deadline exceeded")
+47:  require(cancelled is None,"canonical tree qualification cancelled")
+48: def handle(number,frame):
+49:  global cancelled
+50:  if not sealed and cancelled is None:cancelled=number
+51: def alarm(number,frame):
+52:  raise TimeoutError("canonical qualification 1800-second working alarm")
+53: def ordinary_dir(path):
+112:   event["result"]="skipped-already-reaped";return
+113:  try:
+114:   if pidfd is not None:
+115:    signal.pidfd_send_signal(pidfd,number,None,0)
+116:    event["result"]="sent-via-owned-pidfd"
+117:   else:
+118:    # The sole direct Popen child has not been polled/reaped. Its PID remains
+119:    # ours until Popen.wait; no numeric process-group signal is used.
+120:    proc.send_signal(number)
+121:    event["result"]="sent-to-unreaped-direct-Popen-child"
+122:  except ProcessLookupError:event["result"]="owned-child-gone"
+123: def cleanup_owned():
+124:  if proc is None:return
+125:  if row.get("child_reaped") is True:return
+126:  errors=[]
+127:  if proc.returncode is None:
+128:   try:signal_owned(signal.SIGTERM)
+129:   except BaseException as error:errors.append(repr(error))
+130:  try:wait_owned(FINAL_WAIT_SECONDS if proc.returncode is not None else TERM_SECONDS)
+131:  except subprocess.TimeoutExpired:
+132:   if proc.returncode is None:
+133:    try:signal_owned(signal.SIGKILL)
+134:    except BaseException as error:errors.append(repr(error))
+135:   try:wait_owned(FINAL_WAIT_SECONDS)
+136:   except BaseException as error:errors.append(repr(error))
+137:  except BaseException as error:errors.append(repr(error))
+138:  if errors:row["cleanup_error"]="; ".join(errors)
+139:  if row.get("child_reaped") is not True:
+140:   row.update(child_reaped=False,exit_code=None)
+141:   row.setdefault("cleanup_error","direct tar child not reaped within final bounded wait")
+142: def snapshot_stream():
+143:  return {"bytes":stream_bytes,"sha256":digest.hexdigest(),
+144:          "expected_bytes":EXPECTED_BYTES,"expected_sha256":EXPECTED_SHA,
+145:          "archive_stream_persisted":False,"streaming_chunk_limit":1024*1024}
+146: 
+147: def main():
+148:  global proc,pidfd,selector,stream_bytes,row,cancelled,sealed,stderr_observed_bytes
+149:  p=argparse.ArgumentParser()
+150:  p.add_argument("--worker-sha256",required=True)
+151:  args=p.parse_args()
+152:  require(re.fullmatch("[0-9a-f]{64}",args.worker_sha256),"host-bound worker source identity")
+171:  record["tar"]=row
+172:  try:
+173:   check()
+174:   require(hasattr(os,"pidfd_open") and hasattr(signal,"pidfd_send_signal")
+175:           and hasattr(signal,"pthread_sigmask") and hasattr(signal,"sigpending"),
+176:           "owned pidfd and terminal signal support required before tar launch")
+177:   record["root_chain_before"]={str(p):ordinary_dir(p) for p in PARENTS}
+178:   require(record["root_chain_before"][str(ROOT)]==EXPECTED_ROOT_STAT,
+179:           "v5 root identity changed since exact metadata-only observation")
+180:   record["mountinfo_before"]=mounts()
+181:   record["journal_acls_before"]=acls()
+182:   check()
+183:   proc=subprocess.Popen(TAR_ARGV,cwd="/",env=TAR_ENV,stdin=subprocess.DEVNULL,
+184:                         stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True,close_fds=True)
+185:   row.update(child_started=True,pid=proc.pid,started_utc=utc())
+186:   pidfd=os.pidfd_open(proc.pid,0);row["pidfd_opened"]=True
+187:   selector=selectors.DefaultSelector()
+188:   for name,stream in (("stdout",proc.stdout),("stderr",proc.stderr)):
+189:    os.set_blocking(stream.fileno(),False);selector.register(stream,selectors.EVENT_READ,name)
+190:   row["controller_owned_handles_max"]=4
+191:   while selector.get_map():
+192:    check()
+193:    events=selector.select(timeout=min(0.25,max(0,deadline-time.monotonic())))
+194:    for key,mask in events:
+195:     check()
+196:     try:data=os.read(key.fd,min(1024*1024,EXPECTED_BYTES-stream_bytes+1) if key.data=="stdout" else 65536)
+197:     except BlockingIOError:continue
+198:     if not data:
+199:      selector.unregister(key.fileobj);key.fileobj.close();continue
+200:     if key.data=="stdout":
+201:      digest.update(data);stream_bytes+=len(data)
+202:      require(stream_bytes<=EXPECTED_BYTES,"canonical stream exceeds exact historical byte length")
+203:     else:
+204:      stderr_observed_bytes+=len(data)
+205:      stderr.extend(data[:max(0,STDERR_LIMIT-len(stderr))])
+206:      require(stderr_observed_bytes<=STDERR_LIMIT,"tar stderr exceeds fixed 64 KiB limit")
+207:   while proc.poll() is None:
+208:    check();time.sleep(min(0.1,max(0,deadline-time.monotonic())))
+209:   check()
+210:   code=wait_owned(FINAL_WAIT_SECONDS)
+211:   row["actually_waited_and_reaped"]=True
+212:   try:os.waitpid(proc.pid,os.WNOHANG)
+213:   except ChildProcessError:row["already_reaped_ECHILD"]=True
+214:   require(row["already_reaped_ECHILD"],"direct tar child must already be reaped")
+215:   require(code==0 and not stderr,"canonical tar must exit zero with no stderr")
+216:   require(stream_bytes==EXPECTED_BYTES and digest.hexdigest()==EXPECTED_SHA,
+217:           "original ancestor canonical stream identity differs")
+218:   record["journal_acls_after"]=acls()
+219:   record["mountinfo_after"]=mounts()
+220:   record["root_chain_after"]={str(p):ordinary_dir(p) for p in PARENTS}
+221:   require(record["journal_acls_before"]==record["journal_acls_after"],
+222:           "journal ACL or directory metadata changed during canonical stream")
+223:   require(record["mountinfo_before"]==record["mountinfo_after"],
+224:           "container mount namespace changed during canonical stream")
+225:   require(record["root_chain_before"]==record["root_chain_after"],
+226:           "ancestor root or parent metadata changed during canonical stream")
+227:   check()
+228:   record.update(complete=True,passed=True)
+229:  except BaseException:
+230:   record["error"]=traceback.format_exc()
+231:  finally:
+232:   signal.alarm(0)
+233:   cleanup_owned()
+234:   if selector is not None:
+235:    try:selector.close()
+236:    except BaseException as error:record["selector_cleanup_error"]=repr(error)
+237:   if proc is not None:
+238:    for stream in (proc.stdout,proc.stderr):
+239:     if stream is not None:
+240:      try:stream.close()
+241:      except BaseException as error:record.setdefault("pipe_cleanup_errors",[]).append(repr(error))
+242:   if pidfd is not None:
+243:    try:os.close(pidfd);row["pidfd_closed"]=True
+244:    except BaseException as error:record["pidfd_cleanup_error"]=repr(error)
+245:    pidfd=None
+246:   if proc is not None and row.get("child_reaped") is True:
+247:    try:os.waitpid(proc.pid,os.WNOHANG)
+248:    except ChildProcessError:row["already_reaped_ECHILD"]=True
+249:    row["actually_waited_and_reaped"]=any("returned_exit_code" in event for event in row.get("wait_calls",[]))
+250:   row["forced_cleanup"]=any(e.get("result","").startswith("sent-") for e in row.get("cleanup_signals",[]))
+251:   row["finished_utc"]=utc()
+252:   record["stream"]=snapshot_stream()
+253:   record["stderr"]={"retained_bytes":len(stderr),"observed_bytes":stderr_observed_bytes,
+254:                     "retained_sha256":hashlib.sha256(stderr).hexdigest(),
+255:                     "retained_prefix_only":stderr_observed_bytes>len(stderr),
+256:                     "raw_base64":base64.b64encode(bytes(stderr)).decode("ascii")}
+257:   # Block these signals only for the last in-memory decision. A signal pending
+258:   # before this logical seal is failure; after it, the sealed outcome is stable.
+259:   oldmask=signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGTERM,signal.SIGINT})
+260:   pending=signal.sigpending() & {signal.SIGTERM,signal.SIGINT}
+261:   if cancelled is None and pending:cancelled=min(pending)
+262:   record["elapsed_seconds"]=time.monotonic()-started
+263:   record["cancelled_signal"]=cancelled
+264:   record["finished_utc"]=utc()
+265:   if (cancelled is not None or record["elapsed_seconds"]>=WORK_SECONDS
+266:       or row.get("child_reaped") is not True or row.get("already_reaped_ECHILD") is not True
+267:       or row.get("forced_cleanup") or row.get("cleanup_error") or record.get("selector_cleanup_error")
+268:       or record.get("pipe_cleanup_errors") or record.get("pidfd_cleanup_error")
+269:       or row.get("pidfd_opened") is not True or row.get("pidfd_closed") is not True):
+270:    record.update(complete=False,passed=False)
+271:   record["terminal_sealed"]=True
+272:   record["post_seal_signals_do_not_rewrite_outcome"]=True
+273:   sealed=True
+274:   signal.pthread_sigmask(signal.SIG_SETMASK,oldmask)
+275:  raw=(json.dumps(record,sort_keys=True)+"\n").encode()
+276:  require(len(raw)<=RESULT_LIMIT,"bounded final qualification metadata required")
+277:  sys.stdout.buffer.write(raw);sys.stdout.buffer.flush()
+278:  return 0 if record["complete"] and record["passed"] and "error" not in record else 1

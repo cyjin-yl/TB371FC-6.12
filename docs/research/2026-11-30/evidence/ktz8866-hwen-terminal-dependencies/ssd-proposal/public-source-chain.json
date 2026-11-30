@@ -1,0 +1,694 @@
+{
+  "schema": "tb371fc-hwen-ssd-public-source-chain-static-v1",
+  "status": "public Git bytes verified; source construction unexecuted",
+  "git_ref": "50b762e81282e8de50a8de94c077d6960a36f590",
+  "actual_public_input_hash_verification": {
+    "all_match": true,
+    "count": 38,
+    "derived_canonical_manifests": [
+      {
+        "canonical_bytes": 3269,
+        "canonical_sha256": "1a8788a8e5700287870d9e9ca44ad2be8c69e6f28d927321edd89508c5501821",
+        "published_nested_field": "baseline_source_manifest"
+      },
+      {
+        "canonical_bytes": 9679,
+        "canonical_sha256": "845914d9cc1c876f10704f3334ee942b2c26deaa8045ce9c2ef82ef2920cde21",
+        "published_nested_field": "source_manifest"
+      }
+    ],
+    "git_ref": "50b762e81282e8de50a8de94c077d6960a36f590",
+    "no_file_written": true,
+    "rows": [
+      {
+        "bytes": 211504,
+        "historical_expected_sha256": "29beceb93692369a875296f663b574c463b5b02a59f53c3910dfeb03c085eda9",
+        "match": true,
+        "path": "experimental/community-handoff/reference/kernel-6.12.114/config",
+        "sha256": "29beceb93692369a875296f663b574c463b5b02a59f53c3910dfeb03c085eda9"
+      },
+      {
+        "bytes": 34416,
+        "historical_expected_sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618",
+        "match": true,
+        "path": "experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+        "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618"
+      },
+      {
+        "bytes": 2426,
+        "historical_expected_sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef",
+        "match": true,
+        "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+        "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef"
+      },
+      {
+        "bytes": 22590,
+        "historical_expected_sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+        "match": true,
+        "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+        "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97"
+      },
+      {
+        "bytes": 4783,
+        "historical_expected_sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+        "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56"
+      },
+      {
+        "bytes": 1354,
+        "historical_expected_sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+        "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6"
+      },
+      {
+        "bytes": 2029,
+        "historical_expected_sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+        "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a"
+      },
+      {
+        "bytes": 1429,
+        "historical_expected_sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+        "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07"
+      },
+      {
+        "bytes": 1606,
+        "historical_expected_sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+        "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105"
+      },
+      {
+        "bytes": 1947,
+        "historical_expected_sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
+        "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5"
+      },
+      {
+        "bytes": 4559,
+        "historical_expected_sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+        "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f"
+      },
+      {
+        "bytes": 14096,
+        "historical_expected_sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+        "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6"
+      },
+      {
+        "bytes": 3662,
+        "historical_expected_sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+        "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea"
+      },
+      {
+        "bytes": 3991,
+        "historical_expected_sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch",
+        "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702"
+      },
+      {
+        "bytes": 5513,
+        "historical_expected_sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+        "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+      },
+      {
+        "bytes": 75627,
+        "historical_expected_sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+        "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
+      },
+      {
+        "bytes": 1492,
+        "historical_expected_sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+        "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+      },
+      {
+        "bytes": 1177,
+        "historical_expected_sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+        "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758"
+      },
+      {
+        "bytes": 1587,
+        "historical_expected_sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+        "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7"
+      },
+      {
+        "bytes": 5088,
+        "historical_expected_sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+        "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127"
+      },
+      {
+        "bytes": 106728,
+        "historical_expected_sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+        "match": true,
+        "path": "mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+        "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14"
+      },
+      {
+        "bytes": 1319,
+        "historical_expected_sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b",
+        "match": true,
+        "path": "mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+        "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b"
+      },
+      {
+        "bytes": 3816,
+        "historical_expected_sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67",
+        "match": true,
+        "path": "mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+        "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67"
+      },
+      {
+        "bytes": 6343,
+        "historical_expected_sha256": "5a110a84de6f6a7d7444908bf448156d85ea608441c43e3f7e541c3595144417",
+        "match": true,
+        "path": "scripts/research/build/build_research2_display.sh",
+        "sha256": "5a110a84de6f6a7d7444908bf448156d85ea608441c43e3f7e541c3595144417"
+      },
+      {
+        "bytes": 11363,
+        "historical_expected_sha256": "2cac7d0bfdf13d449349e6482c75ceda261ec7d67acd0c677490843f8591a875",
+        "match": true,
+        "path": "scripts/research/build/inspect_kernel.py",
+        "sha256": "2cac7d0bfdf13d449349e6482c75ceda261ec7d67acd0c677490843f8591a875"
+      },
+      {
+        "bytes": 11513,
+        "historical_expected_sha256": "96eac3ff9ced87f792abc39343013ff4c1769d0eae11c9fcb5e82783c5ca1320",
+        "match": true,
+        "path": "scripts/research/build/inspect_research2_display.py",
+        "sha256": "96eac3ff9ced87f792abc39343013ff4c1769d0eae11c9fcb5e82783c5ca1320"
+      },
+      {
+        "bytes": 5424,
+        "historical_expected_sha256": "79794fb988ebfd204e1fc99ba35fdf301da6de5db554debdf689143700598f59",
+        "match": true,
+        "path": "scripts/research/build/prepare_kernel.py",
+        "sha256": "79794fb988ebfd204e1fc99ba35fdf301da6de5db554debdf689143700598f59"
+      },
+      {
+        "bytes": 9541,
+        "historical_expected_sha256": "2e8e6f2c3a4962553b9938bb1288be84873eb31cca41be39cefa41daf5f87f45",
+        "match": true,
+        "path": "scripts/research/build/prepare_research2_display.py",
+        "sha256": "2e8e6f2c3a4962553b9938bb1288be84873eb31cca41be39cefa41daf5f87f45"
+      },
+      {
+        "bytes": 1354,
+        "historical_expected_sha256": "2932cb3b2cac25e7ba98041bba3df116623d169adc606bcd99974c29f5c5195f",
+        "match": true,
+        "path": "scripts/research/build/qemu-init.c",
+        "sha256": "2932cb3b2cac25e7ba98041bba3df116623d169adc606bcd99974c29f5c5195f"
+      },
+      {
+        "bytes": 1149,
+        "historical_expected_sha256": "42410e9f4ab348497bd552f5b3e16bcf160a673a190deaa746d3a1fb592db06a",
+        "match": true,
+        "path": "scripts/research/build/research.config",
+        "sha256": "42410e9f4ab348497bd552f5b3e16bcf160a673a190deaa746d3a1fb592db06a"
+      },
+      {
+        "bytes": 1546,
+        "historical_expected_sha256": "94b3d3692adbbbbbcec8cf2d84718bf5eb6c0ef0278145add177c4c1e92d63fe",
+        "match": true,
+        "path": "scripts/research/build/run_job.py",
+        "sha256": "94b3d3692adbbbbbcec8cf2d84718bf5eb6c0ef0278145add177c4c1e92d63fe"
+      },
+      {
+        "bytes": 11863,
+        "historical_expected_sha256": "e3bcf5a7fe442b3e0065e513d82e4774891de98b3b61a4331971a2ab112a5473",
+        "match": true,
+        "path": "scripts/research/build/smoke_qemu.py",
+        "sha256": "e3bcf5a7fe442b3e0065e513d82e4774891de98b3b61a4331971a2ab112a5473"
+      },
+      {
+        "bytes": 5032,
+        "historical_expected_sha256": "3d2e197cc69580fd742a9d5e2e5885c14fa23db715fd40bb87f6d9bd4861a251",
+        "match": true,
+        "path": "scripts/research/build/smoke_research2_display.py",
+        "sha256": "3d2e197cc69580fd742a9d5e2e5885c14fa23db715fd40bb87f6d9bd4861a251"
+      },
+      {
+        "bytes": 2023,
+        "historical_expected_sha256": "5a32e1462e628df04788418a6dcdf9592b7ab4dade5758386818b8248d8a3532",
+        "match": true,
+        "path": "scripts/research/input/build_input.sh",
+        "sha256": "5a32e1462e628df04788418a6dcdf9592b7ab4dade5758386818b8248d8a3532"
+      },
+      {
+        "bytes": 10841,
+        "historical_expected_sha256": "9297325b83d480784d236e2fe44a413e22a2dd1d258a3b82410c4b6701470d67",
+        "match": true,
+        "path": "scripts/research/input/inspect_input.py",
+        "sha256": "9297325b83d480784d236e2fe44a413e22a2dd1d258a3b82410c4b6701470d67"
+      },
+      {
+        "bytes": 7208,
+        "historical_expected_sha256": "0f3334412a7711d3a38d4bfdb0b0b5a35f5a5cb97c1d65868155d34e0c966059",
+        "match": true,
+        "path": "scripts/research/input/prepare_input.py",
+        "sha256": "0f3334412a7711d3a38d4bfdb0b0b5a35f5a5cb97c1d65868155d34e0c966059"
+      },
+      {
+        "bytes": 4343,
+        "historical_expected_sha256": "d07b662886af09ff4f8838d1aaa9729960aef599e809466b942ca5fb6e1e98ac",
+        "match": true,
+        "path": "scripts/research/input/regress_input.py",
+        "sha256": "d07b662886af09ff4f8838d1aaa9729960aef599e809466b942ca5fb6e1e98ac"
+      },
+      {
+        "bytes": 11155,
+        "historical_expected_sha256": "dc307b3a9eaff1878420edb64272ffc6ec420fe484dbb8e016d90931d4a82ac2",
+        "match": true,
+        "path": "scripts/research/input/regression_harness.c",
+        "sha256": "dc307b3a9eaff1878420edb64272ffc6ec420fe484dbb8e016d90931d4a82ac2"
+      }
+    ],
+    "scope": "fixed host Git public source content and metadata only",
+    "seed_payload_read": false,
+    "source_reconstruction_executed": false
+  },
+  "ordered_generation_chain": [
+    {
+      "order": 1,
+      "operation": "qualify then extract public seed",
+      "stage": "R1",
+      "expected_archive_sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+      "actual_bytes": null,
+      "actual_sha256": null,
+      "actual_payload_read": false,
+      "top_directory": "linux-6.12.114"
+    },
+    {
+      "order": 2,
+      "operation": "copy specified public file",
+      "stage": "R1",
+      "source": {
+        "bytes": 5088,
+        "historical_expected_sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+        "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127"
+      },
+      "target": "drivers/video/backlight/tb371fc-ktz8866.c"
+    },
+    {
+      "order": 3,
+      "operation": "copy specified public file",
+      "stage": "R1",
+      "source": {
+        "bytes": 75627,
+        "historical_expected_sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+        "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
+      },
+      "target": "drivers/gpu/drm/panel/panel-novatek-nt36523.c"
+    },
+    {
+      "order": 4,
+      "operation": "copy specified public file",
+      "stage": "R1",
+      "source": {
+        "bytes": 22590,
+        "historical_expected_sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+        "match": true,
+        "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+        "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts"
+    },
+    {
+      "order": 5,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 34416,
+        "historical_expected_sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618",
+        "match": true,
+        "path": "experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+        "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 6,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 106728,
+        "historical_expected_sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+        "match": true,
+        "path": "mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+        "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 7,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 1319,
+        "historical_expected_sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b",
+        "match": true,
+        "path": "mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+        "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 8,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 1354,
+        "historical_expected_sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+        "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 9,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 2029,
+        "historical_expected_sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+        "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 10,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 1429,
+        "historical_expected_sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+        "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 11,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 1606,
+        "historical_expected_sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+        "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 12,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 3816,
+        "historical_expected_sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67",
+        "match": true,
+        "path": "mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+        "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 13,
+      "operation": "apply specified public patch",
+      "stage": "R1",
+      "source": {
+        "bytes": 1947,
+        "historical_expected_sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
+        "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 14,
+      "operation": "append exact text",
+      "stage": "R1",
+      "target": "arch/arm64/boot/dts/qcom/Makefile",
+      "text": "\ndtb-$(CONFIG_ARCH_QCOM) += sm8250-lenovo-tb371fc.dtb\n"
+    },
+    {
+      "order": 15,
+      "operation": "apply specified public patch",
+      "stage": "R2",
+      "source": {
+        "bytes": 4783,
+        "historical_expected_sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+        "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56"
+      },
+      "historical_tool_options": "git apply: --recount --check, then --recount"
+    },
+    {
+      "order": 16,
+      "operation": "copy specified public file",
+      "stage": "R2",
+      "source": {
+        "bytes": 2426,
+        "historical_expected_sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef",
+        "match": true,
+        "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+        "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts"
+    },
+    {
+      "order": 17,
+      "operation": "copy specified public file",
+      "stage": "R2",
+      "source": {
+        "bytes": 1587,
+        "historical_expected_sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+        "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test-6.12.dts"
+    },
+    {
+      "order": 18,
+      "operation": "append exact text",
+      "stage": "R2",
+      "target": "arch/arm64/boot/dts/qcom/Makefile",
+      "text": "\ndtb-$(CONFIG_ARCH_QCOM) += sm8250-lenovo-tb371fc-display-test-6.12.dtb\n"
+    },
+    {
+      "order": 19,
+      "operation": "apply specified public patch",
+      "stage": "Input/R5",
+      "source": {
+        "bytes": 4559,
+        "historical_expected_sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+        "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f"
+      },
+      "historical_tool_options": "git apply: --check, then apply"
+    },
+    {
+      "order": 20,
+      "operation": "apply specified public patch",
+      "stage": "Input/R5",
+      "source": {
+        "bytes": 14096,
+        "historical_expected_sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+        "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6"
+      },
+      "historical_tool_options": "git apply: --check, then apply"
+    },
+    {
+      "order": 21,
+      "operation": "copy specified public file",
+      "stage": "Input/R5",
+      "source": {
+        "bytes": 1177,
+        "historical_expected_sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+        "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-input-test-6.12.dts"
+    },
+    {
+      "order": 22,
+      "operation": "append exact text",
+      "stage": "Input/R5",
+      "target": "arch/arm64/boot/dts/qcom/Makefile",
+      "text": "\ndtb-$(CONFIG_ARCH_QCOM) += sm8250-lenovo-tb371fc-display-input-test-6.12.dtb\n"
+    },
+    {
+      "order": 23,
+      "operation": "apply specified public patch",
+      "stage": "R6",
+      "source": {
+        "bytes": 3662,
+        "historical_expected_sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+        "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea"
+      },
+      "historical_tool_options": "patch: --batch --fuzz=0 -p1"
+    },
+    {
+      "order": 24,
+      "operation": "verify panel content",
+      "stage": "R6",
+      "expected": {
+        "bytes": 76971,
+        "sha256": "9bc1c7fb376af05823bc933bbd730f0dcdc45807da383dc47e266509f75ed149"
+      }
+    },
+    {
+      "order": 25,
+      "operation": "apply specified public patch",
+      "stage": "R7",
+      "source": {
+        "bytes": 3991,
+        "historical_expected_sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch",
+        "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702"
+      },
+      "historical_tool_options": "patch: --batch --fuzz=0 --no-backup-if-mismatch -p1"
+    },
+    {
+      "order": 26,
+      "operation": "verify mmu content and complete source inventory",
+      "stage": "R7",
+      "mmu": {
+        "bytes": 46501,
+        "sha256": "916dc632ea8f337dc4ca3a0fe86e692e76cdea1daa1e93a386a0e2ba58997d55"
+      },
+      "inventory": {
+        "bytes": 17407164,
+        "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+      },
+      "actual_inventory_executed": false
+    },
+    {
+      "order": 27,
+      "operation": "preserve qualified baseline and create isolated candidate tree on SSD",
+      "stage": "HWEN",
+      "new_profile_proposal": true,
+      "actual_copy_executed": false,
+      "require_distinct_inodes": true,
+      "only_newly_reconstructed_baseline_used": true
+    },
+    {
+      "order": 28,
+      "operation": "apply specified public patch",
+      "stage": "HWEN",
+      "source": {
+        "bytes": 5513,
+        "historical_expected_sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+        "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+      },
+      "historical_tool_options": "patch: --batch --fuzz=0 --no-backup-if-mismatch -p1"
+    },
+    {
+      "order": 29,
+      "operation": "copy specified public file",
+      "stage": "HWEN",
+      "source": {
+        "bytes": 1492,
+        "historical_expected_sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2",
+        "match": true,
+        "path": "mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+        "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts"
+    },
+    {
+      "order": 30,
+      "operation": "verify exact three-path delta and complete candidate inventory",
+      "stage": "HWEN",
+      "changed": [
+        "drivers/video/backlight/tb371fc-ktz8866.c",
+        "drivers/video/backlight/Kconfig"
+      ],
+      "added": [
+        "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts"
+      ],
+      "inventory": {
+        "bytes": 17407395,
+        "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+      },
+      "actual_inventory_executed": false
+    }
+  ],
+  "counts": {
+    "baseline_patch_applications": 14,
+    "baseline_public_file_copies": 6,
+    "baseline_makefile_appends": 3,
+    "hwen_patch_applications": 1,
+    "hwen_public_file_copies": 1,
+    "public_objects_hash_checked": 38
+  },
+  "seed_actual_qualification_pending": true,
+  "new_ssd_path_and_container_admission_pending": true,
+  "new_build_profile_pending": true,
+  "retained_failure": {
+    "producer": {
+      "bytes": 11443,
+      "sha256": "06b3e09c1f2aece99241c5f34cabf6f1b7c0504655761088932016cdf402d66f"
+    },
+    "outer": {
+      "bytes": 18957,
+      "sha256": "4a04662c597e1ff31ad9c75a4cd78c0d893379b596099444548a2db7ada23b5a"
+    },
+    "failure": "first full source inventory reached original 7200 second phase deadline",
+    "later_phases_started": 0
+  },
+  "notes": [
+    "Historical helper source was inspected, not executed. There is no numerical 0001..0023 sequence.",
+    "Both distinct 0017 patches are included. Backport0003/0004/0010/0011/0012/0020/0021 are not additional applications in this frozen source generation chain.",
+    "Use explicit source allowlist, not old full entrypoints with /work ABI inputs or directory globs. Emit new reconstruction receipts and require full e53/7a before build.",
+    "Copied source executable flags and patch file-mode semantics remain part of full inventory. All entries and contained symlink checks remain.",
+    "Seed tar path is a declaration until actual metadata/fullhash qualification. Current queued manifest/stat probe has no launch evidence and is not retried.",
+    "Any SSD runtime profile and its bounded budget require separate review. No actual seed copy/extraction/patch/inventory/build or container operation is authorized or performed by this JSON save.",
+    "Alternative copy-before-qualification of current SOURCE remains unexecuted; it would need an explicit new profile and pre-copy forbidden-output/key path metadata checks followed by full byte inventories on SSD."
+  ]
+}

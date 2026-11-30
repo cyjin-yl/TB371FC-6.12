@@ -1,0 +1,49 @@
+{
+  "complete": true,
+  "diff": {
+    "bytes": 1118,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/reviewed-host.diff",
+    "sha256": "d7e83ac0adec804cbeb5c51c51c8bae16e4cfda5523e0c12edc774a3eba7d217"
+  },
+  "executed": false,
+  "fixed_container_pid": 2043602,
+  "fixed_started_at": "2026-11-25T18:00:08.385204118Z",
+  "only_changes": [
+    "fixed-exact-Pid-StartedAt",
+    "source-before-after-actual-run-reviewed.py"
+  ],
+  "original": {
+    "bytes": 12074,
+    "sha256": "178f6574fc0f2b296aae85b1bde7d50d7761c244cc69964edf92732cda16ba18"
+  },
+  "original_after": {
+    "st_ctime_ns": 1796064136562604101,
+    "st_dev": 29,
+    "st_gid": 1000,
+    "st_ino": 14207014,
+    "st_mode": 33152,
+    "st_mtime_ns": 1796064136562604101,
+    "st_nlink": 1,
+    "st_size": 12074,
+    "st_uid": 1000
+  },
+  "original_before": {
+    "st_ctime_ns": 1796064136562604101,
+    "st_dev": 29,
+    "st_gid": 1000,
+    "st_ino": 14207014,
+    "st_mode": 33152,
+    "st_mtime_ns": 1796064136562604101,
+    "st_nlink": 1,
+    "st_size": 12074,
+    "st_uid": 1000
+  },
+  "original_unchanged": true,
+  "passed": true,
+  "reviewed": {
+    "bytes": 12127,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/run-reviewed.py",
+    "sha256": "1c81ea2e7148c964c2b6fdb7f5d6dab5366f5639b02015d1042284e7e25954da"
+  },
+  "schema": "tb371fc-hwen-compiler-closure-host-reviewed-source-v1"
+}

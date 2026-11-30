@@ -1,0 +1,113 @@
+{
+  "common_worker_ASTs_equal": {
+    "alarm": true,
+    "begin": true,
+    "check": true,
+    "final_record": true,
+    "handler": true,
+    "regular": true,
+    "require": true,
+    "run_owned": true,
+    "stamp": true,
+    "tool_identity": true,
+    "utc": true
+  },
+  "complete": true,
+  "entrypoints_executed": false,
+  "files": {
+    "README.md": {
+      "bytes": 6882,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/README.md",
+      "sha256": "1e0f95776a2686135a9c6accdf239f92693abd2bf57b3ce06c40602407ac27b4",
+      "stat": {
+        "st_ctime_ns": 1796062798229351559,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208523,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062798228351506,
+        "st_nlink": 1,
+        "st_size": 6882,
+        "st_uid": 1000
+      }
+    },
+    "qualify-bootstrap-dependencies-host.py": {
+      "bytes": 14754,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/qualify-bootstrap-dependencies-host.py",
+      "sha256": "6bda9719139bcf90f36dad3161f969f2d46944a9445a56b9d19fc8ef799ced2e",
+      "stat": {
+        "st_ctime_ns": 1796062798227351452,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206668,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062798227351452,
+        "st_nlink": 1,
+        "st_size": 14754,
+        "st_uid": 1000
+      }
+    },
+    "qualify_headers.py": {
+      "bytes": 19661,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/qualify_headers.py",
+      "sha256": "ef5d35f0b9a0659946bd5b0262b63b5f77fb1da1771e95c41f5f6d9584e11219",
+      "stat": {
+        "st_ctime_ns": 1796062798221351129,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206667,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062798220351075,
+        "st_nlink": 1,
+        "st_size": 19661,
+        "st_uid": 1000
+      }
+    },
+    "qualify_tools.py": {
+      "bytes": 13088,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/qualify_tools.py",
+      "sha256": "6a0cb34d364b578b492a3d1af99e4a6ab3a021bb3643ba59cbb6e4540ac3cd05",
+      "stat": {
+        "st_ctime_ns": 1796062798209350483,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206666,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062798208350429,
+        "st_nlink": 1,
+        "st_size": 13088,
+        "st_uid": 1000
+      }
+    },
+    "scope.json": {
+      "bytes": 10459,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/scope.json",
+      "sha256": "3002a2ad060ae23e1607c276bd4751f8953f0c887179f7d9ebf8aeca88afcbfe",
+      "stat": {
+        "st_ctime_ns": 1796062798228351506,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208522,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062798228351506,
+        "st_nlink": 1,
+        "st_size": 10459,
+        "st_uid": 1000
+      }
+    }
+  },
+  "header_downloaded": false,
+  "old_v5_attempt_retried": false,
+  "schema": "tb371fc-bootstrap-dependency-source-preparation-v1",
+  "scope": "syntax/AST/readback only; no import, entrypoint, query, download, extraction or child execution",
+  "seven_host_helper_ASTs_preserved": {
+    "finish_client": true,
+    "now": true,
+    "require": true,
+    "run": true,
+    "save": true,
+    "signal_client": true,
+    "wait_client": true
+  },
+  "tools_queries_executed": false
+}

@@ -1,0 +1,57 @@
+{
+  "already_reaped_ECHILD": true,
+  "argv": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "hwen-compiler-closure-construction01",
+    "env",
+    "PYTHONOPTIMIZE=0",
+    "python3",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/run-reviewed.py"
+  ],
+  "child_reaped": true,
+  "current_C1_only": true,
+  "exit_code": 0,
+  "old_baseline_remains_failed": true,
+  "schema": "tb371fc-hwen-compiler-closure-host-launch-v1",
+  "source_before": {
+    "capture.py": {
+      "bytes": 1771,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/capture.py",
+      "sha256": "3ae72b2ce2faa0410f0d0f411dccc28de60859b94284dcdd92b447bfcb7ee647",
+      "stat": {
+        "st_ctime_ns": 1796064136564604210,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207015,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796064136564604210,
+        "st_nlink": 1,
+        "st_size": 1771,
+        "st_uid": 1000
+      }
+    },
+    "run-reviewed.py": {
+      "bytes": 12127,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/run-reviewed.py",
+      "sha256": "1c81ea2e7148c964c2b6fdb7f5d6dab5366f5639b02015d1042284e7e25954da",
+      "stat": {
+        "st_ctime_ns": 1796064412390631528,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208416,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796064412390631528,
+        "st_nlink": 1,
+        "st_size": 12127,
+        "st_uid": 1000
+      }
+    }
+  },
+  "started_utc": "2026-11-30T18:53:03.395461+00:00",
+  "stderr": "",
+  "stdout": ""
+}

@@ -1,0 +1,355 @@
+{
+  "D1_accessed": false,
+  "RPM_GPG_signature_verified": false,
+  "compiler_executed": false,
+  "complete": true,
+  "copies": {
+    "host-result.json": {
+      "copy": {
+        "bytes": 9242,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01-actual-evidence/host-result.json",
+        "sha256": "032fc94f3fc54e8f34843313d4b097acf9142d7f8edc53d00168f8020b3f108d",
+        "stat": {
+          "st_ctime_ns": 1796064026108586440,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205898,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796064026108586440,
+          "st_nlink": 1,
+          "st_size": 9242,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 9242,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01/host-result.json",
+        "sha256": "032fc94f3fc54e8f34843313d4b097acf9142d7f8edc53d00168f8020b3f108d",
+        "stat": {
+          "st_ctime_ns": 1796063790023724266,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203743,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063790021724157,
+          "st_nlink": 1,
+          "st_size": 9242,
+          "st_uid": 1000
+        }
+      }
+    },
+    "hwen-bootstrap-headers-qualification01.launch.py": {
+      "copy": {
+        "bytes": 1133,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01-actual-evidence/hwen-bootstrap-headers-qualification01.launch.py",
+        "sha256": "2298c0c0766ff6a99f9ee548408ad3dc1d6c67f0a1637527ce061a2df46ce3c9",
+        "stat": {
+          "st_ctime_ns": 1796064026112586658,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205902,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796064026111586603,
+          "st_nlink": 1,
+          "st_size": 1133,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 1133,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01.launch.py",
+        "sha256": "2298c0c0766ff6a99f9ee548408ad3dc1d6c67f0a1637527ce061a2df46ce3c9",
+        "stat": {
+          "st_ctime_ns": 1796063748818504009,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206672,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796063748818504009,
+          "st_nlink": 1,
+          "st_size": 1133,
+          "st_uid": 1000
+        }
+      }
+    },
+    "hwen-bootstrap-headers-qualification01.launcher.log": {
+      "copy": {
+        "bytes": 684,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01-actual-evidence/hwen-bootstrap-headers-qualification01.launcher.log",
+        "sha256": "48a3fff81ba1f8c05f773489c817fafba87f984ec07ed1f114adbf2fc76730aa",
+        "stat": {
+          "st_ctime_ns": 1796064026111586603,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205901,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796064026110586549,
+          "st_nlink": 1,
+          "st_size": 684,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 684,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01.launcher.log",
+        "sha256": "48a3fff81ba1f8c05f773489c817fafba87f984ec07ed1f114adbf2fc76730aa",
+        "stat": {
+          "st_ctime_ns": 1796063790023724266,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14208270,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063790023724266,
+          "st_nlink": 1,
+          "st_size": 684,
+          "st_uid": 1000
+        }
+      }
+    },
+    "qualify-headers.log": {
+      "copy": {
+        "bytes": 12075,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01-actual-evidence/qualify-headers.log",
+        "sha256": "538e18318184894df4b8452cf281d6a8a9ca6ea9dac784461eb6cc82317fe426",
+        "stat": {
+          "st_ctime_ns": 1796064026110586549,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205900,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796064026110586549,
+          "st_nlink": 1,
+          "st_size": 12075,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 12075,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01/qualify-headers.log",
+        "sha256": "538e18318184894df4b8452cf281d6a8a9ca6ea9dac784461eb6cc82317fe426",
+        "stat": {
+          "st_ctime_ns": 1796063788812658286,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14208275,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063788812658286,
+          "st_nlink": 1,
+          "st_size": 12075,
+          "st_uid": 1000
+        }
+      }
+    },
+    "worker-result.json": {
+      "copy": {
+        "bytes": 12075,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01-actual-evidence/worker-result.json",
+        "sha256": "538e18318184894df4b8452cf281d6a8a9ca6ea9dac784461eb6cc82317fe426",
+        "stat": {
+          "st_ctime_ns": 1796064026109586494,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205899,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796064026109586494,
+          "st_nlink": 1,
+          "st_size": 12075,
+          "st_uid": 1000
+        }
+      },
+      "source": {
+        "bytes": 12075,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01/worker-result.json",
+        "sha256": "538e18318184894df4b8452cf281d6a8a9ca6ea9dac784461eb6cc82317fe426",
+        "stat": {
+          "st_ctime_ns": 1796063789011669128,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203738,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796063789011669128,
+          "st_nlink": 1,
+          "st_size": 12075,
+          "st_uid": 1000
+        }
+      }
+    }
+  },
+  "decoder_wait_reap_ECHILD_verified": true,
+  "headers": {
+    "selinux/avc.h": {
+      "bytes": 16786,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/avc.h",
+      "sha256": "b8cbacb883bcfd10b5827d24da47d21f1974f4de160b787210d35471a5ebd524",
+      "stat": {
+        "st_ctime_ns": 1796063787501586857,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999485,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787386580592,
+        "st_nlink": 1,
+        "st_size": 16786,
+        "st_uid": 0
+      }
+    },
+    "selinux/context.h": {
+      "bytes": 1456,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/context.h",
+      "sha256": "bba43da28c95e6018673550318a679e501c9e659851ed3ef106337e99bf44827",
+      "stat": {
+        "st_ctime_ns": 1796063787641594485,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999486,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787501586857,
+        "st_nlink": 1,
+        "st_size": 1456,
+        "st_uid": 0
+      }
+    },
+    "selinux/get_context_list.h": {
+      "bytes": 2902,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/get_context_list.h",
+      "sha256": "e8d9129bf8fc5bb1cb7df250e684b8116f424a743f76e98a63db880243e73c28",
+      "stat": {
+        "st_ctime_ns": 1796063787760600969,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999487,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787642594539,
+        "st_nlink": 1,
+        "st_size": 2902,
+        "st_uid": 0
+      }
+    },
+    "selinux/get_default_type.h": {
+      "bytes": 638,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/get_default_type.h",
+      "sha256": "b41c8ffe702794f3e481e2b9b199ee407fe12102eb1ecab9256dc08865a7982b",
+      "stat": {
+        "st_ctime_ns": 1796063787876607289,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001161,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787761601023,
+        "st_nlink": 1,
+        "st_size": 638,
+        "st_uid": 0
+      }
+    },
+    "selinux/label.h": {
+      "bytes": 6421,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/label.h",
+      "sha256": "cc6c7ef62dee069d0206f045551e31e884eee1f707de7ca5af8741973313c2c1",
+      "stat": {
+        "st_ctime_ns": 1796063788085618676,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001664,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787877607343,
+        "st_nlink": 1,
+        "st_size": 6421,
+        "st_uid": 0
+      }
+    },
+    "selinux/restorecon.h": {
+      "bytes": 8351,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/restorecon.h",
+      "sha256": "452ba2e89e89397a5388acdf4b83954e9b1b7161a11ed69a14a50304a9512bd8",
+      "stat": {
+        "st_ctime_ns": 1796063788327631861,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001665,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063788085618676,
+        "st_nlink": 1,
+        "st_size": 8351,
+        "st_uid": 0
+      }
+    },
+    "selinux/selinux.h": {
+      "bytes": 29296,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/selinux.h",
+      "sha256": "7e306b900740bacb51f25228cde66cbed277e196ef561cc1feefbd4ddda86ae5",
+      "stat": {
+        "st_ctime_ns": 1796063788568644992,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001666,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063788328631916,
+        "st_nlink": 1,
+        "st_size": 29296,
+        "st_uid": 0
+      }
+    }
+  },
+  "headers_and_RPM_full9stat_hash_before_equals_after": true,
+  "host": {
+    "bytes": 9242,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01/host-result.json",
+    "sha256": "032fc94f3fc54e8f34843313d4b097acf9142d7f8edc53d00168f8020b3f108d",
+    "stat": {
+      "st_ctime_ns": 1796063790023724266,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14203743,
+      "st_mode": 33204,
+      "st_mtime_ns": 1796063790021724157,
+      "st_nlink": 1,
+      "st_size": 9242,
+      "st_uid": 1000
+    }
+  },
+  "host_ECHILD_claimed": false,
+  "host_client_count": 3,
+  "host_clients_actual_wait_reaped": true,
+  "host_elapsed_seconds": 41.06774612702429,
+  "new_consumer_reference_root": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01",
+  "no_new_canonical_ancestor_qualification": true,
+  "owned_decoder_process_count": 1,
+  "package_installed": false,
+  "passed": true,
+  "rpm": {
+    "bytes": 128120,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/libselinux-devel-3.11-5.fc45.aarch64.rpm",
+    "sha256": "60383ef415eee73f0f2cad12e81010f6a6c2bf810dfed7b3c61f585ea772e6da",
+    "stat": {
+      "st_ctime_ns": 1796063786014505839,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21998966,
+      "st_mode": 33060,
+      "st_mtime_ns": 1796063785670487097,
+      "st_nlink": 1,
+      "st_size": 128120,
+      "st_uid": 0
+    }
+  },
+  "rpm_compression": "zstd",
+  "schema": "tb371fc-bootstrap-seven-headers-actual-review-v1",
+  "source_and_instance_before_equals_after": true,
+  "worker": {
+    "bytes": 12075,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-headers-qualification01/worker-result.json",
+    "sha256": "538e18318184894df4b8452cf281d6a8a9ca6ea9dac784461eb6cc82317fe426",
+    "stat": {
+      "st_ctime_ns": 1796063789011669128,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14203738,
+      "st_mode": 33204,
+      "st_mtime_ns": 1796063789011669128,
+      "st_nlink": 1,
+      "st_size": 12075,
+      "st_uid": 1000
+    }
+  },
+  "worker_elapsed_seconds": 6.829533434996847
+}

@@ -1,0 +1,42 @@
+{
+  "actual_new_elf_built": false,
+  "body_elapsed_seconds": 5.607534097041935,
+  "complete": true,
+  "current_namespace": "fixed C1 only; not a future SSD container",
+  "host_client_ECHILD_fields_not_recorded": true,
+  "host_elapsed_seconds": 21.63084015302593,
+  "installed_packages": {
+    "binutils-aarch64-linux-gnu": {
+      "architecture": "amd64",
+      "status_abbrev": "ii ",
+      "version": "2.44-3"
+    },
+    "gcc-14-aarch64-linux-gnu": {
+      "architecture": "amd64",
+      "status_abbrev": "ii ",
+      "version": "14.2.0-19cross1"
+    },
+    "libc6-dev-arm64-cross": {
+      "architecture": "all",
+      "status_abbrev": "ii ",
+      "version": "2.41-11cross1"
+    }
+  },
+  "originals": {
+    "body": {
+      "bytes": 11605,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/worker-result.json",
+      "sha256": "67701fadb4b375955b927998a7e1fb01f32cd1ed5f8b51ab7e5fb6d070a562a7"
+    },
+    "host": {
+      "bytes": 9167,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-tools-qualification01/host-result.json",
+      "sha256": "8e2f7de23ca4b4027eb92ebdf6133525463f709ca0a712a76b681c53f179d13f"
+    }
+  },
+  "passed": true,
+  "reviewed_utc": "2026-11-30T18:38:27.961485+00:00",
+  "schema": "tb371fc-bootstrap-tools-root-raw-review-v1",
+  "three_actual_queries_exit_zero_wait_reap_ECHILD": true,
+  "three_host_clients_exit_zero_wait_reap": true
+}

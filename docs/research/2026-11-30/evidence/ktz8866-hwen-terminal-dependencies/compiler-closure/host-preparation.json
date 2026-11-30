@@ -1,0 +1,38 @@
+{
+  "ast_reuse": {
+    "bytes": 711,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/ast-reuse.json",
+    "sha256": "5aadbf7e1565c8d323f1e43d5e6dc14119d14141ddfd6b541608ac24b4f71d76"
+  },
+  "complete": true,
+  "diff": {
+    "bytes": 10931,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/host.diff",
+    "sha256": "60b708c4c6f18014d7542ebf3e851f22b0f0d34a6a4eafd3897c1226a2f66835"
+  },
+  "executed": false,
+  "files": {
+    "PLAN.json": {
+      "bytes": 1697,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/PLAN.json",
+      "sha256": "6db189a0f6fba16561e4244e8b73ad5d7abde85eb8ae7d629010cd1c939e990a"
+    },
+    "README.md": {
+      "bytes": 3540,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/README.md",
+      "sha256": "6f252ce4958511649c9300daef841ca945a700c63d4bc8365e6f276d7e2bdefe"
+    },
+    "capture.py": {
+      "bytes": 1771,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/capture.py",
+      "sha256": "3ae72b2ce2faa0410f0d0f411dccc28de60859b94284dcdd92b447bfcb7ee647"
+    },
+    "run.py": {
+      "bytes": 12074,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/run.py",
+      "sha256": "178f6574fc0f2b296aae85b1bde7d50d7761c244cc69964edf92732cda16ba18"
+    }
+  },
+  "passed": true,
+  "schema": "tb371fc-hwen-compiler-closure-host-preparation-v1"
+}

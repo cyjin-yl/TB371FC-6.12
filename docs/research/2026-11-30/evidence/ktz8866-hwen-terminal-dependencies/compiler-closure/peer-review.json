@@ -1,0 +1,68 @@
+{
+  "actual_host_clients_exit0_wait_reap_ECHILD": 4,
+  "canonical_single_link": true,
+  "closure": {
+    "bytes": 10058,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/actual-evidence/compiler-closure.json",
+    "sha256": "d95416b747a11486e5696c7929504b6c194a3a9447a86e0fbb4db87ba4691c28"
+  },
+  "compiler_evidence_full9stat_equal_count": 11,
+  "complete": true,
+  "constructor": {
+    "bytes": 44769,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/actual-evidence/build-result.json",
+    "sha256": "afe836c030de107ff200f48cf6b5c5077aee7fbd9501022e9f1d2086e75d177b"
+  },
+  "constructor_no_children": true,
+  "constructor_source_full9stat_equal_count": 10,
+  "current_C1_instance_equal": true,
+  "four_production_gates_bound": false,
+  "host": {
+    "bytes": 16908,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/host-result.json",
+    "sha256": "5980229892cd2feae04fee979acb9b0602335abb0999423385cff595cf1f0899"
+  },
+  "host_only_raw_review": true,
+  "host_source_full9stat_equal_count": 2,
+  "logs": {
+    "c1-after.log": {
+      "bytes": 267,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/c1-after.log",
+      "sha256": "f8c8b46e5654e39712e5b28690f9273eb738c4ed567dcf5d72366d7c184cce9d"
+    },
+    "c1-before.log": {
+      "bytes": 267,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/c1-before.log",
+      "sha256": "f8c8b46e5654e39712e5b28690f9273eb738c4ed567dcf5d72366d7c184cce9d"
+    },
+    "capture-originals.log": {
+      "bytes": 74582,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/capture-originals.log",
+      "sha256": "afe469a22527a22a646e416976c99ae9434d66443177fb2c93a54ce0347cf025"
+    },
+    "compiler-closure-constructor.log": {
+      "bytes": 229,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/compiler-closure-constructor.log",
+      "sha256": "9e035ea8078edd71ed50a14f545f74547cd896c0e24efe21a5eba04a0ba1a076"
+    },
+    "execution-start.json": {
+      "bytes": 336,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/execution-start.json",
+      "sha256": "ea0735893625fa52d3132d0aaf1f2d67f028c9e272d03b13b180aa159b5aa291"
+    },
+    "launch.json": {
+      "bytes": 1640,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/launch.json",
+      "sha256": "375a0afa65b8d0cf89ae1769ac785e64dbb20c601d47ee6e86bde9276d25e382"
+    }
+  },
+  "passed": true,
+  "schema": "tb371fc-hwen-compiler-closure-actual-joint-review-v1",
+  "scope": "current C1 compiler closure only; failed baseline and fresh SSD route remain unqualified",
+  "source_stats_all_python_integers": true,
+  "stdout": {
+    "bytes": 229,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/actual-evidence/constructor-stdout.json",
+    "sha256": "9e035ea8078edd71ed50a14f545f74547cd896c0e24efe21a5eba04a0ba1a076"
+  }
+}

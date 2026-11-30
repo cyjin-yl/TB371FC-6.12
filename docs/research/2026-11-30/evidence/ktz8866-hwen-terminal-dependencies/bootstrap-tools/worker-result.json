@@ -1,0 +1,376 @@
+{
+  "all_package_files_reverified": false,
+  "cancelled_signal": null,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/dpkg-query",
+        "-W",
+        "-f=${Package}\t${Version}\t${Architecture}\t${db:Status-Abbrev}\n",
+        "binutils-aarch64-linux-gnu",
+        "gcc-14-aarch64-linux-gnu",
+        "libc6-dev-arm64-cross"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "cleanup_signals": [],
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:28:55.211976+00:00",
+      "forced_cleanup": false,
+      "name": "three-installed-packages",
+      "pid": 416447,
+      "pidfd_closed": true,
+      "pidfd_opened": true,
+      "started_utc": "2026-11-30T18:28:52.835406+00:00",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_utf8": "",
+      "stdout_bytes": 139,
+      "stdout_sha256": "0cd5617d966c2172dbc377223d7102ac5c1ab1c47a66fe510d2e0f0c437f6a09",
+      "stdout_utf8": "binutils-aarch64-linux-gnu\t2.44-3\tamd64\tii \ngcc-14-aarch64-linux-gnu\t14.2.0-19cross1\tamd64\tii \nlibc6-dev-arm64-cross\t2.41-11cross1\tall\tii \n",
+      "timeout_seconds": 30,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/aarch64-linux-gnu-gcc",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "cleanup_signals": [],
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:28:55.760931+00:00",
+      "forced_cleanup": false,
+      "name": "cross-gcc-version",
+      "pid": 416448,
+      "pidfd_closed": true,
+      "pidfd_opened": true,
+      "started_utc": "2026-11-30T18:28:55.212037+00:00",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_utf8": "",
+      "stdout_bytes": 250,
+      "stdout_sha256": "1e767615d89d8825b92482a5a887758c0fdf269278aead3c33ee208662fa6df4",
+      "stdout_utf8": "aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+      "timeout_seconds": 30,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/aarch64-linux-gnu-gcc",
+        "-dumpmachine"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "cleanup_signals": [],
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:28:55.771667+00:00",
+      "forced_cleanup": false,
+      "name": "cross-gcc-target",
+      "pid": 416449,
+      "pidfd_closed": true,
+      "pidfd_opened": true,
+      "started_utc": "2026-11-30T18:28:55.760977+00:00",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_utf8": "",
+      "stdout_bytes": 18,
+      "stdout_sha256": "811b17aa02eb472140fbd7c338e99ac8770181c999ed2ea78797163dfd0fbd5b",
+      "stdout_utf8": "aarch64-linux-gnu\n",
+      "timeout_seconds": 30,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "complete": true,
+  "current_driver_hash_verified": true,
+  "deb_signatures_verified": false,
+  "elapsed_seconds": 5.607534097041935,
+  "finished_utc": "2026-11-30T18:28:55.850483+00:00",
+  "guest_executed": false,
+  "installed_packages": {
+    "binutils-aarch64-linux-gnu": {
+      "architecture": "amd64",
+      "status_abbrev": "ii ",
+      "version": "2.44-3"
+    },
+    "gcc-14-aarch64-linux-gnu": {
+      "architecture": "amd64",
+      "status_abbrev": "ii ",
+      "version": "14.2.0-19cross1"
+    },
+    "libc6-dev-arm64-cross": {
+      "architecture": "all",
+      "status_abbrev": "ii ",
+      "version": "2.41-11cross1"
+    }
+  },
+  "new_elf_built": false,
+  "no_compile": true,
+  "old_initramfs_archives_read": false,
+  "passed": true,
+  "private_key_read": false,
+  "public_file_bytes_read": 39028304,
+  "qemu_user_executed": false,
+  "readelf_executed": false,
+  "recipe": {
+    "bytes": 13088,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/qualify_tools.py",
+    "sha256": "6a0cb34d364b578b492a3d1af99e4a6ab3a021bb3643ba59cbb6e4540ac3cd05"
+  },
+  "schema": "tb371fc-bootstrap-public-tools-qualification-v1",
+  "scope": "four named public executable identities and three read-only queries",
+  "source_identities_unchanged": true,
+  "started_utc": "2026-11-30T18:28:50.249210+00:00",
+  "terminal": true,
+  "tools_after": {
+    "/usr/bin/aarch64-linux-gnu-gcc": {
+      "invoked_path": "/usr/bin/aarch64-linux-gnu-gcc",
+      "resolved_file": {
+        "bytes": 1899904,
+        "path": "/usr/bin/aarch64-linux-gnu-gcc-14",
+        "sha256": "fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131",
+        "stat": {
+          "st_ctime_ns": 1795398752320056932,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 15712863,
+          "st_mode": 33261,
+          "st_mtime_ns": 1742366163000000000,
+          "st_nlink": 1,
+          "st_size": 1899904,
+          "st_uid": 0
+        }
+      },
+      "symlinks": [
+        {
+          "path": "/usr/bin/aarch64-linux-gnu-gcc",
+          "stat": {
+            "st_ctime_ns": 1795398752823084493,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 15715724,
+            "st_mode": 41471,
+            "st_mtime_ns": 1728546827000000000,
+            "st_nlink": 1,
+            "st_size": 24,
+            "st_uid": 0
+          },
+          "target": "aarch64-linux-gnu-gcc-14"
+        }
+      ]
+    },
+    "/usr/bin/dpkg-query": {
+      "invoked_path": "/usr/bin/dpkg-query",
+      "resolved_file": {
+        "bytes": 174864,
+        "path": "/usr/bin/dpkg-query",
+        "sha256": "095817337215129933918cacae5fd62e86202fe238591bea207a75b73561e8c5",
+        "stat": {
+          "st_ctime_ns": 1790105365359282342,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 639800,
+          "st_mode": 33261,
+          "st_mtime_ns": 1772766083000000000,
+          "st_nlink": 1,
+          "st_size": 174864,
+          "st_uid": 0
+        }
+      },
+      "symlinks": []
+    },
+    "/usr/bin/qemu-aarch64": {
+      "invoked_path": "/usr/bin/qemu-aarch64",
+      "resolved_file": {
+        "bytes": 16661520,
+        "path": "/usr/bin/qemu-aarch64",
+        "sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943",
+        "stat": {
+          "st_ctime_ns": 1795398757671350126,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 15714223,
+          "st_mode": 33261,
+          "st_mtime_ns": 1788026140000000000,
+          "st_nlink": 1,
+          "st_size": 16661520,
+          "st_uid": 0
+        }
+      },
+      "symlinks": []
+    },
+    "/usr/bin/readelf": {
+      "invoked_path": "/usr/bin/readelf",
+      "resolved_file": {
+        "bytes": 777864,
+        "path": "/usr/bin/x86_64-linux-gnu-readelf",
+        "sha256": "4a387d80a70e6e97ef940a666fab59d5c38e7cf19ff907192fa983cb8505a7de",
+        "stat": {
+          "st_ctime_ns": 1795387744220596069,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16432939,
+          "st_mode": 33261,
+          "st_mtime_ns": 1741035682000000000,
+          "st_nlink": 1,
+          "st_size": 777864,
+          "st_uid": 0
+        }
+      },
+      "symlinks": [
+        {
+          "path": "/usr/bin/readelf",
+          "stat": {
+            "st_ctime_ns": 1795387745081643271,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 16430585,
+            "st_mode": 41471,
+            "st_mtime_ns": 1741035682000000000,
+            "st_nlink": 1,
+            "st_size": 24,
+            "st_uid": 0
+          },
+          "target": "x86_64-linux-gnu-readelf"
+        }
+      ]
+    }
+  },
+  "tools_before": {
+    "/usr/bin/aarch64-linux-gnu-gcc": {
+      "invoked_path": "/usr/bin/aarch64-linux-gnu-gcc",
+      "resolved_file": {
+        "bytes": 1899904,
+        "path": "/usr/bin/aarch64-linux-gnu-gcc-14",
+        "sha256": "fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131",
+        "stat": {
+          "st_ctime_ns": 1795398752320056932,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 15712863,
+          "st_mode": 33261,
+          "st_mtime_ns": 1742366163000000000,
+          "st_nlink": 1,
+          "st_size": 1899904,
+          "st_uid": 0
+        }
+      },
+      "symlinks": [
+        {
+          "path": "/usr/bin/aarch64-linux-gnu-gcc",
+          "stat": {
+            "st_ctime_ns": 1795398752823084493,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 15715724,
+            "st_mode": 41471,
+            "st_mtime_ns": 1728546827000000000,
+            "st_nlink": 1,
+            "st_size": 24,
+            "st_uid": 0
+          },
+          "target": "aarch64-linux-gnu-gcc-14"
+        }
+      ]
+    },
+    "/usr/bin/dpkg-query": {
+      "invoked_path": "/usr/bin/dpkg-query",
+      "resolved_file": {
+        "bytes": 174864,
+        "path": "/usr/bin/dpkg-query",
+        "sha256": "095817337215129933918cacae5fd62e86202fe238591bea207a75b73561e8c5",
+        "stat": {
+          "st_ctime_ns": 1790105365359282342,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 639800,
+          "st_mode": 33261,
+          "st_mtime_ns": 1772766083000000000,
+          "st_nlink": 1,
+          "st_size": 174864,
+          "st_uid": 0
+        }
+      },
+      "symlinks": []
+    },
+    "/usr/bin/qemu-aarch64": {
+      "invoked_path": "/usr/bin/qemu-aarch64",
+      "resolved_file": {
+        "bytes": 16661520,
+        "path": "/usr/bin/qemu-aarch64",
+        "sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943",
+        "stat": {
+          "st_ctime_ns": 1795398757671350126,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 15714223,
+          "st_mode": 33261,
+          "st_mtime_ns": 1788026140000000000,
+          "st_nlink": 1,
+          "st_size": 16661520,
+          "st_uid": 0
+        }
+      },
+      "symlinks": []
+    },
+    "/usr/bin/readelf": {
+      "invoked_path": "/usr/bin/readelf",
+      "resolved_file": {
+        "bytes": 777864,
+        "path": "/usr/bin/x86_64-linux-gnu-readelf",
+        "sha256": "4a387d80a70e6e97ef940a666fab59d5c38e7cf19ff907192fa983cb8505a7de",
+        "stat": {
+          "st_ctime_ns": 1795387744220596069,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16432939,
+          "st_mode": 33261,
+          "st_mtime_ns": 1741035682000000000,
+          "st_nlink": 1,
+          "st_size": 777864,
+          "st_uid": 0
+        }
+      },
+      "symlinks": [
+        {
+          "path": "/usr/bin/readelf",
+          "stat": {
+            "st_ctime_ns": 1795387745081643271,
+            "st_dev": 113,
+            "st_gid": 0,
+            "st_ino": 16430585,
+            "st_mode": 41471,
+            "st_mtime_ns": 1741035682000000000,
+            "st_nlink": 1,
+            "st_size": 24,
+            "st_uid": 0
+          },
+          "target": "x86_64-linux-gnu-readelf"
+        }
+      ]
+    }
+  },
+  "working_budget_seconds": 180
+}
