@@ -489,6 +489,14 @@ def validate_construction(docs, ids, build, build_id, launch_files, *, rootfs_ph
         require(build.get('recipe', {}).get('sha256') == BUILD_RECIPE_SHA
                 and build.get('construction_profile') is None,
                 'historical constructor cannot qualify a newer build recipe')
+    allowed_builders = {
+        CONSTRUCTOR_SHA: {BUILD_RECIPE_SHA},
+        PRE_DISPLAY_CONSTRUCTOR_SHA: {BUILD_RECIPE_SHA, PRE_DISPLAY_BUILD_RECIPE_SHA},
+        CURRENT_CONSTRUCTOR_SHA: {BUILD_RECIPE_SHA, PRE_DISPLAY_BUILD_RECIPE_SHA,
+                                  CURRENT_BUILD_RECIPE_SHA},
+    }
+    require(build.get('recipe', {}).get('sha256') in allowed_builders[constructor_sha],
+            'constructor generation cannot qualify build recipe')
     result = docs['r7-construction-result.json']
     schema_one(result, 'construction')
     require(result.get('complete') is True and result.get('kernel_release') == RELEASE

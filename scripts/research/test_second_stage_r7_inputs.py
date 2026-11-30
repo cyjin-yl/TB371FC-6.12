@@ -517,6 +517,25 @@ class R7InputsTests(unittest.TestCase):
             r7.validate_construction(self.fx.docs, self.fx.contract['construction_files'],
                                      build, self.fx.build_id, self.fx.launch_ids)
 
+    def test_previous_constructor_cannot_claim_a_future_builder(self):
+        for future in (False, True):
+            builder = r7.CURRENT_BUILD_RECIPE_SHA if future else r7.PRE_DISPLAY_BUILD_RECIPE_SHA
+            # Build a self-consistent in-memory old-constructor fixture. The
+            # newer builder is valid in isolation, but that constructor could
+            # never have accepted it. No fake files or receipt hash rewrites.
+            with mock.patch.multiple(r7, CURRENT_CONSTRUCTOR_SHA=r7.PRE_DISPLAY_CONSTRUCTOR_SHA,
+                                     CURRENT_BUILD_RECIPE_SHA=builder):
+                fx = Fixture(self.fx.root / ('future' if future else 'previous'),
+                             input_profile=r7.NATIVE_CONSOLE_PROFILE)
+            with mock.patch.multiple(r7, **fx.patches), self.subTest(future=future):
+                r7.validate_build(fx.build, fx.sig, fx.abi, input_profile=r7.NATIVE_CONSOLE_PROFILE)
+                args = (fx.docs, fx.contract['construction_files'], fx.build, fx.build_id, fx.launch_ids)
+                if future:
+                    with self.assertRaisesRegex(ValueError, 'constructor generation cannot qualify'):
+                        r7.validate_construction(*args, input_profile=r7.NATIVE_CONSOLE_PROFILE)
+                else:
+                    r7.validate_construction(*args, input_profile=r7.NATIVE_CONSOLE_PROFILE)
+
     def test_native_console_cannot_reuse_legacy_generic_or_constructor_pass(self):
         self.console_fixture()
         ids = {**self.fx.contract['construction_files'], **self.fx.contract['generic_vm_files']}
