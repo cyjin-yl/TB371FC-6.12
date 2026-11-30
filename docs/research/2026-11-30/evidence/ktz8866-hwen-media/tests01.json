@@ -1,0 +1,85 @@
+{
+  "schema": "tb371fc-hwen-media-tests-v1",
+  "passed": true,
+  "source_before": {
+    "build_native_display_hwen_media.py": {
+      "bytes": 33190,
+      "sha256": "031ff940b6f39d545cd0b6b0ae204cae2bfd61774fe928c96c4612685919ef8e"
+    },
+    "test_native_display_hwen_media.py": {
+      "bytes": 17729,
+      "sha256": "6004fc84bdb24c5aab5aa4c99cfebf14d2b29714972a2306dd17935d2387f816"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "build_native_display_media.py": {
+      "bytes": 38380,
+      "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa"
+    },
+    "native-display-initramfs-sources.json": {
+      "bytes": 75436,
+      "sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352"
+    },
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98"
+    },
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+    }
+  },
+  "started_utc": "2026-11-30T07:07:55.280107+00:00",
+  "child_started": true,
+  "child_reaped": true,
+  "exit_code": 0,
+  "kernel_or_media_constructed": false,
+  "old_initrd_or_private_key_read": false,
+  "guest_executed": false,
+  "argv": [
+    "python3",
+    "-B",
+    "-O",
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/test_native_display_hwen_media.py"
+  ],
+  "pid": 370093,
+  "source_after": {
+    "build_native_display_hwen_media.py": {
+      "bytes": 33190,
+      "sha256": "031ff940b6f39d545cd0b6b0ae204cae2bfd61774fe928c96c4612685919ef8e"
+    },
+    "test_native_display_hwen_media.py": {
+      "bytes": 17729,
+      "sha256": "6004fc84bdb24c5aab5aa4c99cfebf14d2b29714972a2306dd17935d2387f816"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "build_native_display_media.py": {
+      "bytes": 38380,
+      "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa"
+    },
+    "native-display-initramfs-sources.json": {
+      "bytes": 75436,
+      "sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352"
+    },
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98"
+    },
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+    }
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-11-30T07:08:09.351533+00:00",
+  "elapsed_seconds": 14.057849870994687,
+  "log": {
+    "bytes": 2215,
+    "sha256": "25cc4ff277107a032a30a6f7281f829de78cd68b3b176b034dd145515613acd4"
+  }
+}

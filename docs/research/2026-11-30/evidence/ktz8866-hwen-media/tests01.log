@@ -1,0 +1,21 @@
+test_archive_contract_uses_new_signed_cohort_and_exact_metadata (__main__.ContractTests.test_archive_contract_uses_new_signed_cohort_and_exact_metadata) ... ok
+test_exact_new_cohort_adapter (__main__.ContractTests.test_exact_new_cohort_adapter) ... ok
+test_explicit_output_roots_and_rejections (__main__.ContractTests.test_explicit_output_roots_and_rejections) ... ok
+test_module_namespace_payload_mode_and_role_rejected (__main__.ContractTests.test_module_namespace_payload_mode_and_role_rejected) ... ok
+test_new_kernel_and_exact_runtime_dt_required (__main__.ContractTests.test_new_kernel_and_exact_runtime_dt_required) ... ok
+test_output_existing_and_alias_rejected (__main__.ContractTests.test_output_existing_and_alias_rejected) ... ok
+test_profile_does_not_claim_historical_dtb_or_old_signing_key (__main__.ContractTests.test_profile_does_not_claim_historical_dtb_or_old_signing_key) ... ok
+test_runtime_map_keeps_hash_schema_without_mutating_input (__main__.ContractTests.test_runtime_map_keeps_hash_schema_without_mutating_input) ... ok
+test_terminal_binding_base_and_claim_mutations_rejected (__main__.ContractTests.test_terminal_binding_base_and_claim_mutations_rejected) ... ok
+test_terminal_record_requires_all_real_phases (__main__.ContractTests.test_terminal_record_requires_all_real_phases) ... ok
+test_cancel_space_and_foreign_output_fail_before_spawn (__main__.RunnerTests.test_cancel_space_and_foreign_output_fail_before_spawn) ... ok
+test_fast_child_output_limit_is_checked_after_exit (__main__.RunnerTests.test_fast_child_output_limit_is_checked_after_exit) ... ok
+test_postspawn_checkpoint_enospc_reaps_child_and_closes_descendant_pipe (__main__.RunnerTests.test_postspawn_checkpoint_enospc_reaps_child_and_closes_descendant_pipe) ... ok
+test_real_file_backed_stdin_and_artifact_stdout (__main__.RunnerTests.test_real_file_backed_stdin_and_artifact_stdout) ... ok
+test_real_nonzero_child_retains_error_and_output (__main__.RunnerTests.test_real_nonzero_child_retains_error_and_output) ... ok
+test_real_timeout_reaps_owned_child (__main__.RunnerTests.test_real_timeout_reaps_owned_child) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.689s
+
+OK
