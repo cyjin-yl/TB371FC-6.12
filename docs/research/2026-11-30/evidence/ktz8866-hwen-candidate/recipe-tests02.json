@@ -1,0 +1,59 @@
+{
+  "schema": "tb371fc-hwen-recipe-tests-v1",
+  "passed": true,
+  "argv": [
+    "python3",
+    "-B",
+    "-O",
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_hwen_candidate.py"
+  ],
+  "source_before": {
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 26724,
+      "sha256": "6f6353e3977a1afda8787b7aa64fc5c4c268d8fe005c76c0389add17c25e0a0d"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "test_rpmh_hwen_candidate.py": {
+      "bytes": 16174,
+      "sha256": "6438ead03feb3c3d741c0781690f3f1b05077bb9a329bfeabfb259c8e1214ac2"
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    }
+  },
+  "started_utc": "2026-11-30T06:32:58.769503+00:00",
+  "kernel_build_started": false,
+  "old_initrd_or_private_key_read": false,
+  "pid": 369703,
+  "exit_code": 0,
+  "child_reaped": true,
+  "source_after": {
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 26724,
+      "sha256": "6f6353e3977a1afda8787b7aa64fc5c4c268d8fe005c76c0389add17c25e0a0d"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "test_rpmh_hwen_candidate.py": {
+      "bytes": 16174,
+      "sha256": "6438ead03feb3c3d741c0781690f3f1b05077bb9a329bfeabfb259c8e1214ac2"
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    }
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-11-30T06:33:15.964299+00:00",
+  "elapsed_seconds": 17.184520127018914,
+  "log": {
+    "bytes": 2057,
+    "sha256": "b7c29bdff85219184209e05e9c09b1da3870471cf1aac0a9f5a15ae9263ed03e"
+  }
+}
