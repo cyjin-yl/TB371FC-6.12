@@ -1,0 +1,212 @@
+--- export-source01.py
++++ export_native_hwen_continuation_media.py
+@@ -286,22 +286,80 @@
+         p=self.directory/"export-result.json";tmp=self.directory/".export-result.json.writing"
+         write_new(tmp,(json.dumps(self.record,sort_keys=True,indent=2)+"\n").encode())
+         os.replace(tmp,p)
++    def _wait_client(self,proc,row,timeout):
++        attempt={"called":"Popen.wait","timeout_seconds":timeout}
++        row.setdefault("wait_calls",[]).append(attempt)
++        try:
++            code=proc.wait(timeout=timeout)
++        except BaseException as error:
++            attempt["error"]=repr(error)
++            raise
++        attempt["returned_exit_code"]=code
++        row.update(exit_code=code,child_reaped=True)
++
++    def _signal_client(self,proc,row,number):
++        event={"signal":number}
++        row.setdefault("signal_events",[]).append(event)
++        if proc.returncode is not None:
++            event["result"]="skipped-already-reaped"
++            return
++        try:
++            os.killpg(proc.pid,number)
++            event["result"]="sent"
++        except ProcessLookupError:
++            event["result"]="process-group-gone"
++
++    def _finish_client(self,proc,row,*,kill_only=False):
++        errors=[]
++        try:
++            self._signal_client(proc,row,signal.SIGKILL if kill_only else signal.SIGTERM)
++        except BaseException as error:
++            errors.append(repr(error))
++        try:
++            self._wait_client(proc,row,1 if kill_only or proc.returncode is not None else 10)
++        except subprocess.TimeoutExpired as error:
++            if kill_only:
++                errors.append(repr(error))
++            else:
++                try:
++                    self._signal_client(proc,row,signal.SIGKILL)
++                except BaseException as signal_error:
++                    errors.append(repr(signal_error))
++                try:
++                    self._wait_client(proc,row,1)
++                except BaseException as wait_error:
++                    errors.append(repr(wait_error))
++        except BaseException as error:
++            errors.append(repr(error))
++        if errors:
++            row["cleanup_error"]="; ".join(errors)
++        if row.get("child_reaped") is not True:
++            row.update(exit_code=None,child_reaped=False)
++            row.setdefault("cleanup_error","owned client was not reaped within bounded waits")
++
+     def remote_stop(self,container,token,row):
+         argv=["docker","exec",container,"python3","-B","-c",KILL_WORKER,
+               str(token["pid"]),str(token["starttime_ticks"])]
+         proc=None
++        cleanup={"child_started":False,"child_reaped":False,"exit_code":None}
++        row["remote_cleanup"]=cleanup
+         try:
+             proc=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+-            try:
+-                out,err=proc.communicate(timeout=15)
+-            except BaseException:
+-                os.killpg(proc.pid,signal.SIGKILL);proc.wait();raise
+-            row["remote_cleanup"]={"exit_code":proc.returncode,"child_reaped":True,
+-                                   "stdout":out[:4096].decode(errors="replace"),"stderr":err[:4096].decode(errors="replace")}
+-        except BaseException as e:
+-            row["remote_cleanup_error"]=repr(e)
+-            if proc is not None and proc.returncode is not None:
+-                row["remote_cleanup"]={"exit_code":proc.returncode,"child_reaped":True}
++            cleanup.update(pid=proc.pid,child_started=True)
++            out,err=proc.communicate(timeout=15)
++            self._wait_client(proc,cleanup,1)
++            cleanup.update(stdout=out[:4096].decode(errors="replace"),
++                           stderr=err[:4096].decode(errors="replace"))
++        except BaseException as error:
++            row["remote_cleanup_error"]=repr(error)
++            if proc is not None:
++                self._finish_client(proc,cleanup,kill_only=True)
++        finally:
++            if proc is not None:
++                for stream in (proc.stdout,proc.stderr):
++                    if stream is not None:
++                        try:stream.close()
++                        except BaseException as error:cleanup.setdefault("cleanup_error",repr(error))
+     def run(self,name,argv,*,container=None,copy_name=None,limit=1024**2,timeout=1900):
+         self.check()
+         require(not any(r["name"]==name for r in self.record["commands"]),"duplicate export phase")
+@@ -350,7 +408,7 @@
+                                     row["remote_start"]=token;self.checkpoint()
+                                     proc.stdin.write(b"GO\n");proc.stdin.flush();go=True;row["remote_work_authorized"]=True
+                                 if ends:done=ends[0]
+-                        proc.wait();self.check()
++                        self._wait_client(proc,row,1);self.check()
+                     require(proc.returncode==0,"export command failed")
+                     if container is not None:
+                         require(done is not None and done.get("mode")==argv[-2]
+@@ -361,18 +419,15 @@
+                         out.flush();os.fsync(out.fileno())
+                 except BaseException:
+                     row["termination_requested"]=True
+-                    if proc.stdin is not None:proc.stdin.close()
++                    if proc.stdin is not None:
++                        try:proc.stdin.close()
++                        except BaseException as close_error:row["stdin_close_error"]=repr(close_error)
+                     if container is not None and token is not None:self.remote_stop(container,token,row)
+-                    try:os.killpg(proc.pid,signal.SIGTERM)
+-                    except ProcessLookupError:pass
+-                    try:proc.wait(timeout=10)
+-                    except subprocess.TimeoutExpired:
+-                        os.killpg(proc.pid,signal.SIGKILL);proc.wait()
++                    self._finish_client(proc,row)
+                     raise
+                 finally:
+                     for stream in (proc.stdin,proc.stdout,proc.stderr):
+                         if stream is not None:stream.close()
+-                    if proc.returncode is not None:row.update(exit_code=proc.returncode,child_reaped=True)
+         except BaseException as e:
+             row["error"]=repr(e);raise
+         finally:
+@@ -398,6 +453,58 @@
+         and (r.get("container") is None or (r.get("remote_completion_observed") is True
+                                            and r.get("remote_work_authorized") is True))
+         for r in record["commands"]),"export phases incomplete")
++
++
++def terminal_outcome(runner,started):
++    pending=set(signal.sigpending()) & {signal.SIGINT,signal.SIGTERM,signal.SIGHUP}
++    if runner.cancelled is None and pending:
++        runner.cancelled=min(map(int,pending))
++    runner.record.update(elapsed_seconds=time.monotonic()-started,cancelled_signal=runner.cancelled)
++    if runner.cancelled is not None:
++        runner.record.update(complete=False,passed=False)
++        runner.record.setdefault("error","export cancelled before terminal receipt seal")
++    if time.monotonic()>=runner.deadline:
++        runner.record.update(complete=False,passed=False)
++        runner.record.setdefault("error","export deadline expired before terminal receipt seal")
++
++def publish_terminal(runner,started,terminal):
++    """Publish once after the final cancellation/deadline decision."""
++    require(not terminal["sealed"],"terminal export state is already sealed")
++    watched={signal.SIGINT,signal.SIGTERM,signal.SIGHUP}
++    previous_mask=signal.pthread_sigmask(signal.SIG_BLOCK,watched)
++    try:
++        terminal_outcome(runner,started)
++        require(runner.directory is not None,"no owned export directory was admitted")
++        target=runner.directory/"export-result.json"
++        before=stamp(target)
++        require(stat.S_ISREG(before["st_mode"]) and before["st_nlink"]==1
++                and before["st_size"]<=8*1024**2,"bounded owned incomplete receipt required")
++        initial=json.loads(target.read_bytes())
++        require(stamp(target)==before and initial.get("complete") is False
++                and initial.get("passed") is False,"existing receipt must remain incomplete until seal")
++        for number in range(1,4):
++            state=(runner.record["complete"],runner.record["passed"],
++                   runner.cancelled,runner.record.get("error"))
++            draft=runner.directory/(".export-result.json.terminal-draft-%02d"%number)
++            raw=(json.dumps(runner.record,sort_keys=True,indent=2)+"\n").encode()
++            write_new(draft,raw)
++            require(stamp(target)==before,"owned incomplete export receipt changed")
++            terminal_outcome(runner,started)
++            decided=(runner.record["complete"],runner.record["passed"],
++                     runner.cancelled,runner.record.get("error"))
++            if decided!=state:
++                continue
++            terminal["sealed"]=True
++            os.replace(draft,target)
++            terminal["published"]=True
++            break
++        require(terminal["published"],"terminal export state did not stabilize")
++    except BaseException as error:
++        runner.record.update(complete=False,passed=False,receipt_write_error=repr(error))
++        terminal["sealed"]=True
++    finally:
++        signal.pthread_sigmask(signal.SIG_SETMASK,previous_mask)
++    return terminal["published"]
+ 
+ def export(args):
+     require(os.geteuid()==0,"CT root orchestration required")
+@@ -413,8 +520,10 @@
+         "destination":str(DESTINATION),"consumer_root":str(CONSUMER_ROOT),
+         "private_key_read_or_exported":False,"whole_directory_copied":False,"guest_executed":False}
+     runner=Runner(record);started=time.monotonic()
++    terminal={"sealed":False,"published":False}
+     old={}
+     def cancel(n,unused):
++        if terminal["sealed"]:return
+         if runner.cancelled is None:runner.cancelled=n
+     for n in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):old[n]=signal.signal(n,cancel)
+     try:
+@@ -464,11 +573,13 @@
+     except BaseException as e:
+         record.update(complete=False,passed=False,error=repr(e));raise
+     finally:
+-        record.update(elapsed_seconds=time.monotonic()-started,cancelled_signal=runner.cancelled)
+-        runner.checkpoint()
++        publish_terminal(runner,started,terminal)
+         for n,handler in old.items():signal.signal(n,handler)
+         print(json.dumps(record if runner.directory is None else
+-              {"complete":record["complete"],"destination":str(DESTINATION),"error":record.get("error")}),flush=True)
++              {"complete":record["complete"],"destination":str(DESTINATION),"error":record.get("error"),
++               "terminal_receipt_published":terminal["published"],
++               "receipt_write_error":record.get("receipt_write_error")}),flush=True)
++    require(terminal["published"] and record["passed"],"export did not publish a successful terminal receipt")
+     return record
+ 
+ def main():

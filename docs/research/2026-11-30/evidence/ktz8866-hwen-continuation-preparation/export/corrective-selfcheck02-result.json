@@ -1,0 +1,212 @@
+{
+  "actual_owned_children": 1,
+  "all_actual_children_waited_reaped": true,
+  "ancestor_test": {
+    "bytes": 22856,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+    "sha256": "e4007ae3b791c3260463c0d3c27684a503094cd670333e9dd0e7bfc1c8ddfea8",
+    "stat": {
+      "st_ctime_ns": 1796039590374253231,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4758100,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796039590374253231,
+      "st_nlink": 1,
+      "st_size": 22856,
+      "st_uid": 0
+    }
+  },
+  "ancestor_test_after": {
+    "bytes": 22856,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+    "sha256": "e4007ae3b791c3260463c0d3c27684a503094cd670333e9dd0e7bfc1c8ddfea8",
+    "stat": {
+      "st_ctime_ns": 1796039590374253231,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4758100,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796039590374253231,
+      "st_nlink": 1,
+      "st_size": 22856,
+      "st_uid": 0
+    }
+  },
+  "argv": [
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_corrective_enospc.py"
+  ],
+  "case_result": {
+    "bytes": 2128,
+    "path": "/build-hwen-91bf/hwen-continuation-export-corrective-selfcheck-02/case/case-result.json",
+    "sha256": "d0a97a76e8ac85a81cae98f337207414e6109b13be39187353312a793bd0ce69",
+    "stat": {
+      "st_ctime_ns": 1796039989154798690,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21963069,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796039989154798690,
+      "st_nlink": 1,
+      "st_size": 2128,
+      "st_uid": 0
+    }
+  },
+  "checks": 1,
+  "complete": true,
+  "elapsed_seconds": 2.2986475409707054,
+  "execution": {
+    "actual_wait_called": true,
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_corrective_enospc.py",
+      "--child"
+    ],
+    "child_reaped": true,
+    "child_started": true,
+    "emergency_cleanup": false,
+    "exit_code": 1,
+    "expected_exit": 1,
+    "pid": 414118,
+    "waitpid_after_wait": "ECHILD"
+  },
+  "observation": {
+    "actual_docker_processes": 0,
+    "actual_entrypoint": "export.main with real argument parsing",
+    "actual_remote_workers": 0,
+    "case": "corrective-enospc",
+    "caught_error": "ValueError('export did not publish a successful terminal receipt')",
+    "disk": {
+      "bytes": 18291,
+      "cancelled_signal": null,
+      "complete": false,
+      "passed": false,
+      "sha256": "78e731decedc7f368fee9860de701050a2a39e5a19afdfc0ebc598fce9342b64"
+    },
+    "events": {
+      "corrective_draft_cancelled_signal": 15,
+      "corrective_draft_complete": false,
+      "corrective_draft_identity": {
+        "bytes": 19322,
+        "sha256": "85054a27863abbacddfd92d969f6cad2d750938473d912dce553426b2b9a7ab6"
+      },
+      "corrective_draft_passed": false,
+      "first_draft": {
+        "bytes": 19262,
+        "path": "/build-hwen-91bf/hwen-continuation-export-corrective-selfcheck-02/case/synthetic-export/.export-result.json.terminal-draft-01",
+        "sha256": "04251bb174f24cc60a37c42b38c44618c7acdfd84f9d18640d68aa4b45e2a217",
+        "stat": {
+          "st_ctime_ns": 1796039989074793765,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21963068,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796039989074793765,
+          "st_nlink": 1,
+          "st_size": 19262,
+          "st_uid": 0
+        }
+      },
+      "first_draft_complete": true,
+      "first_draft_passed": true,
+      "first_success_draft_write_fsync_completed": true,
+      "injected_enospc": true,
+      "real_sigterm_sent": 1,
+      "signal_sent_after_first_draft_fsync": true,
+      "terminal_atomic_publishes": 0,
+      "terminal_draft_attempts": 2
+    },
+    "expected_process_exit": 1,
+    "nature": "real own-process signal; synthetic transport",
+    "passed": true,
+    "pythonoptimize": "0",
+    "real_media_read_or_exported": false,
+    "runtime": {
+      "cancelled_signal": 15,
+      "complete": false,
+      "error": "export cancelled before terminal receipt seal",
+      "passed": false,
+      "receipt_write_error": "OSError(28, 'fixture: corrective terminal draft storage exhausted')"
+    },
+    "scope": "Only finalization/CLI outcome tested; all 9 transport phases are explicit stubs.",
+    "sys_flags_optimize": 0
+  },
+  "passed": true,
+  "pythonoptimize": "0",
+  "remaining_owned_pids": [],
+  "schema": "tb371fc-hwen-export-corrective-write-selfcheck-v1",
+  "scope": {
+    "docker_executed": false,
+    "full_transport_tested": false,
+    "prior_nine_cases_rerun": false,
+    "real_media_read_or_exported": false,
+    "remote_worker_executed": false,
+    "terminal_transport_is_explicit_stub": true
+  },
+  "source_after": {
+    "bytes": 35137,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export_native_hwen_continuation_media.py",
+    "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+    "stat": {
+      "st_ctime_ns": 1796038555113571228,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4763403,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796038555107570891,
+      "st_nlink": 1,
+      "st_size": 35137,
+      "st_uid": 0
+    }
+  },
+  "source_before": {
+    "bytes": 35137,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export_native_hwen_continuation_media.py",
+    "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+    "stat": {
+      "st_ctime_ns": 1796038555113571228,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4763403,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796038555107570891,
+      "st_nlink": 1,
+      "st_size": 35137,
+      "st_uid": 0
+    }
+  },
+  "sys_flags_optimize": 0,
+  "test_source": {
+    "bytes": 17094,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_corrective_enospc.py",
+    "sha256": "8c6203e24bd464ef0b40a27b6ba9b1fd771ab519ae05c1b8727777cc7778864a",
+    "stat": {
+      "st_ctime_ns": 1796039939349733123,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4755883,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796039939349733123,
+      "st_nlink": 1,
+      "st_size": 17094,
+      "st_uid": 0
+    }
+  },
+  "test_source_after": {
+    "bytes": 17094,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_corrective_enospc.py",
+    "sha256": "8c6203e24bd464ef0b40a27b6ba9b1fd771ab519ae05c1b8727777cc7778864a",
+    "stat": {
+      "st_ctime_ns": 1796039939349733123,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4755883,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796039939349733123,
+      "st_nlink": 1,
+      "st_size": 17094,
+      "st_uid": 0
+    }
+  }
+}

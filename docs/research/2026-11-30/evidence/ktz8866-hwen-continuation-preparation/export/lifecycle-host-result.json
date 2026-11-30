@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "docker",
+    "exec",
+    "-i",
+    "tb371fc-build-ssd-20261123",
+    "env",
+    "PYTHONOPTIMIZE=0",
+    "python3",
+    "-B",
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py"
+  ],
+  "child_reaped": true,
+  "child_started": true,
+  "elapsed_seconds": 30.178750380000565,
+  "ended_utc": "2026-11-30T11:55:22Z",
+  "exit_code": 0,
+  "forced_cleanup": false,
+  "log": {
+    "bytes": 433,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-export-lifecycle01.log",
+    "sha256": "9a1fe564ec68d54766d392b533257500a0822b7ebd9db33073b1bfaa244fc054"
+  },
+  "passed": true,
+  "pid": 1966076,
+  "schema": "tb371fc-hwen-export-lifecycle-host-execution-v1",
+  "started_utc": "2026-11-30T11:54:51Z"
+}

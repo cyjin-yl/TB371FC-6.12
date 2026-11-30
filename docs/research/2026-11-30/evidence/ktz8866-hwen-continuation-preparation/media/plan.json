@@ -1,0 +1,304 @@
+{
+  "argv_template": [
+    "nice",
+    "-n",
+    "10",
+    "ionice",
+    "-c",
+    "2",
+    "-n",
+    "7",
+    "python3",
+    "-B",
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py",
+    "--repo",
+    "/work/continue-91bf-linux/ktz-sync-repo",
+    "--kernel-work",
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01",
+    "--build-result-sha256",
+    "UNBOUND_COMPLETED_BUILD_RESULT_SHA256",
+    "--dt-work",
+    "/build-hwen-91bf/native-display-hwen-dt-91bf-01",
+    "--dt-result-sha256",
+    "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db",
+    "--bootstrap-work",
+    "/work/continue-91bf-linux/early-suppliers-display01",
+    "--bootstrap-result-sha256",
+    "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+    "--work",
+    "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01"
+  ],
+  "bootstrap_receipt": {
+    "bytes": 5007,
+    "path": "/work/continue-91bf-linux/early-suppliers-display01/build-result.json",
+    "sha256": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5"
+  },
+  "candidate": {
+    "completed_receipt_sha256": null,
+    "expected_continuation_public_certificate_sha256": "738331b7e46f1eebb192080c46d34ba66ab6432179ef5b36635b0be2e45b1d8d",
+    "parent_failure": {
+      "bytes": 25644,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/build-result.json",
+      "sha256": "281fd993d581305bbc6d36fc7d9648ab3463dc729bc37758e76e72c733da3d49"
+    },
+    "parent_failure_remains_failed": true,
+    "private_key_contents_or_hash_must_not_be_read": true,
+    "public_certificate_sha256": null,
+    "receipt": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01/build-result.json",
+    "release": "6.12.114-tb371fc-research7-rpmh-clock",
+    "required_actual_phase_count": 13,
+    "required_actual_phases": [
+      "toolchain-clang",
+      "toolchain-ld-lld",
+      "toolchain-pahole",
+      "verify-continuation-source",
+      "continue-kernel-modules",
+      "diagnostic-dtb",
+      "modules-install",
+      "module-signatures",
+      "module-abi",
+      "ktz-regulator-import",
+      "extract-kernel-btf",
+      "verify-final-source",
+      "verify-retained-source"
+    ],
+    "required_exact_module_count": 84,
+    "requires_all_actual_phase_exits_zero_and_reaped": true,
+    "requires_complete_and_passed": true,
+    "requires_final_and_retained_source_inventory_checks": true,
+    "requires_offline_public_signature_and_abi_qualification": true,
+    "work": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01"
+  },
+  "continuation_control_identities_checked": {
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py": {
+      "bytes": 41540,
+      "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py",
+      "sha256": "1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d"
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py": {
+      "bytes": 47975,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py",
+      "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e"
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py": {
+      "bytes": 35980,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py",
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+    }
+  },
+  "continuation_outer": {
+    "completed_reaped_owned_tree_and_matching_producer_receipt_required": true,
+    "completed_receipt_sha256": null,
+    "receipt": "/build-hwen-91bf/hwen-continuation01-wrapper-result.json",
+    "required_recipe": {
+      "bytes": 35980,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py",
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+    }
+  },
+  "derived_from_plan": {
+    "bytes": 10067,
+    "path": "/work/continue-91bf-linux/hwen-media-launch-preparation01/plan.json",
+    "sha256": "3dcd4de772fac31f36dd755005d3e8c60666cc60e14a414f825c2d30ae3587ae"
+  },
+  "execution_environment": {
+    "core_work_in_docker": true,
+    "ct": 102,
+    "development_repo": "/work/continue-91bf-linux/ktz-sync-repo",
+    "docker": "tb371fc-build-ssd-20261123"
+  },
+  "expected_four_public_paths": {
+    "dtb": "/build-hwen-91bf/native-display-hwen-dt-91bf-01/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+    "image": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01/artifacts/Image",
+    "initrd": "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01/initramfs-native-display.img",
+    "rootfs": "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01/fedora45-native-display.ext4"
+  },
+  "expected_media_contract": {
+    "completed_continuation_outer_required": true,
+    "completed_media_outer_required_before_export": true,
+    "exact_release_closure_and_new_public_certificate_required": true,
+    "initrd_modules": 24,
+    "input_profile": "r7-native-display-hwen-continuation-v1",
+    "newc_paths": 574,
+    "newc_regular_files": 409,
+    "phases": [
+      "target-ldconfig",
+      "root-depmod",
+      "initramfs-depmod",
+      "pack-early",
+      "pack-main",
+      "gzip-new-main",
+      "source-inodes",
+      "source-context-bytes",
+      "copy-root-image",
+      "write-owned-root-image",
+      "readback-owned-root-image",
+      "root-fsck",
+      "root-label"
+    ],
+    "raw_selinux_context_and_payload_readback_required": true,
+    "required_guest_arguments": [
+      "rdinit=/init.tmpfs",
+      "rd.tb371fc.tmpfs-root=1",
+      "rd.tb371fc.early-selinux=1",
+      "module.sig_enforce=1",
+      "enforcing=1"
+    ],
+    "root_modules": 84,
+    "root_replacements": 113,
+    "schema": "tb371fc-native-display-hwen-continuation-media-v1"
+  },
+  "future_media_receipt": "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01/media-result.json",
+  "future_media_result_sha256": null,
+  "launchable": false,
+  "media_constants_checked_from_source": {
+    "BOOTSTRAP_SHA": "7e77943cf5593954552b0c694b1e6cb6197634bbe15c11d74aecc96aa8ad0bb5",
+    "CANDIDATE_SHA": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+    "CONTINUATION_OUTER_ID": {
+      "bytes": 35980,
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+    },
+    "DT_RECEIPT_SHA": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db",
+    "MEDIA_HELPER_SHA": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa",
+    "PHASES": [
+      "target-ldconfig",
+      "root-depmod",
+      "initramfs-depmod",
+      "pack-early",
+      "pack-main",
+      "gzip-new-main",
+      "source-inodes",
+      "source-context-bytes",
+      "copy-root-image",
+      "write-owned-root-image",
+      "readback-owned-root-image",
+      "root-fsck",
+      "root-label"
+    ],
+    "PROFILE": "r7-native-display-hwen-continuation-v1",
+    "RELEASE": "6.12.114-tb371fc-research7-rpmh-clock",
+    "ROOT_BASE_SHA": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+    "RUNTIME_DTB_ID": {
+      "bytes": 127416,
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    },
+    "SCHEMA": "tb371fc-native-display-hwen-continuation-media-v1",
+    "WHITELIST_SHA": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352"
+  },
+  "not_performed": {
+    "full_export": true,
+    "guest_launch": true,
+    "media_construction": true,
+    "old_initramfs_archive_read": true,
+    "old_root_full_rehash": true,
+    "private_key_read": true,
+    "running_candidate_or_its_inputs_modified": true
+  },
+  "prepared_utc": "2026-11-30T11:12:31.030475+00:00",
+  "proposed_outer_orchestration": {
+    "durable_tmux": "tb371fc-91bf-publish:media-cont01",
+    "explicit_continuation_outer_receipt_sha256_required": true,
+    "log": "/build-hwen-91bf/hwen-continuation-media01.log",
+    "not_started_by_this_preparation": true,
+    "original_integer_ns_stat_and_source_hash_before_after": true,
+    "owned_child_actual_exit_wait_and_reap_required": true,
+    "termination_grace_seconds": 60,
+    "timeout_seconds": 7200,
+    "wrapper_result": "/build-hwen-91bf/hwen-continuation-media01-wrapper-result.json"
+  },
+  "public_recipe_identities_checked": {
+    "build_early_suppliers.py": {
+      "bytes": 21125,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_early_suppliers.py",
+      "sha256": "33503b8474fb580d7c3148d835351ad5ec72e0b1e6cdbd736b988c554c1333c9"
+    },
+    "build_native_display_hwen_media.py": {
+      "bytes": 33190,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_native_display_hwen_media.py",
+      "sha256": "031ff940b6f39d545cd0b6b0ae204cae2bfd61774fe928c96c4612685919ef8e"
+    },
+    "build_native_display_media.py": {
+      "bytes": 38380,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_native_display_media.py",
+      "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa"
+    },
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py",
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+    },
+    "derive_early_suppliers_initrd.py": {
+      "bytes": 14639,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/derive_early_suppliers_initrd.py",
+      "sha256": "f3396fc9806cbf637025e03055ed75d613fdf24b91437fa300610ac99f6162a5"
+    },
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/derive_native_hwen_dtb.py",
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98"
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen-module-paths.json",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "native-display-initramfs-sources.json": {
+      "bytes": 75436,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/native-display-initramfs-sources.json",
+      "sha256": "05ba45b3633167f7f02b760587123cb6550a472ab79801effe12cd48b59d0352"
+    }
+  },
+  "reason": "The running continuation and its bounded outer do not yet have accepted final receipts. Both exact completed receipt SHA256 values must be supplied; checkpoints cannot substitute.",
+  "required_launch_gates": [
+    "Root acceptance of the actual completed continuation and its bounded outer; bind both exact lowercase 64-hex receipt SHA256 values.",
+    "Recheck pinned continuation/shared public recipes, qualified DT/receipt and canonical fresh media output.",
+    "Preserve the eight-GiB media admission and five-GiB running floors; use only the dedicated large output root.",
+    "Preserve original attempts on failure; never overwrite or silently reuse them.",
+    "Before export, qualify the completed media producer together with its exact bounded media outer receipt."
+  ],
+  "root_base": {
+    "bytes_not_rehashed_during_preparation": true,
+    "expected_bytes": 4294967296,
+    "expected_sha256": "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21",
+    "fresh_clone_full_hash_before_first_debugfs_write_required": true,
+    "not_media02_root_367d": true,
+    "observed_stat_only": {
+      "st_ctime_ns": 1795925925775631765,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4436060,
+      "st_mode": 33152,
+      "st_mtime_ns": 1795925925775631765,
+      "st_nlink": 1,
+      "st_size": 4294967296,
+      "st_uid": 0
+    },
+    "path": "/work/fedora-r7-system-oomd-journal-cf805-01/fedora45-research7-rpmh-clock.ext4",
+    "source_must_remain_unchanged_and_distinct_inode": true
+  },
+  "runtime_dt": {
+    "actual_small_files_rehashed_during_preparation": true,
+    "artifact": {
+      "bytes": 127416,
+      "path": "/build-hwen-91bf/native-display-hwen-dt-91bf-01/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    },
+    "receipt": {
+      "bytes": 7181,
+      "path": "/build-hwen-91bf/native-display-hwen-dt-91bf-01/dt-result.json",
+      "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+    },
+    "receipt_complete": true,
+    "receipt_passed": true,
+    "work": "/build-hwen-91bf/native-display-hwen-dt-91bf-01"
+  },
+  "schema": "tb371fc-hwen-continuation-media-launch-preparation-v1",
+  "status": "prepared-unbound-not-launched",
+  "unbound_argv_field": "UNBOUND_COMPLETED_BUILD_RESULT_SHA256",
+  "work": "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01"
+}

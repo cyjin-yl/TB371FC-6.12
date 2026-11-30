@@ -1,0 +1,26 @@
+{
+  "child_reaped": true,
+  "correction": "Outer terminal_outcome actually emits ended_utc; media producer finished_utc remains unchanged.",
+  "diff": {
+    "bytes": 709,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/media-source03.diff",
+    "sha256": "8a775dc58aefbdad1055ddf264402fc20d63f39fbf5028c78d338b102b473399"
+  },
+  "elapsed_seconds": 16.96056363795651,
+  "exit_code": 0,
+  "export_executed": false,
+  "media_constructed": false,
+  "schema": "tb371fc-hwen-continuation-media-tests-execution-v1",
+  "source": {
+    "bytes": 41540,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py",
+    "sha256": "1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d"
+  },
+  "stderr": "",
+  "stdout": "{\"check_count\": 27, \"checks\": [\"completed producer and bounded outer accepted\", \"invented outer finished_utc cannot replace actual ended_utc\", \"actual pinned outer terminal_outcome shape accepted\", \"failed media outer cannot inherit producer pass\", \"late outer error rejected\", \"cancelled outer rejected\", \"exit bool does not equal actual zero\", \"unreaped child rejected\", \"unrecovered owned group rejected\", \"budget overrun rejected\", \"nonfinite elapsed rejected\", \"different media receipt rejected\", \"different build receipt rejected\", \"different continuation outer receipt rejected\", \"wrong wrapper source rejected\", \"untracked continuation outer rejected\", \"one nanosecond source change rejected\", \"sealed root metadata change rejected\", \"output hash mismatch rejected\", \"output metadata mismatch rejected\", \"extra public output rejected\", \"foreign producer argv rejected\", \"old eighteen phase claim rejected\", \"incomplete media rejected\", \"old media profile rejected\", \"old eighteen-phase candidate schema rejected\", \"Python JSON preserves nanosecond integers\"], \"export_executed\": false, \"guest_executed\": false, \"media_constructed\": false, \"passed\": true, \"schema\": \"tb371fc-hwen-continuation-media-pure-tests-v1\", \"source\": {\"bytes\": 41540, \"path\": \"/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py\", \"sha256\": \"1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d\"}, \"subprocesses_created_by_cases\": 0}\n",
+  "test": {
+    "bytes": 11250,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_media_admission.py",
+    "sha256": "fd339797c87dc72ddb51ab79393bf9844a7b838958d34fab9cdc72c0094994aa"
+  }
+}

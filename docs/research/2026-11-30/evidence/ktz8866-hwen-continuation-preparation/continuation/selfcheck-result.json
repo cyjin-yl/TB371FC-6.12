@@ -1,0 +1,450 @@
+{
+  "checks": [
+    {
+      "elapsed_seconds": 0.19454645999940112,
+      "evidence": {
+        "actual_failed_parent_sha256": "281fd993d581305bbc6d36fc7d9648ab3463dc729bc37758e76e72c733da3d49",
+        "actual_parent_outer_sha256": "2828f89c3fff74ee042ff20b797eef230fd999bfde1f373b18ab38ea00a7e092",
+        "negative_cases": [
+          "historical-failure-must-remain-minus15",
+          "new13-cannot-omit-phase",
+          "new-phase-actual-reap-required",
+          "new-phase-success-required",
+          "unqualified-cache-path-exact",
+          "no-prior-qualified-cache",
+          "attempt-certificate-immutable",
+          "source-inventory-immutable",
+          "total-budget-exact",
+          "runtime-floor-exact",
+          "exact-command-cache-and-flags",
+          "every-module-signer-bound",
+          "every-module-ABI-bound",
+          "outer-completed-required",
+          "outer-direct-reap-required",
+          "outer-ECHILD-required",
+          "outer-no-owned-descendants",
+          "outer-deadline-cannot-be-relabelled",
+          "absent-outer-rejected"
+        ],
+        "negative_count": 19,
+        "no_artifact_bytes_qualified": true,
+        "positive_13_phase_contract": true,
+        "positive_completed_outer_contract": true,
+        "synthetic_only": true
+      },
+      "kind": "synthetic-metadata",
+      "name": "continuation-metadata",
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.952714785002172,
+      "evidence": {
+        "actual_wait_ECHILD": true,
+        "elapsed_seconds": 0.9478441489627585,
+        "failure": null,
+        "proc_absent": true,
+        "row": {
+          "argv": [
+            "/usr/bin/python3",
+            "-B",
+            "-c",
+            "import json,os,signal,time\nfields=open('/proc/self/stat').read().split(') ',1)[1].split()\nprint(json.dumps({'pid':os.getpid(),'pgid':os.getpgrp(),'sid':os.getsid(0),'starttime_ticks':int(fields[19]),'ignores_term':False}),flush=True)\n"
+          ],
+          "child_reaped": true,
+          "child_started": true,
+          "exit_code": 0,
+          "finished_utc": "2026-11-30T11:01:27.793795+00:00",
+          "log": {
+            "bytes": 99,
+            "sha256": "d91cf7faa7a69dbdffba211a42a3266df21ecd4b0d4e7fac89a1c298a640f442"
+          },
+          "log_limit_bytes": 4096,
+          "name": "inner-success",
+          "phase_deadline_monotonic_ns": 488116688982185,
+          "pid": 413715,
+          "started_utc": "2026-11-30T11:01:27.024170+00:00",
+          "timeout_seconds": 5
+        },
+        "witness": {
+          "ignores_term": false,
+          "pgid": 413715,
+          "pid": 413715,
+          "sid": 413715,
+          "starttime_ticks": 48811198
+        }
+      },
+      "kind": "actual-process",
+      "name": "inner-normal-child",
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 11.302770848968066,
+      "evidence": {
+        "actual_wait_ECHILD": true,
+        "elapsed_seconds": 11.30251650500577,
+        "failure": "TimeoutExpired(['/usr/bin/python3', '-B', '-c', \"import json,os,signal,time\\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\\nfields=open('/proc/self/stat').read().split(') ',1)[1].split()\\nprint(json.dumps({'pid':os.getpid(),'pgid':os.getpgrp(),'sid':os.getsid(0),'starttime_ticks':int(fields[19]),'ignores_term':True}),flush=True)\\ntime.sleep(40)\\n\"], 1)",
+        "proc_absent": true,
+        "row": {
+          "argv": [
+            "/usr/bin/python3",
+            "-B",
+            "-c",
+            "import json,os,signal,time\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\nfields=open('/proc/self/stat').read().split(') ',1)[1].split()\nprint(json.dumps({'pid':os.getpid(),'pgid':os.getpgrp(),'sid':os.getsid(0),'starttime_ticks':int(fields[19]),'ignores_term':True}),flush=True)\ntime.sleep(40)\n"
+          ],
+          "child_reaped": true,
+          "child_started": true,
+          "cleanup_elapsed_seconds": 10.052784383005928,
+          "cleanup_finished_utc": "2026-11-30T11:01:39.020117+00:00",
+          "cleanup_grace_seconds": {
+            "final_wait": 1,
+            "term": 10
+          },
+          "cleanup_signals": [
+            "SIGTERM",
+            "SIGKILL"
+          ],
+          "cleanup_started_utc": "2026-11-30T11:01:28.973053+00:00",
+          "deadline_trigger": "phase-deadline",
+          "error": "TimeoutExpired(['/usr/bin/python3', '-B', '-c', \"import json,os,signal,time\\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)\\nfields=open('/proc/self/stat').read().split(') ',1)[1].split()\\nprint(json.dumps({'pid':os.getpid(),'pgid':os.getpgrp(),'sid':os.getsid(0),'starttime_ticks':int(fields[19]),'ignores_term':True}),flush=True)\\ntime.sleep(40)\\n\"], 1)",
+          "exit_code": -9,
+          "finished_utc": "2026-11-30T11:01:39.026157+00:00",
+          "kill_required": true,
+          "log": {
+            "bytes": 98,
+            "sha256": "daa20a5e64044e12ec6cfc372beb4ca7d3137dbe3a2c8ebe15ddca7e1ac8f756"
+          },
+          "log_limit_bytes": 4096,
+          "name": "inner-timeout",
+          "phase_deadline_monotonic_ns": 488113631048519,
+          "pid": 413716,
+          "remaining_descendants_delegated_to_bounded_outer": true,
+          "started_utc": "2026-11-30T11:01:27.972261+00:00",
+          "termination_requested": true,
+          "timeout_seconds": 1
+        },
+        "witness": {
+          "ignores_term": true,
+          "pgid": 413716,
+          "pid": 413716,
+          "sid": 413716,
+          "starttime_ticks": 48811280
+        }
+      },
+      "kind": "actual-process",
+      "name": "inner-deadline-TERM-KILL",
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.49759191600605845,
+      "evidence": {
+        "no_actual_process_or_signal": true,
+        "row": {
+          "argv": [
+            "synthetic-child"
+          ],
+          "child_reaped": false,
+          "child_started": true,
+          "cleanup_elapsed_seconds": 0.00011474697384983301,
+          "cleanup_error": "TimeoutExpired(['synthetic-child'], 1)",
+          "cleanup_finished_utc": "2026-11-30T11:01:39.536420+00:00",
+          "cleanup_grace_seconds": {
+            "final_wait": 1,
+            "term": 10
+          },
+          "cleanup_signals": [
+            "SIGTERM",
+            "SIGKILL"
+          ],
+          "cleanup_started_utc": "2026-11-30T11:01:39.536288+00:00",
+          "direct_child_unreaped": true,
+          "error": "OSError(28, 'injected post-Popen checkpoint')",
+          "exit_code": null,
+          "finished_utc": "2026-11-30T11:01:39.536457+00:00",
+          "kill_required": true,
+          "log": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "log_limit_bytes": 4096,
+          "name": "fake-child",
+          "phase_deadline_monotonic_ns": 488125948524790,
+          "pid": 999999991,
+          "remaining_descendants_delegated_to_bounded_outer": true,
+          "started_utc": "2026-11-30T11:01:39.289724+00:00",
+          "termination_requested": true,
+          "timeout_seconds": 2
+        },
+        "signal_calls": [
+          [
+            999999991,
+            15
+          ],
+          [
+            999999991,
+            9
+          ]
+        ],
+        "synthetic_child_only": true,
+        "wait_timeouts": [
+          10,
+          1
+        ]
+      },
+      "kind": "synthetic-child",
+      "name": "inner-final-wait-unreaped",
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.4217395090381615,
+      "evidence": {
+        "no_actual_process_or_signal": true,
+        "row": {
+          "argv": [
+            "synthetic-child"
+          ],
+          "child_reaped": true,
+          "child_started": true,
+          "cleanup_elapsed_seconds": 9.190000128000975e-06,
+          "cleanup_finished_utc": "2026-11-30T11:01:40.004146+00:00",
+          "cleanup_grace_seconds": {
+            "final_wait": 1,
+            "term": 10
+          },
+          "cleanup_signals": [
+            "SIGTERM-skipped-direct-already-reaped",
+            "SIGKILL-skipped-direct-already-reaped"
+          ],
+          "cleanup_started_utc": "2026-11-30T11:01:40.004118+00:00",
+          "error": "OSError(28, 'injected post-Popen checkpoint')",
+          "exit_code": 0,
+          "finished_utc": "2026-11-30T11:01:40.004178+00:00",
+          "log": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "log_limit_bytes": 4096,
+          "name": "fake-child",
+          "phase_deadline_monotonic_ns": 488126438408235,
+          "pid": 999999991,
+          "remaining_descendants_delegated_to_bounded_outer": true,
+          "started_utc": "2026-11-30T11:01:39.779626+00:00",
+          "termination_requested": true,
+          "timeout_seconds": 2
+        },
+        "signal_calls": [],
+        "synthetic_child_only": true,
+        "wait_timeouts": [
+          10,
+          1
+        ]
+      },
+      "kind": "synthetic-child",
+      "name": "inner-reaped-PGID-not-signalled",
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.9597842609509826,
+      "evidence": {
+        "actual_SIGTERM_pending": true,
+        "canonical_identity": {
+          "bytes": 248,
+          "sha256": "d0659bdd416ef17bf89db898a25f11de16b7b625263e72d8f618f8fbb2deb747"
+        },
+        "canonical_original_bytes_unchanged": false,
+        "fixture_only": true,
+        "record": {
+          "cancelled_signal": 15,
+          "commands": [],
+          "complete": false,
+          "elapsed_seconds": 0.5595490539562888,
+          "error": "cancelled or deadline expired before producer seal",
+          "finished_utc": "2026-11-30T11:01:41.145818+00:00",
+          "passed": false
+        },
+        "replace_count": 1,
+        "terminal_published": true
+      },
+      "kind": "actual-signal-fixture",
+      "name": "producer-late-signal-failure",
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.8072539020213298,
+      "evidence": {
+        "actual_SIGTERM_pending": true,
+        "canonical_identity": {
+          "bytes": 63,
+          "sha256": "a24bb340d62c38e89c5e9d9f54a3198719c2e7531ff9c169c301e6000efd6f2e"
+        },
+        "canonical_original_bytes_unchanged": true,
+        "fixture_only": true,
+        "record": {
+          "cancelled_signal": 15,
+          "commands": [],
+          "complete": false,
+          "elapsed_seconds": 0.285520359990187,
+          "error": "cancelled or deadline expired before producer seal",
+          "finished_utc": "2026-11-30T11:01:41.967515+00:00",
+          "passed": false,
+          "receipt_write_error": "OSError(28, 'injected failure private draft')"
+        },
+        "replace_count": 0,
+        "terminal_published": false
+      },
+      "kind": "actual-signal-fixture",
+      "name": "producer-late-signal-ENOSPC",
+      "passed": true
+    }
+  ],
+  "checks_passed": 7,
+  "checks_total": 7,
+  "elapsed_seconds": 15.148511900973972,
+  "inventory_executed": false,
+  "make_executed": false,
+  "media_export_executed": false,
+  "passed": true,
+  "private_key_read": false,
+  "real_candidate_work_claim_or_result_written": false,
+  "schema": "tb371fc-hwen-continuation-narrow-selfcheck-v1",
+  "source_after": {
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py": {
+      "identity": {
+        "bytes": 47975,
+        "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e"
+      },
+      "stat": {
+        "st_ctime_ns": 1796036206141073517,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4758096,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036206140073463,
+        "st_nlink": 1,
+        "st_size": 47975,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py": {
+      "identity": {
+        "bytes": 35980,
+        "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+      },
+      "stat": {
+        "st_ctime_ns": 1796035982191991994,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757108,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796035982190991940,
+        "st_nlink": 1,
+        "st_size": 35980,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/test_continuation.py": {
+      "identity": {
+        "bytes": 18672,
+        "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a"
+      },
+      "stat": {
+        "st_ctime_ns": 1796036430220177123,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759036,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036430216176906,
+        "st_nlink": 1,
+        "st_size": 18672,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "identity": {
+        "bytes": 9459,
+        "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+      },
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py": {
+      "identity": {
+        "bytes": 47975,
+        "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e"
+      },
+      "stat": {
+        "st_ctime_ns": 1796036206141073517,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4758096,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036206140073463,
+        "st_nlink": 1,
+        "st_size": 47975,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py": {
+      "identity": {
+        "bytes": 35980,
+        "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+      },
+      "stat": {
+        "st_ctime_ns": 1796035982191991994,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757108,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796035982190991940,
+        "st_nlink": 1,
+        "st_size": 35980,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/test_continuation.py": {
+      "identity": {
+        "bytes": 18672,
+        "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a"
+      },
+      "stat": {
+        "st_ctime_ns": 1796036430220177123,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759036,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036430216176906,
+        "st_nlink": 1,
+        "st_size": 18672,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "identity": {
+        "bytes": 9459,
+        "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+      },
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before_after_equal": true
+}

@@ -1,0 +1,14 @@
+{
+  "child_reaped": true,
+  "elapsed_seconds": 2.623253225989174,
+  "exit_code": 0,
+  "export_executed": false,
+  "schema": "tb371fc-hwen-continuation-export-tests-execution-v1",
+  "source": {
+    "bytes": 7760,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_admission.py",
+    "sha256": "5207336b4aec34e745e71cefcf31936544cafa1b9ba4c811fa0a9b322cff7601"
+  },
+  "stderr": "",
+  "stdout": "{\"actual_media_validator_sha256\": \"1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d\", \"check_count\": 12, \"checks\": [\"all five receipt identities and both bounded outers admitted\", \"producer pass cannot override failed media outer\", \"late media outer cancellation rejected\", \"unreaped media outer rejected\", \"media outer candidate cross-binding rejected\", \"media outer continuation cross-binding rejected\", \"candidate qualifier outer differs from supplied fourth receipt\", \"wrong pinned media outer source rejected\", \"old three-receipt packet rejected\", \"extra receipt packet rejected\", \"different producer command rejected\", \"one nanosecond public-source drift rejected\"], \"export_executed\": false, \"guest_executed\": false, \"passed\": true, \"payloads_read_or_copied\": 0, \"schema\": \"tb371fc-hwen-continuation-export-admission-tests-v1\", \"scope\": \"Existing small/regular and completed-candidate qualifier are in-memory stubs; actual new media/outer pairing validator runs. No real input acceptance is claimed.\", \"source\": {\"bytes\": 29923, \"path\": \"/work/continue-91bf-linux/hwen-continuation-media-preparation01/export_native_hwen_continuation_media.py\", \"sha256\": \"c5a68ea7691bd1488575be3a7089a2e81d3942bc722d00f3bb54e909699e953b\"}, \"subprocesses_created\": 0}\n"
+}
