@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * TB371FC PS5169 firmware-handoff candidate for Linux 6.12.
+ *
+ * The owner's stock Android binds PS5169 at GENI SE9, 0xa84000, address
+ * 0x28. The old NB7 node at SE15/0x1c is not a substitute for this device.
+ * No reset GPIO, supply or EQ setting is inferred from neighboring nodes.
+ * Requires the PS5169 driver and complete Type-C/TCPM/FSA4480 suppliers.
+ * This file is a separate experimental candidate, not the frozen R7 DT.
+ */
+#include "sm8250-lenovo-tb371fc-display-input-test-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 PS5169 firmware handoff)";
+};
+
+&i2c15 {
+	/delete-node/ typec-mux@1c;
+};
+
+&i2c9 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	typec-retimer@28 {
+		compatible = "lenovo,tb371fc-ps5169", "parade,ps5169";
+		reg = <0x28>;
+		orientation-switch;
+		retimer-switch;
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				ps5169_con_ss: endpoint {
+					remote-endpoint = <&pm8150b_typec_mux_in>;
+				};
+			};
+
+			port@1 {
+				reg = <1>;
+				ps5169_phy_ss: endpoint {
+					remote-endpoint = <&usb_1_qmpphy_out>;
+				};
+			};
+		};
+	};
+};
+
+&pm8150b_typec_mux_in {
+	remote-endpoint = <&ps5169_con_ss>;
+};
+
+&usb_1_qmpphy_out {
+	remote-endpoint = <&ps5169_phy_ss>;
+};

@@ -197,6 +197,7 @@ struct redriver {
 	unsigned int usb_tx_eq_level;
 
 	bool tune_lfps;
+	bool firmware_handoff;
 
 	bool dp_set_gain;
 	bool usb_rx_set_gain;
@@ -405,6 +406,10 @@ static int ps5169_init(struct redriver *ps5169)
 	unsigned int gain = 0;
 	int i, ret;
 
+	/* The TB371FC handoff keeps the boot firmware's board-specific tuning. */
+	if (ps5169->firmware_handoff)
+		return 0;
+
 	/* DP equalization */
 	if (ps5169->dp_eq_level != U32_MAX)
 		for (i = 0; i < PS5169_DP_EQ_REG_COUNT; i++) {
@@ -462,14 +467,22 @@ static int ps5169_probe(struct i2c_client *client)
 
 	mutex_init(&ps5169->lock);
 
-	ps5169->vcc = devm_regulator_get(dev, "vcc");
-	if (IS_ERR(ps5169->vcc))
-		return dev_err_probe(dev, PTR_ERR(ps5169->vcc), "Failed to get vcc-supply\n");
+	ps5169->firmware_handoff =
+		of_device_is_compatible(dev->of_node, "lenovo,tb371fc-ps5169");
+	if (ps5169->firmware_handoff &&
+	    !of_machine_is_compatible("lenovo,tb371fc"))
+		return dev_err_probe(dev, -ENODEV, "TB371FC firmware handoff requires its board DT\n");
 
-	ps5169->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
-	if (IS_ERR(ps5169->reset_gpio))
-		return dev_err_probe(dev, PTR_ERR(ps5169->reset_gpio),
-				     "Failed to get reset-gpios\n");
+	if (!ps5169->firmware_handoff) {
+		ps5169->vcc = devm_regulator_get(dev, "vcc");
+		if (IS_ERR(ps5169->vcc))
+			return dev_err_probe(dev, PTR_ERR(ps5169->vcc), "Failed to get vcc-supply\n");
+
+		ps5169->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
+		if (IS_ERR(ps5169->reset_gpio))
+			return dev_err_probe(dev, PTR_ERR(ps5169->reset_gpio),
+					     "Failed to get reset-gpios\n");
+	}
 
 	ps5169->regmap = devm_regmap_init_i2c(client, &ps5169_regmap);
 	if (IS_ERR(ps5169->regmap))
@@ -486,16 +499,18 @@ static int ps5169_probe(struct i2c_client *client)
 		goto switch_put;
 	}
 
-	ret = regulator_enable(ps5169->vcc);
-	if (ret) {
-		dev_err(dev, "Failed to enable vcc-supply\n");
-		goto mux_put;
-	}
+	if (!ps5169->firmware_handoff) {
+		ret = regulator_enable(ps5169->vcc);
+		if (ret) {
+			dev_err(dev, "Failed to enable vcc-supply\n");
+			goto mux_put;
+		}
 
-	/* Reset the retimer */
-	usleep_range(1000, 1500);
-	gpiod_set_value_cansleep(ps5169->reset_gpio, 0);
-	usleep_range(10000, 11000);
+		/* Reset the retimer */
+		usleep_range(1000, 1500);
+		gpiod_set_value_cansleep(ps5169->reset_gpio, 0);
+		usleep_range(10000, 11000);
+	}
 
 	ret = regmap_raw_read(ps5169->regmap, PS5169_CHIP_ID_REG, &chip_id, sizeof(chip_id));
 	if (ret) {
@@ -519,27 +534,29 @@ static int ps5169_probe(struct i2c_client *client)
 	}
 	dev_dbg(dev, "Found PS5169 with chip revision 0x%04x\n", le16_to_cpu(chip_revision));
 
-	/* DP equalization */
-	ret = ps5169_eq_from_dt(dev, &ps5169_dp_eq_data, &(ps5169->dp_eq_level));
-	if (ret)
-		goto vcc_disable;
+	if (!ps5169->firmware_handoff) {
+		/* DP equalization */
+		ret = ps5169_eq_from_dt(dev, &ps5169_dp_eq_data, &(ps5169->dp_eq_level));
+		if (ret)
+			goto vcc_disable;
 
-	/* USB RX equalization */
-	ret = ps5169_eq_from_dt(dev, &ps5169_usb_rx_eq_data, &(ps5169->usb_rx_eq_level));
-	if (ret)
-		goto vcc_disable;
+		/* USB RX equalization */
+		ret = ps5169_eq_from_dt(dev, &ps5169_usb_rx_eq_data, &(ps5169->usb_rx_eq_level));
+		if (ret)
+			goto vcc_disable;
 
-	/* USB TX equalization */
-	ret = ps5169_eq_from_dt(dev, &ps5169_usb_tx_eq_data, &(ps5169->usb_tx_eq_level));
-	if (ret)
-		goto vcc_disable;
+		/* USB TX equalization */
+		ret = ps5169_eq_from_dt(dev, &ps5169_usb_tx_eq_data, &(ps5169->usb_tx_eq_level));
+		if (ret)
+			goto vcc_disable;
 
-	/* Read properties from DT */
-	ps5169->tune_lfps = device_property_read_bool(dev, "parade,fine-tune-lfps-swing");
+		/* Read properties from DT */
+		ps5169->tune_lfps = device_property_read_bool(dev, "parade,fine-tune-lfps-swing");
 
-	ps5169->dp_set_gain = device_property_read_bool(dev, "parade,dp-set-gain");
-	ps5169->usb_rx_set_gain = device_property_read_bool(dev, "parade,usb-rx-set-gain");
-	ps5169->usb_tx_set_gain = device_property_read_bool(dev, "parade,usb-tx-set-gain");
+		ps5169->dp_set_gain = device_property_read_bool(dev, "parade,dp-set-gain");
+		ps5169->usb_rx_set_gain = device_property_read_bool(dev, "parade,usb-rx-set-gain");
+		ps5169->usb_tx_set_gain = device_property_read_bool(dev, "parade,usb-tx-set-gain");
+	}
 
 	ps5169->mode = TYPEC_STATE_SAFE;
 	ps5169->orientation = TYPEC_ORIENTATION_NONE;
@@ -589,8 +606,10 @@ switch_unregister:
 	typec_switch_unregister(ps5169->sw);
 
 vcc_disable:
-	gpiod_set_value_cansleep(ps5169->reset_gpio, 1);
-	regulator_disable(ps5169->vcc);
+	if (!ps5169->firmware_handoff) {
+		gpiod_set_value_cansleep(ps5169->reset_gpio, 1);
+		regulator_disable(ps5169->vcc);
+	}
 
 mux_put:
 	typec_mux_put(ps5169->typec_mux);
@@ -603,18 +622,29 @@ switch_put:
 static void ps5169_remove(struct i2c_client *client)
 {
 	struct redriver *ps5169 = i2c_get_clientdata(client);
+	int ret;
 
 	typec_retimer_unregister(ps5169->retimer);
 	typec_switch_unregister(ps5169->sw);
 
-	gpiod_set_value_cansleep(ps5169->reset_gpio, 1);
-	regulator_disable(ps5169->vcc);
+	if (ps5169->firmware_handoff) {
+		/* No reset or rail is guessed; disconnect the routes in the chip. */
+		mutex_lock(&ps5169->lock);
+		ret = ps5169_set(ps5169, TYPEC_ORIENTATION_NONE, TYPEC_STATE_SAFE, 0);
+		mutex_unlock(&ps5169->lock);
+		if (ret)
+			dev_warn(&client->dev, "Failed to disconnect routes: %d\n", ret);
+	} else {
+		gpiod_set_value_cansleep(ps5169->reset_gpio, 1);
+		regulator_disable(ps5169->vcc);
+	}
 
 	typec_mux_put(ps5169->typec_mux);
 	typec_switch_put(ps5169->typec_switch);
 }
 
 static const struct of_device_id ps5169_of_match_table[] = {
+	{ .compatible = "lenovo,tb371fc-ps5169" },
 	{ .compatible = "parade,ps5169" },
 	{ },
 };
