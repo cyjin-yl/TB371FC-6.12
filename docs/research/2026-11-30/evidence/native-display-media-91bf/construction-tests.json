@@ -1,0 +1,22 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "-O",
+    "scripts/research/system-kernel/research7-rpmh-clock/test_native_display_media.py"
+  ],
+  "elapsed_seconds": 9.118032945028972,
+  "exit_code": 0,
+  "helper": {
+    "bytes": 38380,
+    "sha256": "53354a2ceb186308c4ae4596f90e6ab8a47e6d8621c2916ba57bc1ea6ec90efa"
+  },
+  "image_or_archive_opened": false,
+  "stderr": "............\n----------------------------------------------------------------------\nRan 12 tests in 0.009s\n\nOK\n",
+  "stdout": "",
+  "system_guest_executed": false,
+  "tests": {
+    "bytes": 6540,
+    "sha256": "db00fbe1784bd7fe3b149e81f634ec646a5ffc1f6cddc48b0c4119527d74b296"
+  }
+}

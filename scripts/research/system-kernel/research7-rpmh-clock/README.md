@@ -429,3 +429,72 @@ SMMU probe success, Fedora login and multi-user with zero WARNINGs or panics.
 Its completed result SHA-256 is
 `965453463214c26e8bf45de75f740a46379afe73574a2ce6f3a7f4ddb1c307bf`.
 This is a board-model observation, not physical GPU or desktop acceptance.
+
+## Fresh native display media from independent sources
+
+A fresh `--native-display` kernel has its own signing key. An old initramfs or
+real-root module tree with the same release string is not a matching module
+set. `build_native_display_media.py` constructs a separate native experiment
+with the qualified new Image and all 84 signed modules. It does not extend the
+canonical generic-VM acceptance contract or inherit a previous native pass.
+
+The reviewed `native-display-initramfs-sources.json` enumerates the target
+layout and every non-module payload. The builder reads 354 known Fedora files,
+three tracked handoff/proof sources, the fixed OOMD policy, two independently
+compiled early-supplier executables and ten explicit generated text files.
+The target Fedora `ldconfig` regenerates the cache. Existing initramfs archives
+are never opened; the bounded newc parser receives only the newly constructed
+output. Its exact 574-path contract checks file types, modes, zero owner IDs,
+symlink targets and hashes directly, without resolving a supposed regular
+member through a symlink.
+
+The early supplier source uses the explicit `oomd-journal-v1` parent. The
+tracked stage0 remains `/init.tmpfs`; its size-bound waiter matches the newly
+compiled `/init`. The unchanged loader installs the enforcing policy and
+completes relabeling before normal kmod loads the RPMh regulator, SM8250 ICC
+and display-clock suppliers. This source boundary does not permit executing
+the archive-based `native-development-v1` parent branch.
+
+The initramfs retains the qualified 24-module subset. Its complete depmod
+indexes and built-in metadata come from the new build; the real root receives
+all 84 modules and all 14 Kbuild/depmod metadata files. The temporary module
+root includes Fedora's `lib -> usr/lib` alias for target `depmod -b`.
+After depmod, the module and Kbuild bytes are checked again against the
+original successful build receipt.
+
+The root image is an exclusively owned ordinary-file copy of the already
+labelled qualified root. Before any update, the copy's complete hash must
+match the pinned baseline. The source remains read-only. Every active R7
+replacement must already have an ordinary single-link inode with its SELinux
+attribute; the new inode receives that exact mode, owner and raw context,
+including the terminating NUL. All replacement payloads and attributes are
+read back, the complete active-release namespace is compared, and read-only
+fsck and actual filesystem-label checks must pass. Historical other-release
+files and unselected maintenance media remain outside this experiment's active
+module and selected-boot-input contract.
+
+Run only in the established build container, with a fresh output directory
+and the exact successful build/bootstrap receipt hashes:
+
+```sh
+python3 -B scripts/research/system-kernel/research7-rpmh-clock/build_native_display_media.py \
+  --repo /absolute/path/to/repo \
+  --kernel-work /work/r7-rpmh-clock-display-unique \
+  --build-result-sha256 EXACT_BUILD_RECEIPT_SHA256 \
+  --bootstrap-work /absolute/path/to/qualified-oomd-supplier-build \
+  --bootstrap-result-sha256 EXACT_BOOTSTRAP_RECEIPT_SHA256 \
+  --work /work/native-display-media-unique
+```
+
+The helper runs known Fedora user-space ldconfig/depmod tools through QEMU
+user mode; it does not boot a kernel, mount an image or execute modules.
+Kernel launch remains separate and retains `module.sig_enforce=1`,
+`enforcing=1` and the existing tmpfs/early-policy arguments. Completed
+construction binds the four media identities and their exact stat records;
+only a subsequent native run can establish actual keyring/module acceptance
+or display probe progress.
+
+The [executed November 30 construction](../../../../docs/research/2026-11-30/evidence/native-display-media-91bf/README.md)
+records the fresh 84-module build, source-only bootstrap rebuild and paired
+media. Pure-memory negative tests are in `test_native_display_media.py` and
+run in the existing R7 construction-guard workflow.

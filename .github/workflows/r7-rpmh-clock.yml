@@ -30,6 +30,8 @@ jobs:
         run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_generic_vm.py
       - name: Check early supplier source and paired initramfs derivation
         run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_early_suppliers.py
+      - name: Check native source whitelist, metadata and stale-module negatives
+        run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_display_media.py
       - name: Compile and execute the actual early allocator selector
         run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_early_pgtable.py
       - name: Check bounded tool probes and actual child cleanup
