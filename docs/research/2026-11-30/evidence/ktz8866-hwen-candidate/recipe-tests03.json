@@ -1,0 +1,59 @@
+{
+  "schema": "tb371fc-hwen-recipe-tests-v1",
+  "passed": true,
+  "argv": [
+    "python3",
+    "-B",
+    "-O",
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/test_rpmh_hwen_candidate.py"
+  ],
+  "source_before": {
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "test_rpmh_hwen_candidate.py": {
+      "bytes": 17705,
+      "sha256": "8f34c981ede5d5729ec6374c07f44e13ef5cafdb81ab39f18677c506c9ab605f"
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    }
+  },
+  "started_utc": "2026-11-30T06:45:26.468928+00:00",
+  "kernel_build_started": false,
+  "old_initrd_or_private_key_read": false,
+  "pid": 369878,
+  "exit_code": 0,
+  "child_reaped": true,
+  "source_after": {
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "test_rpmh_hwen_candidate.py": {
+      "bytes": 17705,
+      "sha256": "8f34c981ede5d5729ec6374c07f44e13ef5cafdb81ab39f18677c506c9ab605f"
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    }
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-11-30T06:45:38.550001+00:00",
+  "elapsed_seconds": 12.073656550957821,
+  "log": {
+    "bytes": 2525,
+    "sha256": "27a494b13499649c740d9b6c6fe129b5c2433faedc6baa80a9d7010b625f8bb0"
+  }
+}

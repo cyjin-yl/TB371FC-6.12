@@ -20,6 +20,7 @@ SCHEMA = "tb371fc-rpmh-hwen-candidate-v1"
 PROFILE = "r7-native-display-hwen-v1"
 RELEASE = "6.12.114-tb371fc-research7-rpmh-clock"
 BASE_WORK = Path("/work/r7-rpmh-clock-display-91bf-01")
+OUTPUT_PARENTS = frozenset((Path("/work"), Path("/build-hwen-91bf")))
 BASE_RECEIPT_SHA = "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
 BASE_INVENTORY_SHA = "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
 CONFIG_SHA = "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
@@ -58,6 +59,16 @@ EXPECTED_PHASES = [
  "verify-final-source", "verify-retained-source"]
 TOOLCHAIN = {"clang": "Debian clang version 19.1.7 (3+b1)",
              "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)", "pahole": "v1.30"}
+
+def output_parent(work):
+    require(work.is_absolute() and work.parent in OUTPUT_PARENTS
+            and work.name.startswith("r7-rpmh-clock-display-hwen-"),
+            "dedicated HWEN output must be directly under /work or /build-hwen-91bf")
+    return work.parent
+
+def validate_output_location(work):
+    canonical_dir(output_parent(work))
+    require(not os.path.lexists(work), "fresh ordinary HWEN output path required")
 
 def file_row(value):
     return {"type": "file", "executable": False, **value}
@@ -202,9 +213,7 @@ def build(args):
     repo, baseline, work = args.repo, args.baseline, args.work
     canonical_dir(repo); canonical_dir(baseline); canonical_dir(work.parent)
     require(repo == REPO and baseline == BASE_WORK, "exact repository and frozen ancestor required")
-    require(work.is_absolute() and work.parent == Path("/work")
-            and work.name.startswith("r7-rpmh-clock-display-hwen-")
-            and not os.path.lexists(work), "fresh dedicated /work HWEN output required")
+    validate_output_location(work)
     require(os.environ.get("MAKEFLAGS") == "-j2", "two-job admitted environment required")
     require(shutil.disk_usage(work.parent).free >= 12 * 1024**3, "12 GiB free required")
     os.umask(0o077); sys.dont_write_bytecode = True

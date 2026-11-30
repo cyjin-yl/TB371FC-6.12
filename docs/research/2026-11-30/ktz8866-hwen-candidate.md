@@ -85,16 +85,46 @@ Run the small checks with:
 
 The full build is a separately admitted, human-visible tmux job. The caller
 keeps admission until the wrapper and all recipe children are reaped. It must
-use MAKEFLAGS=-j2 and a fresh /work/r7-rpmh-clock-display-hwen-* directory;
+use MAKEFLAGS=-j2 and a fresh r7-rpmh-clock-display-hwen-* directory directly
+under either /work or the separately approved /build-hwen-91bf root;
 the recipe enforces a 12 GiB free-space floor. A launch can use:
 
     env MAKEFLAGS=-j2 nice -n 10 ionice -c 2 -n 7 \
       python3 -B scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py \
       --repo /work/continue-91bf-linux/ktz-sync-repo \
       --baseline /work/r7-rpmh-clock-display-91bf-01 \
-      --work /work/r7-rpmh-clock-display-hwen-91bf-01
+      --work /build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01
 
 This source delivery does not claim that the full build, new media or native
 boot has happened. It does not establish analog backlight operation, physical
 board behavior, DSI traffic or display output. The previous kernel/media stay
 unchanged.
+
+## Explicit storage-root follow-up
+
+The first candidate recipe commit is retained as 4ea190ce. Before launch, root
+observed that the existing /work filesystem had less than the mandatory 12 GiB
+free-space floor, while the same Docker container's separate root filesystem
+had sufficient capacity. No candidate was launched on the low-space volume.
+
+This revision explicitly admits only /work and /build-hwen-91bf as canonical
+output parents. It does not use a symlink, monkeypatch or relaxed disk check.
+The fresh-name prefix, absent destination, canonical parent, copy inode
+isolation, source inventories, 12 GiB floor and exact cryptographic contracts
+remain enforced. All original inputs remain at their pinned /work paths.
+The dedicated /build-hwen-91bf root is created and verified by root before the
+first new build. No /tmp output is accepted.
+
+The follow-up recipe tests add both-parent, outside/nested/relative/lexical-alias
+rejection checks, an existing destination and a real symlink destination, plus
+a real symlinked-parent rejection. The follow-up receipt is published separately
+from tests02 so that its actual source identities remain distinct.
+
+The [tests03 receipt](evidence/ktz8866-hwen-candidate/recipe-tests03.json) and
+[raw log](evidence/ktz8866-hwen-candidate/recipe-tests03.log) record the actual
+follow-up: **18 tests passed** under Python -B -O, exact source identities
+unchanged, outer child exit 0 and reaped. Candidate source SHA-256 is
+66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15;
+the independently repaired support9a030900 and 84-module manifest475a7e0e
+are unchanged. Neither output root was used to launch a full build by these
+checks; the two tiny existing/symlink destinations are rejection fixtures only.

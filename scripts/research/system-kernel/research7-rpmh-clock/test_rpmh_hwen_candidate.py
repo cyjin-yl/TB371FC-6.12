@@ -68,6 +68,32 @@ def positive_receipts():
     return record, signatures, abi
 
 class InputAndReceiptTests(unittest.TestCase):
+    def test_exact_output_roots_and_outside_paths(self):
+        name = "r7-rpmh-clock-display-hwen-check"
+        for root in (Path("/work"), Path("/build-hwen-91bf")):
+            self.assertEqual(candidate.output_parent(root / name), root)
+        for path in (Path("/tmp") / name, Path("/work/nested") / name,
+                     Path("/build-hwen-91bf/nested") / name, Path(name),
+                     Path("/work") / "wrong-profile", Path("/work/alias/..") / name):
+            with self.subTest(path=str(path)):
+                with self.assertRaises(ValueError): candidate.output_parent(path)
+
+    def test_existing_destination_and_real_symlink_alias_are_rejected(self):
+        # Tiny negative fixtures only; neither path is used for a construction.
+        fd, name = tempfile.mkstemp(prefix="r7-rpmh-clock-display-hwen-location-", dir="/work")
+        os.close(fd)
+        existing = Path(name)
+        alias = existing.with_name(existing.name + "-alias")
+        alias.symlink_to(existing)
+        for path in (existing, alias):
+            with self.assertRaisesRegex(ValueError, "fresh ordinary"):
+                candidate.validate_output_location(path)
+        root = Path(tempfile.mkdtemp(prefix="hwen-parent-canonical-"))
+        (root / "real").mkdir(); (root / "alias").symlink_to(root / "real", target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            candidate.canonical_dir(root / "alias")
+        print("retained path-negative fixtures:", existing, alias, root)
+
     def test_positive_contract_is_not_a_build(self):
         self.assertEqual(candidate.validate_evidence(*positive_receipts()), PATHS)
 
