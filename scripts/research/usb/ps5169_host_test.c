@@ -202,6 +202,34 @@ int main(void)
     assert(ps5169_init(&driver) == 0 && map.calls == 1 && map.regs[0x54] == 0xff);
     cases++;
 
+    /* Board handoff changes routing without erasing firmware signal tuning. */
+    for (int orientation = 0; orientation < 3; orientation++) {
+        for (size_t mode = 0; mode < ARRAY_SIZE(modes); mode++) {
+            unsigned int original[256];
+            reset(&driver, &map);
+            for (size_t reg = 0; reg < ARRAY_SIZE(map.regs); reg++)
+                map.regs[reg] = (reg * 37 + 19) & 0xff;
+            memcpy(original, map.regs, sizeof(original));
+            driver.firmware_handoff = true;
+            driver.tune_lfps = false;
+            /* Even nondefault cached EQ/gain must not become I2C writes. */
+            driver.dp_eq_level = 2;
+            driver.usb_rx_eq_level = 3;
+            driver.usb_tx_eq_level = 5;
+            driver.dp_set_gain = driver.usb_tx_set_gain = true;
+            assert(ps5169_init(&driver) == 0 && map.calls == 0);
+            assert(memcmp(original, map.regs, sizeof(original)) == 0);
+            assert(ps5169_set(&driver, orientation, modes[mode], 0xff01) == 0);
+            assert(map.calls == 3);
+            for (size_t reg = 0; reg < ARRAY_SIZE(map.regs); reg++)
+                if (reg != 0x40 && reg != 0xa0 && reg != 0xa1)
+                    assert(map.regs[reg] == original[reg]);
+            assert((map.regs[0xa0] & ~BIT(1)) == (original[0xa0] & ~BIT(1)));
+            assert((map.regs[0xa1] & ~BIT(2)) == (original[0xa1] & ~BIT(2)));
+            cases++;
+        }
+    }
+
     struct device dev = { .present = true, .count = 2, .values = { 5, 2 } };
     assert(ps5169_eq_from_dt(&dev, &ps5169_usb_rx_eq_data, &val) == 0 && val == 0);
     dev.values[1] = 1;

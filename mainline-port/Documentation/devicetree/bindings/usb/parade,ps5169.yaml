@@ -11,7 +11,11 @@ maintainers:
 
 properties:
   compatible:
-    const: parade,ps5169
+    oneOf:
+      - const: parade,ps5169
+      - items:
+          - const: lenovo,tb371fc-ps5169
+          - const: parade,ps5169
 
   reg:
     maxItems: 1
@@ -116,13 +120,37 @@ properties:
 required:
   - compatible
   - reg
-  - vcc-supply
-  - reset-gpios
   - orientation-switch
   - retimer-switch
 
 allOf:
   - $ref: usb-switch.yaml#
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: lenovo,tb371fc-ps5169
+    then:
+      description: |
+        Explicit TB371FC firmware handoff candidate. The boot firmware must
+        leave the observed PS5169 powered and configured. Linux retains its
+        rail/reset state and EQ, gain and LFPS tuning; only USB/DP routing is
+        controlled. This does not describe or implement runtime power gating.
+        The compatible is accepted only under the lenovo,tb371fc board root.
+      properties:
+        vcc-supply: false
+        reset-gpios: false
+        parade,dp-eq-db: false
+        parade,usb-rx-eq-db: false
+        parade,usb-tx-eq-db: false
+        parade,fine-tune-lfps-swing: false
+        parade,dp-set-gain: false
+        parade,usb-rx-set-gain: false
+        parade,usb-tx-set-gain: false
+    else:
+      required:
+        - vcc-supply
+        - reset-gpios
 
 additionalProperties: false
 
