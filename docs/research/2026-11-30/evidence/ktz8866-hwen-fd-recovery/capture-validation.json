@@ -1,0 +1,23 @@
+{
+  "checked_utc": "2026-11-30T16:11:06.867102+00:00",
+  "construction_qualification_claimed": false,
+  "continuation01_failed_preserved": true,
+  "fd01_failed_preserved": true,
+  "fd02_actual_case_children": 136,
+  "fd02_actual_case_count": 4,
+  "fd02_actual_controller_exit_reap_checks": true,
+  "fd02_current_supervisor_rlimit": [
+    1024,
+    524288
+  ],
+  "fd02_elapsed_seconds": 57.51298435695935,
+  "fd02_source_equality_count": 9,
+  "original_pinned_inputs_checked": 49,
+  "passed": true,
+  "raw_receipt_json_numbers_roundtripped_through_javascript": false,
+  "recovered_head": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42",
+  "recovered_tree": "1967cd83d051d29147ef505920cff5607790c959",
+  "recovery_Git_actual_commands": 8,
+  "schema": "tb371fc-fd-recovery-capture-validation-v1",
+  "source_or_test_rerun": false
+}

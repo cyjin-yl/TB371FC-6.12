@@ -1,0 +1,20 @@
+{
+  "budget_seconds": 10800,
+  "deadline_monotonic_ns": 499246610784448,
+  "mutable_cache": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out",
+  "parent_failure": {
+    "bytes": 25644,
+    "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/build-result.json",
+    "sha256": "281fd993d581305bbc6d36fc7d9648ab3463dc729bc37758e76e72c733da3d49"
+  },
+  "recipe_sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+  "schema": "tb371fc-hwen-continuation-launch-v1",
+  "source": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+  "started_utc": "2026-11-30T11:07:10.432572+00:00",
+  "work": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01",
+  "wrapper_identity": {
+    "pid": 413780,
+    "starttime_ticks": 48844032
+  },
+  "wrapper_sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+}

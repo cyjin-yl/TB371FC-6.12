@@ -1,0 +1,1371 @@
+{
+  "assembled_utc": "2026-11-30T16:11:06.943168+00:00",
+  "entries": [
+    {
+      "bytes": 8990,
+      "path": "README.md",
+      "sha256": "ba655260089b4ac46d0d9b6bc9e820007d0fb44318c19b56aa84e9b03f8a1c2a",
+      "source": {
+        "kind": "new-evidence-index"
+      }
+    },
+    {
+      "bytes": 823,
+      "path": "capture-validation.json",
+      "sha256": "7a06b6ba9d083526dee2a0f3c3f497e4fd968a824a7a10986db03d4354052ac7",
+      "source": {
+        "actual_tests_executed_by_capture": false,
+        "kind": "new-review-of-exact-captured-bytes"
+      }
+    },
+    {
+      "bytes": 22067,
+      "path": "continuation01/build-result.json",
+      "sha256": "b53e8ee8e03b2bdabe4b92f63b84d19d3686eff956050593ef18f2002cca0d0a",
+      "source": {
+        "bytes": 22067,
+        "expected_bytes": 22067,
+        "expected_sha256": "b53e8ee8e03b2bdabe4b92f63b84d19d3686eff956050593ef18f2002cca0d0a",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01/build-result.json",
+        "sha256": "b53e8ee8e03b2bdabe4b92f63b84d19d3686eff956050593ef18f2002cca0d0a",
+        "stat": {
+          "st_ctime_ns": 1796043647063638839,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21971169,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796043646726618557,
+          "st_nlink": 1,
+          "st_size": 22067,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 7107,
+      "path": "continuation01/host-result.json",
+      "sha256": "c3e1d932400786f133bbd9a7f68451a0f2c52fe8f1bdd28ae1ea830c92746ae1",
+      "source": {
+        "bytes": 7107,
+        "expected_bytes": 7107,
+        "expected_sha256": "c3e1d932400786f133bbd9a7f68451a0f2c52fe8f1bdd28ae1ea830c92746ae1",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-host-01/host-result.json",
+        "sha256": "c3e1d932400786f133bbd9a7f68451a0f2c52fe8f1bdd28ae1ea830c92746ae1",
+        "stat": {
+          "st_ctime_ns": 1796043656290194115,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14178808,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796043656289194055,
+          "st_nlink": 1,
+          "st_size": 7107,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 875,
+      "path": "continuation01/launch.json",
+      "sha256": "934395931c2071ef604ab11360b35e8d1b667d947cfaeb92d010f1bce8590970",
+      "source": {
+        "bytes": 875,
+        "expected_bytes": 875,
+        "expected_sha256": "934395931c2071ef604ab11360b35e8d1b667d947cfaeb92d010f1bce8590970",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-continuation01-launch.json",
+        "sha256": "934395931c2071ef604ab11360b35e8d1b667d947cfaeb92d010f1bce8590970",
+        "stat": {
+          "st_ctime_ns": 1796036830439869087,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21953147,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036830439869087,
+          "st_nlink": 1,
+          "st_size": 875,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 2881,
+      "path": "continuation01/outer.log",
+      "sha256": "1098d3dc6da1b3d6e986174ec99f6ae125a5893087c173f03d07b6dcb50572e2",
+      "source": {
+        "bytes": 2881,
+        "expected_bytes": 2881,
+        "expected_sha256": "1098d3dc6da1b3d6e986174ec99f6ae125a5893087c173f03d07b6dcb50572e2",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-continuation01.log",
+        "sha256": "1098d3dc6da1b3d6e986174ec99f6ae125a5893087c173f03d07b6dcb50572e2",
+        "stat": {
+          "st_ctime_ns": 1796042551179715274,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21955053,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796042551179715274,
+          "st_nlink": 1,
+          "st_size": 2881,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 437647,
+      "path": "continuation01/wrapper-result.json",
+      "sha256": "3007731c1bea37a1362250b640a55d0eb1b7712e1bac93aed313fa84bccdef86",
+      "source": {
+        "bytes": 437647,
+        "expected_bytes": 437647,
+        "expected_sha256": "3007731c1bea37a1362250b640a55d0eb1b7712e1bac93aed313fa84bccdef86",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-continuation01-wrapper-result.json",
+        "sha256": "3007731c1bea37a1362250b640a55d0eb1b7712e1bac93aed313fa84bccdef86",
+        "stat": {
+          "st_ctime_ns": 1796043655844167272,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21972389,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796043655552149698,
+          "st_nlink": 1,
+          "st_size": 437647,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 7258,
+      "path": "fd-source/owned-tree-c704.txt",
+      "sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d",
+      "source": {
+        "bytes": 7258,
+        "expected_bytes": 7258,
+        "expected_sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned-tree-c704.txt",
+        "sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d",
+        "stat": {
+          "st_ctime_ns": 1796052349827295723,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21983695,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052349827295723,
+          "st_nlink": 1,
+          "st_size": 7258,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 12209,
+      "path": "fd-source/owned-tree.diff",
+      "sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5",
+      "source": {
+        "bytes": 12209,
+        "expected_bytes": 12209,
+        "expected_sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned-tree.diff",
+        "sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5",
+        "stat": {
+          "st_ctime_ns": 1796052349951302556,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21983696,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052349951302556,
+          "st_nlink": 1,
+          "st_size": 12209,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 13904,
+      "path": "fd-source/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "source": {
+        "bytes": 13904,
+        "expected_bytes": 13904,
+        "expected_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned_tree.py",
+        "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "stat": {
+          "st_ctime_ns": 1796052350176314954,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984296,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052350176314954,
+          "st_nlink": 1,
+          "st_size": 13904,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 1594,
+      "path": "fd-source/prepared-source01.json",
+      "sha256": "3fa471a5835d9d6a25dba8003e11a135720f1c9b2f8e8abf315e6e845e9c5593",
+      "source": {
+        "bytes": 1594,
+        "expected_bytes": 1594,
+        "expected_sha256": "3fa471a5835d9d6a25dba8003e11a135720f1c9b2f8e8abf315e6e845e9c5593",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/prepared-source01.json",
+        "sha256": "3fa471a5835d9d6a25dba8003e11a135720f1c9b2f8e8abf315e6e845e9c5593",
+        "stat": {
+          "st_ctime_ns": 1796052350452330163,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984297,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052350452330163,
+          "st_nlink": 1,
+          "st_size": 1594,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 5672,
+      "path": "fd-source/prepared-tests01.json",
+      "sha256": "f891f59ebff8e9a39314d5877ca64fa7cd2022cea42d98ae5fa14f088b8ee0f6",
+      "source": {
+        "bytes": 5672,
+        "expected_bytes": 5672,
+        "expected_sha256": "f891f59ebff8e9a39314d5877ca64fa7cd2022cea42d98ae5fa14f088b8ee0f6",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/prepared-tests01.json",
+        "sha256": "f891f59ebff8e9a39314d5877ca64fa7cd2022cea42d98ae5fa14f088b8ee0f6",
+        "stat": {
+          "st_ctime_ns": 1796052350726345261,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984298,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052350726345261,
+          "st_nlink": 1,
+          "st_size": 5672,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 4827,
+      "path": "fd-source/recovery-host-result.json",
+      "sha256": "3684fdf30f2cce9c8772549dd9dbc04f50350b7381f36508a1647cf67a652d98",
+      "source": {
+        "bytes": 4827,
+        "expected_bytes": 4827,
+        "expected_sha256": "3684fdf30f2cce9c8772549dd9dbc04f50350b7381f36508a1647cf67a652d98",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-owned-tree-fd-recovery01-host-result.json",
+        "sha256": "3684fdf30f2cce9c8772549dd9dbc04f50350b7381f36508a1647cf67a652d98",
+        "stat": {
+          "st_ctime_ns": 1796052352971468968,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14204261,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052352971468968,
+          "st_nlink": 1,
+          "st_size": 4827,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 16725,
+      "path": "fd-source/recovery-result.json",
+      "sha256": "76771fc24e330d828d9b0d134d66da8dc2b88286904e61c480513c938c6ec84c",
+      "source": {
+        "bytes": 16725,
+        "expected_bytes": 16725,
+        "expected_sha256": "76771fc24e330d828d9b0d134d66da8dc2b88286904e61c480513c938c6ec84c",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/recovery-result.json",
+        "sha256": "76771fc24e330d828d9b0d134d66da8dc2b88286904e61c480513c938c6ec84c",
+        "stat": {
+          "st_ctime_ns": 1796052352844461969,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21988109,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052352483442077,
+          "st_nlink": 1,
+          "st_size": 16725,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 15651,
+      "path": "fd-source/run_tests.py",
+      "sha256": "0ae5a5edc57a63cfde3428404521f5cdf002068549ae3bfb0336be983b8f29bb",
+      "source": {
+        "bytes": 15651,
+        "expected_bytes": 15651,
+        "expected_sha256": "0ae5a5edc57a63cfde3428404521f5cdf002068549ae3bfb0336be983b8f29bb",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/run_tests.py",
+        "sha256": "0ae5a5edc57a63cfde3428404521f5cdf002068549ae3bfb0336be983b8f29bb",
+        "stat": {
+          "st_ctime_ns": 1796052351043362728,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21982697,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052351043362728,
+          "st_nlink": 1,
+          "st_size": 15651,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 17344,
+      "path": "fd-source/run_tests02.py",
+      "sha256": "d0c871a51994d1fba4307cd15efe0b1602a2b18b29dab3bd742233ea7cd5375c",
+      "source": {
+        "bytes": 17344,
+        "expected_bytes": 17344,
+        "expected_sha256": "d0c871a51994d1fba4307cd15efe0b1602a2b18b29dab3bd742233ea7cd5375c",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/run_tests02.py",
+        "sha256": "d0c871a51994d1fba4307cd15efe0b1602a2b18b29dab3bd742233ea7cd5375c",
+        "stat": {
+          "st_ctime_ns": 1796052351327378378,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21987731,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052351327378378,
+          "st_nlink": 1,
+          "st_size": 17344,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 20986,
+      "path": "fd-source/test_owned_tree_fd.py",
+      "sha256": "fe63ea4606fa6647a1cef1c8d458542ff63bae3ff169553ffe81de3e58fdab9f",
+      "source": {
+        "bytes": 20986,
+        "expected_bytes": 20986,
+        "expected_sha256": "fe63ea4606fa6647a1cef1c8d458542ff63bae3ff169553ffe81de3e58fdab9f",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd.py",
+        "sha256": "fe63ea4606fa6647a1cef1c8d458542ff63bae3ff169553ffe81de3e58fdab9f",
+        "stat": {
+          "st_ctime_ns": 1796052351617394358,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984554,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052351617394358,
+          "st_nlink": 1,
+          "st_size": 20986,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 26505,
+      "path": "fd-source/test_owned_tree_fd02.py",
+      "sha256": "bda301fb7f214781cb1b4f40a13496c53a9220ee3237ac4e2c38aed5be199015",
+      "source": {
+        "bytes": 26505,
+        "expected_bytes": 26505,
+        "expected_sha256": "bda301fb7f214781cb1b4f40a13496c53a9220ee3237ac4e2c38aed5be199015",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd02.py",
+        "sha256": "bda301fb7f214781cb1b4f40a13496c53a9220ee3237ac4e2c38aed5be199015",
+        "stat": {
+          "st_ctime_ns": 1796052352020416564,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984555,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052352020416564,
+          "st_nlink": 1,
+          "st_size": 26505,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 1626,
+      "path": "fd01/host-result.json",
+      "sha256": "d9b35c8e72a2a2751ac19cae5871f58b6062b79e45ab4233fa2345c191163eb9",
+      "source": {
+        "bytes": 1626,
+        "expected_bytes": 1626,
+        "expected_sha256": "d9b35c8e72a2a2751ac19cae5871f58b6062b79e45ab4233fa2345c191163eb9",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-owned-tree-fd-selfcheck01-host-result.json",
+        "sha256": "d9b35c8e72a2a2751ac19cae5871f58b6062b79e45ab4233fa2345c191163eb9",
+        "stat": {
+          "st_ctime_ns": 1796047505396447128,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14196653,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796047505396447128,
+          "st_nlink": 1,
+          "st_size": 1626,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 10025,
+      "path": "fd01/result.json",
+      "sha256": "305d398cb033133132832dcf9201ee4cd383d9056c0366fadef2e285ecddcab8",
+      "source": {
+        "bytes": 10025,
+        "expected_bytes": 10025,
+        "expected_sha256": "305d398cb033133132832dcf9201ee4cd383d9056c0366fadef2e285ecddcab8",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01/result.json",
+        "sha256": "305d398cb033133132832dcf9201ee4cd383d9056c0366fadef2e285ecddcab8",
+        "stat": {
+          "st_ctime_ns": 1796047505349444513,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21979140,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796047505138432773,
+          "st_nlink": 1,
+          "st_size": 10025,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 212,
+      "path": "fd01/sequential_churn_rlimit64/case.log",
+      "sha256": "77d9d8fd3fade21ca290ac4360f899fc11784625796385112a106052d67cc06c",
+      "source": {
+        "bytes": 212,
+        "expected_bytes": 212,
+        "expected_sha256": "77d9d8fd3fade21ca290ac4360f899fc11784625796385112a106052d67cc06c",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01/sequential_churn_rlimit64/case.log",
+        "sha256": "77d9d8fd3fade21ca290ac4360f899fc11784625796385112a106052d67cc06c",
+        "stat": {
+          "st_ctime_ns": 1796047495105874591,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21977340,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796047495105874591,
+          "st_nlink": 1,
+          "st_size": 212,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 666,
+      "path": "fd01/sequential_churn_rlimit64/result.json",
+      "sha256": "52809a1b12fdd3d337e5f3a6dd873af35577c8d970a2406c4ba72a2801cae23a",
+      "source": {
+        "bytes": 666,
+        "expected_bytes": 666,
+        "expected_sha256": "52809a1b12fdd3d337e5f3a6dd873af35577c8d970a2406c4ba72a2801cae23a",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01/sequential_churn_rlimit64/result.json",
+        "sha256": "52809a1b12fdd3d337e5f3a6dd873af35577c8d970a2406c4ba72a2801cae23a",
+        "stat": {
+          "st_ctime_ns": 1796047494867861349,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21978028,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796047494867861349,
+          "st_nlink": 1,
+          "st_size": 666,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 8946,
+      "path": "fd02/admission.py",
+      "sha256": "3655a45adb13d9d3653f4e316361ecc4202745d72c7cbab05971d3d61d90cdc4",
+      "source": {
+        "assignment": "PAYLOAD",
+        "bytes": 8946,
+        "executed_during_capture": false,
+        "from": "fd02/host.py",
+        "kind": "exact-literal-source-extraction",
+        "sha256": "3655a45adb13d9d3653f4e316361ecc4202745d72c7cbab05971d3d61d90cdc4"
+      }
+    },
+    {
+      "bytes": 134555,
+      "path": "fd02/execution-checkpoint.json",
+      "sha256": "bb81052db3380e08320ca6a7eeb62742b7901846bc080f62d78b1940d83cc3dd",
+      "source": {
+        "bytes": 134555,
+        "expected_bytes": null,
+        "expected_sha256": null,
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/execution-checkpoint.json",
+        "sha256": "bb81052db3380e08320ca6a7eeb62742b7901846bc080f62d78b1940d83cc3dd",
+        "stat": {
+          "st_ctime_ns": 1796052856109473532,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984453,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052855738452853,
+          "st_nlink": 1,
+          "st_size": 134555,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 292,
+      "path": "fd02/exit_is_not_reap_and_live_adoption/case.log",
+      "sha256": "8e9a10ee259d8ad33df3d66811fe1eea4cd30a61fded0782880211fb421ef562",
+      "source": {
+        "bytes": 292,
+        "expected_bytes": 292,
+        "expected_sha256": "8e9a10ee259d8ad33df3d66811fe1eea4cd30a61fded0782880211fb421ef562",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/exit_is_not_reap_and_live_adoption/case.log",
+        "sha256": "8e9a10ee259d8ad33df3d66811fe1eea4cd30a61fded0782880211fb421ef562",
+        "stat": {
+          "st_ctime_ns": 1796052853343319361,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21983355,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052853343319361,
+          "st_nlink": 1,
+          "st_size": 292,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 4408,
+      "path": "fd02/exit_is_not_reap_and_live_adoption/result.json",
+      "sha256": "63e3e2fab4240f8687579f54386133309a4ff9c786989c4d383ea355b55f79ef",
+      "source": {
+        "bytes": 4408,
+        "expected_bytes": 4408,
+        "expected_sha256": "63e3e2fab4240f8687579f54386133309a4ff9c786989c4d383ea355b55f79ef",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/exit_is_not_reap_and_live_adoption/result.json",
+        "sha256": "63e3e2fab4240f8687579f54386133309a4ff9c786989c4d383ea355b55f79ef",
+        "stat": {
+          "st_ctime_ns": 1796052853181310332,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984589,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052853181310332,
+          "st_nlink": 1,
+          "st_size": 4408,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 56255,
+      "path": "fd02/host-result.json",
+      "sha256": "43a0657dac0583eb9cbc45ab6deb3742bb87214a89f035ef86b208afcd18d713",
+      "source": {
+        "bytes": 56255,
+        "expected_bytes": 56255,
+        "expected_sha256": "43a0657dac0583eb9cbc45ab6deb3742bb87214a89f035ef86b208afcd18d713",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-owned-tree-fd-selfcheck02-host-result.json",
+        "sha256": "43a0657dac0583eb9cbc45ab6deb3742bb87214a89f035ef86b208afcd18d713",
+        "stat": {
+          "st_ctime_ns": 1796052856510495883,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205125,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052856510495883,
+          "st_nlink": 1,
+          "st_size": 56255,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 17337,
+      "path": "fd02/host.py",
+      "sha256": "3c77d28d4c3c4232b7feb37768ba369f2d5229f591d66152b13e1890d00ade08",
+      "source": {
+        "bytes": 17337,
+        "expected_bytes": 17337,
+        "expected_sha256": "3c77d28d4c3c4232b7feb37768ba369f2d5229f591d66152b13e1890d00ade08",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-owned-tree-fd-selfcheck02-host.py",
+        "sha256": "3c77d28d4c3c4232b7feb37768ba369f2d5229f591d66152b13e1890d00ade08",
+        "stat": {
+          "st_ctime_ns": 1796052778800164723,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205399,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796052778800164723,
+          "st_nlink": 1,
+          "st_size": 17337,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 268,
+      "path": "fd02/missing_handle_and_invalid_fd/case.log",
+      "sha256": "d8735ec8c1cf9a8196d03133ec5606e821dbb0d6fd67d51c7e6bf95e72962644",
+      "source": {
+        "bytes": 268,
+        "expected_bytes": 268,
+        "expected_sha256": "d8735ec8c1cf9a8196d03133ec5606e821dbb0d6fd67d51c7e6bf95e72962644",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/missing_handle_and_invalid_fd/case.log",
+        "sha256": "d8735ec8c1cf9a8196d03133ec5606e821dbb0d6fd67d51c7e6bf95e72962644",
+        "stat": {
+          "st_ctime_ns": 1796052854450381063,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21983723,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052854450381063,
+          "st_nlink": 1,
+          "st_size": 268,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 1166,
+      "path": "fd02/missing_handle_and_invalid_fd/result.json",
+      "sha256": "f6dddf55bf72b8a067142c4eeb58a352b737b4a54b40213e9dfa3f59a5961cd8",
+      "source": {
+        "bytes": 1166,
+        "expected_bytes": 1166,
+        "expected_sha256": "f6dddf55bf72b8a067142c4eeb58a352b737b4a54b40213e9dfa3f59a5961cd8",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/missing_handle_and_invalid_fd/result.json",
+        "sha256": "f6dddf55bf72b8a067142c4eeb58a352b737b4a54b40213e9dfa3f59a5961cd8",
+        "stat": {
+          "st_ctime_ns": 1796052854053358935,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21982577,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052854053358935,
+          "st_nlink": 1,
+          "st_size": 1166,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 138884,
+      "path": "fd02/result.json",
+      "sha256": "c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe",
+      "source": {
+        "bytes": 138884,
+        "expected_bytes": 138884,
+        "expected_sha256": "c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/result.json",
+        "sha256": "c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe",
+        "stat": {
+          "st_ctime_ns": 1796052856442492093,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984454,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052856112473699,
+          "st_nlink": 1,
+          "st_size": 138884,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 289,
+      "path": "fd02/scan_error_signal_and_final_close/case.log",
+      "sha256": "612d9782e71c87b191987f121e07a5acc430843f72ed69071656c7b8829095dc",
+      "source": {
+        "bytes": 289,
+        "expected_bytes": 289,
+        "expected_sha256": "612d9782e71c87b191987f121e07a5acc430843f72ed69071656c7b8829095dc",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/scan_error_signal_and_final_close/case.log",
+        "sha256": "612d9782e71c87b191987f121e07a5acc430843f72ed69071656c7b8829095dc",
+        "stat": {
+          "st_ctime_ns": 1796052855674449286,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984451,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052855674449286,
+          "st_nlink": 1,
+          "st_size": 289,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 2901,
+      "path": "fd02/scan_error_signal_and_final_close/result.json",
+      "sha256": "80ca5b2d49fb8af83963f1b1111ca6c1d8dc4607754fafa0ce52f77e486ea018",
+      "source": {
+        "bytes": 2901,
+        "expected_bytes": 2901,
+        "expected_sha256": "80ca5b2d49fb8af83963f1b1111ca6c1d8dc4607754fafa0ce52f77e486ea018",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/scan_error_signal_and_final_close/result.json",
+        "sha256": "80ca5b2d49fb8af83963f1b1111ca6c1d8dc4607754fafa0ce52f77e486ea018",
+        "stat": {
+          "st_ctime_ns": 1796052855184421975,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21988608,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052855184421975,
+          "st_nlink": 1,
+          "st_size": 2901,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 286,
+      "path": "fd02/sequential_churn_rlimit64/case.log",
+      "sha256": "c9c47feda0d2e065509f1746c119c6b3c848a92903633ebdc41d84fef3af5971",
+      "source": {
+        "bytes": 286,
+        "expected_bytes": 286,
+        "expected_sha256": "c9c47feda0d2e065509f1746c119c6b3c848a92903633ebdc41d84fef3af5971",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/sequential_churn_rlimit64/case.log",
+        "sha256": "c9c47feda0d2e065509f1746c119c6b3c848a92903633ebdc41d84fef3af5971",
+        "stat": {
+          "st_ctime_ns": 1796052838339483128,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21984582,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052838339483128,
+          "st_nlink": 1,
+          "st_size": 286,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 83199,
+      "path": "fd02/sequential_churn_rlimit64/result.json",
+      "sha256": "25af9e5def98c3cd834a4a76c92507fc474c0c9e56bc3ddf5031c8ca7526ef03",
+      "source": {
+        "bytes": 83199,
+        "expected_bytes": 83199,
+        "expected_sha256": "25af9e5def98c3cd834a4a76c92507fc474c0c9e56bc3ddf5031c8ca7526ef03",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/sequential_churn_rlimit64/result.json",
+        "sha256": "25af9e5def98c3cd834a4a76c92507fc474c0c9e56bc3ddf5031c8ca7526ef03",
+        "stat": {
+          "st_ctime_ns": 1796052825569771412,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21983485,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052825569771412,
+          "st_nlink": 1,
+          "st_size": 83199,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 2268,
+      "path": "git-recovery/git-recovery-result01.json",
+      "sha256": "355c761326fdfb3d63202efe861348726a1eea2f065e4d5db87ea378938e2313",
+      "source": {
+        "bytes": 2268,
+        "expected_bytes": null,
+        "expected_sha256": "355c761326fdfb3d63202efe861348726a1eea2f065e4d5db87ea378938e2313",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/git-recovery-result01.json",
+        "sha256": "355c761326fdfb3d63202efe861348726a1eea2f065e4d5db87ea378938e2313",
+        "stat": {
+          "st_ctime_ns": 1796051408022402269,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21983638,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051408022402269,
+          "st_nlink": 1,
+          "st_size": 2268,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 9262,
+      "path": "git-recovery/git-recovery-result02.json",
+      "sha256": "cd5a2831fe8b4896cb92538069deca45a333ad0d75fd735007629d6ad09cdf4e",
+      "source": {
+        "bytes": 9262,
+        "expected_bytes": null,
+        "expected_sha256": null,
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/git-recovery-result02.json",
+        "sha256": "cd5a2831fe8b4896cb92538069deca45a333ad0d75fd735007629d6ad09cdf4e",
+        "stat": {
+          "st_ctime_ns": 1796051845184489902,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21981929,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051845184489902,
+          "st_nlink": 1,
+          "st_size": 9262,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 12434,
+      "path": "git-recovery/host-result01.json",
+      "sha256": "5011116fc2211d946e56380667a57435dd8e3c3e46f13b75f37202631e0e0b15",
+      "source": {
+        "bytes": 12434,
+        "expected_bytes": 12434,
+        "expected_sha256": "5011116fc2211d946e56380667a57435dd8e3c3e46f13b75f37202631e0e0b15",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01/host-result.json",
+        "sha256": "5011116fc2211d946e56380667a57435dd8e3c3e46f13b75f37202631e0e0b15",
+        "stat": {
+          "st_ctime_ns": 1796051408493428223,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14204532,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051408492428167,
+          "st_nlink": 1,
+          "st_size": 12434,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13705,
+      "path": "git-recovery/host-result02.json",
+      "sha256": "f61c5608bd79e9ba065e7e24c79caac83ee9dfc6f378def9ca08d1731f837a43",
+      "source": {
+        "bytes": 13705,
+        "expected_bytes": 13705,
+        "expected_sha256": "f61c5608bd79e9ba065e7e24c79caac83ee9dfc6f378def9ca08d1731f837a43",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery02/host-result.json",
+        "sha256": "f61c5608bd79e9ba065e7e24c79caac83ee9dfc6f378def9ca08d1731f837a43",
+        "stat": {
+          "st_ctime_ns": 1796051845539509464,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14204648,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051845539509464,
+          "st_nlink": 1,
+          "st_size": 13705,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 15270,
+      "path": "git-recovery/host02.py",
+      "sha256": "f5b0d2cbcb883fb110573e5f7530638763c667e7d9c588ae08d76f17472f2053",
+      "source": {
+        "bytes": 15270,
+        "expected_bytes": 15270,
+        "expected_sha256": "f5b0d2cbcb883fb110573e5f7530638763c667e7d9c588ae08d76f17472f2053",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery02.py",
+        "sha256": "f5b0d2cbcb883fb110573e5f7530638763c667e7d9c588ae08d76f17472f2053",
+        "stat": {
+          "st_ctime_ns": 1796051806814375709,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14204871,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796051806814375709,
+          "st_nlink": 1,
+          "st_size": 15270,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1365,
+      "path": "git-recovery/namespace-created01.json",
+      "sha256": "2aeac59a11b244c5c93358d256bc4b37a78811ccc60ca736376f6f1cc3cf50da",
+      "source": {
+        "bytes": 1365,
+        "expected_bytes": 1365,
+        "expected_sha256": "2aeac59a11b244c5c93358d256bc4b37a78811ccc60ca736376f6f1cc3cf50da",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/namespace-created01.json",
+        "sha256": "2aeac59a11b244c5c93358d256bc4b37a78811ccc60ca736376f6f1cc3cf50da",
+        "stat": {
+          "st_ctime_ns": 1796051398645885623,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21982058,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051398645885623,
+          "st_nlink": 1,
+          "st_size": 1365,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 8379,
+      "path": "metadata02/execution-result.json",
+      "sha256": "a7274663844ffb6bc278ea0afa6faab6740c3ffd7690459801ff2329e92dd7f1",
+      "source": {
+        "bytes": 8379,
+        "expected_bytes": 8379,
+        "expected_sha256": "a7274663844ffb6bc278ea0afa6faab6740c3ffd7690459801ff2329e92dd7f1",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-continuation02-selfcheck-01/execution-result.json",
+        "sha256": "a7274663844ffb6bc278ea0afa6faab6740c3ffd7690459801ff2329e92dd7f1",
+        "stat": {
+          "st_ctime_ns": 1796048293101096433,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21980172,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796048292788079352,
+          "st_nlink": 1,
+          "st_size": 8379,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 3163,
+      "path": "metadata02/metadata-tests.log",
+      "sha256": "83a8bda6f03c167608b6f47487cef164fb489bb81b38692ba5af1cf82ba01d03",
+      "source": {
+        "bytes": 3163,
+        "expected_bytes": 3163,
+        "expected_sha256": "83a8bda6f03c167608b6f47487cef164fb489bb81b38692ba5af1cf82ba01d03",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-continuation02-selfcheck-01/metadata-tests.log",
+        "sha256": "83a8bda6f03c167608b6f47487cef164fb489bb81b38692ba5af1cf82ba01d03",
+        "stat": {
+          "st_ctime_ns": 1796048292466061778,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21977718,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796048292466061778,
+          "st_nlink": 1,
+          "st_size": 3163,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 17836,
+      "path": "metadata02/result.json",
+      "sha256": "e5b8569fadfce750543e4ecb77b324888e86469043db60ce56c49f543888dc96",
+      "source": {
+        "bytes": 17836,
+        "expected_bytes": 17836,
+        "expected_sha256": "e5b8569fadfce750543e4ecb77b324888e86469043db60ce56c49f543888dc96",
+        "historical_origin_identity_rewritten": false,
+        "kind": "fixed-container-public-original",
+        "path": "/build-hwen-91bf/hwen-continuation02-selfcheck-01/result.json",
+        "sha256": "e5b8569fadfce750543e4ecb77b324888e86469043db60ce56c49f543888dc96",
+        "stat": {
+          "st_ctime_ns": 1796048292182046279,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21976935,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796048292182046279,
+          "st_nlink": 1,
+          "st_size": 17836,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 1893,
+      "path": "namespace/ct-original-work-mapping.log",
+      "sha256": "350d4341bd11c56642e85b1c25025a05f09f3dd49e16522e92e918f606bfe239",
+      "source": {
+        "bytes": 1893,
+        "expected_bytes": 1893,
+        "expected_sha256": "350d4341bd11c56642e85b1c25025a05f09f3dd49e16522e92e918f606bfe239",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/ct-original-work-mapping.log",
+        "sha256": "350d4341bd11c56642e85b1c25025a05f09f3dd49e16522e92e918f606bfe239",
+        "stat": {
+          "st_ctime_ns": 1796049637635641841,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205977,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796049637635641841,
+          "st_nlink": 1,
+          "st_size": 1893,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1898,
+      "path": "namespace/fixed-id-and-name-inspection.log",
+      "sha256": "be2988e2fd270e15b66b8dcf6caf95b53bc23ad95521a55f83bb79f5235dca4a",
+      "source": {
+        "bytes": 1898,
+        "expected_bytes": 1898,
+        "expected_sha256": "be2988e2fd270e15b66b8dcf6caf95b53bc23ad95521a55f83bb79f5235dca4a",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/fixed-id-and-name-inspection.log",
+        "sha256": "be2988e2fd270e15b66b8dcf6caf95b53bc23ad95521a55f83bb79f5235dca4a",
+        "stat": {
+          "st_ctime_ns": 1796049636390573283,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14202617,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796049636390573283,
+          "st_nlink": 1,
+          "st_size": 1898,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2065,
+      "path": "namespace/fixed-id-work-namespace.log",
+      "sha256": "de128a78043e302b3050af97937bd3f43e9a3eacf1edeab415398c83543d8cc6",
+      "source": {
+        "bytes": 2065,
+        "expected_bytes": 2065,
+        "expected_sha256": "de128a78043e302b3050af97937bd3f43e9a3eacf1edeab415398c83543d8cc6",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/fixed-id-work-namespace.log",
+        "sha256": "de128a78043e302b3050af97937bd3f43e9a3eacf1edeab415398c83543d8cc6",
+        "stat": {
+          "st_ctime_ns": 1796049664897142965,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14204507,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796049664897142965,
+          "st_nlink": 1,
+          "st_size": 2065,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4135,
+      "path": "namespace/host-result.json",
+      "sha256": "d09b4c507327b00f81fa4b98b08a0c0182c05c7c3cb2d33ad69131e4362ce6e2",
+      "source": {
+        "bytes": 4135,
+        "expected_bytes": 4135,
+        "expected_sha256": "d09b4c507327b00f81fa4b98b08a0c0182c05c7c3cb2d33ad69131e4362ce6e2",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/host-result.json",
+        "sha256": "d09b4c507327b00f81fa4b98b08a0c0182c05c7c3cb2d33ad69131e4362ce6e2",
+        "stat": {
+          "st_ctime_ns": 1796049665085153317,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203391,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796049665085153317,
+          "st_nlink": 1,
+          "st_size": 4135,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4001,
+      "path": "namespace/survival-host-result.json",
+      "sha256": "a754288ee673263f847a4ec1638c3d181ca3b7faaeeba5eaa25cd20b2597752a",
+      "source": {
+        "bytes": 4001,
+        "expected_bytes": 4001,
+        "expected_sha256": "a754288ee673263f847a4ec1638c3d181ca3b7faaeeba5eaa25cd20b2597752a",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-survival-read01/host-result.json",
+        "sha256": "a754288ee673263f847a4ec1638c3d181ca3b7faaeeba5eaa25cd20b2597752a",
+        "stat": {
+          "st_ctime_ns": 1796050874784383724,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206342,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796050874783383670,
+          "st_nlink": 1,
+          "st_size": 4001,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 730793,
+      "path": "namespace/survival-result.json",
+      "sha256": "dda533e100edb699609be2573df5a9ff02982d916f39efe3678d87157b22ff1a",
+      "source": {
+        "bytes": 730793,
+        "from": "namespace/survival-sample.transport.json",
+        "kind": "exact-decoded-original",
+        "sha256": "dda533e100edb699609be2573df5a9ff02982d916f39efe3678d87157b22ff1a"
+      }
+    },
+    {
+      "bytes": 94557,
+      "path": "namespace/survival-sample.transport.json",
+      "sha256": "ca20c0fddcd285d25e98bace0bb2d2dd5b2c56bef27454b7601f2b3bd9942977",
+      "source": {
+        "bytes": 94557,
+        "expected_bytes": null,
+        "expected_sha256": null,
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-survival-read01/survival-sample.log",
+        "sha256": "ca20c0fddcd285d25e98bace0bb2d2dd5b2c56bef27454b7601f2b3bd9942977",
+        "stat": {
+          "st_ctime_ns": 1796050874573372253,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205612,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796050874573372253,
+          "st_nlink": 1,
+          "st_size": 94557,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 611,
+      "path": "namespace/zfs-snapshot-inventory.tool.txt",
+      "sha256": "6306971c82444f3cecad9a4f812ad34cda78d167d93bce6977e0a70753d78e86",
+      "source": {
+        "bytes": 611,
+        "cache_key": "hwenRecoveryZfsSnapshotsRead01",
+        "historical_receipt_serialized_again": false,
+        "kind": "previous-read-only-tool-output-text",
+        "sha256": "6306971c82444f3cecad9a4f812ad34cda78d167d93bce6977e0a70753d78e86"
+      }
+    },
+    {
+      "bytes": 16831,
+      "path": "qemu-survival/host-result.json",
+      "sha256": "4c833f482fc70ec44320a77be1c7d0c1052ddf590a121c73979f3602e309f6e1",
+      "source": {
+        "bytes": 16831,
+        "expected_bytes": 16831,
+        "expected_sha256": "4c833f482fc70ec44320a77be1c7d0c1052ddf590a121c73979f3602e309f6e1",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/qemu-public-survival-capture-01/host-result.json",
+        "sha256": "4c833f482fc70ec44320a77be1c7d0c1052ddf590a121c73979f3602e309f6e1",
+        "stat": {
+          "st_ctime_ns": 1796051469856809345,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14204260,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051469855809290,
+          "st_nlink": 1,
+          "st_size": 16831,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 159902,
+      "path": "qemu-survival/source-capture.json",
+      "sha256": "d63cb2dfec48836daff8fa0050b09e6b595e6c53208068e2fd27c310cafc8f38",
+      "source": {
+        "bytes": 159902,
+        "expected_bytes": 159902,
+        "expected_sha256": "d63cb2dfec48836daff8fa0050b09e6b595e6c53208068e2fd27c310cafc8f38",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/qemu-public-survival-capture-01/source-capture.json",
+        "sha256": "d63cb2dfec48836daff8fa0050b09e6b595e6c53208068e2fd27c310cafc8f38",
+        "stat": {
+          "st_ctime_ns": 1796051468648742781,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206467,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796051468648742781,
+          "st_nlink": 1,
+          "st_size": 159902,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3108,
+      "path": "recovery-inputs/compiler-host-result.json",
+      "sha256": "d85c1b94945cea0ac6c8309cb62ba2862c891609e070f1427308bccc1ee6e82b",
+      "source": {
+        "bytes": 3108,
+        "expected_bytes": 3108,
+        "expected_sha256": "d85c1b94945cea0ac6c8309cb62ba2862c891609e070f1427308bccc1ee6e82b",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-read01/host-result.json",
+        "sha256": "d85c1b94945cea0ac6c8309cb62ba2862c891609e070f1427308bccc1ee6e82b",
+        "stat": {
+          "st_ctime_ns": 1796052754225795079,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206103,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052754224795023,
+          "st_nlink": 1,
+          "st_size": 3108,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 402982,
+      "path": "recovery-inputs/compiler-public-inputs.json",
+      "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+      "source": {
+        "bytes": 402982,
+        "expected_bytes": 402982,
+        "expected_sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-read01/compiler-public-inputs.json",
+        "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+        "stat": {
+          "st_ctime_ns": 1796052754218794689,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205398,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052754218794689,
+          "st_nlink": 1,
+          "st_size": 402982,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3199,
+      "path": "recovery-inputs/public-input-search-host-result.json",
+      "sha256": "a9e2d0312c0f0bc3b647582527642dbe1d33c144e43530a2a82f51cdff2a294d",
+      "source": {
+        "bytes": 3199,
+        "expected_bytes": null,
+        "expected_sha256": null,
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-recovery-inputs-read01/host-result.json",
+        "sha256": "a9e2d0312c0f0bc3b647582527642dbe1d33c144e43530a2a82f51cdff2a294d",
+        "stat": {
+          "st_ctime_ns": 1796052091191044865,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203240,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052091191044865,
+          "st_nlink": 1,
+          "st_size": 3199,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 129504,
+      "path": "recovery-inputs/public-input-search.json",
+      "sha256": "e1fcd22de69dcfa690a1b904e638cc55afc382084c8668a9cd3ade7b8d11c8e7",
+      "source": {
+        "bytes": 129504,
+        "expected_bytes": 129504,
+        "expected_sha256": "e1fcd22de69dcfa690a1b904e638cc55afc382084c8668a9cd3ade7b8d11c8e7",
+        "kind": "fixed-host-public-original",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-recovery-inputs-read01/public-input-search.json",
+        "sha256": "e1fcd22de69dcfa690a1b904e638cc55afc382084c8668a9cd3ade7b8d11c8e7",
+        "stat": {
+          "st_ctime_ns": 1796052091190044810,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203239,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796052091190044810,
+          "st_nlink": 1,
+          "st_size": 129504,
+          "st_uid": 1000
+        }
+      }
+    }
+  ],
+  "raw_receipts_preserved": true,
+  "report": {
+    "bytes": 17717,
+    "path": "docs/research/2026-11-30/ktz8866-hwen-continuation-emfile.md",
+    "sha256": "2873bc83c51c7ff35807d052174149ba7e5e8743b5bf8347445ec0b073a9be5e"
+  },
+  "schema": "tb371fc-fd-recovery-evidence-manifest-v1",
+  "starting_head": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42"
+}

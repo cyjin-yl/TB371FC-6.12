@@ -1,0 +1,3904 @@
+{
+  "case_count": 4,
+  "cases": [
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd02.py",
+        "--case",
+        "sequential_churn_rlimit64",
+        "--output",
+        "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/sequential_churn_rlimit64",
+        "--case-deadline",
+        "504573.578061056",
+        "--global-deadline",
+        "504873.258365812"
+      ],
+      "case": "sequential_churn_rlimit64",
+      "case_cleanup_reserve_seconds": 10,
+      "case_deadline_monotonic": 504573.578061056,
+      "case_evidence": {
+        "build_or_media_executed": false,
+        "case": "sequential_churn_rlimit64",
+        "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "elapsed_seconds": 0.9180657939868979,
+        "evidence": {
+          "actual_broker_waitpid_events": [
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415895
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415896
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415897
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415898
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415899
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415900
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415901
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415902
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415903
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415904
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415905
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415906
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415907
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415908
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415909
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415910
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415911
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415912
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415913
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415914
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415915
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415916
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415917
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415918
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415919
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415920
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415921
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415922
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415923
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415924
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415925
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415926
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415927
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415928
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415929
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415930
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415931
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415932
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415933
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415934
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415935
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415936
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415937
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415938
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415939
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415940
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415941
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415942
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415943
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415944
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415945
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415946
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415947
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415948
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415949
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415950
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415951
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415952
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415953
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415954
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415955
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415956
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415957
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415958
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415959
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415960
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415961
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415962
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415963
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415964
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415965
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415966
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415967
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415968
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415969
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415970
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415971
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415972
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415973
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415974
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415975
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415976
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415977
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415978
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415979
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415980
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415981
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415982
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415983
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415984
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415985
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415986
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415987
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415988
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415989
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415990
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415991
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415992
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415993
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415994
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415995
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415996
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415997
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415998
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 415999
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416000
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416001
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416002
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416003
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416004
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416005
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416006
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416007
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416008
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416009
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416010
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416011
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416012
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416013
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416014
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416015
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416016
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416017
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416018
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416019
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416020
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416021
+            },
+            {
+              "actual_waitpid": true,
+              "exit_code": 0,
+              "pid": 416022
+            }
+          ],
+          "fd_count_baseline": 4,
+          "fd_count_peak": 9,
+          "fixture_descendants_created": 129,
+          "isolated_soft_nofile": 64,
+          "maximum_simultaneous_owned_descendants": 2,
+          "original_nofile": [
+            1024,
+            524288
+          ],
+          "process_tree": {
+            "adopted_actual_reaps": [],
+            "backend": "Linux-subreaper-and-pidfd",
+            "historical_node_count": 129,
+            "observed_owned_processes": [
+              {
+                "actually_reaped_by_outer": true,
+                "identity": {
+                  "pgid": 415894,
+                  "pid": 415894,
+                  "ppid": 415893,
+                  "sid": 415894,
+                  "starttime_ticks": 50444932,
+                  "state": "R"
+                },
+                "observed_utc": "2026-11-30T15:33:44.666433+00:00",
+                "ownership_evidence": "direct-Popen-child",
+                "pidfd_retirement": {
+                  "reason": "Popen.wait-reaped"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415895,
+                  "pid": 415895,
+                  "ppid": 415894,
+                  "sid": 415895,
+                  "starttime_ticks": 50444937,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.719690+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415896,
+                  "pid": 415896,
+                  "ppid": 415894,
+                  "sid": 415896,
+                  "starttime_ticks": 50444938,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.726148+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415897,
+                  "pid": 415897,
+                  "ppid": 415894,
+                  "sid": 415897,
+                  "starttime_ticks": 50444938,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.731551+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415898,
+                  "pid": 415898,
+                  "ppid": 415894,
+                  "sid": 415898,
+                  "starttime_ticks": 50444939,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.737579+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415899,
+                  "pid": 415899,
+                  "ppid": 415894,
+                  "sid": 415899,
+                  "starttime_ticks": 50444940,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.743994+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415900,
+                  "pid": 415900,
+                  "ppid": 415894,
+                  "sid": 415900,
+                  "starttime_ticks": 50444940,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.752458+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415901,
+                  "pid": 415901,
+                  "ppid": 415894,
+                  "sid": 415901,
+                  "starttime_ticks": 50444941,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.759208+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415902,
+                  "pid": 415902,
+                  "ppid": 415894,
+                  "sid": 415902,
+                  "starttime_ticks": 50444942,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.766410+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415903,
+                  "pid": 415903,
+                  "ppid": 415894,
+                  "sid": 415903,
+                  "starttime_ticks": 50444942,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.773147+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415904,
+                  "pid": 415904,
+                  "ppid": 415894,
+                  "sid": 415904,
+                  "starttime_ticks": 50444943,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.779136+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415905,
+                  "pid": 415905,
+                  "ppid": 415894,
+                  "sid": 415905,
+                  "starttime_ticks": 50444944,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.785448+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415906,
+                  "pid": 415906,
+                  "ppid": 415894,
+                  "sid": 415906,
+                  "starttime_ticks": 50444944,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.791270+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415907,
+                  "pid": 415907,
+                  "ppid": 415894,
+                  "sid": 415907,
+                  "starttime_ticks": 50444945,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.797742+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415908,
+                  "pid": 415908,
+                  "ppid": 415894,
+                  "sid": 415908,
+                  "starttime_ticks": 50444946,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.803539+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415909,
+                  "pid": 415909,
+                  "ppid": 415894,
+                  "sid": 415909,
+                  "starttime_ticks": 50444946,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.809163+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415910,
+                  "pid": 415910,
+                  "ppid": 415894,
+                  "sid": 415910,
+                  "starttime_ticks": 50444947,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.814852+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415911,
+                  "pid": 415911,
+                  "ppid": 415894,
+                  "sid": 415911,
+                  "starttime_ticks": 50444947,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.820515+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415912,
+                  "pid": 415912,
+                  "ppid": 415894,
+                  "sid": 415912,
+                  "starttime_ticks": 50444948,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.826318+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415913,
+                  "pid": 415913,
+                  "ppid": 415894,
+                  "sid": 415913,
+                  "starttime_ticks": 50444948,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.831862+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415914,
+                  "pid": 415914,
+                  "ppid": 415894,
+                  "sid": 415914,
+                  "starttime_ticks": 50444949,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.837555+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415915,
+                  "pid": 415915,
+                  "ppid": 415894,
+                  "sid": 415915,
+                  "starttime_ticks": 50444950,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.843196+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415916,
+                  "pid": 415916,
+                  "ppid": 415894,
+                  "sid": 415916,
+                  "starttime_ticks": 50444950,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.848593+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415917,
+                  "pid": 415917,
+                  "ppid": 415894,
+                  "sid": 415917,
+                  "starttime_ticks": 50444951,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.854210+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415918,
+                  "pid": 415918,
+                  "ppid": 415894,
+                  "sid": 415918,
+                  "starttime_ticks": 50444951,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.859802+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415919,
+                  "pid": 415919,
+                  "ppid": 415894,
+                  "sid": 415919,
+                  "starttime_ticks": 50444952,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.865493+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415920,
+                  "pid": 415920,
+                  "ppid": 415894,
+                  "sid": 415920,
+                  "starttime_ticks": 50444952,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.871159+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415921,
+                  "pid": 415921,
+                  "ppid": 415894,
+                  "sid": 415921,
+                  "starttime_ticks": 50444953,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.877435+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415922,
+                  "pid": 415922,
+                  "ppid": 415894,
+                  "sid": 415922,
+                  "starttime_ticks": 50444953,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.882764+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415923,
+                  "pid": 415923,
+                  "ppid": 415894,
+                  "sid": 415923,
+                  "starttime_ticks": 50444954,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.889025+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415924,
+                  "pid": 415924,
+                  "ppid": 415894,
+                  "sid": 415924,
+                  "starttime_ticks": 50444955,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.895629+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415925,
+                  "pid": 415925,
+                  "ppid": 415894,
+                  "sid": 415925,
+                  "starttime_ticks": 50444955,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.902459+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415926,
+                  "pid": 415926,
+                  "ppid": 415894,
+                  "sid": 415926,
+                  "starttime_ticks": 50444956,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.908795+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415927,
+                  "pid": 415927,
+                  "ppid": 415894,
+                  "sid": 415927,
+                  "starttime_ticks": 50444957,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.914646+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415928,
+                  "pid": 415928,
+                  "ppid": 415894,
+                  "sid": 415928,
+                  "starttime_ticks": 50444957,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.920747+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415929,
+                  "pid": 415929,
+                  "ppid": 415894,
+                  "sid": 415929,
+                  "starttime_ticks": 50444958,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.926794+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415930,
+                  "pid": 415930,
+                  "ppid": 415894,
+                  "sid": 415930,
+                  "starttime_ticks": 50444958,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.932455+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415931,
+                  "pid": 415931,
+                  "ppid": 415894,
+                  "sid": 415931,
+                  "starttime_ticks": 50444959,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.939019+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415932,
+                  "pid": 415932,
+                  "ppid": 415894,
+                  "sid": 415932,
+                  "starttime_ticks": 50444960,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.946756+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415933,
+                  "pid": 415933,
+                  "ppid": 415894,
+                  "sid": 415933,
+                  "starttime_ticks": 50444960,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.952413+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415934,
+                  "pid": 415934,
+                  "ppid": 415894,
+                  "sid": 415934,
+                  "starttime_ticks": 50444961,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.958384+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415935,
+                  "pid": 415935,
+                  "ppid": 415894,
+                  "sid": 415935,
+                  "starttime_ticks": 50444962,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.964334+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415936,
+                  "pid": 415936,
+                  "ppid": 415894,
+                  "sid": 415936,
+                  "starttime_ticks": 50444962,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.970339+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415937,
+                  "pid": 415937,
+                  "ppid": 415894,
+                  "sid": 415937,
+                  "starttime_ticks": 50444963,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.976863+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415938,
+                  "pid": 415938,
+                  "ppid": 415894,
+                  "sid": 415938,
+                  "starttime_ticks": 50444963,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.983803+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415939,
+                  "pid": 415939,
+                  "ppid": 415894,
+                  "sid": 415939,
+                  "starttime_ticks": 50444964,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.990187+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415940,
+                  "pid": 415940,
+                  "ppid": 415894,
+                  "sid": 415940,
+                  "starttime_ticks": 50444965,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:44.997575+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415941,
+                  "pid": 415941,
+                  "ppid": 415894,
+                  "sid": 415941,
+                  "starttime_ticks": 50444966,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.004164+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415942,
+                  "pid": 415942,
+                  "ppid": 415894,
+                  "sid": 415942,
+                  "starttime_ticks": 50444967,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.017251+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415943,
+                  "pid": 415943,
+                  "ppid": 415894,
+                  "sid": 415943,
+                  "starttime_ticks": 50444967,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.023346+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415944,
+                  "pid": 415944,
+                  "ppid": 415894,
+                  "sid": 415944,
+                  "starttime_ticks": 50444968,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.029023+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415945,
+                  "pid": 415945,
+                  "ppid": 415894,
+                  "sid": 415945,
+                  "starttime_ticks": 50444969,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.034761+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415946,
+                  "pid": 415946,
+                  "ppid": 415894,
+                  "sid": 415946,
+                  "starttime_ticks": 50444969,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.040156+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415947,
+                  "pid": 415947,
+                  "ppid": 415894,
+                  "sid": 415947,
+                  "starttime_ticks": 50444970,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.046078+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415948,
+                  "pid": 415948,
+                  "ppid": 415894,
+                  "sid": 415948,
+                  "starttime_ticks": 50444970,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.052332+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415949,
+                  "pid": 415949,
+                  "ppid": 415894,
+                  "sid": 415949,
+                  "starttime_ticks": 50444971,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.058901+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415950,
+                  "pid": 415950,
+                  "ppid": 415894,
+                  "sid": 415950,
+                  "starttime_ticks": 50444972,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.065271+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415951,
+                  "pid": 415951,
+                  "ppid": 415894,
+                  "sid": 415951,
+                  "starttime_ticks": 50444972,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.071890+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415952,
+                  "pid": 415952,
+                  "ppid": 415894,
+                  "sid": 415952,
+                  "starttime_ticks": 50444973,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.078288+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415953,
+                  "pid": 415953,
+                  "ppid": 415894,
+                  "sid": 415953,
+                  "starttime_ticks": 50444974,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.083946+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415954,
+                  "pid": 415954,
+                  "ppid": 415894,
+                  "sid": 415954,
+                  "starttime_ticks": 50444974,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.089998+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415955,
+                  "pid": 415955,
+                  "ppid": 415894,
+                  "sid": 415955,
+                  "starttime_ticks": 50444975,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.096920+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415956,
+                  "pid": 415956,
+                  "ppid": 415894,
+                  "sid": 415956,
+                  "starttime_ticks": 50444975,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.103002+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415957,
+                  "pid": 415957,
+                  "ppid": 415894,
+                  "sid": 415957,
+                  "starttime_ticks": 50444976,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.108689+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415958,
+                  "pid": 415958,
+                  "ppid": 415894,
+                  "sid": 415958,
+                  "starttime_ticks": 50444977,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.115175+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415959,
+                  "pid": 415959,
+                  "ppid": 415894,
+                  "sid": 415959,
+                  "starttime_ticks": 50444977,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.120674+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415960,
+                  "pid": 415960,
+                  "ppid": 415894,
+                  "sid": 415960,
+                  "starttime_ticks": 50444978,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.127199+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415961,
+                  "pid": 415961,
+                  "ppid": 415894,
+                  "sid": 415961,
+                  "starttime_ticks": 50444979,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.133628+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415962,
+                  "pid": 415962,
+                  "ppid": 415894,
+                  "sid": 415962,
+                  "starttime_ticks": 50444979,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.140073+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415963,
+                  "pid": 415963,
+                  "ppid": 415894,
+                  "sid": 415963,
+                  "starttime_ticks": 50444980,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.146455+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415964,
+                  "pid": 415964,
+                  "ppid": 415894,
+                  "sid": 415964,
+                  "starttime_ticks": 50444980,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.152704+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415965,
+                  "pid": 415965,
+                  "ppid": 415894,
+                  "sid": 415965,
+                  "starttime_ticks": 50444981,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.158683+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415966,
+                  "pid": 415966,
+                  "ppid": 415894,
+                  "sid": 415966,
+                  "starttime_ticks": 50444982,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.165064+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415967,
+                  "pid": 415967,
+                  "ppid": 415894,
+                  "sid": 415967,
+                  "starttime_ticks": 50444982,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.172024+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415968,
+                  "pid": 415968,
+                  "ppid": 415894,
+                  "sid": 415968,
+                  "starttime_ticks": 50444983,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.180031+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415969,
+                  "pid": 415969,
+                  "ppid": 415894,
+                  "sid": 415969,
+                  "starttime_ticks": 50444984,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.186841+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415970,
+                  "pid": 415970,
+                  "ppid": 415894,
+                  "sid": 415970,
+                  "starttime_ticks": 50444984,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.193300+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415971,
+                  "pid": 415971,
+                  "ppid": 415894,
+                  "sid": 415971,
+                  "starttime_ticks": 50444985,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.199450+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415972,
+                  "pid": 415972,
+                  "ppid": 415894,
+                  "sid": 415972,
+                  "starttime_ticks": 50444986,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.204896+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415973,
+                  "pid": 415973,
+                  "ppid": 415894,
+                  "sid": 415973,
+                  "starttime_ticks": 50444986,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.210129+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415974,
+                  "pid": 415974,
+                  "ppid": 415894,
+                  "sid": 415974,
+                  "starttime_ticks": 50444987,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.216114+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415975,
+                  "pid": 415975,
+                  "ppid": 415894,
+                  "sid": 415975,
+                  "starttime_ticks": 50444987,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.223589+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415976,
+                  "pid": 415976,
+                  "ppid": 415894,
+                  "sid": 415976,
+                  "starttime_ticks": 50444988,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.229776+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415977,
+                  "pid": 415977,
+                  "ppid": 415894,
+                  "sid": 415977,
+                  "starttime_ticks": 50444989,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.235190+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415978,
+                  "pid": 415978,
+                  "ppid": 415894,
+                  "sid": 415978,
+                  "starttime_ticks": 50444989,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.241400+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415979,
+                  "pid": 415979,
+                  "ppid": 415894,
+                  "sid": 415979,
+                  "starttime_ticks": 50444990,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.247027+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415980,
+                  "pid": 415980,
+                  "ppid": 415894,
+                  "sid": 415980,
+                  "starttime_ticks": 50444990,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.253479+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415981,
+                  "pid": 415981,
+                  "ppid": 415894,
+                  "sid": 415981,
+                  "starttime_ticks": 50444991,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.259037+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415982,
+                  "pid": 415982,
+                  "ppid": 415894,
+                  "sid": 415982,
+                  "starttime_ticks": 50444992,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.265448+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415983,
+                  "pid": 415983,
+                  "ppid": 415894,
+                  "sid": 415983,
+                  "starttime_ticks": 50444992,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.271471+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415984,
+                  "pid": 415984,
+                  "ppid": 415894,
+                  "sid": 415984,
+                  "starttime_ticks": 50444993,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.277159+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415985,
+                  "pid": 415985,
+                  "ppid": 415894,
+                  "sid": 415985,
+                  "starttime_ticks": 50444993,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.283129+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415986,
+                  "pid": 415986,
+                  "ppid": 415894,
+                  "sid": 415986,
+                  "starttime_ticks": 50444994,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.289594+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415987,
+                  "pid": 415987,
+                  "ppid": 415894,
+                  "sid": 415987,
+                  "starttime_ticks": 50444995,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.297013+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415988,
+                  "pid": 415988,
+                  "ppid": 415894,
+                  "sid": 415988,
+                  "starttime_ticks": 50444995,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.302662+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415989,
+                  "pid": 415989,
+                  "ppid": 415894,
+                  "sid": 415989,
+                  "starttime_ticks": 50444996,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.309104+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415990,
+                  "pid": 415990,
+                  "ppid": 415894,
+                  "sid": 415990,
+                  "starttime_ticks": 50444997,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.316147+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415991,
+                  "pid": 415991,
+                  "ppid": 415894,
+                  "sid": 415991,
+                  "starttime_ticks": 50444997,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.322445+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415992,
+                  "pid": 415992,
+                  "ppid": 415894,
+                  "sid": 415992,
+                  "starttime_ticks": 50444998,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.328762+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415993,
+                  "pid": 415993,
+                  "ppid": 415894,
+                  "sid": 415993,
+                  "starttime_ticks": 50444999,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.334904+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415994,
+                  "pid": 415994,
+                  "ppid": 415894,
+                  "sid": 415994,
+                  "starttime_ticks": 50444999,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.340881+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415995,
+                  "pid": 415995,
+                  "ppid": 415894,
+                  "sid": 415995,
+                  "starttime_ticks": 50445000,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.347289+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415996,
+                  "pid": 415996,
+                  "ppid": 415894,
+                  "sid": 415996,
+                  "starttime_ticks": 50445000,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.353111+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415997,
+                  "pid": 415997,
+                  "ppid": 415894,
+                  "sid": 415997,
+                  "starttime_ticks": 50445001,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.359497+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415998,
+                  "pid": 415998,
+                  "ppid": 415894,
+                  "sid": 415998,
+                  "starttime_ticks": 50445002,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.366057+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 415999,
+                  "pid": 415999,
+                  "ppid": 415894,
+                  "sid": 415999,
+                  "starttime_ticks": 50445002,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.373695+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416000,
+                  "pid": 416000,
+                  "ppid": 415894,
+                  "sid": 416000,
+                  "starttime_ticks": 50445003,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.380223+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416001,
+                  "pid": 416001,
+                  "ppid": 415894,
+                  "sid": 416001,
+                  "starttime_ticks": 50445004,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.386777+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416002,
+                  "pid": 416002,
+                  "ppid": 415894,
+                  "sid": 416002,
+                  "starttime_ticks": 50445005,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.397172+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416003,
+                  "pid": 416003,
+                  "ppid": 415894,
+                  "sid": 416003,
+                  "starttime_ticks": 50445006,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.406166+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416004,
+                  "pid": 416004,
+                  "ppid": 415894,
+                  "sid": 416004,
+                  "starttime_ticks": 50445006,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.413427+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416005,
+                  "pid": 416005,
+                  "ppid": 415894,
+                  "sid": 416005,
+                  "starttime_ticks": 50445007,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.419370+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416006,
+                  "pid": 416006,
+                  "ppid": 415894,
+                  "sid": 416006,
+                  "starttime_ticks": 50445008,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.425226+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416007,
+                  "pid": 416007,
+                  "ppid": 415894,
+                  "sid": 416007,
+                  "starttime_ticks": 50445008,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.430848+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416008,
+                  "pid": 416008,
+                  "ppid": 415894,
+                  "sid": 416008,
+                  "starttime_ticks": 50445009,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.436947+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416009,
+                  "pid": 416009,
+                  "ppid": 415894,
+                  "sid": 416009,
+                  "starttime_ticks": 50445009,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.443235+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416010,
+                  "pid": 416010,
+                  "ppid": 415894,
+                  "sid": 416010,
+                  "starttime_ticks": 50445010,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.448653+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416011,
+                  "pid": 416011,
+                  "ppid": 415894,
+                  "sid": 416011,
+                  "starttime_ticks": 50445011,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.454066+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416012,
+                  "pid": 416012,
+                  "ppid": 415894,
+                  "sid": 416012,
+                  "starttime_ticks": 50445011,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.459394+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416013,
+                  "pid": 416013,
+                  "ppid": 415894,
+                  "sid": 416013,
+                  "starttime_ticks": 50445012,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.465630+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416014,
+                  "pid": 416014,
+                  "ppid": 415894,
+                  "sid": 416014,
+                  "starttime_ticks": 50445012,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.471388+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416015,
+                  "pid": 416015,
+                  "ppid": 415894,
+                  "sid": 416015,
+                  "starttime_ticks": 50445013,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.477861+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416016,
+                  "pid": 416016,
+                  "ppid": 415894,
+                  "sid": 416016,
+                  "starttime_ticks": 50445014,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.483196+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416017,
+                  "pid": 416017,
+                  "ppid": 415894,
+                  "sid": 416017,
+                  "starttime_ticks": 50445014,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.489228+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416018,
+                  "pid": 416018,
+                  "ppid": 415894,
+                  "sid": 416018,
+                  "starttime_ticks": 50445015,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.496164+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416019,
+                  "pid": 416019,
+                  "ppid": 415894,
+                  "sid": 416019,
+                  "starttime_ticks": 50445015,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.502073+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416020,
+                  "pid": 416020,
+                  "ppid": 415894,
+                  "sid": 416020,
+                  "starttime_ticks": 50445016,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.507660+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416021,
+                  "pid": 416021,
+                  "ppid": 415894,
+                  "sid": 416021,
+                  "starttime_ticks": 50445017,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.513911+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": false,
+                "identity": {
+                  "pgid": 416022,
+                  "pid": 416022,
+                  "ppid": 415894,
+                  "sid": 416022,
+                  "starttime_ticks": 50445017,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:33:45.520661+00:00",
+                "ownership_evidence": "observed-PPID-chain:415894:50444932",
+                "pidfd_retirement": {
+                  "poll_events": 17,
+                  "reason": "pidfd-poll-exit"
+                }
+              }
+            ],
+            "open_owned_pidfd_count": 0,
+            "pidfd_errors": [],
+            "pidfd_evidence_precedes_final_close": true,
+            "pidfd_lifecycle": {
+              "closed_at_finalization": 0,
+              "owned_closed": 129,
+              "owned_opened": 129,
+              "peak_owned_handles": 2,
+              "retired_after_actual_wait": 1,
+              "retired_on_poll_exit": 128
+            },
+            "preexisting_children": [],
+            "remaining_owned": [],
+            "root_actually_reaped": true,
+            "root_pid": 415894,
+            "root_waits": [
+              {
+                "called": "Popen.wait",
+                "exit_code": 0,
+                "timeout_seconds": 1
+              }
+            ],
+            "scan_errors": [],
+            "signals": [],
+            "signals_to_preexisting_processes": false
+          },
+          "rlimit_changed_only_in_isolated_controller": true,
+          "sequential_fork_leaves": 128
+        },
+        "fixture_cleanup": [
+          {
+            "actually_waited_and_reaped": true,
+            "already_reaped_ECHILD": true,
+            "emergency_signal": false,
+            "errors": [],
+            "exit_code": 0,
+            "pid": 415894
+          }
+        ],
+        "optimize": 0,
+        "passed": true,
+        "progress": {
+          "case_deadline_monotonic": 504573.578061056,
+          "cleanup_reserve_seconds": 10,
+          "controller_main_entered_monotonic": 504449.30527819,
+          "controller_module_entered_monotonic": 504423.683559652,
+          "controller_pid": 415893,
+          "controller_ready_monotonic": 504449.30956435,
+          "current_ipc_phase": "A:broker-finish-ack",
+          "current_operation": "IPC-read",
+          "global_work_deadline_monotonic": 504873.258365812,
+          "helper_popen_pid": 415894,
+          "helper_popen_returned_monotonic": 504449.324920391,
+          "helper_popen_started_monotonic": 504449.319392601,
+          "helper_ready": {
+            "pid": 415894,
+            "received_monotonic": 504449.373834814,
+            "reported_monotonic": 504449.367316918,
+            "role": "A-broker"
+          },
+          "helper_role": "A-broker",
+          "last_ipc_message": {
+            "count": 128,
+            "finished": true
+          },
+          "last_ipc_received_monotonic": 504450.183160071,
+          "last_ipc_send_monotonic": 504450.183088227,
+          "last_ipc_wait_deadline_monotonic": 504455.183099247,
+          "last_ipc_wait_started_monotonic": 504450.183098427,
+          "observed_leaf_reap_acks": 128,
+          "observed_leaf_start_acks": 128,
+          "unacknowledged_leaf_state_inferred": false
+        },
+        "root_fixture_processes": [
+          {
+            "kind": "actual Popen fixture root",
+            "pid": 415894
+          }
+        ],
+        "schema": "tb371fc-owned-tree-fd-case-v2"
+      },
+      "cleanup_errors": [],
+      "controller_popen_returned_monotonic": 504423.594062354,
+      "controller_popen_started_monotonic": 504423.590836163,
+      "elapsed_seconds": 39.74916569603374,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "forced_cleanup": false,
+      "global_work_deadline_monotonic": 504873.258365812,
+      "log": {
+        "bytes": 286,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/sequential_churn_rlimit64/case.log",
+        "sha256": "c9c47feda0d2e065509f1746c119c6b3c848a92903633ebdc41d84fef3af5971",
+        "stat": {
+          "st_ctime_ns": 1796052838339483128,
+          "st_dev": 113,
+          "st_ino": 21984582,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052838339483128,
+          "st_size": 286
+        }
+      },
+      "observed_maximum_related_processes_including_supervisor": 4,
+      "passed": true,
+      "pid": 415893,
+      "planned_fixture_descendants": 129,
+      "process_started": true,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 415893,
+              "pid": 415893,
+              "ppid": 415887,
+              "sid": 415893,
+              "starttime_ticks": 50442359,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:33:18.935541+00:00",
+            "ownership_evidence": "direct-Popen-child"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415894,
+              "pid": 415894,
+              "ppid": 415893,
+              "sid": 415894,
+              "starttime_ticks": 50444932,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:33:44.701834+00:00",
+            "ownership_evidence": "observed-PPID-chain:415893:50442359"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415900,
+              "pid": 415900,
+              "ppid": 415894,
+              "sid": 415900,
+              "starttime_ticks": 50444940,
+              "state": "Z"
+            },
+            "observed_utc": "2026-11-30T15:33:44.754581+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415909,
+              "pid": 415909,
+              "ppid": 415894,
+              "sid": 415909,
+              "starttime_ticks": 50444946,
+              "state": "S"
+            },
+            "observed_utc": "2026-11-30T15:33:44.808574+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415918,
+              "pid": 415918,
+              "ppid": 415894,
+              "sid": 415918,
+              "starttime_ticks": 50444951,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:33:44.860355+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415935,
+              "pid": 415935,
+              "ppid": 415894,
+              "sid": 415935,
+              "starttime_ticks": 50444962,
+              "state": "Z"
+            },
+            "observed_utc": "2026-11-30T15:33:44.965175+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415942,
+              "pid": 415942,
+              "ppid": 415894,
+              "sid": 415942,
+              "starttime_ticks": 50444967,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:33:45.017833+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415951,
+              "pid": 415951,
+              "ppid": 415894,
+              "sid": 415951,
+              "starttime_ticks": 50444972,
+              "state": "S"
+            },
+            "observed_utc": "2026-11-30T15:33:45.071657+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415976,
+              "pid": 415976,
+              "ppid": 415894,
+              "sid": 415976,
+              "starttime_ticks": 50444988,
+              "state": "S"
+            },
+            "observed_utc": "2026-11-30T15:33:45.228992+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415985,
+              "pid": 415985,
+              "ppid": 415894,
+              "sid": 415985,
+              "starttime_ticks": 50444993,
+              "state": "S"
+            },
+            "observed_utc": "2026-11-30T15:33:45.283218+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415993,
+              "pid": 415993,
+              "ppid": 415894,
+              "sid": 415993,
+              "starttime_ticks": 50444999,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:33:45.335302+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 416001,
+              "pid": 416001,
+              "ppid": 415894,
+              "sid": 416001,
+              "starttime_ticks": 50445004,
+              "state": "Z"
+            },
+            "observed_utc": "2026-11-30T15:33:45.388261+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 416009,
+              "pid": 416009,
+              "ppid": 415894,
+              "sid": 416009,
+              "starttime_ticks": 50445009,
+              "state": "S"
+            },
+            "observed_utc": "2026-11-30T15:33:45.442880+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 416018,
+              "pid": 416018,
+              "ppid": 415894,
+              "sid": 416018,
+              "starttime_ticks": 50445015,
+              "state": "S"
+            },
+            "observed_utc": "2026-11-30T15:33:45.496334+00:00",
+            "ownership_evidence": "observed-PPID-chain:415894:50444932"
+          }
+        ],
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 415893,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "result_identity": {
+        "bytes": 83199,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/sequential_churn_rlimit64/result.json",
+        "sha256": "25af9e5def98c3cd834a4a76c92507fc474c0c9e56bc3ddf5031c8ca7526ef03",
+        "stat": {
+          "st_ctime_ns": 1796052825569771412,
+          "st_dev": 113,
+          "st_ino": 21983485,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052825569771412,
+          "st_size": 83199
+        }
+      },
+      "stage_budget_seconds": 150
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd02.py",
+        "--case",
+        "exit_is_not_reap_and_live_adoption",
+        "--output",
+        "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/exit_is_not_reap_and_live_adoption",
+        "--case-deadline",
+        "504584.11764716",
+        "--global-deadline",
+        "504873.258365812"
+      ],
+      "case": "exit_is_not_reap_and_live_adoption",
+      "case_cleanup_reserve_seconds": 10,
+      "case_deadline_monotonic": 504584.11764716,
+      "case_evidence": {
+        "build_or_media_executed": false,
+        "case": "exit_is_not_reap_and_live_adoption",
+        "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "elapsed_seconds": 0.06830936000915244,
+        "evidence": {
+          "fixture_descendants_created": 2,
+          "process_tree": {
+            "adopted_actual_reaps": [
+              {
+                "called": "os.waitpid(WNOHANG)",
+                "exit_code": -15,
+                "pid": 416025,
+                "starttime_ticks": 50447782
+              }
+            ],
+            "backend": "Linux-subreaper-and-pidfd",
+            "historical_node_count": 2,
+            "observed_owned_processes": [
+              {
+                "actually_reaped_by_outer": true,
+                "identity": {
+                  "pgid": 416024,
+                  "pid": 416024,
+                  "ppid": 416023,
+                  "sid": 416024,
+                  "starttime_ticks": 50447778,
+                  "state": "R"
+                },
+                "observed_utc": "2026-11-30T15:34:13.122535+00:00",
+                "ownership_evidence": "direct-Popen-child",
+                "pidfd_retirement": {
+                  "poll_events": 1,
+                  "reason": "pidfd-poll-exit"
+                }
+              },
+              {
+                "actually_reaped_by_outer": true,
+                "identity": {
+                  "pgid": 416025,
+                  "pid": 416025,
+                  "ppid": 416024,
+                  "sid": 416025,
+                  "starttime_ticks": 50447782,
+                  "state": "S"
+                },
+                "observed_utc": "2026-11-30T15:34:13.173394+00:00",
+                "ownership_evidence": "observed-PPID-chain:416024:50447778",
+                "pidfd_retirement": {
+                  "reason": "waitpid-reaped"
+                }
+              }
+            ],
+            "open_owned_pidfd_count": 0,
+            "pidfd_errors": [],
+            "pidfd_evidence_precedes_final_close": true,
+            "pidfd_lifecycle": {
+              "closed_at_finalization": 0,
+              "owned_closed": 2,
+              "owned_opened": 2,
+              "peak_owned_handles": 2,
+              "retired_after_actual_wait": 1,
+              "retired_on_poll_exit": 1
+            },
+            "preexisting_children": [],
+            "remaining_owned": [],
+            "root_actually_reaped": true,
+            "root_pid": 416024,
+            "root_waits": [
+              {
+                "called": "Popen.wait",
+                "exit_code": 0,
+                "timeout_seconds": 1
+              }
+            ],
+            "scan_errors": [],
+            "signals": [
+              {
+                "pgid": 416025,
+                "pid": 416025,
+                "sid": 416025,
+                "signal": "SIGTERM",
+                "starttime_ticks": 50447782,
+                "via": "pidfd_send_signal"
+              }
+            ],
+            "signals_to_preexisting_processes": false
+          },
+          "readiness_before_wait_did_not_claim_reap": true,
+          "stale_retired_row_signal_calls": 0
+        },
+        "fixture_cleanup": [
+          {
+            "actually_waited_and_reaped": true,
+            "already_reaped_ECHILD": true,
+            "emergency_signal": false,
+            "errors": [],
+            "exit_code": 0,
+            "pid": 416024
+          }
+        ],
+        "optimize": 0,
+        "passed": true,
+        "progress": {
+          "case_deadline_monotonic": 504584.11764716,
+          "cleanup_reserve_seconds": 10,
+          "controller_main_entered_monotonic": 504477.772388173,
+          "controller_module_entered_monotonic": 504464.223614491,
+          "controller_pid": 416023,
+          "controller_ready_monotonic": 504477.776177226,
+          "current_ipc_phase": "B:parent-exit-request",
+          "current_operation": "wait-until:reaped_leaf",
+          "global_work_deadline_monotonic": 504873.258365812,
+          "helper_popen_pid": 416024,
+          "helper_popen_returned_monotonic": 504477.781144844,
+          "helper_popen_started_monotonic": 504477.780430584,
+          "helper_ready": {
+            "pid": 416024,
+            "received_monotonic": 504477.830669321,
+            "reported_monotonic": 504477.830188234,
+            "role": "B-orphan-parent"
+          },
+          "helper_role": "B-orphan-parent",
+          "last_ipc_message": {
+            "import_complete": true,
+            "leaf": 416025,
+            "pgid": 416025,
+            "pid": 416024,
+            "ready": true,
+            "ready_monotonic": 504477.830188234,
+            "sid": 416025
+          },
+          "last_ipc_received_monotonic": 504477.83065792,
+          "last_ipc_send_monotonic": 504477.832203707,
+          "last_ipc_wait_deadline_monotonic": 504574.11764716,
+          "last_ipc_wait_started_monotonic": 504477.781406339,
+          "observed_leaf_reap_acks": 0,
+          "observed_leaf_start_acks": 0,
+          "unacknowledged_leaf_state_inferred": false
+        },
+        "root_fixture_processes": [
+          {
+            "kind": "actual Popen fixture root",
+            "pid": 416024
+          }
+        ],
+        "schema": "tb371fc-owned-tree-fd-case-v2"
+      },
+      "cleanup_errors": [],
+      "controller_popen_returned_monotonic": 504464.170743167,
+      "controller_popen_started_monotonic": 504464.14869075,
+      "elapsed_seconds": 13.989326103008352,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "forced_cleanup": false,
+      "global_work_deadline_monotonic": 504873.258365812,
+      "log": {
+        "bytes": 292,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/exit_is_not_reap_and_live_adoption/case.log",
+        "sha256": "8e9a10ee259d8ad33df3d66811fe1eea4cd30a61fded0782880211fb421ef562",
+        "stat": {
+          "st_ctime_ns": 1796052853343319361,
+          "st_dev": 113,
+          "st_ino": 21983355,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052853343319361,
+          "st_size": 292
+        }
+      },
+      "observed_maximum_related_processes_including_supervisor": 3,
+      "passed": true,
+      "pid": 416023,
+      "planned_fixture_descendants": 2,
+      "process_started": true,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416023,
+              "pid": 416023,
+              "ppid": 415887,
+              "sid": 416023,
+              "starttime_ticks": 50446416,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:33:59.517808+00:00",
+            "ownership_evidence": "direct-Popen-child"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 416024,
+              "pid": 416024,
+              "ppid": 416023,
+              "sid": 416024,
+              "starttime_ticks": 50447778,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:34:13.164690+00:00",
+            "ownership_evidence": "observed-PPID-chain:416023:50446416"
+          }
+        ],
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416023,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "result_identity": {
+        "bytes": 4408,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/exit_is_not_reap_and_live_adoption/result.json",
+        "sha256": "63e3e2fab4240f8687579f54386133309a4ff9c786989c4d383ea355b55f79ef",
+        "stat": {
+          "st_ctime_ns": 1796052853181310332,
+          "st_dev": 113,
+          "st_ino": 21984589,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052853181310332,
+          "st_size": 4408
+        }
+      },
+      "stage_budget_seconds": 120
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd02.py",
+        "--case",
+        "missing_handle_and_invalid_fd",
+        "--output",
+        "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/missing_handle_and_invalid_fd",
+        "--case-deadline",
+        "504538.523334927",
+        "--global-deadline",
+        "504873.258365812"
+      ],
+      "case": "missing_handle_and_invalid_fd",
+      "case_cleanup_reserve_seconds": 10,
+      "case_deadline_monotonic": 504538.523334927,
+      "case_evidence": {
+        "build_or_media_executed": false,
+        "case": "missing_handle_and_invalid_fd",
+        "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "elapsed_seconds": 0.0006339759565889835,
+        "evidence": {
+          "actual_small_pidfd_closed": true,
+          "fake_ownership_only": true,
+          "fixture_descendants_created": 0,
+          "invalid_number_removed_before_any_new_fd": true,
+          "reap_claimed": false,
+          "signal_calls": 0
+        },
+        "fixture_cleanup": [],
+        "optimize": 0,
+        "passed": true,
+        "progress": {
+          "case_deadline_monotonic": 504538.523334927,
+          "cleanup_reserve_seconds": 10,
+          "controller_main_entered_monotonic": 504478.712493823,
+          "controller_module_entered_monotonic": 504478.559970611,
+          "controller_pid": 416026,
+          "controller_ready_monotonic": 504478.712511354,
+          "current_ipc_phase": null,
+          "current_operation": "module-import",
+          "global_work_deadline_monotonic": 504873.258365812,
+          "helper_ready": null,
+          "observed_leaf_reap_acks": 0,
+          "observed_leaf_start_acks": 0,
+          "unacknowledged_leaf_state_inferred": false
+        },
+        "root_fixture_processes": [],
+        "schema": "tb371fc-owned-tree-fd-case-v2"
+      },
+      "cleanup_errors": [],
+      "controller_popen_returned_monotonic": 504478.525684459,
+      "controller_popen_started_monotonic": 504478.525083755,
+      "elapsed_seconds": 0.6570928019937128,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "forced_cleanup": false,
+      "global_work_deadline_monotonic": 504873.258365812,
+      "log": {
+        "bytes": 268,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/missing_handle_and_invalid_fd/case.log",
+        "sha256": "d8735ec8c1cf9a8196d03133ec5606e821dbb0d6fd67d51c7e6bf95e72962644",
+        "stat": {
+          "st_ctime_ns": 1796052854450381063,
+          "st_dev": 113,
+          "st_ino": 21983723,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052854450381063,
+          "st_size": 268
+        }
+      },
+      "observed_maximum_related_processes_including_supervisor": 2,
+      "passed": true,
+      "pid": 416026,
+      "planned_fixture_descendants": 0,
+      "process_started": true,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416026,
+              "pid": 416026,
+              "ppid": 415887,
+              "sid": 416026,
+              "starttime_ticks": 50447852,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:34:13.867151+00:00",
+            "ownership_evidence": "direct-Popen-child"
+          }
+        ],
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416026,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "result_identity": {
+        "bytes": 1166,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/missing_handle_and_invalid_fd/result.json",
+        "sha256": "f6dddf55bf72b8a067142c4eeb58a352b737b4a54b40213e9dfa3f59a5961cd8",
+        "stat": {
+          "st_ctime_ns": 1796052854053358935,
+          "st_dev": 113,
+          "st_ino": 21982577,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052854053358935,
+          "st_size": 1166
+        }
+      },
+      "stage_budget_seconds": 60
+    },
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd02.py",
+        "--case",
+        "scan_error_signal_and_final_close",
+        "--output",
+        "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/scan_error_signal_and_final_close",
+        "--case-deadline",
+        "504599.71122836",
+        "--global-deadline",
+        "504873.258365812"
+      ],
+      "case": "scan_error_signal_and_final_close",
+      "case_cleanup_reserve_seconds": 10,
+      "case_deadline_monotonic": 504599.71122836,
+      "case_evidence": {
+        "build_or_media_executed": false,
+        "case": "scan_error_signal_and_final_close",
+        "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "elapsed_seconds": 0.025639867992140353,
+        "evidence": {
+          "close_finally_released_real_pidfd": true,
+          "fixture_descendants_created": 1,
+          "injected_scan_failure": true,
+          "proof": {
+            "class_root_reaped": false,
+            "explicit_fixture_wait": {
+              "already_reaped_ECHILD": true,
+              "called": "Popen.wait",
+              "exit_code": -15,
+              "timeout_seconds": 1
+            },
+            "pidfd_errors": [],
+            "pidfd_lifecycle": {
+              "closed_at_finalization": 1,
+              "owned_closed": 1,
+              "owned_opened": 1,
+              "peak_owned_handles": 1,
+              "retired_after_actual_wait": 0,
+              "retired_on_poll_exit": 0
+            },
+            "scan_errors": [
+              "OSError(24, 'controlled fixture scan failure')"
+            ],
+            "signals": [
+              {
+                "existing_pin_after_scan_error": true,
+                "pid": 416028,
+                "signal": "SIGTERM",
+                "starttime_ticks": 50447981,
+                "via": "pidfd_send_signal"
+              }
+            ]
+          },
+          "whole_wrapper_recovery_tested": false
+        },
+        "fixture_cleanup": [
+          {
+            "actually_waited_and_reaped": true,
+            "already_reaped_ECHILD": true,
+            "emergency_signal": false,
+            "errors": [],
+            "exit_code": -15,
+            "fixture_only_subreaper_restore": true,
+            "pid": 416028
+          }
+        ],
+        "optimize": 0,
+        "passed": true,
+        "progress": {
+          "case_deadline_monotonic": 504599.71122836,
+          "cleanup_reserve_seconds": 10,
+          "controller_main_entered_monotonic": 504479.81824019,
+          "controller_module_entered_monotonic": 504479.731672966,
+          "controller_pid": 416027,
+          "controller_ready_monotonic": 504479.818261591,
+          "current_ipc_phase": "D-signal-root:ready",
+          "current_operation": "wait-until:root_waitable",
+          "global_work_deadline_monotonic": 504873.258365812,
+          "helper_popen_pid": 416028,
+          "helper_popen_returned_monotonic": 504479.820056512,
+          "helper_popen_started_monotonic": 504479.819540853,
+          "helper_ready": {
+            "pid": 416028,
+            "received_monotonic": 504479.84123893,
+            "reported_monotonic": 504479.841082131,
+            "role": "D-signal-root"
+          },
+          "helper_role": "D-signal-root",
+          "last_ipc_message": {
+            "import_complete": true,
+            "pid": 416028,
+            "ready": true,
+            "ready_monotonic": 504479.841082131
+          },
+          "last_ipc_received_monotonic": 504479.841228069,
+          "last_ipc_wait_deadline_monotonic": 504589.71122836,
+          "last_ipc_wait_started_monotonic": 504479.82020539,
+          "observed_leaf_reap_acks": 0,
+          "observed_leaf_start_acks": 0,
+          "unacknowledged_leaf_state_inferred": false
+        },
+        "root_fixture_processes": [
+          {
+            "kind": "actual Popen fixture root",
+            "pid": 416028
+          }
+        ],
+        "schema": "tb371fc-owned-tree-fd-case-v2"
+      },
+      "cleanup_errors": [],
+      "controller_popen_returned_monotonic": 504479.713049962,
+      "controller_popen_started_monotonic": 504479.712500792,
+      "elapsed_seconds": 0.6818019869970158,
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "forced_cleanup": false,
+      "global_work_deadline_monotonic": 504873.258365812,
+      "log": {
+        "bytes": 289,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/scan_error_signal_and_final_close/case.log",
+        "sha256": "612d9782e71c87b191987f121e07a5acc430843f72ed69071656c7b8829095dc",
+        "stat": {
+          "st_ctime_ns": 1796052855674449286,
+          "st_dev": 113,
+          "st_ino": 21984451,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052855674449286,
+          "st_size": 289
+        }
+      },
+      "observed_maximum_related_processes_including_supervisor": 2,
+      "passed": true,
+      "pid": 416027,
+      "planned_fixture_descendants": 1,
+      "process_started": true,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 416027,
+              "pid": 416027,
+              "ppid": 415887,
+              "sid": 416027,
+              "starttime_ticks": 50447971,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T15:34:15.054424+00:00",
+            "ownership_evidence": "direct-Popen-child"
+          }
+        ],
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 416027,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "result_identity": {
+        "bytes": 2901,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-02/scan_error_signal_and_final_close/result.json",
+        "sha256": "80ca5b2d49fb8af83963f1b1111ca6c1d8dc4607754fafa0ce52f77e486ea018",
+        "stat": {
+          "st_ctime_ns": 1796052855184421975,
+          "st_dev": 113,
+          "st_ino": 21988608,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796052855184421975,
+          "st_size": 2901
+        }
+      },
+      "stage_budget_seconds": 120
+    }
+  ],
+  "complete": false,
+  "expected_case_count": 4,
+  "global_cleanup_and_terminal_reserve_seconds": 30,
+  "kernel_media_or_export_executed": false,
+  "log_limit_bytes": 65536,
+  "passed": false,
+  "planned_case_child_count": 136,
+  "planned_maximum_related_processes": 4,
+  "preserved_failed_attempt": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01",
+  "schema": "tb371fc-owned-tree-fd-selfcheck-v2",
+  "source_before": {
+    "owned-tree-c704.txt": {
+      "bytes": 7258,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned-tree-c704.txt",
+      "sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d",
+      "stat": {
+        "st_ctime_ns": 1796052349827295723,
+        "st_dev": 113,
+        "st_ino": 21983695,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052349827295723,
+        "st_size": 7258
+      }
+    },
+    "owned-tree.diff": {
+      "bytes": 12209,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned-tree.diff",
+      "sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5",
+      "stat": {
+        "st_ctime_ns": 1796052349951302556,
+        "st_dev": 113,
+        "st_ino": 21983696,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052349951302556,
+        "st_size": 12209
+      }
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796052350176314954,
+        "st_dev": 113,
+        "st_ino": 21984296,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052350176314954,
+        "st_size": 13904
+      }
+    },
+    "prepared-source01.json": {
+      "bytes": 1594,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/prepared-source01.json",
+      "sha256": "3fa471a5835d9d6a25dba8003e11a135720f1c9b2f8e8abf315e6e845e9c5593",
+      "stat": {
+        "st_ctime_ns": 1796052350452330163,
+        "st_dev": 113,
+        "st_ino": 21984297,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052350452330163,
+        "st_size": 1594
+      }
+    },
+    "prepared-tests01.json": {
+      "bytes": 5672,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/prepared-tests01.json",
+      "sha256": "f891f59ebff8e9a39314d5877ca64fa7cd2022cea42d98ae5fa14f088b8ee0f6",
+      "stat": {
+        "st_ctime_ns": 1796052350726345261,
+        "st_dev": 113,
+        "st_ino": 21984298,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052350726345261,
+        "st_size": 5672
+      }
+    },
+    "run_tests.py": {
+      "bytes": 15651,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/run_tests.py",
+      "sha256": "0ae5a5edc57a63cfde3428404521f5cdf002068549ae3bfb0336be983b8f29bb",
+      "stat": {
+        "st_ctime_ns": 1796052351043362728,
+        "st_dev": 113,
+        "st_ino": 21982697,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052351043362728,
+        "st_size": 15651
+      }
+    },
+    "run_tests02.py": {
+      "bytes": 17344,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/run_tests02.py",
+      "sha256": "d0c871a51994d1fba4307cd15efe0b1602a2b18b29dab3bd742233ea7cd5375c",
+      "stat": {
+        "st_ctime_ns": 1796052351327378378,
+        "st_dev": 113,
+        "st_ino": 21987731,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052351327378378,
+        "st_size": 17344
+      }
+    },
+    "test_owned_tree_fd.py": {
+      "bytes": 20986,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd.py",
+      "sha256": "fe63ea4606fa6647a1cef1c8d458542ff63bae3ff169553ffe81de3e58fdab9f",
+      "stat": {
+        "st_ctime_ns": 1796052351617394358,
+        "st_dev": 113,
+        "st_ino": 21984554,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052351617394358,
+        "st_size": 20986
+      }
+    },
+    "test_owned_tree_fd02.py": {
+      "bytes": 26505,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/test_owned_tree_fd02.py",
+      "sha256": "bda301fb7f214781cb1b4f40a13496c53a9220ee3237ac4e2c38aed5be199015",
+      "stat": {
+        "st_ctime_ns": 1796052352020416564,
+        "st_dev": 113,
+        "st_ino": 21984555,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052352020416564,
+        "st_size": 26505
+      }
+    }
+  },
+  "supervisor_rlimit_unchanged": [
+    1024,
+    524288
+  ],
+  "tests_executed": true,
+  "total_budget_seconds": 480,
+  "whole_wrapper_scan_failure_recovery_tested": false
+}

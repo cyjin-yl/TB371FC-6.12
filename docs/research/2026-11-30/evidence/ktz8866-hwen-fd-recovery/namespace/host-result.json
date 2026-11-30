@@ -1,0 +1,135 @@
+{
+  "all_started_clients_reaped": true,
+  "commands": [
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}},\"Mounts\":{{json .Mounts}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T14:40:36.583052+00:00",
+      "name": "fixed-id-and-name-inspection",
+      "pid": 2348194,
+      "started_utc": "2026-11-30T14:40:35.377334+00:00",
+      "stdout_bytes": 1898,
+      "stdout_sha256": "be2988e2fd270e15b66b8dcf6caf95b53bc23ad95521a55f83bb79f5235dca4a",
+      "timeout_seconds": 60,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T14:40:37.794467+00:00",
+      "name": "ct-original-work-mapping",
+      "pid": 2348248,
+      "started_utc": "2026-11-30T14:40:36.586356+00:00",
+      "stdout_bytes": 1893,
+      "stdout_sha256": "350d4341bd11c56642e85b1c25025a05f09f3dd49e16522e92e918f606bfe239",
+      "timeout_seconds": 60,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T14:41:05.083274+00:00",
+      "name": "fixed-id-work-namespace",
+      "pid": 2348298,
+      "started_utc": "2026-11-30T14:40:37.848890+00:00",
+      "stdout_bytes": 2065,
+      "stdout_sha256": "de128a78043e302b3050af97937bd3f43e9a3eacf1edeab415398c83543d8cc6",
+      "timeout_seconds": 180,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "finished_utc": "2026-11-30T14:41:05.085417+00:00",
+  "jobs": [
+    {
+      "name": "fixed-id-and-name-inspection",
+      "output_bytes": 1898,
+      "output_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/fixed-id-and-name-inspection.log",
+      "output_sha256": "be2988e2fd270e15b66b8dcf6caf95b53bc23ad95521a55f83bb79f5235dca4a",
+      "passed": true
+    },
+    {
+      "name": "ct-original-work-mapping",
+      "output_bytes": 1893,
+      "output_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/ct-original-work-mapping.log",
+      "output_sha256": "350d4341bd11c56642e85b1c25025a05f09f3dd49e16522e92e918f606bfe239",
+      "passed": true
+    },
+    {
+      "name": "fixed-id-work-namespace",
+      "output_bytes": 2065,
+      "output_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-linux-namespace-read01/fixed-id-work-namespace.log",
+      "output_sha256": "de128a78043e302b3050af97937bd3f43e9a3eacf1edeab415398c83543d8cc6",
+      "passed": true
+    }
+  ],
+  "namespace_qualification_claimed": false,
+  "passed": true,
+  "read_only_remote_jobs": true,
+  "recipe_sha256": "0e18df29b757e85ae92c5fe03cacbd3350040da1a656ab0d6d0ecc5bd7832a6a",
+  "schema": "tb371fc-linux-namespace-read-host-v1",
+  "source_or_container_modified": false,
+  "started_utc": "2026-11-30T14:40:35.375361+00:00"
+}

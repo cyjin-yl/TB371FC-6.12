@@ -1,0 +1,251 @@
+{
+  "actual_test_child": {
+    "child_reaped": true,
+    "child_started": true,
+    "cleanup_error": null,
+    "cleanup_signals": null,
+    "error": null,
+    "exit_code": 0,
+    "pid": 415719,
+    "termination_requested": null
+  },
+  "actual_test_child_already_reaped_ECHILD": true,
+  "actual_test_child_proc_absent": true,
+  "artifact_payloads_opened": false,
+  "builder_executed": false,
+  "cancelled_signal": null,
+  "child_checks": [
+    {
+      "name": "actual-two-failed-histories",
+      "passed": true
+    },
+    {
+      "name": "new-thirteen-phase-metadata",
+      "passed": true
+    },
+    {
+      "name": "fd-retirement-metadata-and-poll-events",
+      "passed": true
+    },
+    {
+      "name": "explicit-unbound-entrypoints",
+      "passed": true
+    }
+  ],
+  "child_result": {
+    "bytes": 17836,
+    "path": "/build-hwen-91bf/hwen-continuation02-selfcheck-01/result.json",
+    "sha256": "e5b8569fadfce750543e4ecb77b324888e86469043db60ce56c49f543888dc96",
+    "stat": {
+      "st_ctime_ns": 1796048292182046279,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21976935,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796048292182046279,
+      "st_nlink": 1,
+      "st_size": 17836,
+      "st_uid": 0
+    }
+  },
+  "child_timeout_seconds": 60,
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/hwen-continuation-preparation02/test_continuation02_metadata.py"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T14:18:12.560606+00:00",
+      "log": {
+        "bytes": 3163,
+        "sha256": "83a8bda6f03c167608b6f47487cef164fb489bb81b38692ba5af1cf82ba01d03"
+      },
+      "log_limit_bytes": 1048576,
+      "name": "metadata-tests",
+      "phase_deadline_monotonic_ns": 499923181658820,
+      "pid": 415719,
+      "started_utc": "2026-11-30T14:17:18.522862+00:00",
+      "timeout_seconds": 60
+    }
+  ],
+  "complete": true,
+  "construction_budget_seconds": 90,
+  "elapsed_seconds": 59.106851554999594,
+  "finished_utc": "2026-11-30T14:18:12.783392+00:00",
+  "passed": true,
+  "production_constants_modified": false,
+  "schema": "tb371fc-hwen-continuation02-metadata-execution-v1",
+  "source_after": {
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/continue_hwen.py": {
+      "bytes": 64701,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/continue_hwen.py",
+      "sha256": "e7225b7cd3a5419c4593c822815746ce765ee415cc811315783aef8d9dc77b8d",
+      "stat": {
+        "st_ctime_ns": 1796046760212281391,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755887,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046760212281391,
+        "st_nlink": 1,
+        "st_size": 64701,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/run_continuation.py": {
+      "bytes": 43849,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/run_continuation.py",
+      "sha256": "853fc024968bdb56ed43aa7fda4bd6bcd4fd6c6c47174044e279ae130a617519",
+      "stat": {
+        "st_ctime_ns": 1796046760287285679,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763552,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046760287285679,
+        "st_nlink": 1,
+        "st_size": 43849,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/run_metadata_tests.py": {
+      "bytes": 11422,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/run_metadata_tests.py",
+      "sha256": "b9cb489989b3722d0ce50da6495f2be689782142af3cf0f533ec800bfeb09bad",
+      "stat": {
+        "st_ctime_ns": 1796048226927457805,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763196,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796048226927457805,
+        "st_nlink": 1,
+        "st_size": 11422,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/test_continuation02_metadata.py": {
+      "bytes": 20902,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/test_continuation02_metadata.py",
+      "sha256": "f5c704d35da1fa5d98b5fd44c6916b7a7322c5359ec77c178af9bfbe429421ad",
+      "stat": {
+        "st_ctime_ns": 1796048226915457140,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763195,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796048226915457140,
+        "st_nlink": 1,
+        "st_size": 20902,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/continue_hwen.py": {
+      "bytes": 64701,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/continue_hwen.py",
+      "sha256": "e7225b7cd3a5419c4593c822815746ce765ee415cc811315783aef8d9dc77b8d",
+      "stat": {
+        "st_ctime_ns": 1796046760212281391,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755887,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046760212281391,
+        "st_nlink": 1,
+        "st_size": 64701,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/run_continuation.py": {
+      "bytes": 43849,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/run_continuation.py",
+      "sha256": "853fc024968bdb56ed43aa7fda4bd6bcd4fd6c6c47174044e279ae130a617519",
+      "stat": {
+        "st_ctime_ns": 1796046760287285679,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763552,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046760287285679,
+        "st_nlink": 1,
+        "st_size": 43849,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/run_metadata_tests.py": {
+      "bytes": 11422,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/run_metadata_tests.py",
+      "sha256": "b9cb489989b3722d0ce50da6495f2be689782142af3cf0f533ec800bfeb09bad",
+      "stat": {
+        "st_ctime_ns": 1796048226927457805,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763196,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796048226927457805,
+        "st_nlink": 1,
+        "st_size": 11422,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation02/test_continuation02_metadata.py": {
+      "bytes": 20902,
+      "path": "/work/continue-91bf-linux/hwen-continuation-preparation02/test_continuation02_metadata.py",
+      "sha256": "f5c704d35da1fa5d98b5fd44c6916b7a7322c5359ec77c178af9bfbe429421ad",
+      "stat": {
+        "st_ctime_ns": 1796048226915457140,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763195,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796048226915457140,
+        "st_nlink": 1,
+        "st_size": 20902,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before_after_equal": true,
+  "source_inventory_executed": false,
+  "started_utc": "2026-11-30T14:17:13.683452+00:00",
+  "test_body_child_processes_allowed": 0,
+  "wrapper_optimize": 0
+}

@@ -1,0 +1,34 @@
+{
+  "build_or_media_executed": false,
+  "case": "missing_handle_and_invalid_fd",
+  "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+  "elapsed_seconds": 0.0006339759565889835,
+  "evidence": {
+    "actual_small_pidfd_closed": true,
+    "fake_ownership_only": true,
+    "fixture_descendants_created": 0,
+    "invalid_number_removed_before_any_new_fd": true,
+    "reap_claimed": false,
+    "signal_calls": 0
+  },
+  "fixture_cleanup": [],
+  "optimize": 0,
+  "passed": true,
+  "progress": {
+    "case_deadline_monotonic": 504538.523334927,
+    "cleanup_reserve_seconds": 10,
+    "controller_main_entered_monotonic": 504478.712493823,
+    "controller_module_entered_monotonic": 504478.559970611,
+    "controller_pid": 416026,
+    "controller_ready_monotonic": 504478.712511354,
+    "current_ipc_phase": null,
+    "current_operation": "module-import",
+    "global_work_deadline_monotonic": 504873.258365812,
+    "helper_ready": null,
+    "observed_leaf_reap_acks": 0,
+    "observed_leaf_start_acks": 0,
+    "unacknowledged_leaf_state_inferred": false
+  },
+  "root_fixture_processes": [],
+  "schema": "tb371fc-owned-tree-fd-case-v2"
+}

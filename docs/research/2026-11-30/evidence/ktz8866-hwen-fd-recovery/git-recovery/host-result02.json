@@ -1,0 +1,427 @@
+{
+  "build_media_or_guest_executed": false,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:16:48.299018+00:00",
+      "forced_cleanup": false,
+      "name": "fixed-instance-before",
+      "owned_identity": {
+        "pgid": 2411746,
+        "pid": 2411746,
+        "sid": 2411746,
+        "starttime_ticks": 50343155
+      },
+      "pid": 2411746,
+      "started_utc": "2026-11-30T15:16:46.893603+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 59.99999886000296,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "-w",
+        "/build-hwen-91bf/hwen-control-recovery-01",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:17:25.537942+00:00",
+      "forced_cleanup": false,
+      "name": "recover-shallow-git",
+      "owned_identity": {
+        "pgid": 2411828,
+        "pid": 2411828,
+        "sid": 2411828,
+        "starttime_ticks": 50343296
+      },
+      "pid": 2411828,
+      "started_utc": "2026-11-30T15:16:48.300365+00:00",
+      "stdout_bytes": 9262,
+      "stdout_sha256": "cd5a2831fe8b4896cb92538069deca45a333ad0d75fd735007629d6ad09cdf4e",
+      "timeout_seconds": 349.99999798001954,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "construction_qualification_claimed": false,
+  "elapsed_seconds": 38.647247725049965,
+  "finished_utc": "2026-11-30T15:17:25.540011+00:00",
+  "fixed_instance_before": [
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    },
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    }
+  ],
+  "git_recovery": {
+    "actual_recovered_repository": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+    "actual_shallow_boundary": {
+      "bytes": 41,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/.git/shallow",
+      "sha256": "b90ce0d952e0675605037f77ce49363b55d672c4ce08bf0d59e22f9704a04d2b",
+      "stat": {
+        "st_ctime_ns": 1796051840446228824,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21982546,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796051840446228824,
+        "st_nlink": 1,
+        "st_size": 41,
+        "st_uid": 0
+      }
+    },
+    "build_media_or_guest_executed": false,
+    "bundle_after": {
+      "bytes": 7361333,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/source.bundle",
+      "sha256": "cba3dc320fb6b799c05665e1962fd6df8dd17a53e6a424ac66bd5295890c8cbd",
+      "stat": {
+        "st_ctime_ns": 1796051398623884410,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21981682,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796051398406872453,
+        "st_nlink": 1,
+        "st_size": 7361333,
+        "st_uid": 0
+      }
+    },
+    "bundle_before": {
+      "bytes": 7361333,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/source.bundle",
+      "sha256": "cba3dc320fb6b799c05665e1962fd6df8dd17a53e6a424ac66bd5295890c8cbd",
+      "stat": {
+        "st_ctime_ns": 1796051398623884410,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21981682,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796051398406872453,
+        "st_nlink": 1,
+        "st_size": 7361333,
+        "st_uid": 0
+      }
+    },
+    "clean_worktree": true,
+    "commands": [
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "init",
+          "--quiet",
+          "--initial-branch",
+          "tb371fc-hwen-media-recipes-91bf",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:20.445942+00:00",
+        "forced_cleanup": false,
+        "pid": 415775,
+        "started_utc": "2026-11-30T15:17:16.474786+00:00",
+        "stderr": "",
+        "stdout": "",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "bundle",
+          "unbundle",
+          "/build-hwen-91bf/hwen-control-recovery-01/source.bundle"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:22.715557+00:00",
+        "forced_cleanup": false,
+        "pid": 415776,
+        "started_utc": "2026-11-30T15:17:20.569371+00:00",
+        "stderr": "",
+        "stdout": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42 refs/heads/tb371fc-hwen-media-recipes-91bf\n",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "update-ref",
+          "refs/heads/tb371fc-hwen-media-recipes-91bf",
+          "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:24.010318+00:00",
+        "forced_cleanup": false,
+        "pid": 415794,
+        "started_utc": "2026-11-30T15:17:22.715605+00:00",
+        "stderr": "",
+        "stdout": "",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "reset",
+          "--hard",
+          "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:24.569055+00:00",
+        "forced_cleanup": false,
+        "pid": 415795,
+        "started_utc": "2026-11-30T15:17:24.016393+00:00",
+        "stderr": "",
+        "stdout": "HEAD is now at eeee7c9 docs(tb371fc): record bounded HWEN continuation preparation\n",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "fsck",
+          "--connectivity-only",
+          "--no-reflogs"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:24.634371+00:00",
+        "forced_cleanup": false,
+        "pid": 415796,
+        "started_utc": "2026-11-30T15:17:24.569102+00:00",
+        "stderr": "",
+        "stdout": "",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "rev-parse",
+          "HEAD"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:24.682904+00:00",
+        "forced_cleanup": false,
+        "pid": 415799,
+        "started_utc": "2026-11-30T15:17:24.675876+00:00",
+        "stderr": "",
+        "stdout": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42\n",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "rev-parse",
+          "HEAD^{tree}"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:24.686134+00:00",
+        "forced_cleanup": false,
+        "pid": 415800,
+        "started_utc": "2026-11-30T15:17:24.682942+00:00",
+        "stderr": "",
+        "stdout": "1967cd83d051d29147ef505920cff5607790c959\n",
+        "wait_method": "Popen.communicate"
+      },
+      {
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "git",
+          "-C",
+          "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02",
+          "status",
+          "--porcelain=v1",
+          "-z",
+          "--untracked-files=all"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T15:17:25.139894+00:00",
+        "forced_cleanup": false,
+        "pid": 415801,
+        "started_utc": "2026-11-30T15:17:24.686171+00:00",
+        "stderr": "",
+        "stdout": "",
+        "wait_method": "Popen.communicate"
+      }
+    ],
+    "complete": true,
+    "construction_qualification_claimed": false,
+    "expected_branch": "tb371fc-hwen-media-recipes-91bf",
+    "expected_head": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42",
+    "finished_utc": "2026-11-30T15:17:25.152106+00:00",
+    "first_recovery_failure": {
+      "bytes": 2268,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/git-recovery-result01.json",
+      "sha256": "355c761326fdfb3d63202efe861348726a1eea2f065e4d5db87ea378938e2313"
+    },
+    "full_ancestral_history_claimed": false,
+    "historical_original_repository": "/work/continue-91bf-linux/ktz-sync-repo",
+    "observed_head": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42",
+    "observed_tree": "1967cd83d051d29147ef505920cff5607790c959",
+    "original_shallow_boundary_preserved": true,
+    "original_work_mapping_restored": false,
+    "passed": true,
+    "private_keys_read_or_copied": false,
+    "public_shallow_origin": {
+      "commands": [
+        {
+          "argv": [
+            "git",
+            "--git-dir=/home/ezra/tmp/tb371fc-publish-91bf/linux-display/repo.git",
+            "rev-parse",
+            "--is-shallow-repository"
+          ],
+          "completed_wait": true,
+          "elapsed_seconds": 0.0038749739760532975,
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "true\n"
+        },
+        {
+          "argv": [
+            "git",
+            "--git-dir=/home/ezra/tmp/tb371fc-publish-91bf/linux-display/repo.git",
+            "fsck",
+            "--connectivity-only",
+            "--no-reflogs"
+          ],
+          "completed_wait": true,
+          "elapsed_seconds": 0.07000295998295769,
+          "exit_code": 0,
+          "stderr": "\u6ce8\u610f\uff1aHEAD \u6307\u5411\u4e00\u4e2a\u5c1a\u672a\u8bde\u751f\u7684\u5206\u652f\uff08master\uff09\n",
+          "stdout": ""
+        }
+      ],
+      "read_only": true,
+      "schema": "tb371fc-public-git-shallow-metadata-read-v1",
+      "shallow": {
+        "bytes": 41,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/linux-display/repo.git/shallow",
+        "raw_utf8": "77e6ff43847cc99c53e5d595ce6737422e465c17\n",
+        "sha256": "b90ce0d952e0675605037f77ce49363b55d672c4ce08bf0d59e22f9704a04d2b",
+        "stat": {
+          "st_ctime_ns": 1796004198507150342,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14148807,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796004197156076982,
+          "st_nlink": 1,
+          "st_size": 41,
+          "st_uid": 1000
+        }
+      }
+    },
+    "recovered_repository_stat": {
+      "st_ctime_ns": 1796051844348443836,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21983292,
+      "st_mode": 16832,
+      "st_mtime_ns": 1796051844348443836,
+      "st_nlink": 13,
+      "st_size": 17,
+      "st_uid": 0
+    },
+    "schema": "tb371fc-control-recovery-git-v2",
+    "source_build_cache_modified": false,
+    "started_utc": "2026-11-30T15:17:16.460675+00:00"
+  },
+  "host_budget_seconds": 420,
+  "original_container_restarted": false,
+  "original_work_mount_changed": false,
+  "passed": true,
+  "previous_known_failed_attempt_preserved": true,
+  "private_keys_read_or_copied": false,
+  "public_shallow_boundary_restored": true,
+  "recipe_sha256": "f5b0d2cbcb883fb110573e5f7530638763c667e7d9c588ae08d76f17472f2053",
+  "schema": "tb371fc-control-recovery-host-v2",
+  "started_utc": "2026-11-30T15:16:46.892783+00:00"
+}

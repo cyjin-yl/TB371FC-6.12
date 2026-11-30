@@ -1,0 +1,169 @@
+class OwnedTree:
+    """The sole Popen's descendants, including independently created sessions.
+
+    A dedicated wrapper has no existing children. PR_SET_CHILD_SUBREAPER makes
+    orphaned descendants become its direct children; a new PPID==wrapper edge
+    therefore proves adoption from this attempt. Other processes are never
+    admitted through a shared PGID alone. A pidfd pins each observed identity.
+    """
+    def __init__(self):
+        self.parent = os.getpid()
+        self.root = None
+        self.nodes = {}
+        self.handles = {}
+        self.signals = []
+        self.reaps = []
+        self.root_waits = []
+        self.root_reaped = False
+        self.enabled = False
+        self.old_subreaper = None
+
+    @staticmethod
+    def key(row):
+        return row["pid"], row["starttime_ticks"]
+
+    def enable(self):
+        require(hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"),
+                "Linux pidfd ownership APIs are required before Popen")
+        before = process_snapshot()
+        require(not any(r["ppid"] == self.parent for r in before.values()),
+                "dedicated wrapper must start without existing children")
+        # Prove the pidfd operation is permitted without signalling anything.
+        own = os.pidfd_open(self.parent, 0)
+        os.close(own)
+        libc = ctypes.CDLL(None, use_errno=True)
+        old = ctypes.c_int()
+        if libc.prctl(37, ctypes.byref(old), 0, 0, 0) != 0:
+            raise OSError(ctypes.get_errno(), "PR_GET_CHILD_SUBREAPER")
+        if libc.prctl(36, 1, 0, 0, 0) != 0:
+            raise OSError(ctypes.get_errno(), "PR_SET_CHILD_SUBREAPER")
+        current = ctypes.c_int()
+        require(libc.prctl(37, ctypes.byref(current), 0, 0, 0) == 0 and current.value == 1,
+                "subreaper was not enabled")
+        self.libc, self.old_subreaper, self.enabled = libc, old.value, True
+
+    def add(self, row, evidence):
+        key = self.key(row)
+        if key in self.nodes:
+            return True
+        try:
+            fd = os.pidfd_open(row["pid"], 0)
+        except ProcessLookupError:
+            return False
+        try:
+            now = process_info(row["pid"])
+            if self.key(now) != key:
+                return False
+            self.nodes[key] = {"identity": dict(row), "ownership_evidence": evidence,
+                               "observed_utc": utc(), "actually_reaped_by_outer": False}
+            self.handles[key] = fd
+            fd = None
+            return True
+        except (FileNotFoundError, ProcessLookupError):
+            return False
+        finally:
+            if fd is not None:
+                os.close(fd)
+
+    def attach(self, proc):
+        self.root = proc.pid
+        row = process_info(proc.pid)
+        require(row["ppid"] == self.parent and row["pgid"] == row["sid"] == proc.pid,
+                "new direct child/session identity differs")
+        require(self.add(row, "direct-Popen-child"), "direct child identity vanished")
+
+    def scan(self):
+        snap = process_snapshot()
+        changed = True
+        while changed:
+            changed = False
+            for row in snap.values():
+                key = self.key(row)
+                if key in self.nodes or row["pid"] == self.parent:
+                    continue
+                ancestor = snap.get(row["ppid"])
+                if row["ppid"] == self.parent:
+                    # There is one Popen and no pre-existing child. This edge is
+                    # the root or a real kernel subreaper adoption, not a guess.
+                    proof = "direct-Popen-child" if row["pid"] == self.root else "subreaper-adoption"
+                elif ancestor is not None and self.key(ancestor) in self.nodes:
+                    proof = "observed-PPID-chain:%d:%d" % self.key(ancestor)
+                else:
+                    continue
+                if self.add(row, proof):
+                    changed = True
+        return [r for r in snap.values() if self.key(r) in self.nodes]
+
+    def reap_adopted(self):
+        for row in self.scan():
+            if row["pid"] == self.root or row["ppid"] != self.parent:
+                continue
+            try:
+                pid, status = os.waitpid(row["pid"], os.WNOHANG)
+            except ChildProcessError:
+                continue
+            if pid:
+                key = self.key(row)
+                self.nodes[key]["actually_reaped_by_outer"] = True
+                self.reaps.append({"pid": pid, "starttime_ticks": key[1],
+                                   "called": "os.waitpid(WNOHANG)",
+                                   "exit_code": os.waitstatus_to_exitcode(status)})
+
+    def root_waitable(self):
+        if self.root_reaped:
+            return True
+        return os.waitid(os.P_PID, self.root, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+
+    def wait_root(self, proc, timeout):
+        require(timeout > 0, "positive bounded root wait required")
+        event = {"called": "Popen.wait", "timeout_seconds": timeout}
+        self.root_waits.append(event)
+        try:
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            event["timed_out"] = True
+            return False
+        event["exit_code"] = code
+        self.root_reaped = True
+        for key, node in self.nodes.items():
+            if key[0] == self.root:
+                node["actually_reaped_by_outer"] = True
+        return True
+
+    def signal_current(self, number, sent):
+        for row in self.scan():
+            key = self.key(row)
+            if key in sent or row["state"] == "Z":
+                continue
+            # The handle was opened against this exact PID/starttime. Signal
+            # through it, never a potentially reused numeric PID or PGID.
+            try:
+                signal.pidfd_send_signal(self.handles[key], number, None, 0)
+                self.signals.append({"pid": row["pid"], "starttime_ticks": key[1],
+                                     "pgid": row["pgid"], "sid": row["sid"],
+                                     "signal": signal.Signals(number).name,
+                                     "via": "pidfd_send_signal"})
+            except ProcessLookupError:
+                pass
+            sent.add(key)
+
+    def evidence(self):
+        return {"backend": "Linux-subreaper-and-pidfd",
+                "preexisting_children": [],
+                "root_pid": self.root, "root_waits": list(self.root_waits),
+                "root_actually_reaped": self.root_reaped,
+                "observed_owned_processes": list(self.nodes.values()),
+                "signals": list(self.signals), "adopted_actual_reaps": list(self.reaps),
+                "remaining_owned": self.scan(),
+                "signals_to_preexisting_processes": False}
+
+    def close(self):
+        remaining = self.scan()
+        for fd in self.handles.values():
+            os.close(fd)
+        self.handles.clear()
+        # A failed bounded recovery keeps subreaper ownership until this
+        # wrapper exits; it does not pretend a still-live tool was recovered.
+        if self.enabled and not remaining:
+            require(self.libc.prctl(36, self.old_subreaper, 0, 0, 0) == 0,
+                    "could not restore subreaper state")

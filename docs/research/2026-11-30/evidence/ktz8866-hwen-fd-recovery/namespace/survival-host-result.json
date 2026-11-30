@@ -1,0 +1,127 @@
+{
+  "all_started_clients_ECHILD": true,
+  "all_started_clients_reaped": true,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:00:10.538146+00:00",
+      "forced_cleanup": false,
+      "name": "fixed-instance-before",
+      "owned_identity": {
+        "pgid": 2384571,
+        "pid": 2384571,
+        "sid": 2384571,
+        "starttime_ticks": 50243379
+      },
+      "pid": 2384571,
+      "started_utc": "2026-11-30T15:00:09.120262+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 59.999997590028215,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:01:14.783780+00:00",
+      "forced_cleanup": false,
+      "name": "survival-sample",
+      "owned_identity": {
+        "pgid": 2384640,
+        "pid": 2384640,
+        "sid": 2384640,
+        "starttime_ticks": 50243520
+      },
+      "pid": 2384640,
+      "started_utc": "2026-11-30T15:00:10.540006+00:00",
+      "stdout_bytes": 94557,
+      "stdout_sha256": "ca20c0fddcd285d25e98bace0bb2d2dd5b2c56bef27454b7601f2b3bd9942977",
+      "timeout_seconds": 291.5770432879799,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "construction_qualification_claimed": false,
+  "directory_enumeration": false,
+  "elapsed_seconds": 65.66653930203756,
+  "finished_utc": "2026-11-30T15:01:14.784858+00:00",
+  "fixed_instance_before": [
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    },
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    }
+  ],
+  "forced_cleanup": false,
+  "host_budget_seconds": 300,
+  "passed": true,
+  "read_only_remote_jobs": true,
+  "recipe_sha256": "69da58f5bac28f5c459d196de8834aa25d0ba756bfc792a70688e2f0727421a4",
+  "schema": "tb371fc-hwen-linux-survival-read-host-v1",
+  "source_or_container_modified": false,
+  "started_utc": "2026-11-30T15:00:09.118337+00:00",
+  "transport_summary": {
+    "decoded_bytes": 730793,
+    "decoded_sha256": "dda533e100edb699609be2573df5a9ff02982d916f39efe3678d87157b22ff1a",
+    "schema": "tb371fc-hwen-linux-survival-transport-v1"
+  },
+  "worker_sha256": "fe4cb84799185f748b9bccc30f35407fefb7f5459ce6886c1096caa846fb6c39"
+}

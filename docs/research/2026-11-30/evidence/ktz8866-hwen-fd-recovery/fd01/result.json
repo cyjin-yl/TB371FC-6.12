@@ -1,0 +1,265 @@
+{
+  "cancelled_signal": null,
+  "case_count": 4,
+  "cases": [
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/test_owned_tree_fd.py",
+        "--case",
+        "sequential_churn_rlimit64",
+        "--output",
+        "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01/sequential_churn_rlimit64"
+      ],
+      "case": "sequential_churn_rlimit64",
+      "cleanup_errors": [],
+      "elapsed_seconds": 63.05296872701729,
+      "error": "Traceback (most recent call last):\n  File \"/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py\", line 174, in run_case\n    require(proc.returncode == 0, \"case controller returned failure\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py\", line 39, in require\n    raise ValueError(message)\nValueError: case controller returned failure\n",
+      "exit_code": 1,
+      "expected_exit_code": 0,
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 212,
+        "path": "/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01/sequential_churn_rlimit64/case.log",
+        "sha256": "77d9d8fd3fade21ca290ac4360f899fc11784625796385112a106052d67cc06c",
+        "stat": {
+          "st_ctime_ns": 1796047495105874591,
+          "st_dev": 113,
+          "st_ino": 21977340,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796047495105874591,
+          "st_size": 212
+        }
+      },
+      "passed": false,
+      "pid": 415705,
+      "planned_fixture_descendants": 129,
+      "process_started": true,
+      "process_tree": {
+        "adopted_actual_reaps": [],
+        "backend": "Linux-subreaper-and-pidfd",
+        "observed_owned_processes": [
+          {
+            "actually_reaped_by_outer": true,
+            "identity": {
+              "pgid": 415705,
+              "pid": 415705,
+              "ppid": 415699,
+              "sid": 415705,
+              "starttime_ticks": 49906674,
+              "state": "R"
+            },
+            "observed_utc": "2026-11-30T14:04:02.089404+00:00",
+            "ownership_evidence": "direct-Popen-child"
+          },
+          {
+            "actually_reaped_by_outer": false,
+            "identity": {
+              "pgid": 415706,
+              "pid": 415706,
+              "ppid": 415705,
+              "sid": 415706,
+              "starttime_ticks": 49911444,
+              "state": "D"
+            },
+            "observed_utc": "2026-11-30T14:04:49.841294+00:00",
+            "ownership_evidence": "observed-PPID-chain:415705:49906674"
+          }
+        ],
+        "preexisting_children": [],
+        "remaining_owned": [],
+        "root_actually_reaped": true,
+        "root_pid": 415705,
+        "root_waits": [
+          {
+            "called": "Popen.wait",
+            "exit_code": 1,
+            "timeout_seconds": 1
+          }
+        ],
+        "signals": [],
+        "signals_to_preexisting_processes": false
+      },
+      "stage_budget_seconds": 90
+    }
+  ],
+  "complete": false,
+  "elapsed_seconds": 83.16632943897275,
+  "error": "Traceback (most recent call last):\n  File \"/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py\", line 296, in main\n    run_case(kind, seconds, descendants, record, Supervisor,\n    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n             started + TOTAL_SECONDS - 10)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py\", line 202, in run_case\n    require(\"error\" not in row and not row[\"forced_cleanup\"] and not row[\"cleanup_errors\"],\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            \"case failed or required emergency cleanup: \" + kind)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py\", line 39, in require\n    raise ValueError(message)\nValueError: case failed or required emergency cleanup: sequential_churn_rlimit64\n",
+  "kernel_media_or_export_executed": false,
+  "log_limit_bytes": 65536,
+  "passed": false,
+  "planned_case_child_count": 136,
+  "planned_maximum_related_processes": 4,
+  "schema": "tb371fc-owned-tree-fd-selfcheck-v1",
+  "source_after": {
+    "owned-tree-c704.txt": {
+      "bytes": 7258,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned-tree-c704.txt",
+      "sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d",
+      "stat": {
+        "st_ctime_ns": 1796045074587264789,
+        "st_dev": 53,
+        "st_ino": 4759592,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074587264789,
+        "st_size": 7258
+      }
+    },
+    "owned-tree.diff": {
+      "bytes": 12209,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned-tree.diff",
+      "sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5",
+      "stat": {
+        "st_ctime_ns": 1796045074587264789,
+        "st_dev": 53,
+        "st_ino": 4759593,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074587264789,
+        "st_size": 12209
+      }
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796045074586264730,
+        "st_dev": 53,
+        "st_ino": 4759591,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074586264730,
+        "st_size": 13904
+      }
+    },
+    "prepared-source01.json": {
+      "bytes": 1594,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/prepared-source01.json",
+      "sha256": "3fa471a5835d9d6a25dba8003e11a135720f1c9b2f8e8abf315e6e845e9c5593",
+      "stat": {
+        "st_ctime_ns": 1796045074588264849,
+        "st_dev": 53,
+        "st_ino": 4759594,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074588264849,
+        "st_size": 1594
+      }
+    },
+    "run_tests.py": {
+      "bytes": 15651,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py",
+      "sha256": "0ae5a5edc57a63cfde3428404521f5cdf002068549ae3bfb0336be983b8f29bb",
+      "stat": {
+        "st_ctime_ns": 1796046590147521870,
+        "st_dev": 53,
+        "st_ino": 4763414,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046590147521870,
+        "st_size": 15651
+      }
+    },
+    "test_owned_tree_fd.py": {
+      "bytes": 20986,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/test_owned_tree_fd.py",
+      "sha256": "fe63ea4606fa6647a1cef1c8d458542ff63bae3ff169553ffe81de3e58fdab9f",
+      "stat": {
+        "st_ctime_ns": 1796046590146521813,
+        "st_dev": 53,
+        "st_ino": 4763413,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046590146521813,
+        "st_size": 20986
+      }
+    }
+  },
+  "source_before": {
+    "owned-tree-c704.txt": {
+      "bytes": 7258,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned-tree-c704.txt",
+      "sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d",
+      "stat": {
+        "st_ctime_ns": 1796045074587264789,
+        "st_dev": 53,
+        "st_ino": 4759592,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074587264789,
+        "st_size": 7258
+      }
+    },
+    "owned-tree.diff": {
+      "bytes": 12209,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned-tree.diff",
+      "sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5",
+      "stat": {
+        "st_ctime_ns": 1796045074587264789,
+        "st_dev": 53,
+        "st_ino": 4759593,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074587264789,
+        "st_size": 12209
+      }
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796045074586264730,
+        "st_dev": 53,
+        "st_ino": 4759591,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074586264730,
+        "st_size": 13904
+      }
+    },
+    "prepared-source01.json": {
+      "bytes": 1594,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/prepared-source01.json",
+      "sha256": "3fa471a5835d9d6a25dba8003e11a135720f1c9b2f8e8abf315e6e845e9c5593",
+      "stat": {
+        "st_ctime_ns": 1796045074588264849,
+        "st_dev": 53,
+        "st_ino": 4759594,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796045074588264849,
+        "st_size": 1594
+      }
+    },
+    "run_tests.py": {
+      "bytes": 15651,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/run_tests.py",
+      "sha256": "0ae5a5edc57a63cfde3428404521f5cdf002068549ae3bfb0336be983b8f29bb",
+      "stat": {
+        "st_ctime_ns": 1796046590147521870,
+        "st_dev": 53,
+        "st_ino": 4763414,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046590147521870,
+        "st_size": 15651
+      }
+    },
+    "test_owned_tree_fd.py": {
+      "bytes": 20986,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/test_owned_tree_fd.py",
+      "sha256": "fe63ea4606fa6647a1cef1c8d458542ff63bae3ff169553ffe81de3e58fdab9f",
+      "stat": {
+        "st_ctime_ns": 1796046590146521813,
+        "st_dev": 53,
+        "st_ino": 4763413,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796046590146521813,
+        "st_size": 20986
+      }
+    }
+  },
+  "supervisor_rlimit_unchanged": [
+    1024,
+    524288
+  ],
+  "tests_executed": true,
+  "total_budget_seconds": 180,
+  "whole_wrapper_scan_failure_recovery_tested": false
+}

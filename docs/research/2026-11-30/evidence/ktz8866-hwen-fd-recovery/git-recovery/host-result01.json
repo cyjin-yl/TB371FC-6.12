@@ -1,0 +1,319 @@
+{
+  "build_media_or_guest_executed": false,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:09:48.419411+00:00",
+      "forced_cleanup": false,
+      "name": "fixed-instance-before",
+      "owned_identity": {
+        "pgid": 2400107,
+        "pid": 2400107,
+        "sid": 2400107,
+        "starttime_ticks": 50301147
+      },
+      "pid": 2400107,
+      "started_utc": "2026-11-30T15:09:46.814879+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 59.99999853997724,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "git",
+        "--git-dir=/home/ezra/tmp/tb371fc-publish-91bf/linux-display/repo.git",
+        "rev-parse",
+        "refs/heads/tb371fc-hwen-media-recipes-91bf"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:09:48.623810+00:00",
+      "forced_cleanup": false,
+      "name": "published-branch-head",
+      "owned_identity": {
+        "pgid": 2400167,
+        "pid": 2400167,
+        "sid": 2400167,
+        "starttime_ticks": 50301308
+      },
+      "pid": 2400167,
+      "started_utc": "2026-11-30T15:09:48.420570+00:00",
+      "stdout_bytes": 41,
+      "stdout_sha256": "fdb36a2c2c93feebdc38a09482689a43d8611fff1a74b10b0ee75ebe7ae95acf",
+      "timeout_seconds": 29.999998529965524,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "git",
+        "--git-dir=/home/ezra/tmp/tb371fc-publish-91bf/linux-display/repo.git",
+        "bundle",
+        "create",
+        "/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01/linux-source.bundle",
+        "refs/heads/tb371fc-hwen-media-recipes-91bf"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:09:48.835774+00:00",
+      "forced_cleanup": false,
+      "name": "export-public-git-bundle",
+      "owned_identity": {
+        "pgid": 2400196,
+        "pid": 2400196,
+        "sid": 2400196,
+        "starttime_ticks": 50301328
+      },
+      "pid": 2400196,
+      "started_utc": "2026-11-30T15:09:48.624869+00:00",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "timeout_seconds": 59.99999891000334,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "git",
+        "bundle",
+        "list-heads",
+        "/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01/linux-source.bundle"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:09:49.039961+00:00",
+      "forced_cleanup": false,
+      "name": "public-git-bundle-heads",
+      "owned_identity": {
+        "pgid": 2400230,
+        "pid": 2400230,
+        "sid": 2400230,
+        "starttime_ticks": 50301349
+      },
+      "pid": 2400230,
+      "started_utc": "2026-11-30T15:09:48.836829+00:00",
+      "stdout_bytes": 84,
+      "stdout_sha256": "0fdc845212f22f84f0b88b2264e5e452d15b5f13b30a29d4298e1857f61ae21c",
+      "timeout_seconds": 29.999997200036887,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-c",
+        "from pathlib import Path\nimport datetime,hashlib,json,os,stat,sys\nos.umask(0o077)\nBASE=Path('/build-hwen-91bf')\nROOT=BASE/'hwen-control-recovery-01'\nKEYS=('st_dev','st_ino','st_mode','st_uid','st_gid','st_nlink','st_size','st_mtime_ns','st_ctime_ns')\ndef stamp(p):\n s=p.lstat();return {k:getattr(s,k) for k in KEYS}\ndef require(ok,msg):\n if not ok:raise ValueError(msg)\nrequire(os.geteuid()==0 and BASE.resolve(strict=True)==BASE,'fixed canonical build base required')\nb=stamp(BASE)\nrequire((b['st_dev'],b['st_ino'],b['st_mode'])==(113,21768680,16832),'surviving base identity changed')\nrequire(not os.path.lexists(ROOT),'preserve existing recovery namespace')\nexpected_size=int(sys.argv[1]);expected_sha=sys.argv[2]\nrequire(0<expected_size<=16*1024**2,'bounded public bundle required')\nROOT.mkdir(mode=0o700)\ntmp=ROOT/'source.bundle.writing';dest=ROOT/'source.bundle'\nh=hashlib.sha256();count=0\nwith tmp.open('xb') as stream:\n while True:\n  block=sys.stdin.buffer.read(min(1024**2,expected_size+1-count))\n  if not block:break\n  count+=len(block);require(count<=expected_size,'bundle larger than admitted size')\n  stream.write(block);h.update(block)\n stream.flush();os.fsync(stream.fileno())\nrequire(count==expected_size and h.hexdigest()==expected_sha,'public bundle stream differs')\nos.replace(tmp,dest)\nrecord={'schema':'tb371fc-control-recovery-namespace-v1','created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),\n 'historical_original_repository':'/work/continue-91bf-linux/ktz-sync-repo','original_work_mapping_restored':False,\n 'base_stat_before':b,'recovery_root':str(ROOT),'recovery_root_stat':stamp(ROOT),\n 'public_bundle':{'path':str(dest),'bytes':count,'sha256':h.hexdigest(),'stat':stamp(dest)},\n 'private_keys_read_or_copied':False,'git_clone_executed':False,'construction_qualification_claimed':False}\nraw=(json.dumps(record,indent=2,sort_keys=True)+'\\n').encode()\nwith (ROOT/'namespace-created01.json').open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())\nprint(raw.decode(),end='')\n",
+        "7361333",
+        "cba3dc320fb6b799c05665e1962fd6df8dd17a53e6a424ac66bd5295890c8cbd"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:09:59.062980+00:00",
+      "forced_cleanup": false,
+      "name": "create-isolated-control",
+      "owned_identity": {
+        "pgid": 2400235,
+        "pid": 2400235,
+        "sid": 2400235,
+        "starttime_ticks": 50301371
+      },
+      "pid": 2400235,
+      "started_utc": "2026-11-30T15:09:49.052718+00:00",
+      "stdout_bytes": 1365,
+      "stdout_sha256": "2aeac59a11b244c5c93358d256bc4b37a78811ccc60ca736376f6f1cc3cf50da",
+      "timeout_seconds": 119.99999768001726,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "error": "RuntimeError('readonly host client failed: recover-isolated-git')",
+      "exit_code": 1,
+      "finished_utc": "2026-11-30T15:10:08.477000+00:00",
+      "forced_cleanup": false,
+      "name": "recover-isolated-git",
+      "owned_identity": {
+        "pgid": 2400463,
+        "pid": 2400463,
+        "sid": 2400463,
+        "starttime_ticks": 50302372
+      },
+      "pid": 2400463,
+      "remote_state_requires_inspection": true,
+      "started_utc": "2026-11-30T15:09:59.066691+00:00",
+      "timeout_seconds": 299.99999773997115,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": false,
+  "construction_qualification_claimed": false,
+  "elapsed_seconds": 21.67968775803456,
+  "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01.py\", line 147, in <module>\n    raw=run('recover-isolated-git',PREFIX+['docker','exec','-i',FIXED_ID,'python3','-B','-'],input_text=CLONE,timeout=300)\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01.py\", line 98, in run\n    require(row['exit_code']==0,'readonly host client failed: '+name)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01.py\", line 22, in require\n    if not ok:raise RuntimeError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: readonly host client failed: recover-isolated-git\n",
+  "finished_utc": "2026-11-30T15:10:08.493761+00:00",
+  "fixed_instance_before": [
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    },
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    }
+  ],
+  "host_budget_seconds": 600,
+  "namespace_creation": {
+    "base_stat_before": {
+      "st_ctime_ns": 1796048233682831800,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21768680,
+      "st_mode": 16832,
+      "st_mtime_ns": 1796048233682831800,
+      "st_nlink": 11,
+      "st_size": 15,
+      "st_uid": 0
+    },
+    "construction_qualification_claimed": false,
+    "created_utc": "2026-11-30T15:09:58.636333+00:00",
+    "git_clone_executed": false,
+    "historical_original_repository": "/work/continue-91bf-linux/ktz-sync-repo",
+    "original_work_mapping_restored": false,
+    "private_keys_read_or_copied": false,
+    "public_bundle": {
+      "bytes": 7361333,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/source.bundle",
+      "sha256": "cba3dc320fb6b799c05665e1962fd6df8dd17a53e6a424ac66bd5295890c8cbd",
+      "stat": {
+        "st_ctime_ns": 1796051398623884410,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21981682,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796051398406872453,
+        "st_nlink": 1,
+        "st_size": 7361333,
+        "st_uid": 0
+      }
+    },
+    "recovery_root": "/build-hwen-91bf/hwen-control-recovery-01",
+    "recovery_root_stat": {
+      "st_ctime_ns": 1796051398623884410,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21981681,
+      "st_mode": 16832,
+      "st_mtime_ns": 1796051398623884410,
+      "st_nlink": 2,
+      "st_size": 3,
+      "st_uid": 0
+    },
+    "schema": "tb371fc-control-recovery-namespace-v1"
+  },
+  "original_container_restarted": false,
+  "original_work_mount_changed": false,
+  "passed": false,
+  "private_keys_read_or_copied": false,
+  "public_bundle": {
+    "bytes": 7361333,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-control-recovery01/linux-source.bundle",
+    "sha256": "cba3dc320fb6b799c05665e1962fd6df8dd17a53e6a424ac66bd5295890c8cbd"
+  },
+  "recipe_sha256": "c5ebacd93a0a6cfa38b5867eb34abfe8efbc35d5406aa914e6be00caf1ea2e78",
+  "schema": "tb371fc-control-recovery-host-v1",
+  "started_utc": "2026-11-30T15:09:46.814104+00:00"
+}

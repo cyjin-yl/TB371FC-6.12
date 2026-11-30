@@ -1,0 +1,95 @@
+{
+  "build_or_media_executed": false,
+  "case": "scan_error_signal_and_final_close",
+  "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+  "elapsed_seconds": 0.025639867992140353,
+  "evidence": {
+    "close_finally_released_real_pidfd": true,
+    "fixture_descendants_created": 1,
+    "injected_scan_failure": true,
+    "proof": {
+      "class_root_reaped": false,
+      "explicit_fixture_wait": {
+        "already_reaped_ECHILD": true,
+        "called": "Popen.wait",
+        "exit_code": -15,
+        "timeout_seconds": 1
+      },
+      "pidfd_errors": [],
+      "pidfd_lifecycle": {
+        "closed_at_finalization": 1,
+        "owned_closed": 1,
+        "owned_opened": 1,
+        "peak_owned_handles": 1,
+        "retired_after_actual_wait": 0,
+        "retired_on_poll_exit": 0
+      },
+      "scan_errors": [
+        "OSError(24, 'controlled fixture scan failure')"
+      ],
+      "signals": [
+        {
+          "existing_pin_after_scan_error": true,
+          "pid": 416028,
+          "signal": "SIGTERM",
+          "starttime_ticks": 50447981,
+          "via": "pidfd_send_signal"
+        }
+      ]
+    },
+    "whole_wrapper_recovery_tested": false
+  },
+  "fixture_cleanup": [
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "emergency_signal": false,
+      "errors": [],
+      "exit_code": -15,
+      "fixture_only_subreaper_restore": true,
+      "pid": 416028
+    }
+  ],
+  "optimize": 0,
+  "passed": true,
+  "progress": {
+    "case_deadline_monotonic": 504599.71122836,
+    "cleanup_reserve_seconds": 10,
+    "controller_main_entered_monotonic": 504479.81824019,
+    "controller_module_entered_monotonic": 504479.731672966,
+    "controller_pid": 416027,
+    "controller_ready_monotonic": 504479.818261591,
+    "current_ipc_phase": "D-signal-root:ready",
+    "current_operation": "wait-until:root_waitable",
+    "global_work_deadline_monotonic": 504873.258365812,
+    "helper_popen_pid": 416028,
+    "helper_popen_returned_monotonic": 504479.820056512,
+    "helper_popen_started_monotonic": 504479.819540853,
+    "helper_ready": {
+      "pid": 416028,
+      "received_monotonic": 504479.84123893,
+      "reported_monotonic": 504479.841082131,
+      "role": "D-signal-root"
+    },
+    "helper_role": "D-signal-root",
+    "last_ipc_message": {
+      "import_complete": true,
+      "pid": 416028,
+      "ready": true,
+      "ready_monotonic": 504479.841082131
+    },
+    "last_ipc_received_monotonic": 504479.841228069,
+    "last_ipc_wait_deadline_monotonic": 504589.71122836,
+    "last_ipc_wait_started_monotonic": 504479.82020539,
+    "observed_leaf_reap_acks": 0,
+    "observed_leaf_start_acks": 0,
+    "unacknowledged_leaf_state_inferred": false
+  },
+  "root_fixture_processes": [
+    {
+      "kind": "actual Popen fixture root",
+      "pid": 416028
+    }
+  ],
+  "schema": "tb371fc-owned-tree-fd-case-v2"
+}

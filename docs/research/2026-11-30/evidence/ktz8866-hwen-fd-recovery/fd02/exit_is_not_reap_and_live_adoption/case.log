@@ -1,0 +1,1 @@
+{"case": "exit_is_not_reap_and_live_adoption", "passed": true, "result_bytes": 4408, "result_sha256": "63e3e2fab4240f8687579f54386133309a4ff9c786989c4d383ea355b55f79ef", "error": null, "current_ipc_phase": "B:parent-exit-request", "observed_leaf_start_acks": 0, "observed_leaf_reap_acks": 0}

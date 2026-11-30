@@ -1,0 +1,1 @@
+{"case": "scan_error_signal_and_final_close", "passed": true, "result_bytes": 2901, "result_sha256": "80ca5b2d49fb8af83963f1b1111ca6c1d8dc4607754fafa0ce52f77e486ea018", "error": null, "current_ipc_phase": "D-signal-root:ready", "observed_leaf_start_acks": 0, "observed_leaf_reap_acks": 0}
