@@ -1,0 +1,51 @@
+{
+  "schema": "tb371fc-hwen-runtime-dt-tests-v1",
+  "passed": true,
+  "argv": [
+    "python3",
+    "-B",
+    "-O",
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/test_native_hwen_dtb.py"
+  ],
+  "source_before": {
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "test_native_hwen_dtb.py": {
+      "bytes": 8883,
+      "sha256": "b07a42ec23520094e01eba3cc0f8f1849e4560451ad7d79a7e8ca4923b38a44d"
+    }
+  },
+  "started_utc": "2026-11-30T06:47:33.904575+00:00",
+  "kernel_build_started": false,
+  "old_initrd_or_private_key_read": false,
+  "pid": 369970,
+  "exit_code": 0,
+  "child_reaped": true,
+  "source_after": {
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "test_native_hwen_dtb.py": {
+      "bytes": 8883,
+      "sha256": "b07a42ec23520094e01eba3cc0f8f1849e4560451ad7d79a7e8ca4923b38a44d"
+    }
+  },
+  "source_unchanged": true,
+  "finished_utc": "2026-11-30T06:47:41.067587+00:00",
+  "elapsed_seconds": 7.163050371978898,
+  "log": {
+    "bytes": 1505,
+    "sha256": "6b9837848321172050c4c031ecdcbf019f0eb484eeb06b153e05fb79c38da2c4"
+  }
+}
