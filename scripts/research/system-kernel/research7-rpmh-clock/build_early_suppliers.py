@@ -32,6 +32,19 @@ PARENT_PROFILES = {
         "elf_sha256": "39b88fad04bfe696444dad4a30091402780a5cb68bd14b54e13aa24f4ad01b9b",
         "policy_sha256": "250a1e13c712ac62ec60638fd208062cb1164a809a5e12b3cb6f85206b698f75",
         "policy_bytes": 3835480},
+    # The independently retained run03 media uses this reviewed optional-audit
+    # ancestor, not portable-v1's ELF/receipt. Its executable source differs
+    # from portable-v1 only in MARKER and a comment; keep its identity explicit.
+    "native-development-v1": {
+        "recipe_sha256": "2a05e3a9bbe563e3a693ccee6b7fd902df1169336bd475f5695648ae55dc1b80",
+        "source_sha256": "ea3fffa830d3ee56a538a6673de560f7b632dee2b6f14af813db79de199eeaf0",
+        "elf_sha256": "5eba5af99936cef5ed357da473bbd7754c15b59b56cff590099bdd7bfa71a792",
+        "policy_sha256": POLICY_SHA, "policy_bytes": 3835468,
+        "marker": "TB371FC_EARLY_SELINUX_V4",
+        "receipt_sha256": "2d57399772baa84d6c7be0b336a7fb5bd137f0eb64daac4fd92af2d31cbe485d",
+        "media_receipt_sha256": "3b72378eecaf66fa1441e3b36766a3dfbf14585e89625646430adb387df439bf",
+        "initrd_sha256": "51a76d026b9270dc232177418266b4a7765e06dd29f26920b9e97abf0c9a3a22",
+        "kernel_sha256": "932b52845cd593cce0dd5835f43176df074cb10e1224634c63f326368f9eac69"},
 }
 MARKER = "TB371FC_EARLY_SELINUX_SUPPLIERS_V1"
 SUPPLIERS = ("qcom_rpmh_regulator", "qnoc_sm8250", "dispcc_sm8250")
@@ -77,7 +90,8 @@ def derive_source(parent, fragment, profile="portable-v1"):
     require(profile in PARENT_PROFILES and sha(parent) == PARENT_PROFILES[profile]["source_sha256"],
             "qualified portable parent source required")
     replacements = [
-        (b'TB371FC_EARLY_SELINUX_PORTABLE_V1', MARKER.encode()),
+        (PARENT_PROFILES[profile].get("marker", "TB371FC_EARLY_SELINUX_PORTABLE_V1").encode(),
+         MARKER.encode()),
         (b'        int saved = errno;\n', b'        int saved = errno;\n' + FAIL_DIAGNOSTIC),
         (b'int main(int argc, char **argv)\n', fragment + b'\nint main(int argc, char **argv)\n'),
         (b'        phase = "exec-systemd";\n',
@@ -101,6 +115,66 @@ def derive_waiter(original, target_size):
     return derived
 
 
+def native_parent_inputs(base, args, parent, raw, home, selected):
+    """Read the actual development ancestor; never manufacture a portable receipt."""
+    from derive_early_suppliers_initrd import load_legacy, parse_image, supplier_inventory, PREFIX
+
+    require(sha(raw) == selected["receipt_sha256"] and parent.get("status") == "built"
+            and parent.get("compile_returncode") == 0
+            and parent.get("source_sha256") == selected["source_sha256"]
+            and parent.get("bootstrap", {}).get("sha256") == selected["elf_sha256"]
+            and parent["bootstrap"].get("path") == str(home / "early-init")
+            and parent.get("kernel_changed") is False
+            and parent.get("selinux_enforcement_changed") is False
+            and parent.get("module_signature_enforcement_changed") is False,
+            "fixed native-development parent receipt required")
+    base.ordinary(home / "build.py", expected=selected["recipe_sha256"])
+    media_path = getattr(args, "native_media_result", None)
+    require(isinstance(media_path, Path), "native-development paired-media receipt required")
+    media_raw = base.ordinary(media_path, expected=selected["media_receipt_sha256"],
+                              bound=1024 * 1024)
+    media = json.loads(media_raw)
+    require(media.get("input_profile") == "r7-native-development-v1"
+            and media.get("module_count") == 80 and media.get("initrd_module_count") == 20
+            and media.get("module_payloads_labels_and_modes_readback_verified") is True
+            and media["kernel"]["sha256"] == selected["kernel_sha256"]
+            and media["initrd"]["sha256"] == selected["initrd_sha256"],
+            "fixed 80-module kernel and 20-module initrd pairing required")
+    kernel = base.ordinary(Path(media["kernel"]["path"]), expected=selected["kernel_sha256"],
+                           bound=64 * 1024**2)
+    image = base.ordinary(Path(media["initrd"]["path"]), expected=selected["initrd_sha256"],
+                          bound=64 * 1024**2)
+    require(len(kernel) == media["kernel"]["bytes"] and len(image) == media["initrd"]["bytes"],
+            "paired-media lengths differ")
+    archive = parse_image(load_legacy(args.repo), image)
+    for member, digest in (("init", selected["elf_sha256"]), ("init.tmpfs", STAGE0_SHA),
+                           ("init.tmpfs-wait", WAITER_ELF_SHA)):
+        require(archive.regular(member)["sha256"] == digest, "native entry differs: " + member)
+    policy = archive.regular("etc/selinux/targeted/policy/policy.35")
+    require(policy["sha256"] == selected["policy_sha256"]
+            and policy["size"] == selected["policy_bytes"], "native policy differs")
+    inventory = supplier_inventory(archive)
+    require(inventory["included_module_count"] == 20
+            and inventory["suppliers"][1]["kind"] == "builtin", "native supplier closure differs")
+    for name, entry in archive.entries.items():
+        if name.startswith(PREFIX) and name.endswith(".ko"):
+            recorded = media["modules"].get(name[len(PREFIX):], {})
+            require(entry["sha256"] == recorded.get("sha256")
+                    and entry["size"] == recorded.get("bytes"), "native module differs: " + name)
+    binding = {"parent_kind": "retained-native-development-build",
+               "portable_parent_receipt_claimed": False,
+               "media_receipt": {"path": str(media_path), "bytes": len(media_raw), "sha256": sha(media_raw)},
+               "kernel": media["kernel"], "initrd": media["initrd"],
+               "kernel_build": media["kernel_build"], "root_module_count": 80,
+               "initrd_inventory": inventory, "root_image_reverified": False,
+               "generic_qualification_inherited": False, "native_qualification_inherited": False}
+    policy_info = {"path": "initrd:etc/selinux/targeted/policy/policy.35",
+                   "size": policy["size"], "sha256": policy["sha256"]}
+    contract = {"option_required": False, "absent_option_changes_printk_or_audit_settings": False,
+                "basis": "pinned optional-audit source; no runtime acceptance inherited"}
+    return policy_info, contract, Path(parent["source_base"]).parent / "headers", binding
+
+
 def build(args):
     recipe_path = args.repo / PARENT_RECIPE
     require(recipe_path.is_file() and not recipe_path.is_symlink() and
@@ -112,17 +186,25 @@ def build(args):
     parent = json.loads(raw)
     home = args.portable_build_result.parent
     selected = PARENT_PROFILES[args.parent_profile]
-    require(parent.get("completed") is True and parent.get("recipe_sha256") == selected["recipe_sha256"]
-            and parent.get("derived_source_sha256") == selected["source_sha256"]
-            and parent.get("candidate_policy", {}).get("sha256") == selected["policy_sha256"]
-            and parent["candidate_policy"].get("size") == selected["policy_bytes"]
-            and parent.get("runtime_observation_contract", {}).get("option_required") is False
-            and parent["runtime_observation_contract"].get("absent_option_changes_printk_or_audit_settings") is False,
-            "completed portable policy/bootstrap input required")
+    native_binding = None
+    if args.parent_profile == "native-development-v1":
+        policy_info, contract, headers_home, native_binding = native_parent_inputs(
+            base, args, parent, raw, home, selected)
+        parent_artifact = parent["bootstrap"]
+    else:
+        require(parent.get("completed") is True and parent.get("recipe_sha256") == selected["recipe_sha256"]
+                and parent.get("derived_source_sha256") == selected["source_sha256"]
+                and parent.get("candidate_policy", {}).get("sha256") == selected["policy_sha256"]
+                and parent["candidate_policy"].get("size") == selected["policy_bytes"]
+                and parent.get("runtime_observation_contract", {}).get("option_required") is False
+                and parent["runtime_observation_contract"].get("absent_option_changes_printk_or_audit_settings") is False,
+                "completed portable policy/bootstrap input required")
+        policy_info, contract = parent["candidate_policy"], parent["runtime_observation_contract"]
+        headers_home, parent_artifact = home / "headers", parent["artifact"]
     source = base.ordinary(home / "early_init.c", expected=selected["source_sha256"], bound=128 * 1024)
     old_elf = base.ordinary(home / "early-init", expected=selected["elf_sha256"], bound=1024 * 1024)
-    require(len(old_elf) == 72528 and parent["artifact"]["sha256"] == selected["elf_sha256"]
-            and parent["artifact"]["path"] == str(home / "early-init"), "parent artifact differs")
+    require(len(old_elf) == 72528 and parent_artifact["sha256"] == selected["elf_sha256"]
+            and parent_artifact["path"] == str(home / "early-init"), "parent artifact differs")
     compiler = Path("/usr/bin/aarch64-linux-gnu-gcc")
     base.ordinary(compiler.resolve(strict=True), expected=base.COMPILER_SHA, bound=16 * 1024**2)
     package_text = base.command(["/usr/bin/dpkg-query", "-W", "-f=${Package}\t${Version}\n", *base.PACKAGES])
@@ -133,7 +215,7 @@ def build(args):
     derived = derive_source(source, fragment, args.parent_profile)
     headers = {}
     for name, (size, digest) in HEADER_PINS.items():
-        data = base.ordinary(home / "headers" / name, expected=digest, bound=128 * 1024)
+        data = base.ordinary(headers_home / name, expected=digest, bound=128 * 1024)
         require(len(data) == size, "header size differs: " + name)
         headers[name] = data
     base.fresh_directory(args.work)
@@ -146,13 +228,15 @@ def build(args):
               "parent_recipe_sha256": selected["recipe_sha256"],
               "parent_source_sha256": selected["source_sha256"], "parent_elf_sha256": selected["elf_sha256"],
               "derived_source_sha256": sha(derived), "fragment": {"bytes": len(fragment), "sha256": sha(fragment)},
-              "marker": MARKER, "candidate_policy": parent["candidate_policy"],
-              "runtime_observation_contract": parent["runtime_observation_contract"],
+              "marker": MARKER, "candidate_policy": policy_info,
+              "runtime_observation_contract": contract,
               "suppliers": list(SUPPLIERS), "generic_virt_action": "skip",
               "native_action": "normal kmod after Enforcing policy and complete relabel, before systemd",
               "failure_diagnostics": "best-effort /dev/kmsg mirror; original stderr and exit failure preserved",
               "module_inventory": "actual modules.dep/modules.builtin; no fixed module count",
               "hardware_tested": False, "runtime_executed": False}
+    if native_binding:
+        result["native_media_binding"] = native_binding
     try:
         for name, data in headers.items():
             path = args.work / "headers" / name
@@ -221,6 +305,10 @@ def build(args):
         base.ordinary(home / "early_init.c", expected=selected["source_sha256"])
         base.ordinary(home / "early-init", expected=selected["elf_sha256"])
         base.ordinary(fragment_path, expected=sha(fragment))
+        if native_binding:
+            for field in ("media_receipt", "kernel", "initrd"):
+                item = native_binding[field]
+                base.ordinary(Path(item["path"]), expected=item["sha256"], bound=64 * 1024**2)
         result["inputs_unchanged"] = True
         result["completed"] = True
     except Exception as error:
@@ -234,9 +322,11 @@ def build(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
-    parser.add_argument("--portable-build-result", type=Path, required=True)
+    parser.add_argument("--portable-build-result", "--parent-build-result", type=Path, required=True)
     parser.add_argument("--portable-build-result-sha256", required=True)
     parser.add_argument("--parent-profile", choices=sorted(PARENT_PROFILES), default="portable-v1")
+    parser.add_argument("--native-media-result", type=Path,
+                        help="exact paired-media receipt; required only for native-development-v1")
     parser.add_argument("--work", type=Path, required=True)
     result = build(parser.parse_args())
     print(json.dumps(result, sort_keys=True), flush=True)

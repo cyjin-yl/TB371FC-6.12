@@ -77,6 +77,37 @@ class SourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "qualified portable parent"):
             build.derive_source(self.parent(), b"", "oomd-journal-v1")
 
+    def native_parent(self):
+        return self.parent().replace(b"TB371FC_EARLY_SELINUX_PORTABLE_V1", b"TB371FC_EARLY_SELINUX_V4", 1).replace(
+            b"        /* No request: leave printk/audit settings unchanged. */",
+            b"        /* No opt-in: retain the kernel defaults on the native board.\n"
+            b"         * Explicit diagnostic requests still require the generic-VM guard. */", 1)
+
+    def test_native_ancestor_retains_every_non_supplier_source_byte(self):
+        parent = self.native_parent()
+        self.assertEqual(build.sha(parent), build.PARENT_PROFILES["native-development-v1"]["source_sha256"])
+        fragment = (HERE / "early_suppliers.inc").read_bytes()
+        result = build.derive_source(parent, fragment, "native-development-v1")
+        recovered = result.replace(build.MARKER.encode(), b"TB371FC_EARLY_SELINUX_V4", 1)
+        recovered = recovered.replace(build.FAIL_DIAGNOSTIC, b"", 1).replace(fragment + b"\n", b"", 1)
+        recovered = recovered.replace(b"        load_early_suppliers(&api, labels);\n", b"", 1)
+        self.assertEqual(recovered, parent)
+        self.assertLess(result.index(b'fail("enforcing-state-changed")'),
+                        result.index(b"load_early_suppliers(&api, labels);"))
+
+    def test_native_and_portable_ancestors_cannot_be_interchanged(self):
+        for source, profile in ((self.native_parent(), "portable-v1"),
+                                (self.parent(), "native-development-v1")):
+            with self.subTest(profile=profile), self.assertRaisesRegex(ValueError, "qualified portable parent"):
+                build.derive_source(source, b"", profile)
+
+    def test_native_parent_cannot_accept_a_portable_receipt(self):
+        class Args:
+            native_media_result = None
+        with self.assertRaisesRegex(ValueError, "fixed native-development parent receipt"):
+            build.native_parent_inputs(None, Args(), {"completed": True}, b"{}", Path("/unused"),
+                                        build.PARENT_PROFILES["native-development-v1"])
+
     def test_matching_waiter_changes_only_exact_target_size(self):
         original = (REPO / build.WAITER_SOURCE).read_bytes()
         derived = build.derive_waiter(original, 73000)
