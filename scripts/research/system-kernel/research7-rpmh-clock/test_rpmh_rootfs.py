@@ -617,6 +617,7 @@ class NativeConsoleTests(unittest.TestCase):
         b.update(construction_profile=rootfs.NATIVE_CONSOLE_PROFILE,
                  native_console_providers_builtin=True, native_debug_uart_dtb_enabled=False,
                  newly_builtin_modules=list(rootfs.NATIVE_CONSOLE_BUILTINS),
+                 native_display_suppliers_builtin=False, newly_enabled_builtin_modules=[],
                  inputs={'native_console_fragment': dict(rootfs.NATIVE_CONSOLE_FRAGMENT)})
         return b, s, a
 
@@ -725,6 +726,56 @@ class NativeConsoleTests(unittest.TestCase):
         for value in ('0-6', '0-8', '0-7,7', '0-3,5-7', '0-4,4-7', '7-0', ''):
             with self.subTest(value=value), self.assertRaises(RuntimeError):
                 probe.online_cpus(value)
+
+
+
+class NativeDisplayTests(unittest.TestCase):
+    @staticmethod
+    def receipts(console=False):
+        b, s, a = NativeConsoleTests.receipts() if console else evidence_fixture()
+        b['recipe']['sha256'] = rootfs.CURRENT_BUILD_RECIPE_SHA
+        b['artifacts']['kernel.config']['sha256'] = rootfs.NATIVE_DISPLAY_CONFIG_SHA[console]
+        b.update(construction_profile=rootfs.NATIVE_DISPLAY_PROFILES[console],
+                 native_console_providers_builtin=console, native_display_suppliers_builtin=True,
+                 native_debug_uart_dtb_enabled=False,
+                 newly_builtin_modules=list(rootfs.NATIVE_CONSOLE_BUILTINS) if console else [],
+                 newly_enabled_builtin_modules=list(rootfs.NATIVE_DISPLAY_BUILTINS))
+        b.setdefault('inputs', {})['native_display_fragment'] = dict(rootfs.NATIVE_DISPLAY_FRAGMENT)
+        return b, s, a
+
+    def test_both_display_profiles_keep_exact_module_contract(self):
+        for console in (False, True):
+            with self.subTest(native_console=console):
+                b, s, a = self.receipts(console)
+                _, names = rootfs.validate_evidence(b, s, a, native_console=console, native_display=True)
+                self.assertEqual(len(names), 80 if console else 84)
+                self.assertFalse(set(names) & set(rootfs.NATIVE_DISPLAY_BUILTINS))
+                with self.assertRaises(ValueError):
+                    rootfs.validate_evidence(b, s, a, native_console=console)
+                with self.assertRaises(ValueError):
+                    rootfs.validate_evidence(b, s, a, native_console=not console, native_display=True)
+
+    def test_display_cannot_lose_provider_or_reuse_historical_recipe(self):
+        for console in (False, True):
+            for kind in ('old-builder', 'flag', 'builtin', 'fragment', 'config', 'profile'):
+                b, s, a = self.receipts(console)
+                if kind == 'old-builder': b['recipe']['sha256'] = rootfs.PRE_DISPLAY_BUILD_RECIPE_SHA
+                elif kind == 'flag': b['native_display_suppliers_builtin'] = False
+                elif kind == 'builtin': b['newly_enabled_builtin_modules'].pop()
+                elif kind == 'fragment': b['inputs']['native_display_fragment']['sha256'] = '0' * 64
+                elif kind == 'config': b['artifacts']['kernel.config']['sha256'] = rootfs.CONFIG_SHA
+                else: b['construction_profile'] = 'r7-unknown-v1'
+                with self.subTest(console=console, kind=kind), self.assertRaises(ValueError):
+                    rootfs.validate_evidence(b, s, a, native_console=console, native_display=True)
+
+    def test_previous_console_builder_remains_bound_to_previous_profile(self):
+        b, s, a = NativeConsoleTests.receipts()
+        b['recipe']['sha256'] = rootfs.PRE_DISPLAY_BUILD_RECIPE_SHA
+        del b['native_display_suppliers_builtin'], b['newly_enabled_builtin_modules']
+        rootfs.validate_evidence(b, s, a, native_console=True)
+        for value in (None, 1, 'true'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                rootfs.construction_settings(native_display=value)
 
 
 if __name__ == "__main__":

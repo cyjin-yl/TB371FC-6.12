@@ -98,3 +98,22 @@ establish physical tablet readiness or a successful board-model handoff.
 The tests cover real subprocess cancellation and separate-session orphan
 cleanup, source regeneration, receipt identity negatives and phase command
 policy. They do not start a VM or substitute for a retained runtime receipt.
+
+## Display supplier construction profiles
+
+The wrapper accepts `--native-display` only for the corresponding completed
+`r7-native-display-v1` construction. Add `--native-console` only when the
+constructor used both flags, selecting `r7-native-display-console-v1` and its
+80-module contract. The two profiles have separate result schemas:
+`tb371fc-r7-native-display-generic-vm-v1` and
+`tb371fc-r7-native-display-console-generic-vm-v1`. Existing generic guest gates,
+input hashes, root image ownership and cleanup rules are unchanged.
+
+The paused second-stage adapter retains its original three DT/allocator input
+contracts. Its old constructor/wrapper hash pairs remain bound, and new
+non-display receipts remain supported with their exact source identities.
+A display constructor cannot be relabelled as one of those existing input
+profiles. A later board-model run needs a separately reviewed input contract
+or sealed observer plan bound to the newly built Image and paired Linux
+root/initramfs. Generic VM success does not establish display or native-board
+acceptance.

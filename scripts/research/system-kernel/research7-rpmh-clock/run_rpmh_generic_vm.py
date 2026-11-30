@@ -30,9 +30,12 @@ PROFILE = 'research7-rpmh-clock-fedora45-derived-v9'
 SCHEMA = 'tb371fc-r7-generic-vm-v1'
 NATIVE_CONSOLE_SCHEMA = 'tb371fc-r7-native-console-generic-vm-v1'
 NATIVE_CONSOLE_PROFILE = 'r7-native-console-v1'
+NATIVE_DISPLAY_PROFILES = {False: 'r7-native-display-v1', True: 'r7-native-display-console-v1'}
+NATIVE_DISPLAY_SCHEMAS = {False: 'tb371fc-r7-native-display-generic-vm-v1',
+                          True: 'tb371fc-r7-native-display-console-generic-vm-v1'}
 ROOTFS_PHASE = 'generic-vm-verified-v1'
 CONSTRUCTOR = 'scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_rootfs.py'
-CONSTRUCTOR_SHA = '118008e9e91ee97c9924c361e41f8d79b00df365117ed42c045d3e5e32a29989'
+CONSTRUCTOR_SHA = '2445ba21835251870fdcdd0a813dc1f4d22cd36fc6bbd8cbc816e95e557be003'
 DRIVER_SHA = 'bdef52c3de59c4cb134560001b949db7cd82f92dd365cfb5da7f48db1ce950e8'
 PORTABLE_DRIVER_SHA = '5c704acc868b37ff42e7b2ed297f921eb237d53272984a86be1ebd02c766f83e'
 TOOLS = {
@@ -314,8 +317,9 @@ def validate_phase_result(result, replay, phase, profile, profile_id, initrd_id,
         require(all(original[key] == actual[key] for key in keys), 'same-boot result readback metadata differs')
 
 
-def prepare_sources(repo, work, output, portable_bootstrap=None, *, native_console=False):
+def prepare_sources(repo, work, output, portable_bootstrap=None, *, native_console=False, native_display=False):
     require(type(native_console) is bool, 'native-console must be a boolean')
+    require(type(native_display) is bool, 'native-display must be a boolean')
     pinned(repo / CONSTRUCTOR, CONSTRUCTOR_SHA)
     constructor = load_module(repo / CONSTRUCTOR, 'r7_vm_constructor')
     source_ids = {CONSTRUCTOR: identity(repo / CONSTRUCTOR)}
@@ -331,7 +335,7 @@ def prepare_sources(repo, work, output, portable_bootstrap=None, *, native_conso
         require(constructor.qualify_portable_bootstrap(repo, Path(portable_bootstrap['build_result_path'])) ==
                 portable_bootstrap, 'portable bootstrap binding differs')
     derived = constructor.derive_recipe(repo, output / 'expected-r5-template', output / 'expected-recipe',
-                                        materializer, staging, portable_bootstrap, native_console=native_console)
+                                        materializer, staging, portable_bootstrap, native_console=native_console, native_display=native_display)
     for name in materializer.PINS:
         path = materializer.V9 / name
         source_ids[str(path)] = identity(repo / path)
@@ -350,9 +354,11 @@ def prepare_sources(repo, work, output, portable_bootstrap=None, *, native_conso
     return source_ids, derived, common, reader, driver
 
 
-def validate_construction_receipt(construction, *, native_console=False):
+def validate_construction_receipt(construction, *, native_console=False, native_display=False):
     require(type(native_console) is bool, 'native-console must be a boolean')
-    profile = NATIVE_CONSOLE_PROFILE if native_console else 'r7-rpmh-v1'
+    require(type(native_display) is bool, 'native-display must be a boolean')
+    profile = (NATIVE_DISPLAY_PROFILES[native_console] if native_display else
+               NATIVE_CONSOLE_PROFILE if native_console else 'r7-rpmh-v1')
     count = 80 if native_console else 84
     require(construction.get('complete') is True and construction.get('kernel_release') == RELEASE
             and construction.get('constructor', {}).get('sha256') == CONSTRUCTOR_SHA
@@ -369,9 +375,11 @@ def validate_construction_receipt(construction, *, native_console=False):
             'native console generic qualification requires the portable bootstrap')
 
 
-def run(repo, work, construction_sha, *, native_console=False):
+def run(repo, work, construction_sha, *, native_console=False, native_display=False):
     require(type(native_console) is bool, 'native-console must be a boolean')
-    construction_profile = NATIVE_CONSOLE_PROFILE if native_console else 'r7-rpmh-v1'
+    require(type(native_display) is bool, 'native-display must be a boolean')
+    construction_profile = (NATIVE_DISPLAY_PROFILES[native_console] if native_display else
+                            NATIVE_CONSOLE_PROFILE if native_console else 'r7-rpmh-v1')
     module_count = 80 if native_console else 84
     require(os.environ.get('MAKEFLAGS') == '-j2', 'original admitted two-job environment required')
     require(re.fullmatch('[0-9a-f]{64}', construction_sha) is not None, 'exact construction receipt SHA required')
@@ -385,7 +393,8 @@ def run(repo, work, construction_sha, *, native_console=False):
     sys.dont_write_bytecode = True
     output = work / 'r7-generic-vm'
     output.mkdir(mode=0o700)
-    record = {'schema': NATIVE_CONSOLE_SCHEMA if native_console else SCHEMA,
+    record = {'schema': NATIVE_DISPLAY_SCHEMAS[native_console] if native_display else
+                        NATIVE_CONSOLE_SCHEMA if native_console else SCHEMA,
               'construction_profile': construction_profile,
               'rootfs_phase': ROOTFS_PHASE, 'passed': False, 'kernel_release': RELEASE,
               'started_utc': utc(), 'finished_utc': None, 'wrapper_source': identity(Path(__file__)),
@@ -399,7 +408,7 @@ def run(repo, work, construction_sha, *, native_console=False):
     try:
         record['construction_result'] = pinned(work / 'r7-construction-result.json', construction_sha)
         construction = read_json(work / 'r7-construction-result.json')
-        validate_construction_receipt(construction, native_console=native_console)
+        validate_construction_receipt(construction, native_console=native_console, native_display=native_display)
         expected_root = {key: construction['rootfs'][key] for key in ('bytes', 'sha256')}
         require(expected_root['bytes'] == ROOT_BYTES and construction['rootfs']['path'] == str(image)
                 and construction['rootfs']['label'] == LABEL and image.lstat().st_nlink == 1,
@@ -408,7 +417,7 @@ def run(repo, work, construction_sha, *, native_console=False):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         record['tools'] = {name: pinned(Path(name), expected) for name, expected in TOOLS.items()}
         source_ids, derived, common, reader, driver = prepare_sources(
-            repo, work, output, construction.get('portable_bootstrap'), native_console=native_console)
+            repo, work, output, construction.get('portable_bootstrap'), native_console=native_console, native_display=native_display)
         record['source_inputs'] = source_ids
         profile = common.profile()
         profile_id = pinned(work / 'system-profile.json', construction['profile'])
@@ -526,5 +535,8 @@ if __name__ == '__main__':
     parser.add_argument('--construction-result-sha256', required=True)
     parser.add_argument('--native-console', action='store_true',
                         help='qualify only the matching fresh 80-module native console construction')
+    parser.add_argument('--native-display', action='store_true',
+                        help='qualify only the matching fresh builtin DP/Type-C supplier construction')
     args = parser.parse_args()
-    run(args.repo, args.work, args.construction_result_sha256, native_console=args.native_console)
+    run(args.repo, args.work, args.construction_result_sha256,
+        native_console=args.native_console, native_display=args.native_display)

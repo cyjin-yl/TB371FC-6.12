@@ -32,7 +32,8 @@ R6_RELEASE = "6.12.114-tb371fc-research6-tianma-off"
 LABEL = "tb371fc-r7-f45"
 PROFILE = "research7-rpmh-clock-fedora45-derived-v9"
 BUILD_RECIPE_SHA = "0d43407751d4da3efd18e237094f4d0e7e11e085dc8f40901ea5bdaf7cb89b47"
-CURRENT_BUILD_RECIPE_SHA = "cca202ff01c1902274b9dd4a6bbaa502e9a16ca07abac45a8b760c372869ae22"
+PRE_DISPLAY_BUILD_RECIPE_SHA = "cca202ff01c1902274b9dd4a6bbaa502e9a16ca07abac45a8b760c372869ae22"
+CURRENT_BUILD_RECIPE_SHA = "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a"
 CONFIG_SHA = "cd721e940ae899b57296af7370615a1b135947cde2eb943818d001dab9556f7f"
 NATIVE_CONSOLE_PROFILE = "r7-native-console-v1"
 NATIVE_CONSOLE_CONFIG_SHA = "58e6fe28260aba83236eb5865963fad6f51dfa321414291adae75335f102cbb5"
@@ -41,6 +42,22 @@ NATIVE_CONSOLE_FRAGMENT = {"bytes": 221, "sha256": "70b41d73891912fcfec232ae067e
 NATIVE_CONSOLE_BUILTINS = tuple("kernel/drivers/interconnect/qcom/" + name + ".ko"
                               for name in ("icc-bcm-voter", "icc-rpmh",
                                            "interconnect_qcom", "qnoc-sm8250"))
+NATIVE_DISPLAY_PROFILES = {False: "r7-native-display-v1", True: "r7-native-display-console-v1"}
+NATIVE_DISPLAY_CONFIG_SHA = {
+    False: "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+    True: "cb51c1ccbe9a40259e457ffa555ca8c224025a9a57df0817aac4ee4cb114dae4",
+}
+NATIVE_DISPLAY_FRAGMENT = {'bytes': 391, 'sha256': '70f4f0c6f580a470e2ac44cd27d6b6a35fc10ac9b030f4bf5d9bd5c32f5203ef'}
+NATIVE_DISPLAY_BUILTINS = (
+    "kernel/drivers/regulator/qcom_usb_vbus-regulator.ko",
+    "kernel/drivers/gpu/drm/bridge/aux-hpd-bridge.ko",
+    "kernel/drivers/usb/typec/tcpm/tcpm.ko",
+    "kernel/drivers/usb/typec/tcpm/qcom/qcom_pmic_tcpm.ko",
+    "kernel/drivers/usb/typec/mux/fsa4480.ko",
+    "kernel/drivers/usb/typec/mux/nb7vpq904m.ko",
+    "kernel/drivers/usb/typec/altmodes/typec_displayport.ko",
+)
+
 NATIVE_PROBE_FILES = {
     "native_userspace_probe.py": {
         "target": "usr/libexec/tb371fc-native-userspace.py", "bytes": 7925,
@@ -81,26 +98,40 @@ def require(value, message):
         raise ValueError(message)
 
 
-def construction_settings(native_console=False):
+def construction_settings(native_console=False, native_display=False):
     require(type(native_console) is bool, "native-console must be a boolean")
-    return {"profile": NATIVE_CONSOLE_PROFILE if native_console else "r7-rpmh-v1",
+    require(type(native_display) is bool, "native-display must be a boolean")
+    return {"profile": NATIVE_DISPLAY_PROFILES[native_console] if native_display else
+                       NATIVE_CONSOLE_PROFILE if native_console else "r7-rpmh-v1",
             "module_count": 80 if native_console else 84,
-            "config_sha256": NATIVE_CONSOLE_CONFIG_SHA if native_console else CONFIG_SHA,
+            "config_sha256": NATIVE_DISPLAY_CONFIG_SHA[native_console] if native_display else
+                             NATIVE_CONSOLE_CONFIG_SHA if native_console else CONFIG_SHA,
             "suppliers": SUPPLIERS - set(NATIVE_CONSOLE_BUILTINS) if native_console else set(SUPPLIERS)}
 
 
-def validate_build_profile(build, native_console=False):
-    settings = construction_settings(native_console)
+def validate_build_profile(build, native_console=False, native_display=False):
+    settings = construction_settings(native_console, native_display)
     if build.get("construction_profile") is None:
-        require(not native_console and build.get("recipe", {}).get("sha256") == BUILD_RECIPE_SHA,
+        require(not native_console and not native_display and
+                build.get("recipe", {}).get("sha256") == BUILD_RECIPE_SHA,
                 "exact completed R7 build required; historical builder only qualifies the 84-module profile")
     else:
-        require(build.get("recipe", {}).get("sha256") == CURRENT_BUILD_RECIPE_SHA
+        require(build.get("recipe", {}).get("sha256") in (PRE_DISPLAY_BUILD_RECIPE_SHA, CURRENT_BUILD_RECIPE_SHA)
                 and build.get("construction_profile") == settings["profile"]
                 and build.get("native_console_providers_builtin") is native_console
                 and build.get("native_debug_uart_dtb_enabled") is False
                 and build.get("newly_builtin_modules") == (list(NATIVE_CONSOLE_BUILTINS) if native_console else []),
                 "explicit fresh R7 build profile differs")
+        if build["recipe"]["sha256"] == CURRENT_BUILD_RECIPE_SHA:
+            require(build.get("native_display_suppliers_builtin") is native_display
+                    and build.get("newly_enabled_builtin_modules") ==
+                    (list(NATIVE_DISPLAY_BUILTINS) if native_display else []),
+                    "native display builtin identity differs")
+        else:
+            require(not native_display, "historical builder cannot supply the display profile")
+    if native_display:
+        require(build.get("inputs", {}).get("native_display_fragment") == NATIVE_DISPLAY_FRAGMENT,
+                "native display fragment differs from the reviewed source")
     if native_console:
         require(build.get("inputs", {}).get("native_console_fragment") == NATIVE_CONSOLE_FRAGMENT,
                 "native console fragment differs from the reviewed source")
@@ -406,8 +437,8 @@ def public_config_permissions(work, expected=None):
         return proof
 
 
-def validate_evidence(build, signatures, abi, *, native_console=False):
-    settings = validate_build_profile(build, native_console)
+def validate_evidence(build, signatures, abi, *, native_console=False, native_display=False):
+    settings = validate_build_profile(build, native_console, native_display)
     count = settings["module_count"]
     require(build.get("passed") is True and build.get("kernel_release") == RELEASE
             and build.get("retained_inputs_reverified") is True
@@ -458,15 +489,15 @@ def validate_evidence(build, signatures, abi, *, native_console=False):
     return prefix, sorted(relative)
 
 
-def qualify_kernel(repo, kernel, expected_build_sha, *, native_console=False):
-    settings = construction_settings(native_console)
+def qualify_kernel(repo, kernel, expected_build_sha, *, native_console=False, native_display=False):
+    settings = construction_settings(native_console, native_display)
     receipt = pinned(kernel / "build-result.json", expected_build_sha)
     build = json.loads((kernel / "build-result.json").read_text())
     pinned(kernel / "module-signatures.json", build["offline_signature_result"])
     pinned(kernel / "module-abi.json", build["offline_abi_result"])
     signatures = json.loads((kernel / "module-signatures.json").read_text())
     abi = json.loads((kernel / "module-abi.json").read_text())
-    prefix, relative = validate_evidence(build, signatures, abi, native_console=native_console)
+    prefix, relative = validate_evidence(build, signatures, abi, native_console=native_console, native_display=native_display)
     r6 = repo / "docs/research/2026-11-26/evidence/tianma-r6-build/build-result.json"
     pinned(r6, R6_BUILD_SHA)
     expected = sorted(name.split("/" + R6_RELEASE + "/", 1)[1]
@@ -492,6 +523,10 @@ def qualify_kernel(repo, kernel, expected_build_sha, *, native_console=False):
         builtin = (kernel / "artifacts/modules.builtin").read_text().splitlines()
         require(all(builtin.count(name) == 1 for name in NATIVE_CONSOLE_BUILTINS),
                 "native console providers absent from actual Kbuild builtin metadata")
+    if native_display:
+        builtin = (kernel / "artifacts/modules.builtin").read_text().splitlines()
+        require(all(builtin.count(name) == 1 for name in NATIVE_DISPLAY_BUILTINS),
+                "native display suppliers absent from actual Kbuild builtin metadata")
     contract = {"schema_version": 1, "scope": "R7 module identity/depmod contract only; not the R5 boot contract",
                 "kernel": {"release": RELEASE, "module_count": settings["module_count"]},
                 "kernel_files": [{"path": name, **files[name]} for name in sorted(files)],
@@ -529,8 +564,8 @@ def qualify_portable_bootstrap(repo, receipt):
             "path": str(artifact), **expected, "marker": "TB371FC_EARLY_SELINUX_PORTABLE_V1"}
 
 
-def derive_recipe(repo, template, recipe, materializer, staging, portable_bootstrap=None, *, native_console=False):
-    settings = construction_settings(native_console)
+def derive_recipe(repo, template, recipe, materializer, staging, portable_bootstrap=None, *, native_console=False, native_display=False):
+    settings = construction_settings(native_console, native_display)
     original = materializer.derive_sources(repo, template)
     recipe.mkdir()
     values = {name: (template / name).read_bytes() for name in original["derived"]}
@@ -716,8 +751,8 @@ def dependency_graph(raw, module_names):
     return graph
 
 
-def dependency_closure(graph, *, native_console=False):
-    closure, pending = set(), list(construction_settings(native_console)["suppliers"])
+def dependency_closure(graph, *, native_console=False, native_display=False):
+    closure, pending = set(), list(construction_settings(native_console, native_display)["suppliers"])
     while pending:
         name = pending.pop()
         if name not in closure:
@@ -759,9 +794,9 @@ def verify_archive_modules(image, recipe, contract, required, root_graph):
             "module_loading_verified": False, "signature_enforcement_runtime_verified": False}
 
 
-def construct(repo, kernel, expected_build_sha, work, portable_bootstrap_build=None, *, native_console=False):
+def construct(repo, kernel, expected_build_sha, work, portable_bootstrap_build=None, *, native_console=False, native_display=False):
     global CANCEL_SIGNAL
-    settings = construction_settings(native_console)
+    settings = construction_settings(native_console, native_display)
     require(not native_console or portable_bootstrap_build is not None,
             "native console construction requires the reviewed portable bootstrap")
     require(work.parent == Path("/work") and work.name.startswith("fedora-r7-system-")
@@ -782,7 +817,7 @@ def construct(repo, kernel, expected_build_sha, work, portable_bootstrap_build=N
     staging = load_module(repo / "scripts/research/rootfs/stage_r5_fedora.py", "stage_r5_fedora")
     materializer = load_module(repo / "scripts/research/rootfs/materialize_r5_fedora_recipe.py", "r7_frozen_materializer")
     inspector = load_module(repo / "scripts/research/boot_rootfs.py", "r7_root_inspector")
-    build, contract = qualify_kernel(repo, kernel, expected_build_sha, native_console=native_console)
+    build, contract = qualify_kernel(repo, kernel, expected_build_sha, native_console=native_console, native_display=native_display)
     portable = (qualify_portable_bootstrap(repo, portable_bootstrap_build)
                 if portable_bootstrap_build else None)
     work.mkdir(mode=0o700)
@@ -923,11 +958,11 @@ def construct(repo, kernel, expected_build_sha, work, portable_bootstrap_build=N
         module_tree = {str(path.relative_to(dest)): staging.identity(path) for path in sorted(dest.rglob("*")) if path.is_file()}
         graph = dependency_graph((dest / "modules.dep").read_bytes(),
                                  {name for name in module_tree if name.endswith(".ko")})
-        required = dependency_closure(graph, native_console=native_console)
+        required = dependency_closure(graph, native_console=native_console, native_display=native_display)
         save(work / "r7-module-contract.json", contract)
         recipe = work / "recipe"
         derived = derive_recipe(repo, work / "recipe-r5-template", recipe, materializer, staging, portable,
-                                native_console=native_console)
+                                native_console=native_console, native_display=native_display)
         stage = {"complete": True, "kernel_release": RELEASE, "owner_native_linux_passes_added": 0,
                  "stage_source": identity(Path(__file__)), "staging_helpers": staging.identity(recipe / "stage_r5_fedora.py"),
                  "root_module_report": staging.identity(work / "root-module-report.json"),
@@ -1012,7 +1047,7 @@ def construct(repo, kernel, expected_build_sha, work, portable_bootstrap_build=N
                         "native probe payload changed during construction")
             require(os.readlink(root / NATIVE_PROBE_LINK) == NATIVE_PROBE_UNIT,
                     "native probe wants link changed during construction")
-        require(qualify_kernel(repo, kernel, expected_build_sha, native_console=native_console)[0] == build,
+        require(qualify_kernel(repo, kernel, expected_build_sha, native_console=native_console, native_display=native_display)[0] == build,
                 "R7 build inputs changed")
         if portable:
             require(qualify_portable_bootstrap(repo, portable_bootstrap_build) == portable,
@@ -1053,6 +1088,8 @@ if __name__ == "__main__":
                         help="reviewed portable early-init build-result.json; default uses frozen V4")
     parser.add_argument("--native-console", action="store_true",
                         help="construct the fresh 80-module native console profile with builtin ICC providers")
+    parser.add_argument("--native-display", action="store_true",
+                        help="require the matching fresh builtin DP/Type-C supplier profile")
     args = parser.parse_args()
     construct(args.repo, args.kernel_work, args.build_result_sha256, args.work, args.portable_bootstrap_build,
-              native_console=args.native_console)
+              native_console=args.native_console, native_display=args.native_display)
