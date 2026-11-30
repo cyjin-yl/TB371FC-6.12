@@ -1,0 +1,1164 @@
+{
+  "schema": "tb371fc-ps5169-r7-native-evidence-v1",
+  "date": "2026-11-30",
+  "scope": "R7 artifact qualification and bounded native QEMU driver-binding observation",
+  "physical_device_used_for_native_run": false,
+  "source": {
+    "driver_pull_request": "https://github.com/cyjin-yl/TB371FC-6.12/pull/46",
+    "driver_head": "ae0fe15deae2dc4d150052e11144d4231f04e642",
+    "driver_merge": "0e8d33d64293b81ea214d59a1cbb9a3651239fd7",
+    "driver_sha256": "e80b5421667b7fadcf7da51264efbe937a475f20f34901e1c36eaefc44858894",
+    "helper_sha256": {
+      "scripts/research/usb/ps5169_diagnostic_init.c": "db5bc25e27a42e263256f3ef1572b096d51d043785ca217d197c928e1f7eff1b",
+      "scripts/research/usb/build_ps5169_diagnostic_initramfs.py": "b28a8904d6f411054b94ac6367ce61c0b2bf0ffb9866964eee0a3f2faba91a3d"
+    }
+  },
+  "physical_evidence": {
+    "observation_date": "2026-11-30",
+    "device_serial": "HA1WFXQG",
+    "android_adapter": "3-0028",
+    "controller": "0xa84000",
+    "dt_node": "hq_redriver@28",
+    "driver": "ssusb redriver hq",
+    "fdt_export_date": "2026-11-29",
+    "fdt_retrieval_date": "2026-11-30",
+    "fdt_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207",
+    "fresh_raw_fdt_capture": false,
+    "revision_observed": false,
+    "supply_and_reset_verified": false
+  },
+  "kernel_build": {
+    "artifacts": {
+      "Image": {
+        "bytes": 41236488,
+        "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+      },
+      "Module.symvers": {
+        "bytes": 840095,
+        "sha256": "910621f3b120f05ef44871708ea3c6279d759c0e396913d73c926c35a046db5b"
+      },
+      "System.map": {
+        "bytes": 5682233,
+        "sha256": "c7c1ce4d45d408dd34ca2ae396f200923c395363cdab0990f37ee09d83c47c8f"
+      },
+      "board.dtb": {
+        "bytes": 126877,
+        "sha256": "af80b06f38b73ea42cb669a2897721ba7ecc5a99a8aa3d6d9c1e9ba132597730"
+      },
+      "kernel.btf": {
+        "bytes": 6493536,
+        "sha256": "1091aab76e09ee0680781f69b5cbb04cf8861581685a5ba256ce9bf49b6e9b61"
+      },
+      "kernel.config": {
+        "bytes": 223595,
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+      },
+      "kernel.release": {
+        "bytes": 38,
+        "sha256": "e5d6d6c7f2f77f9b3a111dccf683cf2da314db5b9df8817a0a21f0a458aa78c3"
+      },
+      "modules.builtin": {
+        "bytes": 22411,
+        "sha256": "8e48e26ff595ec1e6b647ab5115735325a2953a0b3649ad1c0ac21871a8ab8c0"
+      },
+      "modules.builtin.modinfo": {
+        "bytes": 170024,
+        "sha256": "6fa745ca9701548e092e340b4dc0458d39cbd4f858a86d35c17060f84169a9fa"
+      },
+      "modules.order": {
+        "bytes": 3681,
+        "sha256": "5212403b8f41945250af8d9972f7473e18efdda50717380e4a1ee08064416e64"
+      },
+      "signing-cert.der": {
+        "bytes": 1324,
+        "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+      }
+    },
+    "construction_profile": "r7-native-display-v1",
+    "finished_utc": "2026-11-30T02:52:55.334429+00:00",
+    "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+    "module_count": 84,
+    "passed": true
+  },
+  "module_build": {
+    "compile": {
+      "name": "r7-arm64-module3",
+      "argv": [
+        "make",
+        "-C",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "O=/work/continue-aadb-linux/r7-module-out",
+        "M=/work/continue-aadb-linux/r7-module",
+        "ARCH=arm64",
+        "LLVM=1",
+        "W=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "modules"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.6827132430044
+    },
+    "preprocessing": "DWARF stripped from the successfully compiled module before final signing",
+    "signing": "Completed R7 signing identity reused in place; no private key exported or copied",
+    "final_module": {
+      "path": "/work/continue-aadb-linux/r7-ps5169-qualified/ps5169.ko",
+      "bytes": 25537,
+      "sha256": "e5eccc1700e622249e322dd907aeb05f69dc4df9c2f412f47d4ee4ed72710776"
+    },
+    "final_qualification_steps": [
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "/work/continue-91bf-linux/repo/scripts/research/display/verify_module_signatures.py",
+          "--modules",
+          "/work/continue-aadb-linux/r7-ps5169-qualified",
+          "--certificate",
+          "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509",
+          "--expected-count",
+          "1",
+          "--output",
+          "/work/continue-aadb-linux/r7-qualified-signature.json"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "/work/continue-91bf-linux/repo/scripts/research/system-kernel/research7-rpmh-clock/verify_module_abi.py",
+          "--modules",
+          "/work/continue-aadb-linux/r7-ps5169-qualified",
+          "--release",
+          "6.12.114-tb371fc-research7-rpmh-clock",
+          "--symvers",
+          "/work/r7-rpmh-clock-display-91bf-01/out/Module.symvers",
+          "--expected-paths",
+          "/work/continue-aadb-linux/r7-ps5169-expected-paths.json",
+          "--expected-count",
+          "1",
+          "--output",
+          "/work/continue-aadb-linux/r7-qualified-abi.json"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "earlier_attempts_retained": "Initial prepared-output omissions, ABI debug-info rejection, and a signature-report placement error remain recorded in the local build logs. The final separate signature/ABI receipts below passed.",
+    "prior_r6_artifact_scope": "compile-only, unsigned; not a matching R7 runtime artifact"
+  },
+  "offline_signature": {
+    "certificate_chain_validation": false,
+    "compressed_modules_not_verified": [],
+    "expected_count": 1,
+    "finished_utc": "2026-11-30T03:02:39.265656+00:00",
+    "ignored_directory_symlinks": [],
+    "input_snapshot_stable": true,
+    "kernel_keyring_trust_verified": false,
+    "module_count": 1,
+    "module_loadability_verified": false,
+    "modules": [
+      {
+        "bytes": 25537,
+        "elf": {
+          "byte_order": "little",
+          "class": 64,
+          "machine": 183,
+          "sections": 40,
+          "type": "ET_REL"
+        },
+        "openssl_exit_code": 0,
+        "openssl_stderr": "CMS Verification successful\n",
+        "passed": true,
+        "path": "ps5169.ko",
+        "sha256": "e5eccc1700e622249e322dd907aeb05f69dc4df9c2f412f47d4ee4ed72710776",
+        "signature_info": {
+          "algo": 0,
+          "detached": true,
+          "hash": 0,
+          "id_type": 2,
+          "key_id_len": 0,
+          "padding_hex": "000000",
+          "signature_bytes": 681,
+          "signature_sha256": "04bdfc5b2b63a279648264adbed76c1484cba290c2f26188d04d3341c2b51700",
+          "signer_len": 0,
+          "signers": 1
+        },
+        "unsigned_bytes": 24816,
+        "unsigned_sha256": "5aeafcde9e5108db5d6a90584f2ce9ac9a7d0dfa36f0966af0fa93741ddf954f",
+        "verified_content_matches": true,
+        "verified_signer_der_sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+      }
+    ],
+    "modules_root": "/work/continue-aadb-linux/r7-ps5169-qualified",
+    "openssl": {
+      "path": "/usr/bin/openssl",
+      "version": "OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)"
+    },
+    "passed": true,
+    "private_key_accessed": false,
+    "public_certificate": {
+      "bytes": 1324,
+      "der_sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893",
+      "format": "DER",
+      "path": "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509",
+      "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+    },
+    "runtime_signature_enforcement_verified": false,
+    "schema_version": 1,
+    "scope": "offline ARM64 module structure and signature verification only",
+    "signer_source": "provided public certificate only",
+    "started_utc": "2026-11-30T03:02:38.564645+00:00",
+    "verifier_source": {
+      "bytes": 13706,
+      "sha256": "8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082"
+    }
+  },
+  "offline_abi": {
+    "btf_semantic_type_validation": false,
+    "input_snapshot_stable": true,
+    "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+    "module_count": 1,
+    "module_symvers": {
+      "bytes": 840095,
+      "sha256": "910621f3b120f05ef44871708ea3c6279d759c0e396913d73c926c35a046db5b"
+    },
+    "modules": [
+      {
+        "btf": {
+          "bytes": 1344,
+          "sha256": "5d19ab38dde2d30311b9b44a2b764ee6ba4845259538e8df791cc83aa796fd92"
+        },
+        "bytes": 25537,
+        "debug_info_stripped": true,
+        "imported_symbol_crcs_match": true,
+        "path": "ps5169.ko",
+        "sha256": "e5eccc1700e622249e322dd907aeb05f69dc4df9c2f412f47d4ee4ed72710776",
+        "strong_import_count": 39,
+        "vermagic": "6.12.114-tb371fc-research7-rpmh-clock SMP preempt mod_unload modversions aarch64",
+        "versioned_import_count": 40,
+        "weak_import_count": 0
+      }
+    ],
+    "passed": true,
+    "runtime_module_loading_verified": false,
+    "runtime_signature_enforcement_verified": false,
+    "schema_version": 1,
+    "scope": "offline module ABI, retained BTF and bounded BTF header/section checks"
+  },
+  "fresh_media": {
+    "passed": true,
+    "scope": "fresh diagnostic initramfs; no Fedora root filesystem",
+    "Image": {
+      "path": "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+      "bytes": 41236488,
+      "sha256": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859"
+    },
+    "dtb": {
+      "path": "/work/continue-aadb-linux/ps5169-board.dtb",
+      "bytes": 126861,
+      "sha256": "7adb233e9c7a06c1e7fb337bfbe534e07cb9a12cc993c540199414d354bfa30d"
+    },
+    "initramfs": {
+      "path": "/work/continue-aadb-linux/native-media001/ps5169-r7-diagnostic.cpio.gz",
+      "bytes": 3067729,
+      "sha256": "40e132493e4af4959f51623cefe985fb78fe01eda8657e825a4d7f21d49fbc21"
+    },
+    "init_source": {
+      "path": "/work/continue-aadb-linux/repo/scripts/research/usb/ps5169_diagnostic_init.c",
+      "bytes": 4467,
+      "sha256": "db5bc25e27a42e263256f3ef1572b096d51d043785ca217d197c928e1f7eff1b"
+    },
+    "init": {
+      "bytes": 706048,
+      "sha256": "4d1d02924c91a9ccf1c71bdb20a76b735d7f96c88055d9b756b6838ef7851f97"
+    },
+    "compile_command": [
+      "aarch64-linux-gnu-gcc",
+      "-static",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wl,--build-id=none",
+      "-o",
+      "/work/continue-aadb-linux/native-media001/init",
+      "/work/continue-aadb-linux/repo/scripts/research/usb/ps5169_diagnostic_init.c"
+    ],
+    "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+    "module_count": 85,
+    "modules": {
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/crypto/michael_mic.ko": {
+        "bytes": 9569,
+        "sha256": "a2ce34c8f1d7adbfa4533d9a9317ebcd6c259b22b4325927170c92186135127b"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/base/regmap/regmap-sdw.ko": {
+        "bytes": 14385,
+        "sha256": "55350d316179b074d34963687df0f7f30705d8e2818eee555161df467e7eedfa"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/bluetooth/btqca.ko": {
+        "bytes": 42601,
+        "sha256": "68c538fc26de54174969ec21b4552222c583f9f8b9dd14460dcbf1ed5de37527"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/bluetooth/hci_uart.ko": {
+        "bytes": 140473,
+        "sha256": "de101cb38384b244d81cddd0bcb0dc2859591519e9101176ffbfb7c8ac7e494b"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/camcc-sm8250.ko": {
+        "bytes": 75497,
+        "sha256": "897aa98b606822dbba2150d39d014e6a45fd3916dd458024a027e79adadabf75"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/dispcc-sm8250.ko": {
+        "bytes": 49585,
+        "sha256": "54d432a01a84065a5e94564223bc429a7ebb1c112d5285adf80f6dccb1366534"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/videocc-sm8250.ko": {
+        "bytes": 24441,
+        "sha256": "f623fa6ef7e0b827c94839fe45f41c1c719f83b1e6000941b44707ab188506da"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/gpu/drm/panel/panel-novatek-nt36523.ko": {
+        "bytes": 218497,
+        "sha256": "9bf2ce572d11b46ff67e8549952b6c4e550c4baca9257a59ed190ccab80446d3"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko": {
+        "bytes": 160137,
+        "sha256": "fc1191236c46bff46d5c35c590b339ed0d9eaa3306a03994f5b8838d179ecbd8"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/i2c/busses/i2c-qcom-cci.ko": {
+        "bytes": 27017,
+        "sha256": "2102bfdf793babbd6c38e1d8e00861bef1659c879c5df3cc1d68e56ca7d1a8cd"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/misc/pm8941-pwrkey.ko": {
+        "bytes": 21537,
+        "sha256": "ee6660c94d9157b4e3c2be5dea21f1858ffd8d33158b6ae445c5a71cde63d60a"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/touchscreen/novatek-nvt-ts.ko": {
+        "bytes": 16801,
+        "sha256": "6f55aa6e8c00277f317bede548c8ca53b0c8b41928739c2a323b85972ba8d738"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/touchscreen/nt36523/nt36523_ts.ko": {
+        "bytes": 103433,
+        "sha256": "31d1f7b76ed191a9ef6eee68a4b68d89d22cfc521bb5b4be539c1c4ad053bc08"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/icc-bcm-voter.ko": {
+        "bytes": 17337,
+        "sha256": "2edc751e980dcaaf8c18adbf4aa409021e15e76759f3e389614f5809243d86c9"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/icc-rpmh.ko": {
+        "bytes": 17297,
+        "sha256": "2329680bae34b16cb9862dcec1fac2c20661ef8d9dafe60428e97392e05b1596"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/interconnect_qcom.ko": {
+        "bytes": 7209,
+        "sha256": "99a9fc45d5a3c67813d9d6e676b58ecf4ea5881e39be3876d8a6c981a8779d43"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/qnoc-sm8250.ko": {
+        "bytes": 96769,
+        "sha256": "2e70c6e14b471a32a3313167043dc7ba353362562c41c8312f31045e9e50b13c"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/common/videobuf2/videobuf2-dma-contig.ko": {
+        "bytes": 29369,
+        "sha256": "43985ff8d11504f7076cd5b4f271d146a12091f5510d87c72994963fbda983c9"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/i2c/gc08a3.ko": {
+        "bytes": 37121,
+        "sha256": "b9177747953f0ca6988506496bf083aca7017ce9face35194cca8efb25a531a4"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/camss/qcom-camss.ko": {
+        "bytes": 405249,
+        "sha256": "fe42f42ef33f58bfa151a93693bc9d7f050e4edbd5a60a7c284f156a6d25028f"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-core.ko": {
+        "bytes": 252217,
+        "sha256": "e1517b386650f519a8334bd38cc8fdd6d6a07598a4df7283c278b76e8ec403e9"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-dec.ko": {
+        "bytes": 71609,
+        "sha256": "87dc338b0b96b0fc4e26698ba0bf81d3d0b349d1be68f1ee733034cf663daeb4"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-enc.ko": {
+        "bytes": 71009,
+        "sha256": "5a3b3421a7b655dadcf599ff91b209a674b98d08a58f8772b86f1e9b303f22f3"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/v4l2-core/v4l2-cci.ko": {
+        "bytes": 11553,
+        "sha256": "babad956397a15f7c1ead41638f16cc385ab6c260a0790fc496d051bcfe0b73b"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko": {
+        "bytes": 69409,
+        "sha256": "5bc25a56ff92a63347e4d126d8bb5147688a862d8eaa258d1d3bd03bf39ed4f1"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/usb/r8152.ko": {
+        "bytes": 219857,
+        "sha256": "6f20ee0982f80b02ba7ea4c52bfef0a11b3d26606be3d996ced0e0f9fa9c18f7"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/usb/r8153_ecm.ko": {
+        "bytes": 12169,
+        "sha256": "4c2905b3121be26f7931dd24ac8b4eba7062d2fd650ee575e2fc125f406ab372"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath.ko": {
+        "bytes": 91961,
+        "sha256": "c0d23a069628f05efd600fb1c0098ffe2775fe58f2aba9e67cbd8e09fdc7be63"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath11k/ath11k.ko": {
+        "bytes": 1051057,
+        "sha256": "46b9adeba11836c1d3e249790848449961a6ad0c7e9467ddded2b7f81ff89af0"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath11k/ath11k_pci.ko": {
+        "bytes": 108121,
+        "sha256": "5eb79e40091f1d46114b9c3b021772bc3bbb07260b5efd35f6489511280a58f2"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/wil6210/wil6210.ko": {
+        "bytes": 898793,
+        "sha256": "655b7ca2194c139a0cb6c00b215f364296ea33da524a4ba738e562d9bbe47c5e"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pci/pwrctl/pci-pwrctl-core.ko": {
+        "bytes": 12361,
+        "sha256": "493a48afe2a6755aa276061978d3fedd88004edd71761bea47006c58f624ba75"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pci/pwrctl/pci-pwrctl-pwrseq.ko": {
+        "bytes": 12593,
+        "sha256": "4c3684dc8dd3ecd2e3a00242c7a1aa43e45a804355bb4a88861a26496248cee4"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/phy/qualcomm/phy-qcom-qmp-pcie.ko": {
+        "bytes": 199553,
+        "sha256": "dc6cbfe2482ab0dad2034105150a652154b52a01bcb7f1095de5453505976cdb"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/phy/qualcomm/phy-qcom-snps-femto-v2.ko": {
+        "bytes": 26257,
+        "sha256": "17a1902211f905ef003f79fa74b66971d7a312df6fb8c3c5ff7f6cc5aba327f7"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pinctrl/qcom/pinctrl-lpass-lpi.ko": {
+        "bytes": 22265,
+        "sha256": "052ceccd4f7a49187ebd47355df7a140575bfa8c3514113a03ecc9a30c5dddb3"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.ko": {
+        "bytes": 15241,
+        "sha256": "de5360ff39793cafaed9e9c067236517ebc2ebdce894a4339d51306efde0ade1"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/power/sequencing/pwrseq-core.ko": {
+        "bytes": 35985,
+        "sha256": "062ff7d5ec4c79f569582bb960bea16a3b7106a29aa96975de67285a1e457487"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/power/sequencing/pwrseq-qcom-wcn.ko": {
+        "bytes": 20625,
+        "sha256": "85c7fb03df637c6052ef8b6da7d570b59b604757a8ed69527bac29e66070a72f"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/regulator/qcom-rpmh-regulator.ko": {
+        "bytes": 106065,
+        "sha256": "8b890f65a75ce414e82cabfa0dec7cb38a814a5fc42a1980df3139c4e20dbea9"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_common.ko": {
+        "bytes": 26257,
+        "sha256": "bf2231a15381eb7bd7ad3e7a927dca84b7bba6063bb3e4ebc8d349ad45291b92"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_pil_info.ko": {
+        "bytes": 10769,
+        "sha256": "025f04dd7df7898df846cf48dee87fe1572a91180df3aab7ff0ece4e47a1f434"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_q6v5.ko": {
+        "bytes": 19329,
+        "sha256": "ac65ee83f21ee675a6d159618538c4b6ed538847af9376e097abe1c9540a8b97"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_q6v5_pas.ko": {
+        "bytes": 71833,
+        "sha256": "6ffa99747ed789a463d726f7a48a5c5138db608f6770cebdfc4b6bdb8c0f0e9c"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_sysmon.ko": {
+        "bytes": 32161,
+        "sha256": "1233cf2cf52e44f8cfafd669893e59f5eff9dd37e2720a73b05c574907870037"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/apr.ko": {
+        "bytes": 31825,
+        "sha256": "c6627471cf75e999182ff239aab3595cc18144a3cbe7c3374745400e04436499"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/pdr_interface.ko": {
+        "bytes": 29057,
+        "sha256": "be6244f58cedc932ac545e1c02590f42de0964b9803d9c64978827680aa4cd12"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/qcom_pdr_msg.ko": {
+        "bytes": 13097,
+        "sha256": "f3a171d83740014b129e7df53a3c2188eee8053ab66e2ff5f7fce3e2ffc9a8a3"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/qmi_helpers.ko": {
+        "bytes": 35473,
+        "sha256": "e22587c53054b7930933933071ff7ffbb054fca044a3409929dc6636117b5d09"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soundwire/soundwire-bus.ko": {
+        "bytes": 184801,
+        "sha256": "12b0aff52d8efa7de17835b4a0b6b04a5b2dd5153c95ec180c218853e9a44745"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soundwire/soundwire-qcom.ko": {
+        "bytes": 57721,
+        "sha256": "70da59c92648c3d00d7d0506bc6bfa60e73767331928ebfeec6be47e9d0aae2a"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/usb/dwc3/dwc3-qcom.ko": {
+        "bytes": 31161,
+        "sha256": "5acb2765392c2e9f6670f975be0684426b036f6675bacf361e2b3780162a70a1"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/video/backlight/tb371fc-ktz8866.ko": {
+        "bytes": 14233,
+        "sha256": "ff523ee924a82dfffe1ce9a20574412065ebc21cb67c10712860c587e43d9ed2"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/virtio/virtio_dma_buf.ko": {
+        "bytes": 8561,
+        "sha256": "fa88ab123304ecdfff28763c1fa3e69b3be5771cc8ab65162b3fa4b3f68334aa"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/watchdog/qcom-wdt.ko": {
+        "bytes": 18505,
+        "sha256": "35018fdcadfd4f0d6007d7daf981edbf280f05271e10c3ff1222a18eae3942e5"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/watchdog/watchdog.ko": {
+        "bytes": 61649,
+        "sha256": "99532959af0b1c8af950f1c69fa0f5dfda43897b16e1b7fdb017e344e634c505"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/fs/autofs/autofs4.ko": {
+        "bytes": 96713,
+        "sha256": "65f6ff092c31977f8874878e65fef738df2d906a67f59fad71ae7df031205d8f"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/net/mac80211/mac80211.ko": {
+        "bytes": 1821577,
+        "sha256": "c1076f7fe2849f463485927dc74abc9fbd549cfa18dba1231952e8c4d3b7db31"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/net/wireless/cfg80211.ko": {
+        "bytes": 1842537,
+        "sha256": "b3e444ccd9b437b255b5d64f3d2a8b07d20967967fb71a29fc633199c7bccb15"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-macro-common.ko": {
+        "bytes": 11737,
+        "sha256": "95c24a6bd970a7ff4bf5263a1897159247a4d5b5464e54cfcdf837cfeb6f67cc"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-rx-macro.ko": {
+        "bytes": 172521,
+        "sha256": "3bfdf1748d86070d0ab791293bb9f43d7316ea62fad07da0306f56ec71847071"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-tx-macro.ko": {
+        "bytes": 156313,
+        "sha256": "822fce4b83dbd26258398465d3bc4e9cd4374b243f22001c7cb9cb06d1083cbc"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-va-macro.ko": {
+        "bytes": 82481,
+        "sha256": "d0b400c732c6d500c257944121def72d7bb5213054cecfc84e74b76e5dbbc4b4"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd-classh.ko": {
+        "bytes": 23193,
+        "sha256": "5b7709c5a59a69c497cc4de27b8caf399a590b1d3274d0942ef7e96f76d75621"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd-mbhc.ko": {
+        "bytes": 51561,
+        "sha256": "32a33e01f8fe3c002e23aa8de36a3b4b408badcb7db9a6d26704e89b495906e2"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd938x-sdw.ko": {
+        "bytes": 36481,
+        "sha256": "cb4e9cec2dea663b4e90e3ecbc26e4c6d4b5f41f9f11474dfbe60b2162d56428"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd938x.ko": {
+        "bytes": 163401,
+        "sha256": "62c78345278c47fda1daab7f9e320d2f5eb84cdf5757fc2ad249ae38a64eac48"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6adm.ko": {
+        "bytes": 25713,
+        "sha256": "bf7ee406c39e3a39886d6d567f2846dbe41e09dfc0a52d1cf2397bc82ac1d6bd"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe-clocks.ko": {
+        "bytes": 14225,
+        "sha256": "e69b7cdd52424d211f4d70b6c18f50f195783c7f076fb8dd1676dbcbde849a43"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe-dai.ko": {
+        "bytes": 94569,
+        "sha256": "2f54502fbd4ef6daf8565d22ade5d6aaf688da6ef266dd5a0781bf785ebfa404"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe.ko": {
+        "bytes": 37665,
+        "sha256": "7907ec074827950328569ca7f308977e341ee6da9536093e172f0a5cd8880437"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6apm-dai.ko": {
+        "bytes": 42553,
+        "sha256": "89778199d5f6ffa89eec23105700ada545229852c1506273ae0227df0b48c582"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6apm-lpass-dais.ko": {
+        "bytes": 19321,
+        "sha256": "d28a9b8597c87616d02e42fa6c74dd8ef14bda414fd389b83f988a76e6bf52da"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6asm-dai.ko": {
+        "bytes": 55953,
+        "sha256": "821332c28d8ce4d78f6dd1edd66451eba94d5e2539ac64c21ef97e1ff5761af6"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6asm.ko": {
+        "bytes": 47769,
+        "sha256": "81c340614e8f6694c1f549b6e2766ca4069313dee86b8c33b951f563cad48ba6"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6core.ko": {
+        "bytes": 18249,
+        "sha256": "d09ff327755e280ea1afe6a90aad563ad1a0765411de403179169063a320b737"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6prm-clocks.ko": {
+        "bytes": 12761,
+        "sha256": "29abef9ed96283a01ccc0e90504d4b926025c63dbaeb5b79a0c7ceecc6b79181"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6prm.ko": {
+        "bytes": 15729,
+        "sha256": "3d1d6d21016370ce0a21c46c8a396d51449adf4bd01598d49cb8a45ec51cdcf8"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6routing.ko": {
+        "bytes": 594353,
+        "sha256": "3319e240e848dbb034a64bdae5675f6d94a3d77c7f73e3f2f9a8408f23f78f65"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/snd-q6apm.ko": {
+        "bytes": 80401,
+        "sha256": "82d6564ef6cf115a0b28d1535b8a46979c8d58950713fb08050c6309f68eae6d"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/snd-q6dsp-common.ko": {
+        "bytes": 55017,
+        "sha256": "eba85aa3263d1be09a64a30df416c6f14461844038b1ce3135ed225264316f72"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-qcom-common.ko": {
+        "bytes": 18721,
+        "sha256": "d204d63af819c0fce6b59263ac5a2188b729695c94dafb2d7d74535acf33994f"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-qcom-sdw.ko": {
+        "bytes": 11401,
+        "sha256": "8aee91efffd39988105ca03b490c02722b1bad6315bfc02f85be104dfa6cba4c"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-sm8250.ko": {
+        "bytes": 14409,
+        "sha256": "c6c400aca39e4f8567ad3e217ea683f975d0b3f4d83815371fcd177f0fc1102e"
+      },
+      "lib/modules/6.12.114-tb371fc-research7-rpmh-clock/extra/ps5169.ko": {
+        "bytes": 25537,
+        "sha256": "e5eccc1700e622249e322dd907aeb05f69dc4df9c2f412f47d4ee4ed72710776"
+      }
+    },
+    "source_build": {
+      "bytes": 36127,
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    },
+    "signature_certificate": {
+      "bytes": 1324,
+      "der_sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893",
+      "format": "DER",
+      "path": "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509",
+      "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+    },
+    "old_initramfs_read": false,
+    "host_filesystems_mounted": false,
+    "guest_executed": false,
+    "physical_device_used": false,
+    "required_commandline": [
+      "rdinit=/init",
+      "module.sig_enforce=1"
+    ],
+    "archive_entries": 158
+  },
+  "qemu_only_dt_handoff": {
+    "scope": "QEMU-only bootloader reference handoff over PS5169 candidate DT",
+    "physical_board_dtb_unchanged": true,
+    "runtime_dtb": "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+    "runtime_dtb_sha256": "9247c393f60ecd25eb44877c79d67e6ddcda3d3046d92b341f875c3f06441faa",
+    "runtime_dtb_bytes": 126949,
+    "changes": [
+      {
+        "path": "/aliases",
+        "property": "serial0",
+        "old_hex": null,
+        "new_hex": "2f736f6340302f67656e69717570406163303030302f73657269616c4061393030303000"
+      },
+      {
+        "path": "/memory@80000000",
+        "property": "reg",
+        "old_hex": "00000000800000000000000000000000",
+        "new_hex": "0000000080000000000000003bb0000000000000c000000000000001c0000000"
+      },
+      {
+        "path": "/soc@0/clock-controller@3d90000",
+        "property": "power-domains",
+        "old_hex": null,
+        "new_hex": "0000003500000000"
+      },
+      {
+        "path": "/soc@0/geniqup@ac0000/serial@a90000",
+        "property": "status",
+        "old_hex": "64697361626c656400",
+        "new_hex": "6f6b617900"
+      }
+    ],
+    "power_domain_provider": "/soc@0/rsc@18200000/power-controller",
+    "source_reference_dtb_sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+    "commands": [
+      [
+        "fdtput",
+        "-t",
+        "s",
+        "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+        "/aliases",
+        "serial0",
+        "/soc@0/geniqup@ac0000/serial@a90000"
+      ],
+      [
+        "fdtput",
+        "-t",
+        "x",
+        "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+        "/memory@80000000",
+        "reg",
+        "0",
+        "80000000",
+        "0",
+        "3bb00000",
+        "0",
+        "c0000000",
+        "1",
+        "c0000000"
+      ],
+      [
+        "fdtput",
+        "-t",
+        "x",
+        "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+        "/soc@0/clock-controller@3d90000",
+        "power-domains",
+        "35",
+        "0"
+      ],
+      [
+        "fdtput",
+        "-t",
+        "s",
+        "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+        "/soc@0/geniqup@ac0000/serial@a90000",
+        "status",
+        "okay"
+      ]
+    ]
+  },
+  "qemu": {
+    "pull_request": "https://github.com/cyjin-yl/qemu-tb371fc/pull/103",
+    "head": "5b0f9b89a35ae52c7eeebe7085b35894bb5a0852",
+    "merged_to": "tb371fc-verified-completeness-r2-9811",
+    "merge": "efbd6e1a5b1064568b001e89df6e36ee6529bc4b",
+    "default_branch_merge_claimed": false,
+    "result": "https://github.com/cyjin-yl/qemu-tb371fc/blob/5b0f9b89a35ae52c7eeebe7085b35894bb5a0852/tb371fc/docs/ps5169-reference-result-20261130.json",
+    "synthetic_handoff": {
+      "bytes": 256,
+      "sha256": "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c",
+      "revision": "0xbeef",
+      "physical_revision_claimed": false
+    },
+    "qtest_checks_passed": 11
+  },
+  "runs": {
+    "native001": {
+      "launch": {
+        "argv": [
+          "timeout",
+          "90s",
+          "nice",
+          "-n",
+          "10",
+          "taskset",
+          "-c",
+          "0,1",
+          "env",
+          "LD_LIBRARY_PATH=/work/continue-aadb-linux/native-media001/runtime-libs",
+          "/work/continue-aadb-linux/native-media001/qemu-system-aarch64",
+          "-M",
+          "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off,ktz8866-reference=on,ps5169-reference=on",
+          "-accel",
+          "tcg,thread=multi",
+          "-m",
+          "8G",
+          "-smp",
+          "8",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nic",
+          "none",
+          "-serial",
+          "file:/work/continue-aadb-linux/native-media001/native-serial.log",
+          "-kernel",
+          "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+          "-initrd",
+          "/work/continue-aadb-linux/native-media001/ps5169-r7-diagnostic.cpio.gz",
+          "-dtb",
+          "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+          "-append",
+          "console=ttyMSM0,115200n8 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init module.sig_enforce=1 loglevel=8 panic=0 initcall_debug",
+          "-d",
+          "guest_errors,unimp",
+          "-D",
+          "/work/continue-aadb-linux/native-media001/native-mmio.log",
+          "-global",
+          "qcom-tcsr-mutex.boot-unlocked-reference=on",
+          "-global",
+          "qcom-pdc.reference-version=0x20000",
+          "-global",
+          "qcom-refgen.boot-disabled-reference=on",
+          "-global",
+          "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+          "-global",
+          "qcom-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-gpucc.enabled-reference=on",
+          "-global",
+          "qcom-noc-qos.enabled-reference=on",
+          "-global",
+          "qcom-smmuv500.enabled-reference=on",
+          "-global",
+          "qcom-smmuv500.reference-hw-version=0x02000000",
+          "-global",
+          "qcom-tsens24xx.enabled-reference=on",
+          "-global",
+          "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+          "-global",
+          "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+          "-global",
+          "qcom-cpufreq-hw-epss.enabled-reference=on",
+          "-global",
+          "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+          "-global",
+          "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+          "-global",
+          "qcom-mdss-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-video-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dispcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-videocc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-pll.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dp-pll.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-llcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-geni-hs.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-qce-bam.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-rsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+          "-global",
+          "qcom-sm8250-dispcc.lucid-status-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-host.enabled-reference=on",
+          "-global",
+          "ps5169-reference.handoff-file=/work/continue-aadb-linux/native-media001/synthetic-handoff.bin",
+          "-global",
+          "ps5169-reference.firmware-powered=on"
+        ],
+        "resource_gate": {
+          "cgroup": {
+            "memory.max": 8589934592,
+            "memory.current": 25112576
+          },
+          "host_available_bytes": 25139212288,
+          "preexisting_qemu_pids": [],
+          "cpu_affinity": [
+            0,
+            1
+          ]
+        },
+        "input_sha256": {
+          "/work/continue-aadb-linux/native-media001/qemu-system-aarch64": "b51a07a0bdc4f34574637e44baa7501129240b9da6135a266b36bbece3f56b2c",
+          "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+          "/work/continue-aadb-linux/native-media001/ps5169-r7-diagnostic.cpio.gz": "40e132493e4af4959f51623cefe985fb78fe01eda8657e825a4d7f21d49fbc21",
+          "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb": "9247c393f60ecd25eb44877c79d67e6ddcda3d3046d92b341f875c3f06441faa"
+        },
+        "started_utc": "2026-11-30T03:34:20Z",
+        "scope": "single bounded direct QEMU child in existing build container; no custom observer or new container",
+        "physical_device_used": false
+      },
+      "serial": {
+        "bytes": 182684,
+        "sha256": "e7a872e2fdce465696149f895fa6f94a207612f8ae435f8d7d09f4992c86e07f",
+        "tail": [
+          "[    8.913762] calling  amba_stub_drv_init+0x0/0x58 @ 1",
+          "[    8.914531] initcall amba_stub_drv_init+0x0/0x58 returned 0 after 478 usecs",
+          "[    8.915572] calling  clk_disable_unused+0x0/0x208 @ 1",
+          "[    8.915904] clk: Disabling unused clocks"
+        ]
+      },
+      "console": {
+        "bytes": 72,
+        "sha256": "8753a85df3beafd430fdcc334a8b424deb977456bb9b2016d3f33a1dadc89f89",
+        "tail": [
+          "qemu-system-aarch64: terminating on signal 15 from pid 368605 (timeout)"
+        ]
+      },
+      "driver_bound_observed": false,
+      "diagnostic_completed": false,
+      "diagnostic_passed": false,
+      "timeout_exit_code": null,
+      "exit_code_recorded": false,
+      "termination_observed": "QEMU console reports SIGTERM from the timeout process; its tmux window was not retained for an exit-code observation",
+      "observation": "Serial output ends at clk: Disabling unused clocks; CPU deadlock is not established by silence alone"
+    },
+    "native002": {
+      "launch": {
+        "argv": [
+          "timeout",
+          "180s",
+          "nice",
+          "-n",
+          "10",
+          "taskset",
+          "-c",
+          "0,1",
+          "env",
+          "LD_LIBRARY_PATH=/work/continue-aadb-linux/native-media001/runtime-libs",
+          "/work/continue-aadb-linux/native-media001/qemu-system-aarch64",
+          "-M",
+          "tb371fc,kernel-load-base=0xa0000000,rpmh-profile=reference,rpmh-boot-configured=on,aop-profile=reference-qdss-vote,smem-profile=reference-empty,hyp-timer-ppi=10,spmi-profile=reference,geni-i2c-enabled=on,geni-i2c-native-se4=on,prng-virtual=on,stm-legacy-devarch-reference=on,psci-cpuidle-reference=on,usb-reference=on,sde-rsc-init-reference=off,ktz8866-reference=on,ps5169-reference=on",
+          "-accel",
+          "tcg,thread=multi",
+          "-m",
+          "8G",
+          "-smp",
+          "8",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nic",
+          "none",
+          "-serial",
+          "file:/work/continue-aadb-linux/native-media001/native002-serial.log",
+          "-kernel",
+          "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image",
+          "-initrd",
+          "/work/continue-aadb-linux/native-media001/ps5169-r7-diagnostic.cpio.gz",
+          "-dtb",
+          "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb",
+          "-append",
+          "console=ttyMSM0,115200n8 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init module.sig_enforce=1 loglevel=8 panic=0 initcall_debug clk_ignore_unused",
+          "-d",
+          "guest_errors,unimp",
+          "-D",
+          "/work/continue-aadb-linux/native-media001/native002-mmio.log",
+          "-global",
+          "qcom-tcsr-mutex.boot-unlocked-reference=on",
+          "-global",
+          "qcom-pdc.reference-version=0x20000",
+          "-global",
+          "qcom-refgen.boot-disabled-reference=on",
+          "-global",
+          "qcom-gpu-cx-gdsc.boot-collapsed-reference=on",
+          "-global",
+          "qcom-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-gpucc.enabled-reference=on",
+          "-global",
+          "qcom-noc-qos.enabled-reference=on",
+          "-global",
+          "qcom-smmuv500.enabled-reference=on",
+          "-global",
+          "qcom-smmuv500.reference-hw-version=0x02000000",
+          "-global",
+          "qcom-tsens24xx.enabled-reference=on",
+          "-global",
+          "qcom-tsens24xx.reference-boot-enable-mask=0xffff",
+          "-global",
+          "qcom-tsens24xx.reference-temperature-millicelsius=25000",
+          "-global",
+          "qcom-cpufreq-hw-epss.enabled-reference=on",
+          "-global",
+          "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+          "-global",
+          "qcom-sm8250-rpmh.reference-wait-mask-reserved=on",
+          "-global",
+          "qcom-mdss-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-video-gdsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dispcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-videocc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-pll.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-dp-pll.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-llcc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-rpm-stats-offset.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-ddr-stats-offset.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-geni-hs.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-qce-bam.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-rsc.enabled-reference=on",
+          "-global",
+          "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+          "-global",
+          "qcom-sm8250-dispcc.lucid-status-reference=on",
+          "-global",
+          "qcom-sm8250-dsi-host.enabled-reference=on",
+          "-global",
+          "ps5169-reference.handoff-file=/work/continue-aadb-linux/native-media001/synthetic-handoff.bin",
+          "-global",
+          "ps5169-reference.firmware-powered=on"
+        ],
+        "input_sha256": {
+          "/work/continue-aadb-linux/native-media001/qemu-system-aarch64": "b51a07a0bdc4f34574637e44baa7501129240b9da6135a266b36bbece3f56b2c",
+          "/work/r7-rpmh-clock-display-91bf-01/artifacts/Image": "481ecf5173c06ba84a0ddd89734588d7674cbe8d683d3c554e7ff86068dd5859",
+          "/work/continue-aadb-linux/native-media001/ps5169-r7-diagnostic.cpio.gz": "40e132493e4af4959f51623cefe985fb78fe01eda8657e825a4d7f21d49fbc21",
+          "/work/continue-aadb-linux/native-media001/ps5169-qemu-handoff.dtb": "9247c393f60ecd25eb44877c79d67e6ddcda3d3046d92b341f875c3f06441faa"
+        },
+        "parent_launch_sha256": "8553fa883f614d1b00ee752400f6844f4e3c5018d0c5ee228f5efd7f9a2bb4fb",
+        "scope": "diagnostic clk_ignore_unused variant only, not a production clock fix",
+        "resource_gate": {
+          "active_qemu": [],
+          "memory": {
+            "memory.max": 8589934592,
+            "memory.current": 17633280
+          },
+          "host_available_bytes": 24174317568
+        },
+        "started_utc": "2026-11-30T03:38:00Z"
+      },
+      "result": {
+        "scope": "native R7 under explicit QEMU reference profiles with diagnostic clk_ignore_unused",
+        "kernel_and_initramfs_match": true,
+        "driver_bound_observed": true,
+        "bindings": [
+          {
+            "device": "9-0028",
+            "name": "tb371fc-ps5169",
+            "driver": "../../../../../../../bus/i2c/drivers/ps5169"
+          },
+          {
+            "device": "9-0028",
+            "name": "tb371fc-ps5169",
+            "driver": "../../../../../../../bus/i2c/drivers/ps5169"
+          }
+        ],
+        "module_loads": [
+          {
+            "path": "kernel/drivers/regulator/qcom-rpmh-regulator.ko",
+            "result": 0,
+            "errno": 0
+          },
+          {
+            "path": "kernel/drivers/interconnect/qcom/icc-bcm-voter.ko",
+            "result": 0,
+            "errno": 0
+          },
+          {
+            "path": "kernel/drivers/interconnect/qcom/interconnect_qcom.ko",
+            "result": 0,
+            "errno": 0
+          },
+          {
+            "path": "kernel/drivers/interconnect/qcom/icc-rpmh.ko",
+            "result": 0,
+            "errno": 0
+          },
+          {
+            "path": "kernel/drivers/interconnect/qcom/qnoc-sm8250.ko",
+            "result": 0,
+            "errno": 0
+          },
+          {
+            "path": "extra/ps5169.ko",
+            "result": 0,
+            "errno": 0
+          }
+        ],
+        "signature_enforcement_argument_observed": true,
+        "diagnostic_completed": false,
+        "diagnostic_passed": false,
+        "timeout_exit_code": 124,
+        "last_serial_line": "[  133.357868] random: crng init done",
+        "serial": {
+          "path": "/work/continue-aadb-linux/native-media001/native002-serial.log",
+          "bytes": 207326,
+          "sha256": "9b455dea2ebf50a6a8b7e338312d945d4d15d0cbf10c351983e2202b85baf3a5"
+        },
+        "launch_sha256": "dbe17d5823e75dbb95a0b4ee2ee5ccd3a53d7be5a948b1210055a467912d856c",
+        "physical_device_used": false,
+        "production_clock_fix_claimed": false
+      },
+      "unique_binding": {
+        "device": "9-0028",
+        "name": "tb371fc-ps5169",
+        "driver_basename": "ps5169",
+        "observed": true
+      },
+      "duplicate_lines": "Boot console and normal console repeat the binding line; this is one unique device",
+      "serial_excerpt": [
+        "[   10.018243] tb371fc-ps5169: diagnostic init entered",
+        "[   10.026146] tb371fc-ps5169: kernel_release=6.12.114-tb371fc-research7-rpmh-clock",
+        "[   10.035871] tb371fc-ps5169: /proc/cmdline: console=ttyMSM0,115200n8 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init module.sig_enforce=1 loglevel=8 panic=0 initcall_debug clk_ignore_unused",
+        "[   10.312726] tb371fc-ps5169: finit_module kernel/drivers/regulator/qcom-rpmh-regulator.ko result=0 errno=0",
+        "[   11.629857] tb371fc-ps5169: finit_module kernel/drivers/interconnect/qcom/icc-bcm-voter.ko result=0 errno=0",
+        "[   11.692688] tb371fc-ps5169: finit_module kernel/drivers/interconnect/qcom/interconnect_qcom.ko result=0 errno=0",
+        "[   11.783080] tb371fc-ps5169: finit_module kernel/drivers/interconnect/qcom/icc-rpmh.ko result=0 errno=0",
+        "[   12.187829] tb371fc-ps5169: finit_module kernel/drivers/interconnect/qcom/qnoc-sm8250.ko result=0 errno=0",
+        "[   13.131664] tb371fc-ps5169: finit_module extra/ps5169.ko result=0 errno=0",
+        "[   33.284260] tb371fc-ps5169: i2c 9-0028 name=tb371fc-ps5169 driver=../../../../../../../bus/i2c/drivers/ps5169",
+        "[   33.284260] tb371fc-ps5169: i2c 9-0028 name=tb371fc-ps5169 driver=../../../../../../../bus/i2c/drivers/ps5169"
+      ],
+      "next_unresolved": "No PS5169_NATIVE_DIAGNOSTIC_DONE marker before the 180-second timeout; later guest output reaches random: crng init done"
+    }
+  },
+  "verification_boundaries": {
+    "matching_offline_r7_abi_and_signature": true,
+    "native_supplier_and_ps5169_module_loading_observed": true,
+    "exact_native_i2c_driver_binding_observed": true,
+    "native_diagnostic_completed": false,
+    "native_diagnostic_passed": false,
+    "production_clock_handoff_fixed": false,
+    "physical_mainline_boot_verified": false,
+    "physical_usb_dp_operation_verified": false,
+    "fedora_or_display_acceptance_claimed": false
+  },
+  "cross_track_index": [
+    {
+      "track": "physical I2C -> Linux -> QEMU",
+      "links": [
+        "https://github.com/cyjin-yl/TB371FC-6.12/pull/46",
+        "https://github.com/cyjin-yl/qemu-tb371fc/pull/103"
+      ],
+      "level": "Stock hardware binding informed the board-compatible driver and DT; the digital model executes that candidate under explicit synthetic handoff inputs"
+    },
+    {
+      "track": "physical EL0 -> UniXNU compatibility",
+      "links": [
+        "https://github.com/cyjin-yl/UniXNU-tb371fc/pull/49",
+        "https://github.com/cyjin-yl/UniXNU-tb371fc/pull/50",
+        "https://github.com/cyjin-yl/UniXNU-tb371fc/pull/47"
+      ],
+      "pr49_main_merge": "04ea45aa15b317881c1016cc5bb7e586a922730b",
+      "pr50_integration_merge": "2983875b65eae5c61fa0ee6dee7d45ce2a57e021",
+      "pr47_main_merge": "88cd551ff96e773827ff70a9a3e41c7aa769456a",
+      "level": "Physical production QARMA and Linux syscall probes support compatibility work; they do not establish a native UniXNU boot"
+    },
+    {
+      "track": "physical own-GLSL -> QEMU GPU",
+      "links": [
+        "https://github.com/cyjin-yl/qemu-tb371fc/pull/100"
+      ],
+      "head": "5ecbb646f7ec4b5cf37dda1846be648583d7d628",
+      "merge": "0d942cc86f2b56abd5b5488f31196ad276ad0001",
+      "merged_to": "feat/tb371fc-native-adreno-execution-cf805",
+      "level": "Original own-GLSL source/reload capture informs the full MMIO GPU execution result; this separate branch integration is not part of the PS5169 diagnostic binary"
+    }
+  ]
+}
