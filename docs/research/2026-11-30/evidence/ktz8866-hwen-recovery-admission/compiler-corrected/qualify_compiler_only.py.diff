@@ -1,0 +1,71 @@
+--- /build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/qualify_compiler_only.py
++++ /build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/qualify_compiler_only.py
+@@ -1,12 +1,12 @@
+ #!/usr/bin/env python3
+ """Actual finite compiler admission only; never constructs a kernel or recovery."""
+ from __future__ import annotations
+-import argparse,hashlib,importlib.util,json,math,os,re,select,selectors,shutil,signal,stat,subprocess,sys,time,traceback,types
++import argparse,fcntl,hashlib,importlib.util,json,math,os,re,select,selectors,shutil,signal,stat,subprocess,sys,time,traceback,types
+ from pathlib import Path
+ from datetime import datetime,timezone
+ 
+ CONTROL=Path("/build-hwen-91bf/hwen-control-recovery-01")
+-PREP=CONTROL/"hwen-compiler-admission-preparation01"
++PREP=CONTROL/"hwen-compiler-admission-preparation01/revision02"
+ SELF=PREP/"qualify_compiler_only.py"
+ PRODUCER=CONTROL/"hwen-continuation-preparation03/revision02/continue_hwen.py"
+ SUPPORT=CONTROL/"ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py"
+@@ -20,6 +20,7 @@
+ cancelled=None
+ allowed=set()
+ audit_counts={"forbidden_opens":0,"writes":0,"spawn_attempts":0,"forbidden_calls":0}
++allowed_readonly_fd_wraps=0
+ def check(ok,msg):
+  if cancelled is not None:raise InterruptedError("compiler admission cancelled")
+  if time.monotonic()-started>=BUDGET:raise TimeoutError("compiler-only body deadline")
+@@ -40,14 +41,33 @@
+  cancelled=sig
+  raise InterruptedError("compiler-only signal "+str(sig))
+ def audit(event,args):
++ global allowed_readonly_fd_wraps
+  if event in ("subprocess.Popen","os.system","os.posix_spawn","os.posix_spawnp","os.fork","os.forkpty") or event.startswith("os.exec"):
+   audit_counts["spawn_attempts"]+=1;raise AssertionError("compiler-only body forbids subprocesses")
+  if event in ("os.mkdir","os.remove","os.rename","os.rmdir","os.link","os.symlink","os.truncate"):
+   audit_counts["writes"]+=1;raise AssertionError("compiler-only body forbids filesystem writes")
+  if event=="open":
+   path,mode,flags=args
+-  if not isinstance(path,(str,bytes)) or os.fsdecode(path) not in allowed or type(flags) is not int or flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND):
+-   audit_counts["forbidden_opens"]+=1;raise AssertionError("compiler-only body forbidden open")
++  safe_flags=type(flags) is int and not flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)
++  if type(path) is int and path>=0 and safe_flags:
++   # os.fdopen used by the frozen read_current emits a second open event.
++   # Admit only a read-only fd for the exact same currently allowed inode.
++   try:
++    descriptor_flags=fcntl.fcntl(path,fcntl.F_GETFL)
++    target=os.readlink("/proc/self/fd/%d"%path)
++    file_stat=os.fstat(path)
++    target_stat=Path(target).lstat() if target in allowed else None
++    accepted=(descriptor_flags&os.O_ACCMODE)==os.O_RDONLY and target_stat is not None
++    accepted=accepted and stat.S_ISREG(file_stat.st_mode) and file_stat.st_uid==file_stat.st_gid==0 and file_stat.st_nlink==1
++    accepted=accepted and {k:getattr(file_stat,k) for k in KEYS}=={k:getattr(target_stat,k) for k in KEYS}
++   except (OSError,ValueError):
++    accepted=False
++   if accepted:
++    allowed_readonly_fd_wraps+=1
++    return
++  elif isinstance(path,(str,bytes)) and os.fsdecode(path) in allowed and safe_flags:
++   return
++  audit_counts["forbidden_opens"]+=1;raise AssertionError("compiler-only body forbidden open")
+ def profile(frame,event,arg):
+  if event=="call" and frame.f_code.co_filename==str(PRODUCER) and frame.f_code.co_name in {
+     "build","main","qualify_candidate","admit_launch","load_parent","load_previous_failure","__init__","run"}:
+@@ -138,7 +158,8 @@
+    if not record["source_before_after_equal"]:record.update(complete=False,passed=False,error="compiler source changed")
+    record["no_children_after_ECHILD"]=no_children()
+   except BaseException as error:record.update(complete=False,passed=False,final_check_error=repr(error))
+-  record.update(audit=audit_counts,finished_utc=utc(),elapsed_seconds=time.monotonic()-started,cancelled_signal=cancelled)
++  record.update(audit=audit_counts,allowed_readonly_fd_wraps=allowed_readonly_fd_wraps,
++   readonly_fd_self_metadata_checks_performed=True,finished_utc=utc(),elapsed_seconds=time.monotonic()-started,cancelled_signal=cancelled)
+   if cancelled is not None or record["elapsed_seconds"]>=BUDGET or any(audit_counts.values()):record.update(complete=False,passed=False)
+   signal.setitimer(signal.ITIMER_REAL,0)
+   sys.setprofile(None)

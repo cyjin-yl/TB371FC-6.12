@@ -1,0 +1,170 @@
+{
+  "actual_baseline_qualified": false,
+  "actual_body_exit_zero_wait_reap_ECHILD_and_absent": true,
+  "actual_groups": 12,
+  "actual_module_signature_or_ABI_verified": false,
+  "all_source_full_stat_pairs_equal": true,
+  "body_elapsed_seconds": 10.281503525970038,
+  "checks": [
+    {
+      "elapsed_seconds": 0.002993002999573946,
+      "name": "closed-origin-set",
+      "negative_count": 6,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.003075426968280226,
+      "name": "actual-copy-path-and-identity",
+      "negative_count": 7,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.006484021956566721,
+      "name": "only-lost-8415-variant",
+      "negative_count": 10,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.008661611995194107,
+      "name": "full-integer-current-stat",
+      "negative_count": 9,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.02966683398699388,
+      "name": "two-real-failure-histories",
+      "negative_count": 8,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.0083528240211308,
+      "name": "paired-baseline-delegation-fake-adapter",
+      "negative_count": 7,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.00020247104112058878,
+      "name": "all-unbound-gates-before-effects",
+      "negative_count": 12,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.8478973710443825,
+      "name": "compiler-metadata-and-fake-live-boundaries",
+      "negative_count": 20,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.01857114996528253,
+      "name": "thirteen-fresh-phases-and-inventory-reads",
+      "negative_count": 10,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.013681153999641538,
+      "name": "current-certificate-and-84-payload-relations",
+      "negative_count": 11,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.008260630012955517,
+      "name": "input-drift-and-historical-namespace",
+      "negative_count": 9,
+      "passed": true
+    },
+    {
+      "elapsed_seconds": 0.015507803997024894,
+      "name": "explicit-new-schema-and-limited-claims",
+      "negative_count": 13,
+      "passed": true
+    }
+  ],
+  "complete": true,
+  "evidence": {
+    "body": {
+      "bytes": 47395,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/result.json",
+      "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+      "stat": {
+        "st_ctime_ns": 1796061795064117621,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207274,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061795064117621,
+        "st_nlink": 1,
+        "st_size": 47395,
+        "st_uid": 1000
+      }
+    },
+    "host": {
+      "bytes": 15971,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/host-result.json",
+      "sha256": "e168dee50f06b94447f950b4c2b53228e1ea9dc8c6b770e7211ea5198e37e371",
+      "stat": {
+        "st_ctime_ns": 1796061795972166722,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206935,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061795971166668,
+        "st_nlink": 1,
+        "st_size": 15971,
+        "st_uid": 1000
+      }
+    },
+    "log": {
+      "bytes": 47395,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/metadata-tests.log",
+      "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+      "stat": {
+        "st_ctime_ns": 1796061795063117567,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207273,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061795063117567,
+        "st_nlink": 1,
+        "st_size": 47395,
+        "st_uid": 1000
+      }
+    },
+    "parent": {
+      "bytes": 14014,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/build-result.json",
+      "sha256": "e99bcea58721f7852cc406d403de6cdfea88ff08c022f2fa3f319fd143f031e7",
+      "stat": {
+        "st_ctime_ns": 1796061795062117513,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207272,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061795062117513,
+        "st_nlink": 1,
+        "st_size": 14014,
+        "st_uid": 1000
+      }
+    }
+  },
+  "four_actual_host_clients_exit_zero_wait_reap_ECHILD": true,
+  "host_elapsed_seconds": 54.993292119004764,
+  "mode": "host-only review of pinned original actual test receipts; no test rerun",
+  "negative_cases": 122,
+  "parent_elapsed_seconds": 20.880997792992275,
+  "passed": true,
+  "production_gates_bound": false,
+  "python_integer_nanoseconds_preserved": true,
+  "real_production_read_current_fd_path_exercised": false,
+  "reviewed_utc": "2026-11-30T18:06:35.457704+00:00",
+  "schema": "tb371fc-hwen-recovery-v3-metadata-root-actual-review-v1",
+  "separate_actual_compiler_admission_body_sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+  "test_nature": {
+    "actual_inputs": "pinned original failed-history and compiler small public records",
+    "compiler_evidence": "actual selected construction/probe metadata; no full inventory hash qualification",
+    "live_namespace": "explicit fake metadata backend only",
+    "runtime": "one parent-owned Python test body only; no body children",
+    "synthetic": "43-origin current descriptors, baseline pair adapter, nonconstruction inventory envelope, 13-phase build and 84 signature/ABI metadata"
+  },
+  "three_protected_production_paths_absent": true,
+  "whole_recovery_or_build_qualified": false
+}

@@ -1,0 +1,183 @@
+{
+  "actual_body_exit_zero_wait_reap_ECHILD_and_absent": true,
+  "actual_readonly_fd_wraps": 22,
+  "actual_signature_or_ABI_verified": false,
+  "admission_source": {
+    "bytes": 138935,
+    "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+  },
+  "all_source_and_evidence_full_stat_pairs_equal": true,
+  "body_elapsed_seconds": 17.865709777979646,
+  "compiler_closure_file_created": false,
+  "compiler_coverage": {
+    "global_final_source_stat_claimed": false,
+    "inventory_entries": 92484,
+    "matched_files": [
+      "samples/auxdisplay/Makefile",
+      "samples/binderfs/Makefile",
+      "samples/cgroup/Makefile",
+      "samples/connector/Makefile",
+      "samples/fanotify/Makefile",
+      "samples/hidraw/Makefile",
+      "samples/landlock/Makefile",
+      "samples/mei/Makefile",
+      "samples/pfsm/Makefile",
+      "samples/seccomp/Makefile",
+      "samples/timers/Makefile",
+      "samples/uhid/Makefile",
+      "samples/vfs/Makefile",
+      "samples/watch_queue/Makefile",
+      "samples/watchdog/Makefile"
+    ],
+    "new_regular": 1464,
+    "partial01_remains_failed": true,
+    "prior_regular": 1701,
+    "regular_construction_files": 3165,
+    "remaining_unread_paths": [],
+    "same_basename_symlinks": []
+  },
+  "compiler_scope": {
+    "actual_translation_unit_execution_count_claimed": false,
+    "bpf_preload": "disabled-by-CONFIG_BPF_PRELOAD",
+    "compat_vdso": "enabled-and-separately-resource-probed",
+    "configuration": {
+      "bytes": 223595,
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+    },
+    "fixed_kbuild_source_identities": {
+      "Makefile": {
+        "bytes": 70667,
+        "sha256": "05c592f51f0b754b060e9e3ed9255315661bccecfc9f2482949cb651f5a96f7d"
+      },
+      "arch/arm64/Makefile": {
+        "bytes": 8563,
+        "sha256": "5f5bd495541ee157d1688d217ee72bb17eaca09d3e198b9a14daf65f0a5ccd93"
+      },
+      "scripts/Makefile.build": {
+        "bytes": 17649,
+        "sha256": "975c2fdd0479a2a6f357705d9fda6e13a413b21bc60ff1bc39441713c15e6fb0"
+      },
+      "scripts/Makefile.compiler": {
+        "bytes": 3667,
+        "sha256": "71babecd9b10daec040565846c0603e0272da02fe89869ee2104f6e9cdb54c74"
+      },
+      "scripts/Makefile.host": {
+        "bytes": 6230,
+        "sha256": "129133d5fc245f72cc8260b9e81af93342ef7677b412242076f44ccbb9112d75"
+      },
+      "scripts/Makefile.lib": {
+        "bytes": 19211,
+        "sha256": "0f4fb2e05257ce82141ab92621ded55b7ff4e82c74b01bd8966cc5ba20fb175b"
+      },
+      "scripts/Makefile.modfinal": {
+        "bytes": 2902,
+        "sha256": "1d4894846f2efa55efe0978ac609676842072930770293ae9f8496db9b99ed06"
+      },
+      "scripts/Makefile.userprogs": {
+        "bytes": 1628,
+        "sha256": "62cfc7a1c7eb8d83cf9b2ac51cfa69f25964c765070d3899bcb0a46e9d46f100"
+      },
+      "scripts/Makefile.vmlinux": {
+        "bytes": 1993,
+        "sha256": "f6fbe02ee6250320c1b48ac8894906af1b3c8591be21857ade612c8474264d36"
+      },
+      "scripts/link-vmlinux.sh": {
+        "bytes": 7510,
+        "sha256": "b064ce027a3f276e9e6efd275834b383a2d00ba617092ba3230fce6975080391"
+      }
+    },
+    "historical_command_files": {
+      "drivers/video/backlight/.tb371fc-ktz8866.o.cmd": {
+        "bytes": 100492,
+        "sha256": "54a71e0415abc7cfbeec8fe5da043b7fcf8cad4045966e4275721137d02b36aa"
+      },
+      "init/.main.o.cmd": {
+        "bytes": 126599,
+        "sha256": "10b3f016d389f8a5d7350a9767d26a63859842e89856d089fd38b54f7ffb0f7c"
+      }
+    },
+    "samples": "disabled-by-CONFIG_SAMPLES"
+  },
+  "complete": true,
+  "current_source_tree_inventoried": false,
+  "evidence": {
+    "body": {
+      "bytes": 47278,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/result.json",
+      "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+      "stat": {
+        "st_ctime_ns": 1796061237580856163,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207501,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061237580856163,
+        "st_nlink": 1,
+        "st_size": 47278,
+        "st_uid": 1000
+      }
+    },
+    "host": {
+      "bytes": 15669,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/host-result.json",
+      "sha256": "aa856436e7febe0e47da1b17a2aa8237cd8e2cbc9297c4a55076d8ccd8696725",
+      "stat": {
+        "st_ctime_ns": 1796061238588910908,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205309,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061238587910854,
+        "st_nlink": 1,
+        "st_size": 15669,
+        "st_uid": 1000
+      }
+    },
+    "log": {
+      "bytes": 47278,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/compiler-admission.log",
+      "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+      "stat": {
+        "st_ctime_ns": 1796061237579856109,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207500,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061237579856109,
+        "st_nlink": 1,
+        "st_size": 47278,
+        "st_uid": 1000
+      }
+    },
+    "parent": {
+      "bytes": 10237,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/build-result.json",
+      "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23",
+      "stat": {
+        "st_ctime_ns": 1796061237578856055,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207499,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061237578856055,
+        "st_nlink": 1,
+        "st_size": 10237,
+        "st_uid": 1000
+      }
+    }
+  },
+  "evidence_role_count": 11,
+  "four_actual_host_clients_exit_zero_wait_reap_ECHILD": true,
+  "host_elapsed_seconds": 68.40421544696437,
+  "original_CC_argument_retained": "CC=clang --sysroot=/work/research5-services/target-sysroot",
+  "parent_elapsed_seconds": 28.605895950982813,
+  "passed": true,
+  "production_gates_bound": false,
+  "python_integer_nanoseconds_preserved": true,
+  "raw_body_equals_log": true,
+  "review_mode": "host-only comparison of pinned original raw receipts; no compiler or production validator executed by this review",
+  "reviewed_utc": "2026-11-30T18:04:02.767410+00:00",
+  "same_fixed_C1": true,
+  "schema": "tb371fc-hwen-compiler-only-root-raw-review-v1",
+  "whole_recovery_or_build_qualified": false
+}

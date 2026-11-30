@@ -1,0 +1,40 @@
+{
+  "actual_execution_qualified_by_this_review": false,
+  "actual_inputs": "21 pinned public input files plus body source, no 17 MiB inventory",
+  "body": {
+    "bytes": 52717,
+    "sha256": "cc7fc9e7d9c1ee71a787b128b22a56416fd240c1dfc35a8afadad01e36d9f2fa"
+  },
+  "budgets": {
+    "body": 180,
+    "child": 210,
+    "harness": 240,
+    "host_client": 420,
+    "host_total": 600,
+    "log_bytes": 1048576
+  },
+  "complete": true,
+  "fake_scopes": [
+    "current origin descriptors",
+    "paired baseline adapter",
+    "nonconstruction inventory envelope",
+    "live tool metadata backend",
+    "13 phase build metadata",
+    "84 module signature and ABI metadata"
+  ],
+  "full_sources_read": true,
+  "harness": {
+    "bytes": 8671,
+    "sha256": "388d4bf0c7cdf3dba65549e1885b2095ff38ba55eb04d654a886e9bc3b7673a9"
+  },
+  "independent_peer": "/root/review_linux_unixnu",
+  "negative_exception_type": "ValueError only; AssertionError audit sentinels propagate",
+  "passed": true,
+  "peer_static_pass": true,
+  "production_None_gates_bound": false,
+  "production_read_current_fd_path_exercised": false,
+  "reviewed_utc": "2026-11-30T18:04:02.768294+00:00",
+  "schema": "tb371fc-hwen-recovery-v3-metadata-root-static-review-v1",
+  "synthetic_positive_required_before_negatives": true,
+  "unique_actual_run_authorized": "hwen-continuation03-metadata-selfcheck-01"
+}

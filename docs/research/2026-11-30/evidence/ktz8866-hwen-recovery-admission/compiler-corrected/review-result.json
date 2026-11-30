@@ -1,0 +1,61 @@
+{
+  "actual_admission_executed": false,
+  "complete": true,
+  "files": {
+    "PLAN.json": {
+      "bytes": 2055,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/PLAN.json",
+      "sha256": "1e43092fada2984833397d0b865a88073782bb290e6856f441b31f1d973afb92"
+    },
+    "README.md": {
+      "bytes": 3492,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/README.md",
+      "sha256": "03c479173d48ec732a409982c9c8dd282eb8238f74d53f5ec0d09e8e760078b3"
+    },
+    "qualify_compiler_only.py": {
+      "bytes": 10810,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/qualify_compiler_only.py",
+      "sha256": "d8b6eb6e22b36e911f146362b77a5b6ec4e4df4a5b2700894157fab8a1fafa0f"
+    },
+    "qualify_compiler_only.py.diff": {
+      "bytes": 4626,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/qualify_compiler_only.py.diff",
+      "sha256": "2b5fcddec3d5812f9799a0a9842e7c95d2b409b4dec89e6cef7a77e9e088d135"
+    },
+    "run_compiler_admission.py": {
+      "bytes": 8104,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/run_compiler_admission.py",
+      "sha256": "a726a303f8156da21efc6cbc443be517940a01e7eed543783ee714f70eb6c04d"
+    },
+    "run_compiler_admission.py.diff": {
+      "bytes": 2009,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/run_compiler_admission.py.diff",
+      "sha256": "e20763643a07983c30211a482b312e0d6daa0c7a1aaae73124626405dbae0077"
+    }
+  },
+  "four_none_gates_bound": false,
+  "host_receipt": {
+    "bytes": 12619,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/host-result.json",
+    "sha256": "b693a230b7162d291bb854e0aa4dfe55d49637bdcfac480cacab9af594236a2b"
+  },
+  "original_sources_preserved": true,
+  "passed": true,
+  "schema": "tb371fc-hwen-compiler-admission-revision02-source-review-v1",
+  "source_preparation_result": {
+    "bytes": 11560,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/preparation-result.json",
+    "sha256": "67be00a33b35bc93265cea73bb28c73722ec7c5883df361e14144b81e9746b43",
+    "stat": {
+      "st_ctime_ns": 1796060764691174676,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21996204,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796060764691174676,
+      "st_nlink": 1,
+      "st_size": 11560,
+      "st_uid": 0
+    }
+  }
+}

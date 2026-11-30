@@ -1,0 +1,440 @@
+{
+  "all_three_captured": true,
+  "cancelled_signal": null,
+  "captured": {
+    "build-result.json": {
+      "bytes": 14014,
+      "local_copy": {
+        "bytes": 14014,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/build-result.json",
+        "sha256": "e99bcea58721f7852cc406d403de6cdfea88ff08c022f2fa3f319fd143f031e7",
+        "stat": {
+          "st_ctime_ns": 1796061795062117513,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207272,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795062117513,
+          "st_nlink": 1,
+          "st_size": 14014,
+          "st_uid": 1000
+        }
+      },
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation03-metadata-selfcheck-01/build-result.json",
+      "sha256": "e99bcea58721f7852cc406d403de6cdfea88ff08c022f2fa3f319fd143f031e7",
+      "stat_after": {
+        "st_ctime_ns": 1796061792956003629,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21996506,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061792509979512,
+        "st_nlink": 1,
+        "st_size": 14014,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796061792956003629,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21996506,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061792509979512,
+        "st_nlink": 1,
+        "st_size": 14014,
+        "st_uid": 0
+      }
+    },
+    "metadata-tests.log": {
+      "bytes": 47395,
+      "local_copy": {
+        "bytes": 47395,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/metadata-tests.log",
+        "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+        "stat": {
+          "st_ctime_ns": 1796061795063117567,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207273,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795063117567,
+          "st_nlink": 1,
+          "st_size": 47395,
+          "st_uid": 1000
+        }
+      },
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation03-metadata-selfcheck-01/metadata-tests.log",
+      "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+      "stat_after": {
+        "st_ctime_ns": 1796061791954949500,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21997855,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796061791954949500,
+        "st_nlink": 1,
+        "st_size": 47395,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796061791954949500,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21997855,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796061791954949500,
+        "st_nlink": 1,
+        "st_size": 47395,
+        "st_uid": 0
+      }
+    },
+    "result.json": {
+      "bytes": 47395,
+      "local_copy": {
+        "bytes": 47395,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/result.json",
+        "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+        "stat": {
+          "st_ctime_ns": 1796061795064117621,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207274,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795064117621,
+          "st_nlink": 1,
+          "st_size": 47395,
+          "st_uid": 1000
+        }
+      },
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation03-metadata-selfcheck-01/result.json",
+      "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+      "stat_after": {
+        "st_ctime_ns": 1796061792214963559,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998377,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061792214963559,
+        "st_nlink": 1,
+        "st_size": 47395,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796061792214963559,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998377,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061792214963559,
+        "st_nlink": 1,
+        "st_size": 47395,
+        "st_uid": 0
+      }
+    }
+  },
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 1.4039709549979307,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:02:22.384265+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 267,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/c1-before.log",
+        "sha256": "f8c8b46e5654e39712e5b28690f9273eb738c4ed567dcf5d72366d7c184cce9d",
+        "stat": {
+          "st_ctime_ns": 1796061742319265561,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206523,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061742319265561,
+          "st_nlink": 1,
+          "st_size": 267,
+          "st_uid": 1000
+        }
+      },
+      "name": "c1-before",
+      "pid": 2697026,
+      "started_utc": "2026-11-30T18:02:20.979540+00:00",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-e",
+        "PYTHONOPTIMIZE=0",
+        "-e",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation03-metadata-preparation01/run_metadata_selfcheck.py",
+        "--harness-sha256",
+        "388d4bf0c7cdf3dba65549e1885b2095ff38ba55eb04d654a886e9bc3b7673a9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 50.66611833497882,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:03:13.052402+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 198,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/recovery-v3-metadata-harness.log",
+        "sha256": "fe8a8c598ca7d34d010d8868b17cdb3cd42025dc19d6e4f72edf879494926fe3",
+        "stat": {
+          "st_ctime_ns": 1796061792958003738,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206052,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061792958003738,
+          "st_nlink": 1,
+          "st_size": 198,
+          "st_uid": 1000
+        }
+      },
+      "name": "recovery-v3-metadata-harness",
+      "pid": 2697108,
+      "started_utc": "2026-11-30T18:02:22.385574+00:00",
+      "timeout_seconds": 420,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-c",
+        "import base64,hashlib,json,os,stat,time\nfrom pathlib import Path\nWORK=Path(\"/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation03-metadata-selfcheck-01\")\nKEYS=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_uid\",\"st_gid\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\nstarted=time.monotonic();total=0;rows={}\nfor name in (\"result.json\",\"build-result.json\",\"metadata-tests.log\"):\n p=WORK/name\n try:\n  if time.monotonic()-started>90:raise TimeoutError(\"bounded recovery-v3-metadata capture\")\n  a=p.lstat()\n  if not (p.resolve(strict=True)==p and stat.S_ISREG(a.st_mode) and a.st_uid==a.st_gid==0 and a.st_nlink==1 and a.st_size<=1024*1024):\n   raise ValueError(\"fixed ordinary bounded metadata evidence required\")\n  raw=p.read_bytes();b=p.lstat();before={k:getattr(a,k) for k in KEYS};after={k:getattr(b,k) for k in KEYS}\n  if before!=after or len(raw)!=a.st_size:raise ValueError(\"metadata evidence changed during capture\")\n  total+=len(raw)\n  if total>3*1024*1024:raise ValueError(\"metadata capture aggregate limit\")\n  rows[name]={\"path\":str(p),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n              \"stat_before\":before,\"stat_after\":after,\"raw_base64\":base64.b64encode(raw).decode()}\n except FileNotFoundError as error:rows[name]={\"path\":str(p),\"missing\":True,\"errno\":error.errno,\"error\":repr(error)}\nprint(json.dumps({\"schema\":\"tb371fc-hwen-recovery-v3-metadata-original-capture-v1\",\"files\":rows,\n \"all_three_present\":all(\"raw_base64\" in row for row in rows.values()),\"total_bytes\":total,\n \"per_file_limit\":1024*1024,\"aggregate_limit\":3*1024*1024,\"elapsed_seconds\":time.monotonic()-started},sort_keys=True))\n"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 2.005496021010913,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:03:15.060105+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 147243,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/capture-originals.log",
+        "sha256": "7f923682f883290ecd1ae8ebcdf7647831893081249f2aaff56d567f5023f7de",
+        "stat": {
+          "st_ctime_ns": 1796061794950111456,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207267,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061794950111456,
+          "st_nlink": 1,
+          "st_size": 147243,
+          "st_uid": 1000
+        }
+      },
+      "name": "capture-originals",
+      "pid": 2698704,
+      "started_utc": "2026-11-30T18:03:13.053892+00:00",
+      "timeout_seconds": 120,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 0.9032335209776647,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:03:15.969454+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 267,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/c1-after.log",
+        "sha256": "f8c8b46e5654e39712e5b28690f9273eb738c4ed567dcf5d72366d7c184cce9d",
+        "stat": {
+          "st_ctime_ns": 1796061795941165045,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207276,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061795941165045,
+          "st_nlink": 1,
+          "st_size": 267,
+          "st_uid": 1000
+        }
+      },
+      "name": "c1-after",
+      "pid": 2698828,
+      "started_utc": "2026-11-30T18:03:15.065385+00:00",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 54.993292119004764,
+  "finished_utc": "2026-11-30T18:03:15.971627+00:00",
+  "fixed_container": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+  "harness_client_seconds": 420,
+  "harness_exit_code": 0,
+  "host_budget_seconds": 600,
+  "instance_after": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "instance_before": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "no_automatic_retry": true,
+  "passed": true,
+  "production_gates_bound": false,
+  "schema": "tb371fc-hwen-recovery-v3-metadata-admission-host-v1",
+  "source_after": {
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/capture.py": {
+      "bytes": 1624,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/capture.py",
+      "sha256": "45ad09f390d9b077bba72fab30cdc4386996e2b651f114661c555c523b5df1b5",
+      "stat": {
+        "st_ctime_ns": 1796061740896188612,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14203727,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061740896188612,
+        "st_nlink": 1,
+        "st_size": 1624,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/run.py": {
+      "bytes": 8545,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/run.py",
+      "sha256": "e07f6e7cf82836aee0b37d901c0556258a7c8406888a19727f36d128d83e9705",
+      "stat": {
+        "st_ctime_ns": 1796061740895188558,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14203726,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061740895188558,
+        "st_nlink": 1,
+        "st_size": 8545,
+        "st_uid": 1000
+      }
+    }
+  },
+  "source_before": {
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/capture.py": {
+      "bytes": 1624,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/capture.py",
+      "sha256": "45ad09f390d9b077bba72fab30cdc4386996e2b651f114661c555c523b5df1b5",
+      "stat": {
+        "st_ctime_ns": 1796061740896188612,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14203727,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061740896188612,
+        "st_nlink": 1,
+        "st_size": 1624,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/run.py": {
+      "bytes": 8545,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/run.py",
+      "sha256": "e07f6e7cf82836aee0b37d901c0556258a7c8406888a19727f36d128d83e9705",
+      "stat": {
+        "st_ctime_ns": 1796061740895188558,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14203726,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061740895188558,
+        "st_nlink": 1,
+        "st_size": 8545,
+        "st_uid": 1000
+      }
+    }
+  },
+  "source_before_after_equal": true,
+  "started_utc": "2026-11-30T18:02:20.978346+00:00",
+  "whole_recovery_or_build_qualification_claimed": false
+}

@@ -1,0 +1,1107 @@
+{
+  "actual_compiler_only_pass": true,
+  "actual_metadata_groups": 12,
+  "actual_metadata_negative_cases": 122,
+  "generated_documents": {
+    "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/README.md": {
+      "bytes": 2140,
+      "sha256": "18ee7aa20332dd3dbee212b17b28989a24fd1335d68b65275fe3982729d1852b"
+    },
+    "docs/research/2026-11-30/ktz8866-hwen-recovery-admission.md": {
+      "bytes": 12087,
+      "sha256": "1f49e2383abeef7b466445c1c26dcc604082f3997f8d28be3825c2fe85d0fed7"
+    }
+  },
+  "parent_commit": "50b762e81282e8de50a8de94c077d6960a36f590",
+  "prepared_utc": "2026-11-30T18:12:05.607875+00:00",
+  "prior_evidence_commit": "50b762e81282e8de50a8de94c077d6960a36f590",
+  "prior_evidence_report": "docs/research/2026-11-30/ktz8866-hwen-baseline-recovery-compiler.md",
+  "production_gates_bound": false,
+  "production_sources_promoted": false,
+  "schema": "tb371fc-hwen-recovery-admission-evidence-manifest-v1",
+  "scope": "documentation and exact evidence copies only",
+  "sources": [
+    {
+      "payload": {
+        "bytes": 138935,
+        "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/continue_hwen.py",
+      "source": {
+        "bytes": 138935,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/continue_hwen.py",
+        "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c",
+        "stat": {
+          "st_ctime_ns": 1796059036078337590,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206405,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036078337590,
+          "st_nlink": 1,
+          "st_size": 138935,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 43289,
+        "sha256": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/run_continuation.py",
+      "source": {
+        "bytes": 43289,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/run_continuation.py",
+        "sha256": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369",
+        "stat": {
+          "st_ctime_ns": 1796059036079337645,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206406,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036079337645,
+          "st_nlink": 1,
+          "st_size": 43289,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 38129,
+        "sha256": "6067c035b21b5bb3336cfca4cf4b2ddf69e0fa78046713e91b3e6b6f7585634c"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/compiler-logic-review.py",
+      "source": {
+        "bytes": 38129,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/compiler-logic-review.py",
+        "sha256": "6067c035b21b5bb3336cfca4cf4b2ddf69e0fa78046713e91b3e6b6f7585634c",
+        "stat": {
+          "st_ctime_ns": 1796059036149341530,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206411,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036149341530,
+          "st_nlink": 1,
+          "st_size": 38129,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 40323,
+        "sha256": "3aeb9b633f912e50b2aa894e4c931595f4b378c8d1e3937d3ea8318e618792fa"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/producer.diff",
+      "source": {
+        "bytes": 40323,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/producer.diff",
+        "sha256": "3aeb9b633f912e50b2aa894e4c931595f4b378c8d1e3937d3ea8318e618792fa",
+        "stat": {
+          "st_ctime_ns": 1796059036087338089,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206410,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036087338089,
+          "st_nlink": 1,
+          "st_size": 40323,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 6419,
+        "sha256": "51a28733c4e3ec056f7e654e7ba1a5bd80c583ab9110511d4a658fc8900838e5"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/README.md",
+      "source": {
+        "bytes": 6419,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/README.md",
+        "sha256": "51a28733c4e3ec056f7e654e7ba1a5bd80c583ab9110511d4a658fc8900838e5",
+        "stat": {
+          "st_ctime_ns": 1796059036080337701,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206407,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036080337701,
+          "st_nlink": 1,
+          "st_size": 6419,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 2997,
+        "sha256": "22ae5d4ef6346250355a3421e74e8935b6e8f9511f0fc3f37e8cf92bc2fc3d40"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/COMPILER-EVIDENCE-PLAN.md",
+      "source": {
+        "bytes": 2997,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/COMPILER-EVIDENCE-PLAN.md",
+        "sha256": "22ae5d4ef6346250355a3421e74e8935b6e8f9511f0fc3f37e8cf92bc2fc3d40",
+        "stat": {
+          "st_ctime_ns": 1796059036082337812,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206409,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036082337812,
+          "st_nlink": 1,
+          "st_size": 2997,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 3067,
+        "sha256": "02314768c6d34db80408e906cf9a88deebab3d66c2a1599d96b58ec1577c0f9e"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/ADMISSION-TEST-PLAN.md",
+      "source": {
+        "bytes": 3067,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/ADMISSION-TEST-PLAN.md",
+        "sha256": "02314768c6d34db80408e906cf9a88deebab3d66c2a1599d96b58ec1577c0f9e",
+        "stat": {
+          "st_ctime_ns": 1796059036081337756,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206408,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036081337756,
+          "st_nlink": 1,
+          "st_size": 3067,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 5658,
+        "sha256": "bcf9dad001b9d5b59f57c71eea63c9613952721c2faf4ec281e50192f4ae7b50"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/review-result.json",
+      "source": {
+        "bytes": 5658,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/review-result.json",
+        "sha256": "bcf9dad001b9d5b59f57c71eea63c9613952721c2faf4ec281e50192f4ae7b50",
+        "stat": {
+          "st_ctime_ns": 1796059036151341641,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206412,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059036151341641,
+          "st_nlink": 1,
+          "st_size": 5658,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 2140,
+        "sha256": "93d6d042a0e38f1d54edc36dc72c74749d9b16ef5f1ffa9d241918d38ab99a43"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/root-static-review.json",
+      "source": {
+        "bytes": 2140,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/root-review01/root-static-review.json",
+        "sha256": "93d6d042a0e38f1d54edc36dc72c74749d9b16ef5f1ffa9d241918d38ab99a43",
+        "stat": {
+          "st_ctime_ns": 1796059392351107587,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206634,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796059392351107587,
+          "st_nlink": 1,
+          "st_size": 2140,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 15133,
+        "sha256": "49815f5ed7470f2dbcf928995109ad343bade992d026e0230f03c6f2a1784ad1"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-revision02/preparation-host-result.json",
+      "source": {
+        "bytes": 15133,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/host-result.json",
+        "sha256": "49815f5ed7470f2dbcf928995109ad343bade992d026e0230f03c6f2a1784ad1",
+        "stat": {
+          "st_ctime_ns": 1796058919182850921,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205054,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796058919181850866,
+          "st_nlink": 1,
+          "st_size": 15133,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 9761,
+        "sha256": "afc07bcfe03dfca7709feeefda29aeca0c7f0fc87d9f12f77746e809a6025ecc"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-original-unexecuted/qualify_compiler_only.py",
+      "source": {
+        "bytes": 9761,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation01/review01/qualify_compiler_only.py",
+        "sha256": "afc07bcfe03dfca7709feeefda29aeca0c7f0fc87d9f12f77746e809a6025ecc",
+        "stat": {
+          "st_ctime_ns": 1796060413399766784,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206500,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060413399766784,
+          "st_nlink": 1,
+          "st_size": 9761,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 7908,
+        "sha256": "85a77d63dcf742bd0d37927e7f5605484858a9619624159bd9fe0daf42be2d77"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-original-unexecuted/run_compiler_admission.py",
+      "source": {
+        "bytes": 7908,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation01/review01/run_compiler_admission.py",
+        "sha256": "85a77d63dcf742bd0d37927e7f5605484858a9619624159bd9fe0daf42be2d77",
+        "stat": {
+          "st_ctime_ns": 1796060413400766839,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206501,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060413400766839,
+          "st_nlink": 1,
+          "st_size": 7908,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 2619,
+        "sha256": "f17f843f261daab7ff3c0cdb673448f48c7d6a9808f923639f56ee890197e1c9"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-original-unexecuted/README.md",
+      "source": {
+        "bytes": 2619,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation01/review01/README.md",
+        "sha256": "f17f843f261daab7ff3c0cdb673448f48c7d6a9808f923639f56ee890197e1c9",
+        "stat": {
+          "st_ctime_ns": 1796060413401766895,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206503,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060413401766895,
+          "st_nlink": 1,
+          "st_size": 2619,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 1681,
+        "sha256": "e68bc39b4d78b896a8ffc5c448268f01fc0a381c41e0a7840a0b7c887fbaa67e"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-original-unexecuted/PLAN.json",
+      "source": {
+        "bytes": 1681,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation01/review01/PLAN.json",
+        "sha256": "e68bc39b4d78b896a8ffc5c448268f01fc0a381c41e0a7840a0b7c887fbaa67e",
+        "stat": {
+          "st_ctime_ns": 1796060413401766895,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206502,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060413401766895,
+          "st_nlink": 1,
+          "st_size": 1681,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 10810,
+        "sha256": "d8b6eb6e22b36e911f146362b77a5b6ec4e4df4a5b2700894157fab8a1fafa0f"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/qualify_compiler_only.py",
+      "source": {
+        "bytes": 10810,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/qualify_compiler_only.py",
+        "sha256": "d8b6eb6e22b36e911f146362b77a5b6ec4e4df4a5b2700894157fab8a1fafa0f",
+        "stat": {
+          "st_ctime_ns": 1796060906001848915,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206791,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906001848915,
+          "st_nlink": 1,
+          "st_size": 10810,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 8104,
+        "sha256": "a726a303f8156da21efc6cbc443be517940a01e7eed543783ee714f70eb6c04d"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/run_compiler_admission.py",
+      "source": {
+        "bytes": 8104,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/run_compiler_admission.py",
+        "sha256": "a726a303f8156da21efc6cbc443be517940a01e7eed543783ee714f70eb6c04d",
+        "stat": {
+          "st_ctime_ns": 1796060906002848969,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206792,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906002848969,
+          "st_nlink": 1,
+          "st_size": 8104,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 4626,
+        "sha256": "2b5fcddec3d5812f9799a0a9842e7c95d2b409b4dec89e6cef7a77e9e088d135"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/qualify_compiler_only.py.diff",
+      "source": {
+        "bytes": 4626,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/qualify_compiler_only.py.diff",
+        "sha256": "2b5fcddec3d5812f9799a0a9842e7c95d2b409b4dec89e6cef7a77e9e088d135",
+        "stat": {
+          "st_ctime_ns": 1796060906005849132,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206795,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906005849132,
+          "st_nlink": 1,
+          "st_size": 4626,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 2009,
+        "sha256": "e20763643a07983c30211a482b312e0d6daa0c7a1aaae73124626405dbae0077"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/run_compiler_admission.py.diff",
+      "source": {
+        "bytes": 2009,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/run_compiler_admission.py.diff",
+        "sha256": "e20763643a07983c30211a482b312e0d6daa0c7a1aaae73124626405dbae0077",
+        "stat": {
+          "st_ctime_ns": 1796060906006849186,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206796,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906006849186,
+          "st_nlink": 1,
+          "st_size": 2009,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 3492,
+        "sha256": "03c479173d48ec732a409982c9c8dd282eb8238f74d53f5ec0d09e8e760078b3"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/README.md",
+      "source": {
+        "bytes": 3492,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/README.md",
+        "sha256": "03c479173d48ec732a409982c9c8dd282eb8238f74d53f5ec0d09e8e760078b3",
+        "stat": {
+          "st_ctime_ns": 1796060906003849023,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206794,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906003849023,
+          "st_nlink": 1,
+          "st_size": 3492,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 2055,
+        "sha256": "1e43092fada2984833397d0b865a88073782bb290e6856f441b31f1d973afb92"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/PLAN.json",
+      "source": {
+        "bytes": 2055,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/PLAN.json",
+        "sha256": "1e43092fada2984833397d0b865a88073782bb290e6856f441b31f1d973afb92",
+        "stat": {
+          "st_ctime_ns": 1796060906002848969,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206793,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906002848969,
+          "st_nlink": 1,
+          "st_size": 2055,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 2587,
+        "sha256": "5d39736eb09254302bf6f3e5b8d217270421e25365e0ce07a17760c6b6b1a8c4"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/review-result.json",
+      "source": {
+        "bytes": 2587,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/review01/review-result.json",
+        "sha256": "5d39736eb09254302bf6f3e5b8d217270421e25365e0ce07a17760c6b6b1a8c4",
+        "stat": {
+          "st_ctime_ns": 1796060906007849241,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206797,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060906007849241,
+          "st_nlink": 1,
+          "st_size": 2587,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 12619,
+        "sha256": "b693a230b7162d291bb854e0aa4dfe55d49637bdcfac480cacab9af594236a2b"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-corrected/preparation-host-result.json",
+      "source": {
+        "bytes": 12619,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission-preparation02/host-result.json",
+        "sha256": "b693a230b7162d291bb854e0aa4dfe55d49637bdcfac480cacab9af594236a2b",
+        "stat": {
+          "st_ctime_ns": 1796060765052194282,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207658,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796060765051194228,
+          "st_nlink": 1,
+          "st_size": 12619,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 47278,
+        "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/result.json",
+      "source": {
+        "bytes": 47278,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/result.json",
+        "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+        "stat": {
+          "st_ctime_ns": 1796061237580856163,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207501,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061237580856163,
+          "st_nlink": 1,
+          "st_size": 47278,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 10237,
+        "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/build-result.json",
+      "source": {
+        "bytes": 10237,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/build-result.json",
+        "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23",
+        "stat": {
+          "st_ctime_ns": 1796061237578856055,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207499,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061237578856055,
+          "st_nlink": 1,
+          "st_size": 10237,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 47278,
+        "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/compiler-admission.log",
+      "source": {
+        "bytes": 47278,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/compiler-admission.log",
+        "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+        "stat": {
+          "st_ctime_ns": 1796061237579856109,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207500,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061237579856109,
+          "st_nlink": 1,
+          "st_size": 47278,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 15669,
+        "sha256": "aa856436e7febe0e47da1b17a2aa8237cd8e2cbc9297c4a55076d8ccd8696725"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/host-result.json",
+      "source": {
+        "bytes": 15669,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/host-result.json",
+        "sha256": "aa856436e7febe0e47da1b17a2aa8237cd8e2cbc9297c4a55076d8ccd8696725",
+        "stat": {
+          "st_ctime_ns": 1796061238588910908,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205309,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061238587910854,
+          "st_nlink": 1,
+          "st_size": 15669,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 8325,
+        "sha256": "d10f9acdc312d756393e8bea540e81443bc0c9d034ca748d937505c6a368e135"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/run-host.py",
+      "source": {
+        "bytes": 8325,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/run.py",
+        "sha256": "d10f9acdc312d756393e8bea540e81443bc0c9d034ca748d937505c6a368e135",
+        "stat": {
+          "st_ctime_ns": 1796061170106191779,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206515,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061170106191779,
+          "st_nlink": 1,
+          "st_size": 8325,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 1598,
+        "sha256": "ccacb080171865ce4f470a0f3e1454a7631d224e90761f7630397aae0a26358f"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/capture.py",
+      "source": {
+        "bytes": 1598,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/capture.py",
+        "sha256": "ccacb080171865ce4f470a0f3e1454a7631d224e90761f7630397aae0a26358f",
+        "stat": {
+          "st_ctime_ns": 1796061170107191833,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206516,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061170107191833,
+          "st_nlink": 1,
+          "st_size": 1598,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 6476,
+        "sha256": "f862ce2150e8c769d67a94db1de5209a00cea1db57419e8aa6587bbeca603701"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-actual/root-review.json",
+      "source": {
+        "bytes": 6476,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-root-review01/root-review.json",
+        "sha256": "f862ce2150e8c769d67a94db1de5209a00cea1db57419e8aa6587bbeca603701",
+        "stat": {
+          "st_ctime_ns": 1796061842766697031,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205692,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061842766697031,
+          "st_nlink": 1,
+          "st_size": 6476,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 52717,
+        "sha256": "cc7fc9e7d9c1ee71a787b128b22a56416fd240c1dfc35a8afadad01e36d9f2fa"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/test_recovery_admission.py",
+      "source": {
+        "bytes": 52717,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-preparation01/review01/test_recovery_admission.py",
+        "sha256": "cc7fc9e7d9c1ee71a787b128b22a56416fd240c1dfc35a8afadad01e36d9f2fa",
+        "stat": {
+          "st_ctime_ns": 1796061194742529718,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207899,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061194742529718,
+          "st_nlink": 1,
+          "st_size": 52717,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 8671,
+        "sha256": "388d4bf0c7cdf3dba65549e1885b2095ff38ba55eb04d654a886e9bc3b7673a9"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/run_metadata_selfcheck.py",
+      "source": {
+        "bytes": 8671,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-preparation01/review01/run_metadata_selfcheck.py",
+        "sha256": "388d4bf0c7cdf3dba65549e1885b2095ff38ba55eb04d654a886e9bc3b7673a9",
+        "stat": {
+          "st_ctime_ns": 1796061194743529772,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207900,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061194743529772,
+          "st_nlink": 1,
+          "st_size": 8671,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 3498,
+        "sha256": "6e8500338c3fe30f9ccce5e34cb4388aad04b858eab4ac15856c20dfe019718f"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/README.md",
+      "source": {
+        "bytes": 3498,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-preparation01/review01/README.md",
+        "sha256": "6e8500338c3fe30f9ccce5e34cb4388aad04b858eab4ac15856c20dfe019718f",
+        "stat": {
+          "st_ctime_ns": 1796061194744529827,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207901,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061194744529827,
+          "st_nlink": 1,
+          "st_size": 3498,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 764,
+        "sha256": "fc402d3906a53423c7f996aed67134b47d40559e309a9ae8bac37bafe72af2eb"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/PLAN.json",
+      "source": {
+        "bytes": 764,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-preparation01/review01/PLAN.json",
+        "sha256": "fc402d3906a53423c7f996aed67134b47d40559e309a9ae8bac37bafe72af2eb",
+        "stat": {
+          "st_ctime_ns": 1796061194744529827,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207902,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061194744529827,
+          "st_nlink": 1,
+          "st_size": 764,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 1983,
+        "sha256": "f67e338b4aa38f65827b4bf9a6f51cc87d4e65e407ad8e828519ced4b06c7e42"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/review-result.json",
+      "source": {
+        "bytes": 1983,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-preparation01/review01/review-result.json",
+        "sha256": "f67e338b4aa38f65827b4bf9a6f51cc87d4e65e407ad8e828519ced4b06c7e42",
+        "stat": {
+          "st_ctime_ns": 1796061194745529881,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207903,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061194745529881,
+          "st_nlink": 1,
+          "st_size": 1983,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 11988,
+        "sha256": "2c511b8e467efd64c42a79c13be7b781c2a32248f53da490b4daeafd41d3e09d"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/preparation-host-result.json",
+      "source": {
+        "bytes": 11988,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-preparation01/host-result.json",
+        "sha256": "2c511b8e467efd64c42a79c13be7b781c2a32248f53da490b4daeafd41d3e09d",
+        "stat": {
+          "st_ctime_ns": 1796061060390233372,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206046,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061060389233318,
+          "st_nlink": 1,
+          "st_size": 11988,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 1360,
+        "sha256": "26315354efcbb3e1bd6c1a37cacf9bf11141d03e8c4ae68ce735864e037d5664"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-preparation/root-static-review.json",
+      "source": {
+        "bytes": 1360,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-root-review01/root-static-review.json",
+        "sha256": "26315354efcbb3e1bd6c1a37cacf9bf11141d03e8c4ae68ce735864e037d5664",
+        "stat": {
+          "st_ctime_ns": 1796061842767697085,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205694,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061842767697085,
+          "st_nlink": 1,
+          "st_size": 1360,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 47395,
+        "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/result.json",
+      "source": {
+        "bytes": 47395,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/result.json",
+        "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+        "stat": {
+          "st_ctime_ns": 1796061795064117621,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207274,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795064117621,
+          "st_nlink": 1,
+          "st_size": 47395,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 14014,
+        "sha256": "e99bcea58721f7852cc406d403de6cdfea88ff08c022f2fa3f319fd143f031e7"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/build-result.json",
+      "source": {
+        "bytes": 14014,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/build-result.json",
+        "sha256": "e99bcea58721f7852cc406d403de6cdfea88ff08c022f2fa3f319fd143f031e7",
+        "stat": {
+          "st_ctime_ns": 1796061795062117513,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207272,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795062117513,
+          "st_nlink": 1,
+          "st_size": 14014,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 47395,
+        "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/metadata-tests.log",
+      "source": {
+        "bytes": 47395,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/actual-evidence/metadata-tests.log",
+        "sha256": "29b3f12ee037232bff75040fb9ae98615fe322c4496377a68eee73881f257986",
+        "stat": {
+          "st_ctime_ns": 1796061795063117567,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207273,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795063117567,
+          "st_nlink": 1,
+          "st_size": 47395,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 15971,
+        "sha256": "e168dee50f06b94447f950b4c2b53228e1ea9dc8c6b770e7211ea5198e37e371"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/host-result.json",
+      "source": {
+        "bytes": 15971,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/host-result.json",
+        "sha256": "e168dee50f06b94447f950b4c2b53228e1ea9dc8c6b770e7211ea5198e37e371",
+        "stat": {
+          "st_ctime_ns": 1796061795972166722,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206935,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061795971166668,
+          "st_nlink": 1,
+          "st_size": 15971,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 8545,
+        "sha256": "e07f6e7cf82836aee0b37d901c0556258a7c8406888a19727f36d128d83e9705"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/run-host.py",
+      "source": {
+        "bytes": 8545,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/run.py",
+        "sha256": "e07f6e7cf82836aee0b37d901c0556258a7c8406888a19727f36d128d83e9705",
+        "stat": {
+          "st_ctime_ns": 1796061740895188558,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203726,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061740895188558,
+          "st_nlink": 1,
+          "st_size": 8545,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 1624,
+        "sha256": "45ad09f390d9b077bba72fab30cdc4386996e2b651f114661c555c523b5df1b5"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/capture.py",
+      "source": {
+        "bytes": 1624,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-selfcheck01-host/capture.py",
+        "sha256": "45ad09f390d9b077bba72fab30cdc4386996e2b651f114661c555c523b5df1b5",
+        "stat": {
+          "st_ctime_ns": 1796061740896188612,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14203727,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061740896188612,
+          "st_nlink": 1,
+          "st_size": 1624,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 5667,
+        "sha256": "03588ea502279b806b55960262a5f6f4fa80ffb7ab530be7a6e09ff316bc5327"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/metadata-actual/root-review.json",
+      "source": {
+        "bytes": 5667,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-metadata-root-review01/actual-raw-review.json",
+        "sha256": "03588ea502279b806b55960262a5f6f4fa80ffb7ab530be7a6e09ff316bc5327",
+        "stat": {
+          "st_ctime_ns": 1796061995457953468,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206525,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061995457953468,
+          "st_nlink": 1,
+          "st_size": 5667,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 5387,
+        "sha256": "5cfcce664f954ab77e42a33ce4d9eff1be6d8b5af7efc362a0202f1e849c765b"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-evidence-copy/copy-worker.py",
+      "source": {
+        "bytes": 5387,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-evidence-copy01/copy-worker.py",
+        "sha256": "5cfcce664f954ab77e42a33ce4d9eff1be6d8b5af7efc362a0202f1e849c765b",
+        "stat": {
+          "st_ctime_ns": 1796059686498430169,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206994,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059686498430169,
+          "st_nlink": 1,
+          "st_size": 5387,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 16120,
+        "sha256": "ca7e8666ebd910ed1ae6623ec44cb70d38a85475702e1afd9917ae756301444b"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-evidence-copy/run-host.py",
+      "source": {
+        "bytes": 16120,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-evidence-copy01.py",
+        "sha256": "ca7e8666ebd910ed1ae6623ec44cb70d38a85475702e1afd9917ae756301444b",
+        "stat": {
+          "st_ctime_ns": 1796059686345421679,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205281,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059686344421623,
+          "st_nlink": 1,
+          "st_size": 16120,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 16194,
+        "sha256": "af76ea3459947f8b2699da264d3e703e2e58072970742a2bdf80e48e30fc2c32"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-evidence-copy/host-result.json",
+      "source": {
+        "bytes": 16194,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-evidence-copy01/host-result.json",
+        "sha256": "af76ea3459947f8b2699da264d3e703e2e58072970742a2bdf80e48e30fc2c32",
+        "stat": {
+          "st_ctime_ns": 1796059696932009141,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206192,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059696930009030,
+          "st_nlink": 1,
+          "st_size": 16194,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "payload": {
+        "bytes": 294,
+        "sha256": "7103f21a54a7b19cfe0ed851aac82b23ff608e24438a21e90cc8f332f34002d8"
+      },
+      "publication_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-recovery-admission/compiler-evidence-copy/copy-original-stdout.log",
+      "source": {
+        "bytes": 294,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-evidence-copy01/copy-seven-public-evidence.log",
+        "sha256": "7103f21a54a7b19cfe0ed851aac82b23ff608e24438a21e90cc8f332f34002d8",
+        "stat": {
+          "st_ctime_ns": 1796059695584934390,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14205882,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059695584934390,
+          "st_nlink": 1,
+          "st_size": 294,
+          "st_uid": 1000
+        }
+      }
+    }
+  ],
+  "whole_recovery_or_kernel_build_qualified": false
+}

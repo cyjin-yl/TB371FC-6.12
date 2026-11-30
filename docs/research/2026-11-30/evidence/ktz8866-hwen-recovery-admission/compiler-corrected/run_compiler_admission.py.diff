@@ -1,0 +1,32 @@
+--- /build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/run_compiler_admission.py
++++ /build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/run_compiler_admission.py
+@@ -6,7 +6,7 @@
+ from datetime import datetime,timezone
+ 
+ CONTROL=Path("/build-hwen-91bf/hwen-control-recovery-01")
+-PREP=CONTROL/"hwen-compiler-admission-preparation01"
++PREP=CONTROL/"hwen-compiler-admission-preparation01/revision02"
+ SELF=PREP/"run_compiler_admission.py"
+ BODY=PREP/"qualify_compiler_only.py"
+ STAGE=CONTROL/"hwen-continuation-preparation03/revision02"
+@@ -16,7 +16,7 @@
+ BUDGET=300
+ CHILD_TIMEOUT=240
+ LOG_LIMIT=1024*1024
+-BODY_ID={"bytes":9761,"sha256":"afc07bcfe03dfca7709feeefda29aeca0c7f0fc87d9f12f77746e809a6025ecc"}
++BODY_ID={"bytes":10810,"sha256":"d8b6eb6e22b36e911f146362b77a5b6ec4e4df4a5b2700894157fab8a1fafa0f"}
+ KEYS=("st_dev","st_ino","st_mode","st_uid","st_gid","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+ SOURCES={
+  BODY:BODY_ID,
+@@ -88,7 +88,10 @@
+        and body.get("evidence_before_after_equal") is True and body.get("source_before_after_equal") is True
+        and body.get("no_children_before_ECHILD") is True and body.get("no_children_after_ECHILD") is True
+        and body.get("all_four_production_gates_remain_unbound") is True
+-       and not any(body.get("audit",{"missing":1}).values()),"actual compiler-only body failed")
++       and not any(body.get("audit",{"missing":1}).values())
++       and body.get("readonly_fd_self_metadata_checks_performed") is True
++       and type(body.get("allowed_readonly_fd_wraps")) is int and body["allowed_readonly_fd_wraps"]>0,
++       "actual compiler-only body failed")
+   must(all(body.get(k) is False for k in ("recovery_resolver_invoked","baseline_qualifier_invoked",
+        "compiler_query_or_build_invoked","production_claim_or_work_created","production_json_created",
+        "private_key_or_media_read","tool_binary_bytes_rehashed_by_body")),"compiler-only scope expanded")
