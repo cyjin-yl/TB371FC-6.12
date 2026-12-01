@@ -1,0 +1,515 @@
+{
+  "actual_test_invocations": {
+    "explicit_cpu_inventory": 21,
+    "pdc_reference_scope": 23,
+    "pr114_ledger": 8,
+    "timer10_ledger": 8,
+    "total_across_generations": 60
+  },
+  "archive": {
+    "bytes": 154619,
+    "path": "public-evidence.tar.gz",
+    "sha256": "83c778619cd27309b2a071925ed5e70037abeca931b11c2e4530b26124e7210a"
+  },
+  "baseline_inventory": {
+    "bytes": 17407164,
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "board_supplier_module_loading_verified": false,
+  "default_board_profile_qualified": false,
+  "fedora_qualified": false,
+  "image": {
+    "bytes": 41236488,
+    "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+  },
+  "initrd_compressed": {
+    "bytes": 2808624,
+    "sha256": "8f4a2816ca6129095229191af160a3ded9f6e6df81137567fdcdfc55c45fc06c"
+  },
+  "kernel_construction_profile": "#50 development source02/kernel02; unchanged sealed cohort",
+  "llcc_hardware_version_observed": false,
+  "members": [
+    {
+      "bytes": 706,
+      "path": "copy-provenance/attempt01-rejected-rounded-metadata.json",
+      "sha256": "070bf6f7c9339786ef8d4e129e8002613eb2a4e98feec5d4879e9ed9a06ae599"
+    },
+    {
+      "bytes": 67846,
+      "path": "copy-provenance/host-copy-result01.json",
+      "sha256": "f096cdf329246adbe68680797984f1e323b9e622f16cd9716f793b34e2eab441"
+    },
+    {
+      "bytes": 11701,
+      "path": "copy-provenance/host-copy-result02.json",
+      "sha256": "3ddd8c64b9b5cdfff3c3a07117fa93fb009418607672e8fd6050ebab58d552aa"
+    },
+    {
+      "bytes": 7811,
+      "path": "native-contract/board80e-timer-review001.json",
+      "sha256": "12350eb1d5037b752444665d2c3700d8bac6a295509c4e9c7fd406592c7da2dd"
+    },
+    {
+      "bytes": 3632,
+      "path": "native01/admission-console.log",
+      "sha256": "4f7ce5a76d22678c244a0b07f2c635ce75e46a2d3144912b2328f6d57ac09478"
+    },
+    {
+      "bytes": 82861,
+      "path": "native01/guest-result.json",
+      "sha256": "20b48512c35edc3ab3d2d0f90b0e8e35e9fa3d592b2a79493bd64e18668a6dd2"
+    },
+    {
+      "bytes": 2,
+      "path": "native01/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 68,
+      "path": "native01/qemu.stderr",
+      "sha256": "c84cba7523af99d68cc9f833ca1fcf6a5d863a4a826c94fe7849ce8e42a495d0"
+    },
+    {
+      "bytes": 0,
+      "path": "native01/serial.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2210,
+      "path": "native01/source-copy.json",
+      "sha256": "f047e2d2b80ec2a48db19cc14c70d31ae0153ecea9f3a466625cf1652ecbb230"
+    },
+    {
+      "bytes": 3763,
+      "path": "native02/admission-console.log",
+      "sha256": "bf26ab35e7560e7782fbeefa3930f8cbe87ecf6bf78b568631d8f738d4a6b7a9"
+    },
+    {
+      "bytes": 88616,
+      "path": "native02/guest-result.json",
+      "sha256": "51dfd592323cee0048961a1b9a1b4643eaa9e9eb227b3c5d4251e7747ff72dae"
+    },
+    {
+      "bytes": 9627,
+      "path": "native02/linux-qcom-pdc.c",
+      "sha256": "5e99a638043a99294c46b8cf936255536e0a8f5aa10c65bfedbc789f9ed3489e"
+    },
+    {
+      "bytes": 2,
+      "path": "native02/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 0,
+      "path": "native02/qemu.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 42666,
+      "path": "native02/serial.log",
+      "sha256": "b5e7b0d0593f5e6fb5f3e887f70bf30620d1cb7a130eb823ae88199aafa4fa4d"
+    },
+    {
+      "bytes": 2217,
+      "path": "native02/source-copy.json",
+      "sha256": "7ddd64bfe175c00e7de27f653bf4757370b6da8a43558aa7ce3bbc7e889a2daf"
+    },
+    {
+      "bytes": 3821,
+      "path": "pdc-reference01/admission-console.log",
+      "sha256": "4c97f86b0068525625da0e48a6c0d0023a8c1c7c834316dc59f17e190f9162b0"
+    },
+    {
+      "bytes": 89037,
+      "path": "pdc-reference01/guest-result.json",
+      "sha256": "d4cf0e773b4826385f49a3701c21f7d212253444504e4f9aadf3e2ddad7127ec"
+    },
+    {
+      "bytes": 77241,
+      "path": "pdc-reference01/linux-llcc-qcom.c",
+      "sha256": "e7207a9dc7d2c545a4ebfc9e2987ab0a4b4b00fa48a613f00b06fe43c66aa2c3"
+    },
+    {
+      "bytes": 2,
+      "path": "pdc-reference01/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 0,
+      "path": "pdc-reference01/qemu.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 42996,
+      "path": "pdc-reference01/serial.log",
+      "sha256": "3de33e9c9a32cd2a4b3791e74ceba098d83afb883e5d8921aa2ab0d86a34a9e0"
+    },
+    {
+      "bytes": 2196,
+      "path": "pdc-reference01/source-copy.json",
+      "sha256": "72612a6d0efe418c30d151355ac742a650c4db8097b15fda2c823bb439c09b00"
+    },
+    {
+      "bytes": 12182,
+      "path": "read-only/llcc-driver-dt.json",
+      "sha256": "09b6b3ff9e60c581b34e950858fc374c6778b71e03c0446de4e79c5be5bbaf9e"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime114/001-loader-closure.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1275,
+      "path": "runtime114/001-loader-closure.stdout",
+      "sha256": "eadfb0dd30f4933a572a1820ff313f49bc1d47d0f1f7c83d8403c95f0ec59181"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime114/002-qemu-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 101,
+      "path": "runtime114/002-qemu-version.stdout",
+      "sha256": "4d3f6aed38d7ef3fdadbf8d5fe081e9ff0e88fd9e7faa3f3d65025103380d84c"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime114/003-qemu-machines.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1153,
+      "path": "runtime114/003-qemu-machines.stdout",
+      "sha256": "1ca361e9f5679e42864a9865064989e1ebbd2774e2ae703b1aad0e9ca9b70532"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime114/004-qemu-cpus.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 455,
+      "path": "runtime114/004-qemu-cpus.stdout",
+      "sha256": "4d2eadeab0d044d3270a9134a7e8f776ebf86c8e8121ac10bb4b74fe55aa2d42"
+    },
+    {
+      "bytes": 3918,
+      "path": "runtime114/admission-console.log",
+      "sha256": "283f42b63e1fe902c29bfcb9055c570d76aaf258459179e9995c916220566940"
+    },
+    {
+      "bytes": 1926,
+      "path": "runtime114/host-tar-copy.json",
+      "sha256": "312ba183cb07ea93e3dc3a01098ebe9a941bafec52779b8af7e00083acdffb4f"
+    },
+    {
+      "bytes": 2,
+      "path": "runtime114/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "bytes": 6022,
+      "path": "runtime114/prepare-runtime.py",
+      "sha256": "1951427419a3f531ceb760eb8dc06f01e191ff6cfece8a8551087e147b07f2c3"
+    },
+    {
+      "bytes": 23314,
+      "path": "runtime114/runtime-result.json",
+      "sha256": "84a05f69d3d28979f0016387344f11d24f47887e8c29fe87e3d71cc42f3528b3"
+    },
+    {
+      "bytes": 3470,
+      "path": "runtime114/source-copy.json",
+      "sha256": "425e836526d5d2289b80f8fe26d2ccad4cae04eb31d439c3814c676db79e832c"
+    },
+    {
+      "bytes": 307,
+      "path": "runtime114/upstream/ci-evidence/a77-virt/command.json",
+      "sha256": "c21891f9cdee1ac9f50c7f1dbcb1cd47eabda2fd3239a119b0683fa72f1d9c39"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime114/upstream/ci-evidence/a77-virt/qemu.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 363,
+      "path": "runtime114/upstream/ci-evidence/a77-virt/qmp-requests.jsonl",
+      "sha256": "19542bf1fa58af59b0951e76b999618d625f4845ecc1ef444a1c8cd73ab4cd2d"
+    },
+    {
+      "bytes": 896,
+      "path": "runtime114/upstream/ci-evidence/a77-virt/qmp.stdout",
+      "sha256": "67ef626cef2dff1d3d25878dc8e0cb211655add7306b62b3f8284958a0ed6cad"
+    },
+    {
+      "bytes": 3272,
+      "path": "runtime114/upstream/ci-evidence/a77-virt/result.json",
+      "sha256": "77aba74abc5adffe5a4f59615e971820226200ea805c11c7e77466c74c0cb949"
+    },
+    {
+      "bytes": 464,
+      "path": "runtime114/upstream/local-virt001/command.json",
+      "sha256": "7b4fcbe653a492a845dc8bb91ce3d28ed3640fdb63d7398db851befb591a2799"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime114/upstream/local-virt001/qemu.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 363,
+      "path": "runtime114/upstream/local-virt001/qmp-requests.jsonl",
+      "sha256": "19542bf1fa58af59b0951e76b999618d625f4845ecc1ef444a1c8cd73ab4cd2d"
+    },
+    {
+      "bytes": 891,
+      "path": "runtime114/upstream/local-virt001/qmp.stdout",
+      "sha256": "d7aeb243f56caaa4177672e1075cea5a03b948cba4e2c0c2ae13f47fd00e183d"
+    },
+    {
+      "bytes": 6048,
+      "path": "runtime114/upstream/local-virt001/result.json",
+      "sha256": "75c9727d8669e88dfa3d6171170a9b1e6a9a10330ce4602e340652eb218c95c5"
+    },
+    {
+      "bytes": 24310,
+      "path": "runtime114/upstream/runtime-closure001.json",
+      "sha256": "9fdbf32251b91fed28d0a7c168802bc077226a57dc37ea066195100f3496ac43"
+    },
+    {
+      "bytes": 9395,
+      "path": "runtime114/upstream/runtime-manifest001.json",
+      "sha256": "9fee48310e444b531840598e87ff9f5f889da40956caa7fda9a2368e5b1f9080"
+    },
+    {
+      "bytes": 11464,
+      "path": "runtime114/upstream/test_a77_virt.py",
+      "sha256": "141e75257b002e0f712a748f93a20fa6905b11482e1fcf520526f8caba4f2dc0"
+    },
+    {
+      "bytes": 3370,
+      "path": "source-revisions/cpu-inventory/inventory-only.diff",
+      "sha256": "5e872f61ac04311f641befa00c2384ece37f1cd8941a9329d7c735a9f6c6f025"
+    },
+    {
+      "bytes": 804,
+      "path": "source-revisions/cpu-inventory/source-summary.json",
+      "sha256": "762cbe4fba7cce3283f7c8367608423dd083092d1292a8d59cf3a7be144f15f6"
+    },
+    {
+      "bytes": 2683,
+      "path": "source-revisions/cpu-inventory/tests01.log",
+      "sha256": "8bb69206f326e87ecdb4eb92d199a7d21826b0133fe3e36f2a56dd5eb8c908c4"
+    },
+    {
+      "bytes": 4080,
+      "path": "source-revisions/pdc-reference/reference-profile-only.diff",
+      "sha256": "40a23fe6571d80c0d436f547ce6d53c3445df081954abe69aede6ab70e7d9d78"
+    },
+    {
+      "bytes": 786,
+      "path": "source-revisions/pdc-reference/source-summary.json",
+      "sha256": "bf109efd329f320aa101d5bea5570474892b5cfc53ae7ed76c9502653caad030"
+    },
+    {
+      "bytes": 3003,
+      "path": "source-revisions/pdc-reference/tests01.log",
+      "sha256": "4bdf40ae1606e0167d6e6049e54be9beb6fd157f84f9aa3e81c6437ff886f301"
+    },
+    {
+      "bytes": 5856,
+      "path": "source-revisions/pr114-runtime/pr114-runtime-only.diff",
+      "sha256": "575782a88dcdce4296cf1edddd435bc6dd5b0496c884b32f34eca1737c563c75"
+    },
+    {
+      "bytes": 827,
+      "path": "source-revisions/pr114-runtime/source-summary.json",
+      "sha256": "281d6a856d8ff31d78ba328061a4e2b054ba406cddba6b331b845d25efe294c8"
+    },
+    {
+      "bytes": 980,
+      "path": "source-revisions/pr114-runtime/tests01.log",
+      "sha256": "58c0b0d2f4db8dc02edd102fa2c639cbdf94d42e5462e87286039805db69039b"
+    },
+    {
+      "bytes": 685,
+      "path": "source-revisions/timer10/source-summary.json",
+      "sha256": "ace07c1aebbeabf682758a363741b0ba846d308efb7d8f9c6724096fc4353baf"
+    },
+    {
+      "bytes": 980,
+      "path": "source-revisions/timer10/tests01.log",
+      "sha256": "58c0b0d2f4db8dc02edd102fa2c639cbdf94d42e5462e87286039805db69039b"
+    },
+    {
+      "bytes": 718,
+      "path": "source-revisions/timer10/timer10-only.diff",
+      "sha256": "51e7072576a2d3f5c7880d16e1cffddef4e4715143875fd35a892bae776cdfa4"
+    },
+    {
+      "bytes": 18304,
+      "path": "sources/native01-runner.py",
+      "sha256": "3d76bb672eec83f4d865976ef9016f82768a922ace1f99f61c4828ae745b0455"
+    },
+    {
+      "bytes": 20836,
+      "path": "sources/native02-runner.py",
+      "sha256": "6fb0538fe906c2f343dcf1195b606d4c52b31ada7a094117810a9adbb128d4d7"
+    },
+    {
+      "bytes": 21265,
+      "path": "sources/pdc-reference01-runner.py",
+      "sha256": "38d7dc544e951441734ed1891dd3ee906a8dd885e741a06c261e9351e5c05a9c"
+    },
+    {
+      "bytes": 18287,
+      "path": "sources/virt03-runner.py",
+      "sha256": "f00bb96301a0b80442fd60b1158d27f2809c252f318e07e0814f1b203dc28e29"
+    },
+    {
+      "bytes": 1615,
+      "path": "virt03/admission-console.log",
+      "sha256": "47f450068324bfeca0eafa28513d39a691b5d7c8065fa84e39831f1cc6f7e345"
+    },
+    {
+      "bytes": 103166,
+      "path": "virt03/guest-result.json",
+      "sha256": "834a7eda462c53e0503b71fdc02fe9ccd132e0109a06774659cce9d02296abf9"
+    },
+    {
+      "bytes": 2,
+      "path": "virt03/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "bytes": 0,
+      "path": "virt03/qemu.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 19906,
+      "path": "virt03/serial.log",
+      "sha256": "d1a46fecc342b5a9df61103bbc7e2f1b70ca415d1edc68ad335519a5b5427224"
+    }
+  ],
+  "minimal_receipt": {
+    "bytes": 145827,
+    "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61"
+  },
+  "module_count": 84,
+  "native01": {
+    "guest_cont_requested": false,
+    "passed": false,
+    "reason": "old runner total-CPU count rejected 8 application cores plus fixed GMU",
+    "receipt": {
+      "bytes": 82861,
+      "sha256": "20b48512c35edc3ab3d2d0f90b0e8e35e9fa3d592b2a79493bd64e18668a6dd2"
+    }
+  },
+  "native02": {
+    "passed": false,
+    "reason": "default PDC identity refuses version register; qcom_pdc_init external abort",
+    "receipt": {
+      "bytes": 88616,
+      "sha256": "51dfd592323cee0048961a1b9a1b4643eaa9e9eb227b3c5d4251e7747ff72dae"
+    },
+    "userspace_reached": false
+  },
+  "native_clock_power_verified": false,
+  "native_display_verified": false,
+  "native_platform_probe_verified": false,
+  "pdc_reference01": {
+    "emulated_pdc_reference_version": 131072,
+    "passed": false,
+    "reason": "PDC-only reference reached LLCC COMMON_STATUS0 external abort; AOSS magic mismatch retained",
+    "receipt": {
+      "bytes": 89037,
+      "sha256": "d4cf0e773b4826385f49a3701c21f7d212253444504e4f9aadf3e2ddad7127ec"
+    },
+    "userspace_reached": false
+  },
+  "pdc_version_observed_on_physical_device": false,
+  "physical_device_tested": false,
+  "prior_evidence_manifest": {
+    "bytes": 35883,
+    "path": "docs/research/2026-12-01/evidence/fresh-kernel-minimal/manifest.json",
+    "sha256": "5cf1544d5b9ed46a1f44ac793b55a31f5b2bd75898e3064c6356e6282d9d535b"
+  },
+  "private_key_read_by_these_consumers": false,
+  "public_certificate": {
+    "bytes": 1324,
+    "sha256": "cd8a0190a2bbb8f8ca6a7721d97a97be6650ae1b8875a4571b83ef792cc6a68b"
+  },
+  "public_sources": {
+    "scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json": {
+      "bytes": 3985,
+      "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/prepare_qemu114_c2_a77_runtime.py": {
+      "bytes": 6022,
+      "sha256": "1951427419a3f531ceb760eb8dc06f01e191ff6cfece8a8551087e147b07f2c3"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_after_restart_inventory.py": {
+      "bytes": 20836,
+      "sha256": "6fb0538fe906c2f343dcf1195b606d4c52b31ada7a094117810a9adbb128d4d7"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_after_restart_pr114.py": {
+      "bytes": 18287,
+      "sha256": "f00bb96301a0b80442fd60b1158d27f2809c252f318e07e0814f1b203dc28e29"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_after_restart_timer10.py": {
+      "bytes": 18304,
+      "sha256": "3d76bb672eec83f4d865976ef9016f82768a922ace1f99f61c4828ae745b0455"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_pdc_v2_reference.py": {
+      "bytes": 21265,
+      "sha256": "38d7dc544e951441734ed1891dd3ee906a8dd885e741a06c261e9351e5c05a9c"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_after_restart_inventory.py": {
+      "bytes": 6354,
+      "sha256": "3d44c7ea5a138407955184c89fa71c13850aee1dc4255de504687c7c01daaec8"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_after_restart_pr114.py": {
+      "bytes": 2291,
+      "sha256": "b4267014b77c2b28ff71338a013f1c4868cdc8d8867ef1f5c8a9a4ce4a1fa685"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_after_restart_timer10.py": {
+      "bytes": 2293,
+      "sha256": "fac0fa51fe860c380a02581b4f829098f8653d780858542ac0ed0d8037c908cb"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_pdc_v2_reference.py": {
+      "bytes": 6852,
+      "sha256": "3848626c444775f5bde5ce5de5a0b8bb47956b0070c15abc37271223524cc711"
+    }
+  },
+  "publication_base_commit": "91617adcad87aaca4d875bbad3ac0067991bb40f",
+  "publication_base_tree": "f42980e8c1cce5f9c15b13e25ae37e8379669ef2",
+  "runtime_preparation": {
+    "bytes": 23314,
+    "sha256": "84a05f69d3d28979f0016387344f11d24f47887e8c29fe87e3d71cc42f3528b3"
+  },
+  "schema": "tb371fc-fresh-minimal-runtime-public-evidence-v1",
+  "selinux_runtime_qualified": false,
+  "source_inventory": {
+    "bytes": 17407395,
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+  },
+  "virt03": {
+    "ordered_markers": 9,
+    "passed": true,
+    "receipt": {
+      "bytes": 103166,
+      "sha256": "834a7eda462c53e0503b71fdc02fe9ccd132e0109a06774659cce9d02296abf9"
+    },
+    "runtime_signature_enforcement_verified": true,
+    "serial": {
+      "bytes": 19906,
+      "sha256": "d1a46fecc342b5a9df61103bbc7e2f1b70ca415d1edc68ad335519a5b5427224"
+    },
+    "signed_autofs_live": true,
+    "unsigned_errno": 129
+  }
+}

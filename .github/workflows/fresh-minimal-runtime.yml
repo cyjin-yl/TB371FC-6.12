@@ -1,0 +1,61 @@
+name: Fresh minimal runtime contracts
+on:
+  pull_request:
+    paths:
+      - .github/workflows/fresh-minimal-runtime.yml
+      - scripts/research/system-kernel/research7-rpmh-clock/prepare_qemu114_c2_a77_runtime.py
+      - scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json
+      - docs/research/2026-12-01/evidence/fresh-minimal-runtime/**
+  push:
+    paths:
+      - .github/workflows/fresh-minimal-runtime.yml
+      - scripts/research/system-kernel/research7-rpmh-clock/prepare_qemu114_c2_a77_runtime.py
+      - scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json
+      - docs/research/2026-12-01/evidence/fresh-minimal-runtime/**
+permissions:
+  contents: read
+jobs:
+  runtime-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Exercise actual CPU inventories, ledgers and explicit reference scope
+        shell: bash
+        run: |
+          for tb371fc_test in test_fresh_minimal_guest_after_restart_pr114.py test_fresh_minimal_guest_after_restart_timer10.py test_fresh_minimal_guest_after_restart_inventory.py test_fresh_minimal_guest_pdc_v2_reference.py; do
+            python3 -B "scripts/research/system-kernel/research7-rpmh-clock/$tb371fc_test" -v
+          done
+      - name: Verify all published source and evidence identities
+        shell: bash
+        run: |
+          python3 -B - <<'VERIFY'
+          import hashlib, json, tarfile
+          from pathlib import Path, PurePosixPath
+          root = Path("docs/research/2026-12-01/evidence/fresh-minimal-runtime")
+          manifest = json.loads((root / "manifest.json").read_bytes())
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          archive = root / manifest["archive"]["path"]
+          assert identity(archive.read_bytes()) == {k: manifest["archive"][k] for k in ("bytes", "sha256")}
+          expected = {r["path"]: {k: r[k] for k in ("bytes", "sha256")} for r in manifest["members"]}
+          assert len(expected) == len(manifest["members"])
+          with tarfile.open(archive, "r:gz") as tar:
+              rows = tar.getmembers()
+              assert len(rows) == len(expected) and {r.name for r in rows} == set(expected)
+              for row in rows:
+                  p = PurePosixPath(row.name)
+                  assert row.isfile() and not p.is_absolute() and ".." not in p.parts
+                  assert row.uid == row.gid == row.mtime == 0 and row.mode == 0o600
+                  assert identity(tar.extractfile(row).read()) == expected[row.name]
+          for name, wanted in manifest["public_sources"].items():
+              assert identity(Path(name).read_bytes()) == wanted
+          print("Published source and evidence identities verified")
+          VERIFY
