@@ -1,0 +1,2991 @@
+{
+  "baseline_entry_count": 92483,
+  "baseline_inventory": {
+    "bytes": 17407164,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/baseline-source-inventory.json",
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "baseline_root_qualified": {
+    "st_ctime_ns": 1796110266264492282,
+    "st_dev": 53,
+    "st_gid": 0,
+    "st_ino": 1303405,
+    "st_mode": 16832,
+    "st_mtime_ns": 1792571469000000000,
+    "st_nlink": 26,
+    "st_size": 42,
+    "st_uid": 0
+  },
+  "baseline_root_stat": {
+    "st_ctime_ns": 1796110266264492282,
+    "st_dev": 53,
+    "st_gid": 0,
+    "st_ino": 1303405,
+    "st_mode": 16832,
+    "st_mtime_ns": 1792571469000000000,
+    "st_nlink": 26,
+    "st_size": 42,
+    "st_uid": 0
+  },
+  "bounded_outer_recipe": {
+    "bytes": 11657,
+    "path": "/build-hwen-ssd-91bf/control-source02-1c9330/run_source_reconstruction.py",
+    "sha256": "92d66d5787bb3b660bf9997be67f721bea2cb7ec4c49a8410e2f60719cbf80ca"
+  },
+  "cancelled_signal": null,
+  "candidate_root_stat": {
+    "st_ctime_ns": 1796110332466009168,
+    "st_dev": 53,
+    "st_gid": 0,
+    "st_ino": 1405615,
+    "st_mode": 16832,
+    "st_mtime_ns": 1792571469000000000,
+    "st_nlink": 26,
+    "st_size": 42,
+    "st_uid": 0
+  },
+  "candidate_source": "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux",
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/fetch_public_seed.py",
+        "--admission-sha256",
+        "6ec48e00f4fc9efd7b754c2dde4d9502c58e6a01853b1d5f030f015d891eff71",
+        "--producer-pid",
+        "170",
+        "--producer-starttime",
+        "56176429"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:30:02.121295+00:00",
+      "log": {
+        "bytes": 103,
+        "sha256": "66f0af1bace9344a62fc63ca2ab1686c2c642b96079a73b5d943ae381b76c32d"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "download-public-seed",
+      "phase_deadline_monotonic_ns": 562372370211966,
+      "pid": 171,
+      "started_utc": "2026-12-01T07:29:07.711439+00:00",
+      "timeout_seconds": 600
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "-c",
+        "from pathlib import Path\nimport json,os,sys,tarfile\narchive=Path(sys.argv[1]);target=Path(sys.argv[2]);parent=target.parent\nunpacked=parent/\"linux-6.12.114\"\nif os.path.lexists(target) or os.path.lexists(unpacked):\n    raise ValueError(\"retain existing extraction; a fresh source generation is required\")\nwith tarfile.open(archive) as stream:\n    for member in stream.getmembers():\n        if not (member.name.startswith(\"linux-6.12.114/\") or\n                (member.name==\"linux-6.12.114\" and member.isdir())):\n            raise ValueError(\"unexpected public archive member\")\n    stream.extractall(parent,filter=\"data\")\nunpacked.rename(target)\nlink=\"tools/testing/selftests/powerpc/primitives/asm/asm-compat.h\"\nactual=os.readlink(target/link)\nexpected=\"../../../../../../arch/powerpc/include/asm/asm-compat.h\"\nif actual!=expected:\n    raise ValueError(\"historical data-filter symlink normalization differs\")\nprint(json.dumps({\"filter\":\"data\",\"source\":str(target),\"canonical_symlink\":{\"path\":link,\"target\":actual}}))\n",
+        "/build-hwen-ssd-91bf/public-download02-1c9330/linux-6.12.114.tar.xz",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:06.349152+00:00",
+      "log": {
+        "bytes": 254,
+        "sha256": "e89738b56d819d5d92045335e0c1fc5ea14260a32dfe2d5d96c536c0e8404070"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "extract-public-seed",
+      "phase_deadline_monotonic_ns": 562426791034492,
+      "pid": 172,
+      "started_utc": "2026-12-01T07:30:02.132235+00:00",
+      "timeout_seconds": 600
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.589715+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-05-check",
+      "phase_deadline_monotonic_ns": 561955781726827,
+      "pid": 176,
+      "started_utc": "2026-12-01T07:31:11.122952+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.609087+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-05-apply",
+      "phase_deadline_monotonic_ns": 561958253294813,
+      "pid": 177,
+      "started_utc": "2026-12-01T07:31:13.594517+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.629783+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-06-check",
+      "phase_deadline_monotonic_ns": 561958276970607,
+      "pid": 178,
+      "started_utc": "2026-12-01T07:31:13.618198+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.643128+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-06-apply",
+      "phase_deadline_monotonic_ns": 561958294481012,
+      "pid": 179,
+      "started_utc": "2026-12-01T07:31:13.635691+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.655773+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-07-check",
+      "phase_deadline_monotonic_ns": 561958308727423,
+      "pid": 180,
+      "started_utc": "2026-12-01T07:31:13.649956+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.667283+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-07-apply",
+      "phase_deadline_monotonic_ns": 561958318933648,
+      "pid": 181,
+      "started_utc": "2026-12-01T07:31:13.660161+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.681892+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-08-check",
+      "phase_deadline_monotonic_ns": 561958334214934,
+      "pid": 182,
+      "started_utc": "2026-12-01T07:31:13.675440+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.690284+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-08-apply",
+      "phase_deadline_monotonic_ns": 561958343557023,
+      "pid": 183,
+      "started_utc": "2026-12-01T07:31:13.684774+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.702021+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-09-check",
+      "phase_deadline_monotonic_ns": 561958355879081,
+      "pid": 184,
+      "started_utc": "2026-12-01T07:31:13.697107+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.709605+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-09-apply",
+      "phase_deadline_monotonic_ns": 561958363297007,
+      "pid": 185,
+      "started_utc": "2026-12-01T07:31:13.704525+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.721603+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-10-check",
+      "phase_deadline_monotonic_ns": 561958375186152,
+      "pid": 186,
+      "started_utc": "2026-12-01T07:31:13.716413+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.729212+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-10-apply",
+      "phase_deadline_monotonic_ns": 561958383085314,
+      "pid": 187,
+      "started_utc": "2026-12-01T07:31:13.724310+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.741086+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-11-check",
+      "phase_deadline_monotonic_ns": 561958394958888,
+      "pid": 188,
+      "started_utc": "2026-12-01T07:31:13.736187+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.748443+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-11-apply",
+      "phase_deadline_monotonic_ns": 561958402232217,
+      "pid": 189,
+      "started_utc": "2026-12-01T07:31:13.743459+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.775053+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-12-check",
+      "phase_deadline_monotonic_ns": 561958425042865,
+      "pid": 190,
+      "started_utc": "2026-12-01T07:31:13.766220+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.784499+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-12-apply",
+      "phase_deadline_monotonic_ns": 561958436245363,
+      "pid": 191,
+      "started_utc": "2026-12-01T07:31:13.777472+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.801137+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-13-check",
+      "phase_deadline_monotonic_ns": 561958454624695,
+      "pid": 192,
+      "started_utc": "2026-12-01T07:31:13.795852+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.810719+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-13-apply",
+      "phase_deadline_monotonic_ns": 561958462316236,
+      "pid": 193,
+      "started_utc": "2026-12-01T07:31:13.803544+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.836257+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-15-check",
+      "phase_deadline_monotonic_ns": 561958489094596,
+      "pid": 194,
+      "started_utc": "2026-12-01T07:31:13.830322+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--recount",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.844860+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-15-apply",
+      "phase_deadline_monotonic_ns": 561958497484654,
+      "pid": 195,
+      "started_utc": "2026-12-01T07:31:13.838712+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.878350+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-19-check",
+      "phase_deadline_monotonic_ns": 561958531336612,
+      "pid": 196,
+      "started_utc": "2026-12-01T07:31:13.872563+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.886623+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-19-apply",
+      "phase_deadline_monotonic_ns": 561958539879128,
+      "pid": 197,
+      "started_utc": "2026-12-01T07:31:13.881105+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "--check",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.900616+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-20-check",
+      "phase_deadline_monotonic_ns": 561958553410610,
+      "pid": 198,
+      "started_utc": "2026-12-01T07:31:13.894638+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "apply",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:13.909489+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-20-apply",
+      "phase_deadline_monotonic_ns": 561958562240232,
+      "pid": 199,
+      "started_utc": "2026-12-01T07:31:13.903465+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "patch",
+        "--batch",
+        "--fuzz=0",
+        "-p1",
+        "-d",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "-i",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:14.240258+00:00",
+      "log": {
+        "bytes": 60,
+        "sha256": "1592e27da52b89ca1eb45e0edf7cb74b4cb4e0e7bd0dc0f9237399600e9723d4"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-23-apply",
+      "phase_deadline_monotonic_ns": 561958595205502,
+      "pid": 200,
+      "started_utc": "2026-12-01T07:31:13.936413+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "patch",
+        "--batch",
+        "--fuzz=0",
+        "--no-backup-if-mismatch",
+        "-p1",
+        "-d",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "-i",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:14.266017+00:00",
+      "log": {
+        "bytes": 34,
+        "sha256": "e8208e5d8bba0c26ad47635df23d71c15f786c1d7f74757e3b5a16411fb4a4e7"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-25-apply",
+      "phase_deadline_monotonic_ns": 561958918291507,
+      "pid": 201,
+      "started_utc": "2026-12-01T07:31:14.259518+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py",
+        "inventory",
+        "--legacy",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py",
+        "--source",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "--output",
+        "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/baseline-source-inventory.json"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:31:55.237467+00:00",
+      "log": {
+        "bytes": 131,
+        "sha256": "0e7388f9e7184b8e20cf47fc35446ec78d8cd264cfc7e71f5646bcf86e54b54f"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-baseline-source",
+      "phase_deadline_monotonic_ns": 569098933820066,
+      "pid": 202,
+      "started_utc": "2026-12-01T07:31:14.275047+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "cp",
+        "-a",
+        "--reflink=auto",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:32:12.469060+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "copy-qualified-baseline",
+      "phase_deadline_monotonic_ns": 569140088928652,
+      "pid": 203,
+      "started_utc": "2026-12-01T07:31:55.430154+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py",
+        "--worker",
+        "isolation",
+        "--admission-sha256",
+        "81da7e5f31f923536c83f502ea688e146de34829f9ee84718be16df6b70875de",
+        "--producer-pid",
+        "170",
+        "--producer-starttime",
+        "56176429"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:32:19.858340+00:00",
+      "log": {
+        "bytes": 49,
+        "sha256": "79d9191f7624283fc91a24441ab12d0b59ec6622a2b65f38f220633727f0417d"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-distinct-copy",
+      "phase_deadline_monotonic_ns": 569157169252829,
+      "pid": 204,
+      "started_utc": "2026-12-01T07:32:12.510460+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "patch",
+        "--batch",
+        "--fuzz=0",
+        "--no-backup-if-mismatch",
+        "-p1",
+        "-d",
+        "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux",
+        "-i",
+        "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:32:20.351336+00:00",
+      "log": {
+        "bytes": 102,
+        "sha256": "00b80ac49ce0958d41e195a676f2cfb8415837d4b54ad8ab588f8f9217280052"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "source-28-apply",
+      "phase_deadline_monotonic_ns": 562024538796382,
+      "pid": 205,
+      "started_utc": "2026-12-01T07:32:19.880019+00:00",
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py",
+        "inventory",
+        "--legacy",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py",
+        "--source",
+        "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux",
+        "--output",
+        "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/source-inventory.json"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:32:49.857767+00:00",
+      "log": {
+        "bytes": 131,
+        "sha256": "2ca6f7dd179119ec496c2924f3ad971f67a1a0323d6a63332b17e832bf68be51"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-hwen-source",
+      "phase_deadline_monotonic_ns": 569165029552205,
+      "pid": 206,
+      "started_utc": "2026-12-01T07:32:20.370777+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py",
+        "inventory",
+        "--legacy",
+        "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py",
+        "--source",
+        "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+        "--output",
+        "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/retained-baseline-source-inventory.json"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T07:33:07.307283+00:00",
+      "log": {
+        "bytes": 131,
+        "sha256": "0e7388f9e7184b8e20cf47fc35446ec78d8cd264cfc7e71f5646bcf86e54b54f"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-retained-baseline",
+      "phase_deadline_monotonic_ns": 569194520474616,
+      "pid": 207,
+      "started_utc": "2026-12-01T07:32:49.861700+00:00",
+      "timeout_seconds": 7200
+    }
+  ],
+  "complete": true,
+  "construction_budget_seconds": 21600,
+  "copy_admission": {
+    "bytes": 1314,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/copy-admission.json",
+    "sha256": "81da7e5f31f923536c83f502ea688e146de34829f9ee84718be16df6b70875de",
+    "stat": {
+      "st_ctime_ns": 1796110332509011473,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1250034,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796110332509011473,
+      "st_nlink": 1,
+      "st_size": 1314,
+      "st_uid": 0
+    }
+  },
+  "copy_isolation": {
+    "all_inventory_entries_have_distinct_input_inodes": true,
+    "inventory_entry_count": 92483,
+    "ordinary_files_with_distinct_input_inodes": 86659
+  },
+  "copy_isolation_receipt": {
+    "bytes": 1259,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/copy-isolation.json",
+    "sha256": "c8bc844907cab09864d97c6b125384a63f01c867ac9325dea7ed2d50147cc236"
+  },
+  "deadline_monotonic_ns": 583363340939974,
+  "download_admission": {
+    "bytes": 597,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/download-admission.json",
+    "sha256": "6ec48e00f4fc9efd7b754c2dde4d9502c58e6a01853b1d5f030f015d891eff71",
+    "stat": {
+      "st_ctime_ns": 1796110147710200358,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1263938,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796110147710200358,
+      "st_nlink": 1,
+      "st_size": 597,
+      "st_uid": 0
+    }
+  },
+  "elapsed_seconds": 241.76673168991692,
+  "exact_three_path_delta": {
+    "added": [
+      "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts"
+    ],
+    "all_other_entries_equal": true,
+    "changed": [
+      "drivers/video/backlight/Kconfig",
+      "drivers/video/backlight/tb371fc-ktz8866.c"
+    ]
+  },
+  "finished_utc": "2026-12-01T07:33:09.426726+00:00",
+  "generation_steps": [
+    {
+      "archive": {
+        "bytes": 148721296,
+        "path": "/build-hwen-ssd-91bf/public-download02-1c9330/linux-6.12.114.tar.xz",
+        "sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
+      },
+      "finished_utc": "2026-12-01T07:31:11.094796+00:00",
+      "operation": "qualify then extract public seed",
+      "order": 1,
+      "passed": true,
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:29:07.708772+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 5088,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+          "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/drivers/video/backlight/tb371fc-ktz8866.c",
+        "target_after": {
+          "bytes": 5088,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/drivers/video/backlight/tb371fc-ktz8866.c",
+          "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127",
+          "stat": {
+            "st_ctime_ns": 1796110271105749218,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1306392,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796110271105749218,
+            "st_nlink": 1,
+            "st_size": 5088,
+            "st_uid": 0
+          }
+        },
+        "target_before": null
+      },
+      "finished_utc": "2026-12-01T07:31:11.107761+00:00",
+      "operation": "copy specified public file",
+      "order": 2,
+      "passed": true,
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:11.096990+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 75627,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+          "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/drivers/gpu/drm/panel/panel-novatek-nt36523.c",
+        "target_after": {
+          "bytes": 75627,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/drivers/gpu/drm/panel/panel-novatek-nt36523.c",
+          "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33",
+          "stat": {
+            "st_ctime_ns": 1796110271111749536,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1354377,
+            "st_mode": 33188,
+            "st_mtime_ns": 1796110271111749536,
+            "st_nlink": 1,
+            "st_size": 75627,
+            "st_uid": 0
+          }
+        },
+        "target_before": {
+          "st_ctime_ns": 1796110249428598766,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1354377,
+          "st_mode": 33188,
+          "st_mtime_ns": 1792571469000000000,
+          "st_nlink": 1,
+          "st_size": 52789,
+          "st_uid": 0
+        }
+      },
+      "finished_utc": "2026-12-01T07:31:11.114096+00:00",
+      "operation": "copy specified public file",
+      "order": 3,
+      "passed": true,
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:11.110091+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 22590,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+          "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+        "target_after": {
+          "bytes": 22590,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+          "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+          "stat": {
+            "st_ctime_ns": 1796110271117749855,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1306397,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796110271117749855,
+            "st_nlink": 1,
+            "st_size": 22590,
+            "st_uid": 0
+          }
+        },
+        "target_before": null
+      },
+      "finished_utc": "2026-12-01T07:31:11.119282+00:00",
+      "operation": "copy specified public file",
+      "order": 4,
+      "passed": true,
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:11.116013+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.613367+00:00",
+      "operation": "apply specified public patch",
+      "order": 5,
+      "passed": true,
+      "patch": {
+        "bytes": 34416,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+        "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:11.121048+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.645641+00:00",
+      "operation": "apply specified public patch",
+      "order": 6,
+      "passed": true,
+      "patch": {
+        "bytes": 106728,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+        "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.615938+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.670111+00:00",
+      "operation": "apply specified public patch",
+      "order": 7,
+      "passed": true,
+      "patch": {
+        "bytes": 1319,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+        "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.647779+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.692608+00:00",
+      "operation": "apply specified public patch",
+      "order": 8,
+      "passed": true,
+      "patch": {
+        "bytes": 1354,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+        "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.672630+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.712034+00:00",
+      "operation": "apply specified public patch",
+      "order": 9,
+      "passed": true,
+      "patch": {
+        "bytes": 2029,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+        "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.694874+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.731715+00:00",
+      "operation": "apply specified public patch",
+      "order": 10,
+      "passed": true,
+      "patch": {
+        "bytes": 1429,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+        "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.714144+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.755552+00:00",
+      "operation": "apply specified public patch",
+      "order": 11,
+      "passed": true,
+      "patch": {
+        "bytes": 1606,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+        "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.733925+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.788690+00:00",
+      "operation": "apply specified public patch",
+      "order": 12,
+      "passed": true,
+      "patch": {
+        "bytes": 3816,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+        "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.757789+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.815230+00:00",
+      "operation": "apply specified public patch",
+      "order": 13,
+      "passed": true,
+      "patch": {
+        "bytes": 1947,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
+        "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5"
+      },
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.792790+00:00"
+    },
+    {
+      "append": {
+        "after": {
+          "bytes": 15078,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+          "sha256": "cdeec2f5f6f54063c3599cca84f2fa5a66ca3e8806b7d274550baef3411921ce",
+          "stat": {
+            "st_ctime_ns": 1796110273823893475,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1330313,
+            "st_mode": 33188,
+            "st_mtime_ns": 1796110273823893475,
+            "st_nlink": 1,
+            "st_size": 15078,
+            "st_uid": 0
+          }
+        },
+        "before": {
+          "bytes": 15024,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+          "sha256": "90adcec6e674fe4c68a69e7e31ffdf7c532d16a96b5cdbf5ee05a840db84bc58",
+          "stat": {
+            "st_ctime_ns": 1796110241797193752,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1330313,
+            "st_mode": 33188,
+            "st_mtime_ns": 1792571469000000000,
+            "st_nlink": 1,
+            "st_size": 15024,
+            "st_uid": 0
+          }
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+        "text": "\ndtb-$(CONFIG_ARCH_QCOM) += sm8250-lenovo-tb371fc.dtb\n"
+      },
+      "finished_utc": "2026-12-01T07:31:13.825421+00:00",
+      "operation": "append exact text",
+      "order": 14,
+      "passed": true,
+      "stage": "R1",
+      "started_utc": "2026-12-01T07:31:13.819659+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.847402+00:00",
+      "operation": "apply specified public patch",
+      "order": 15,
+      "passed": true,
+      "patch": {
+        "bytes": 4783,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+        "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56"
+      },
+      "stage": "R2",
+      "started_utc": "2026-12-01T07:31:13.827836+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 2426,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+          "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+        "target_after": {
+          "bytes": 2426,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+          "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef",
+          "stat": {
+            "st_ctime_ns": 1796110273851894962,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1306425,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796110273851894962,
+            "st_nlink": 1,
+            "st_size": 2426,
+            "st_uid": 0
+          }
+        },
+        "target_before": null
+      },
+      "finished_utc": "2026-12-01T07:31:13.853921+00:00",
+      "operation": "copy specified public file",
+      "order": 16,
+      "passed": true,
+      "stage": "R2",
+      "started_utc": "2026-12-01T07:31:13.849968+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 1587,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+          "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+        "target_after": {
+          "bytes": 1587,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+          "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7",
+          "stat": {
+            "st_ctime_ns": 1796110273858895333,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1306428,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796110273858895333,
+            "st_nlink": 1,
+            "st_size": 1587,
+            "st_uid": 0
+          }
+        },
+        "target_before": null
+      },
+      "finished_utc": "2026-12-01T07:31:13.860402+00:00",
+      "operation": "copy specified public file",
+      "order": 17,
+      "passed": true,
+      "stage": "R2",
+      "started_utc": "2026-12-01T07:31:13.856634+00:00"
+    },
+    {
+      "append": {
+        "after": {
+          "bytes": 15150,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+          "sha256": "97b687d47d1aafd80ed8a41b0cb77b220cc36c9cbcacc7d95a2c2d640dcbc576",
+          "stat": {
+            "st_ctime_ns": 1796110273865895705,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1330313,
+            "st_mode": 33188,
+            "st_mtime_ns": 1796110273865895705,
+            "st_nlink": 1,
+            "st_size": 15150,
+            "st_uid": 0
+          }
+        },
+        "before": {
+          "bytes": 15078,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+          "sha256": "cdeec2f5f6f54063c3599cca84f2fa5a66ca3e8806b7d274550baef3411921ce",
+          "stat": {
+            "st_ctime_ns": 1796110273823893475,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1330313,
+            "st_mode": 33188,
+            "st_mtime_ns": 1796110273823893475,
+            "st_nlink": 1,
+            "st_size": 15078,
+            "st_uid": 0
+          }
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+        "text": "\ndtb-$(CONFIG_ARCH_QCOM) += sm8250-lenovo-tb371fc-display-test-6.12.dtb\n"
+      },
+      "finished_utc": "2026-12-01T07:31:13.866935+00:00",
+      "operation": "append exact text",
+      "order": 18,
+      "passed": true,
+      "stage": "R2",
+      "started_utc": "2026-12-01T07:31:13.862946+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.889297+00:00",
+      "operation": "apply specified public patch",
+      "order": 19,
+      "passed": true,
+      "patch": {
+        "bytes": 4559,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+        "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f"
+      },
+      "stage": "Input/R5",
+      "started_utc": "2026-12-01T07:31:13.869656+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:13.912221+00:00",
+      "operation": "apply specified public patch",
+      "order": 20,
+      "passed": true,
+      "patch": {
+        "bytes": 14096,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+        "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6"
+      },
+      "stage": "Input/R5",
+      "started_utc": "2026-12-01T07:31:13.891935+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 1177,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+          "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+        "target_after": {
+          "bytes": 1177,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+          "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758",
+          "stat": {
+            "st_ctime_ns": 1796110273916898411,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1306450,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796110273916898411,
+            "st_nlink": 1,
+            "st_size": 1177,
+            "st_uid": 0
+          }
+        },
+        "target_before": null
+      },
+      "finished_utc": "2026-12-01T07:31:13.918576+00:00",
+      "operation": "copy specified public file",
+      "order": 21,
+      "passed": true,
+      "stage": "Input/R5",
+      "started_utc": "2026-12-01T07:31:13.914812+00:00"
+    },
+    {
+      "append": {
+        "after": {
+          "bytes": 15228,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+          "sha256": "e796147ad6c2135dc27d32d92f6d82f0645cd320d23ac396873c88eecb36ad98",
+          "stat": {
+            "st_ctime_ns": 1796110273923898783,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1330313,
+            "st_mode": 33188,
+            "st_mtime_ns": 1796110273923898783,
+            "st_nlink": 1,
+            "st_size": 15228,
+            "st_uid": 0
+          }
+        },
+        "before": {
+          "bytes": 15150,
+          "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+          "sha256": "97b687d47d1aafd80ed8a41b0cb77b220cc36c9cbcacc7d95a2c2d640dcbc576",
+          "stat": {
+            "st_ctime_ns": 1796110273865895705,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1330313,
+            "st_mode": 33188,
+            "st_mtime_ns": 1796110273865895705,
+            "st_nlink": 1,
+            "st_size": 15150,
+            "st_uid": 0
+          }
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/boot/dts/qcom/Makefile",
+        "text": "\ndtb-$(CONFIG_ARCH_QCOM) += sm8250-lenovo-tb371fc-display-input-test-6.12.dtb\n"
+      },
+      "finished_utc": "2026-12-01T07:31:13.925108+00:00",
+      "operation": "append exact text",
+      "order": 22,
+      "passed": true,
+      "stage": "Input/R5",
+      "started_utc": "2026-12-01T07:31:13.921449+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:14.247515+00:00",
+      "operation": "apply specified public patch",
+      "order": 23,
+      "passed": true,
+      "patch": {
+        "bytes": 3662,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+        "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea"
+      },
+      "stage": "R6",
+      "started_utc": "2026-12-01T07:31:13.927785+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:14.253803+00:00",
+      "operation": "verify panel content",
+      "order": 24,
+      "panel": {
+        "bytes": 76971,
+        "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/drivers/gpu/drm/panel/panel-novatek-nt36523.c",
+        "sha256": "9bc1c7fb376af05823bc933bbd730f0dcdc45807da383dc47e266509f75ed149",
+        "stat": {
+          "st_ctime_ns": 1796110274237915449,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1358379,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796110274237915449,
+          "st_nlink": 1,
+          "st_size": 76971,
+          "st_uid": 0
+        }
+      },
+      "passed": true,
+      "stage": "R6",
+      "started_utc": "2026-12-01T07:31:14.250557+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:14.269046+00:00",
+      "operation": "apply specified public patch",
+      "order": 25,
+      "passed": true,
+      "patch": {
+        "bytes": 3991,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch",
+        "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702"
+      },
+      "stage": "R7",
+      "started_utc": "2026-12-01T07:31:14.256639+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:31:55.423606+00:00",
+      "mmu": {
+        "bytes": 46501,
+        "path": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux/arch/arm64/mm/mmu.c",
+        "sha256": "916dc632ea8f337dc4ca3a0fe86e692e76cdea1daa1e93a386a0e2ba58997d55",
+        "stat": {
+          "st_ctime_ns": 1796110274263916828,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1402749,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796110274263916828,
+          "st_nlink": 1,
+          "st_size": 46501,
+          "st_uid": 0
+        }
+      },
+      "operation": "verify mmu content and complete source inventory",
+      "order": 26,
+      "passed": true,
+      "stage": "R7",
+      "started_utc": "2026-12-01T07:31:14.271907+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:32:19.872795+00:00",
+      "operation": "preserve qualified baseline and create isolated candidate tree on SSD",
+      "order": 27,
+      "passed": true,
+      "stage": "HWEN",
+      "started_utc": "2026-12-01T07:31:55.426970+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:32:20.355840+00:00",
+      "operation": "apply specified public patch",
+      "order": 28,
+      "passed": true,
+      "patch": {
+        "bytes": 5513,
+        "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+        "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+      },
+      "stage": "HWEN",
+      "started_utc": "2026-12-01T07:32:19.876508+00:00"
+    },
+    {
+      "copy": {
+        "source": {
+          "bytes": 1492,
+          "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+          "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+        },
+        "target": "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+        "target_after": {
+          "bytes": 1492,
+          "path": "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+          "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2",
+          "stat": {
+            "st_ctime_ns": 1796110340361432277,
+            "st_dev": 53,
+            "st_gid": 0,
+            "st_ino": 1248710,
+            "st_mode": 33152,
+            "st_mtime_ns": 1796110340361432277,
+            "st_nlink": 1,
+            "st_size": 1492,
+            "st_uid": 0
+          }
+        },
+        "target_before": null
+      },
+      "finished_utc": "2026-12-01T07:32:20.363896+00:00",
+      "operation": "copy specified public file",
+      "order": 29,
+      "passed": true,
+      "stage": "HWEN",
+      "started_utc": "2026-12-01T07:32:20.359131+00:00"
+    },
+    {
+      "finished_utc": "2026-12-01T07:33:07.758966+00:00",
+      "operation": "verify exact three-path delta and complete candidate inventory",
+      "order": 30,
+      "passed": true,
+      "stage": "HWEN",
+      "started_utc": "2026-12-01T07:32:20.367201+00:00"
+    }
+  ],
+  "guest_executed": false,
+  "instance": {
+    "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+    "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+    "Pid": 2241222,
+    "StartedAt": "2026-12-01T06:18:09.025557337Z"
+  },
+  "kernel_or_modules_built": false,
+  "old_source_or_output_used": false,
+  "outer_identity": {
+    "pid": 163,
+    "starttime_ticks": 56169238
+  },
+  "outer_launch": {
+    "bytes": 1293,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330-launch.json",
+    "sha256": "52fb64bf281f4a116629634c5018b582832a02808fd65c87ebb4b8b0fb67df9f"
+  },
+  "passed": true,
+  "phase_log_limit_bytes": 67108864,
+  "private_key_read": false,
+  "producer_identity": {
+    "pid": 170,
+    "starttime_ticks": 56176429
+  },
+  "provision_receipt": {
+    "bytes": 175972,
+    "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+    "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029"
+  },
+  "public_download": {
+    "admission": {
+      "bytes": 597,
+      "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/download-admission.json",
+      "sha256": "6ec48e00f4fc9efd7b754c2dde4d9502c58e6a01853b1d5f030f015d891eff71",
+      "stat": {
+        "st_ctime_ns": 1796110147710200358,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263938,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796110147710200358,
+        "st_nlink": 1,
+        "st_size": 597,
+        "st_uid": 0
+      }
+    },
+    "archive": {
+      "bytes": 148721296,
+      "path": "/build-hwen-ssd-91bf/public-download02-1c9330/linux-6.12.114.tar.xz",
+      "sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+      "stat": {
+        "st_ctime_ns": 1796110182913068648,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1297100,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796110182755060262,
+        "st_nlink": 1,
+        "st_size": 148721296,
+        "st_uid": 0
+      }
+    },
+    "archive_content_limit_bytes": 8589934592,
+    "archive_limit_bytes": 268435456,
+    "complete": true,
+    "downloaded_from_public_url": true,
+    "elapsed_seconds": 45.03629118204117,
+    "expected_sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+    "extracted": false,
+    "finished_utc": "2026-12-01T07:29:56.016112+00:00",
+    "header_admission": {
+      "all_members_contained": true,
+      "declared_regular_bytes": 1480791965,
+      "entry_count": 92472,
+      "only_regular_directories_and_contained_links": true,
+      "ordered_path_type_link_sha256": "078d963d339a28fc607e3a59b1c077d4777e2aaaa57bfc3c29f7d936c2b7af0c",
+      "types": {
+        "directory": 5762,
+        "file": 86648,
+        "symlink": 62
+      }
+    },
+    "old_archive_or_source_read": false,
+    "passed": true,
+    "private_key_read": false,
+    "producer_identity": {
+      "pid": 170,
+      "starttime_ticks": 56176429
+    },
+    "schema": "tb371fc-hwen-public-linux-download-v2",
+    "started_utc": "2026-12-01T07:29:11.622350+00:00",
+    "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz"
+  },
+  "public_download_receipt": {
+    "bytes": 2012,
+    "path": "/build-hwen-ssd-91bf/public-download02-1c9330/result.json",
+    "sha256": "487480efaaada646423b8671c718d7351e2b5320ad65f75b6eac66d44b36d084"
+  },
+  "recipe": {
+    "bytes": 15963,
+    "path": "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py",
+    "sha256": "bc0c19ed96750524721461c633641176d9c2f7e7243d093715ff7a8de5dc97b6"
+  },
+  "retained_baseline_source": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+  "retained_inventory": {
+    "bytes": 17407164,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/retained-baseline-source-inventory.json",
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "schema": "tb371fc-hwen-ssd-source-reconstruction-v2",
+  "source_binding": {
+    "bytes": 2174,
+    "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source-binding.json",
+    "sha256": "7af29c4e48fe25e1c85fc731d4a765bc66fc7bf8ed0061f734ef15461b6ff6f8"
+  },
+  "source_controls_after": {
+    "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py": {
+      "bytes": 33925,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py",
+      "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a",
+      "stat": {
+        "st_ctime_ns": 1796109917441979543,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263928,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917441979543,
+        "st_nlink": 1,
+        "st_size": 33925,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/fetch_public_seed.py": {
+      "bytes": 7824,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/fetch_public_seed.py",
+      "sha256": "801f6a972ccf5ef32e18423dec0a9980815ddbd8342aa77d2f552c63c26e939e",
+      "stat": {
+        "st_ctime_ns": 1796109917439979437,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263924,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917439979437,
+        "st_nlink": 1,
+        "st_size": 7824,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796109917440979490,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263927,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917440979490,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/owned_tree.py": {
+      "bytes": 13904,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796109917442979596,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263929,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917442979596,
+        "st_nlink": 1,
+        "st_size": 13904,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py": {
+      "bytes": 15963,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py",
+      "sha256": "bc0c19ed96750524721461c633641176d9c2f7e7243d093715ff7a8de5dc97b6",
+      "stat": {
+        "st_ctime_ns": 1796109917439979437,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263925,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917439979437,
+        "st_nlink": 1,
+        "st_size": 15963,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/run_source_reconstruction.py": {
+      "bytes": 11657,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/run_source_reconstruction.py",
+      "sha256": "92d66d5787bb3b660bf9997be67f721bea2cb7ec4c49a8410e2f60719cbf80ca",
+      "stat": {
+        "st_ctime_ns": 1796109917440979490,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263926,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917440979490,
+        "st_nlink": 1,
+        "st_size": 11657,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source-binding.json": {
+      "bytes": 2174,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source-binding.json",
+      "sha256": "7af29c4e48fe25e1c85fc731d4a765bc66fc7bf8ed0061f734ef15461b6ff6f8",
+      "stat": {
+        "st_ctime_ns": 1796109917443979650,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263930,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917443979650,
+        "st_nlink": 1,
+        "st_size": 2174,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_contract.py": {
+      "bytes": 26865,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_contract.py",
+      "sha256": "07fc8fdc822e0d4c0741c33d98fee69198fa8c6e85ceb865b2ab72b685b0c22b",
+      "stat": {
+        "st_ctime_ns": 1796109917438979384,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263923,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917438979384,
+        "st_nlink": 1,
+        "st_size": 26865,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_outer_runtime.py": {
+      "bytes": 15439,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_outer_runtime.py",
+      "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3",
+      "stat": {
+        "st_ctime_ns": 1796109917438979384,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263922,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917438979384,
+        "st_nlink": 1,
+        "st_size": 15439,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_profile.py": {
+      "bytes": 3399,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_profile.py",
+      "sha256": "c0f4138c9a10478537595f31c67d08f748b70bb14890e3dbf0d130c52ea918b2",
+      "stat": {
+        "st_ctime_ns": 1796109917437979331,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263920,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917437979331,
+        "st_nlink": 1,
+        "st_size": 3399,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_runtime.py": {
+      "bytes": 14494,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_runtime.py",
+      "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732",
+      "stat": {
+        "st_ctime_ns": 1796109917437979331,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263921,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917437979331,
+        "st_nlink": 1,
+        "st_size": 14494,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/owned-tree-fd02-result.json": {
+      "bytes": 138884,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/owned-tree-fd02-result.json",
+      "sha256": "c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe",
+      "stat": {
+        "st_ctime_ns": 1796107038278148918,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755438,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038278148918,
+        "st_nlink": 1,
+        "st_size": 138884,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json": {
+      "bytes": 175972,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+      "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029",
+      "stat": {
+        "st_ctime_ns": 1796106553093441466,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755430,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796106553093441466,
+        "st_nlink": 1,
+        "st_size": 175972,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/source-chain-static.json": {
+      "bytes": 30322,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/source-chain-static.json",
+      "sha256": "7f0904938557f6ed80dd48a7f09b543b8e24524508a8c6e6318d01c5aaf7b258",
+      "stat": {
+        "st_ctime_ns": 1796107038281149077,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762863,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038281149077,
+        "st_nlink": 1,
+        "st_size": 30322,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json": {
+      "bytes": 461357,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+      "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b",
+      "stat": {
+        "st_ctime_ns": 1796107038266148282,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755435,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038266148282,
+        "st_nlink": 1,
+        "st_size": 461357,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch": {
+      "bytes": 34416,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+      "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618",
+      "stat": {
+        "st_ctime_ns": 1796107038282149130,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762868,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038282149130,
+        "st_nlink": 1,
+        "st_size": 34416,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts": {
+      "bytes": 2426,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+      "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef",
+      "stat": {
+        "st_ctime_ns": 1796107038285149289,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762875,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038285149289,
+        "st_nlink": 1,
+        "st_size": 2426,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts": {
+      "bytes": 22590,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+      "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+      "stat": {
+        "st_ctime_ns": 1796107038286149342,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762876,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038286149342,
+        "st_nlink": 1,
+        "st_size": 22590,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch": {
+      "bytes": 4783,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+      "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56",
+      "stat": {
+        "st_ctime_ns": 1796107038289149501,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762879,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038289149501,
+        "st_nlink": 1,
+        "st_size": 4783,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch": {
+      "bytes": 1354,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+      "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6",
+      "stat": {
+        "st_ctime_ns": 1796107038290149554,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764160,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038290149554,
+        "st_nlink": 1,
+        "st_size": 1354,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch": {
+      "bytes": 2029,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+      "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a",
+      "stat": {
+        "st_ctime_ns": 1796107038291149607,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764161,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038291149607,
+        "st_nlink": 1,
+        "st_size": 2029,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch": {
+      "bytes": 1429,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+      "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07",
+      "stat": {
+        "st_ctime_ns": 1796107038292149660,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764162,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038292149660,
+        "st_nlink": 1,
+        "st_size": 1429,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch": {
+      "bytes": 1606,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+      "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105",
+      "stat": {
+        "st_ctime_ns": 1796107038294149766,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764163,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038294149766,
+        "st_nlink": 1,
+        "st_size": 1606,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch": {
+      "bytes": 1947,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
+      "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5",
+      "stat": {
+        "st_ctime_ns": 1796107038295149819,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764164,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038295149819,
+        "st_nlink": 1,
+        "st_size": 1947,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch": {
+      "bytes": 4559,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+      "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f",
+      "stat": {
+        "st_ctime_ns": 1796107038296149872,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764165,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038296149872,
+        "st_nlink": 1,
+        "st_size": 4559,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch": {
+      "bytes": 14096,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+      "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6",
+      "stat": {
+        "st_ctime_ns": 1796107038297149925,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764166,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038297149925,
+        "st_nlink": 1,
+        "st_size": 14096,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch": {
+      "bytes": 3662,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+      "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea",
+      "stat": {
+        "st_ctime_ns": 1796107038298149978,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764167,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038298149978,
+        "st_nlink": 1,
+        "st_size": 3662,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch": {
+      "bytes": 3991,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch",
+      "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702",
+      "stat": {
+        "st_ctime_ns": 1796107038299150031,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764168,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038299150031,
+        "st_nlink": 1,
+        "st_size": 3991,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch": {
+      "bytes": 5513,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+      "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f",
+      "stat": {
+        "st_ctime_ns": 1796107038300150084,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764169,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038300150084,
+        "st_nlink": 1,
+        "st_size": 5513,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c": {
+      "bytes": 75627,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+      "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33",
+      "stat": {
+        "st_ctime_ns": 1796107038301150137,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764170,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038301150137,
+        "st_nlink": 1,
+        "st_size": 75627,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts": {
+      "bytes": 1492,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+      "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2",
+      "stat": {
+        "st_ctime_ns": 1796107038303150243,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764171,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038303150243,
+        "st_nlink": 1,
+        "st_size": 1492,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts": {
+      "bytes": 1177,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+      "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758",
+      "stat": {
+        "st_ctime_ns": 1796107038304150296,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764172,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038304150296,
+        "st_nlink": 1,
+        "st_size": 1177,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts": {
+      "bytes": 1587,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+      "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7",
+      "stat": {
+        "st_ctime_ns": 1796107038305150349,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764173,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038305150349,
+        "st_nlink": 1,
+        "st_size": 1587,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/tb371fc-ktz8866.c": {
+      "bytes": 5088,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+      "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127",
+      "stat": {
+        "st_ctime_ns": 1796107038306150402,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764174,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038306150402,
+        "st_nlink": 1,
+        "st_size": 5088,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch": {
+      "bytes": 106728,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+      "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+      "stat": {
+        "st_ctime_ns": 1796107038307150455,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764176,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038307150455,
+        "st_nlink": 1,
+        "st_size": 106728,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch": {
+      "bytes": 1319,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+      "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b",
+      "stat": {
+        "st_ctime_ns": 1796107038309150560,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764177,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038309150560,
+        "st_nlink": 1,
+        "st_size": 1319,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch": {
+      "bytes": 3816,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+      "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67",
+      "stat": {
+        "st_ctime_ns": 1796107038310150614,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764178,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038310150614,
+        "st_nlink": 1,
+        "st_size": 3816,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/qualify_tools.py": {
+      "bytes": 54169,
+      "path": "/build-hwen-ssd-91bf/control/qualify_tools.py",
+      "sha256": "8ef7ad7b8fb8532fa9c9d4e945f411f3d0ea4ac6b5de4c8a703c33c1d1ac02c8",
+      "stat": {
+        "st_ctime_ns": 1796106553086441095,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755424,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796106553086441095,
+        "st_nlink": 1,
+        "st_size": 54169,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/tool-qualification01/result.json": {
+      "bytes": 298464,
+      "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+      "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255",
+      "stat": {
+        "st_ctime_ns": 1796106582307989395,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763663,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796106582301989077,
+        "st_nlink": 1,
+        "st_size": 298464,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_controls_before": {
+    "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py": {
+      "bytes": 33925,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py",
+      "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a",
+      "stat": {
+        "st_ctime_ns": 1796109917441979543,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263928,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917441979543,
+        "st_nlink": 1,
+        "st_size": 33925,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/fetch_public_seed.py": {
+      "bytes": 7824,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/fetch_public_seed.py",
+      "sha256": "801f6a972ccf5ef32e18423dec0a9980815ddbd8342aa77d2f552c63c26e939e",
+      "stat": {
+        "st_ctime_ns": 1796109917439979437,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263924,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917439979437,
+        "st_nlink": 1,
+        "st_size": 7824,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796109917440979490,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263927,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917440979490,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/owned_tree.py": {
+      "bytes": 13904,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "stat": {
+        "st_ctime_ns": 1796109917442979596,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263929,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917442979596,
+        "st_nlink": 1,
+        "st_size": 13904,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py": {
+      "bytes": 15963,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py",
+      "sha256": "bc0c19ed96750524721461c633641176d9c2f7e7243d093715ff7a8de5dc97b6",
+      "stat": {
+        "st_ctime_ns": 1796109917439979437,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263925,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917439979437,
+        "st_nlink": 1,
+        "st_size": 15963,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/run_source_reconstruction.py": {
+      "bytes": 11657,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/run_source_reconstruction.py",
+      "sha256": "92d66d5787bb3b660bf9997be67f721bea2cb7ec4c49a8410e2f60719cbf80ca",
+      "stat": {
+        "st_ctime_ns": 1796109917440979490,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263926,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917440979490,
+        "st_nlink": 1,
+        "st_size": 11657,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source-binding.json": {
+      "bytes": 2174,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source-binding.json",
+      "sha256": "7af29c4e48fe25e1c85fc731d4a765bc66fc7bf8ed0061f734ef15461b6ff6f8",
+      "stat": {
+        "st_ctime_ns": 1796109917443979650,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263930,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917443979650,
+        "st_nlink": 1,
+        "st_size": 2174,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_contract.py": {
+      "bytes": 26865,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_contract.py",
+      "sha256": "07fc8fdc822e0d4c0741c33d98fee69198fa8c6e85ceb865b2ab72b685b0c22b",
+      "stat": {
+        "st_ctime_ns": 1796109917438979384,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263923,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917438979384,
+        "st_nlink": 1,
+        "st_size": 26865,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_outer_runtime.py": {
+      "bytes": 15439,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_outer_runtime.py",
+      "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3",
+      "stat": {
+        "st_ctime_ns": 1796109917438979384,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263922,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917438979384,
+        "st_nlink": 1,
+        "st_size": 15439,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_profile.py": {
+      "bytes": 3399,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_profile.py",
+      "sha256": "c0f4138c9a10478537595f31c67d08f748b70bb14890e3dbf0d130c52ea918b2",
+      "stat": {
+        "st_ctime_ns": 1796109917437979331,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263920,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917437979331,
+        "st_nlink": 1,
+        "st_size": 3399,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control-source02-1c9330/source_runtime.py": {
+      "bytes": 14494,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_runtime.py",
+      "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732",
+      "stat": {
+        "st_ctime_ns": 1796109917437979331,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1263921,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796109917437979331,
+        "st_nlink": 1,
+        "st_size": 14494,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/owned-tree-fd02-result.json": {
+      "bytes": 138884,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/owned-tree-fd02-result.json",
+      "sha256": "c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe",
+      "stat": {
+        "st_ctime_ns": 1796107038278148918,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755438,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038278148918,
+        "st_nlink": 1,
+        "st_size": 138884,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json": {
+      "bytes": 175972,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+      "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029",
+      "stat": {
+        "st_ctime_ns": 1796106553093441466,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755430,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796106553093441466,
+        "st_nlink": 1,
+        "st_size": 175972,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/source-chain-static.json": {
+      "bytes": 30322,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/source-chain-static.json",
+      "sha256": "7f0904938557f6ed80dd48a7f09b543b8e24524508a8c6e6318d01c5aaf7b258",
+      "stat": {
+        "st_ctime_ns": 1796107038281149077,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762863,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038281149077,
+        "st_nlink": 1,
+        "st_size": 30322,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json": {
+      "bytes": 461357,
+      "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+      "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b",
+      "stat": {
+        "st_ctime_ns": 1796107038266148282,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755435,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038266148282,
+        "st_nlink": 1,
+        "st_size": 461357,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch": {
+      "bytes": 34416,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+      "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618",
+      "stat": {
+        "st_ctime_ns": 1796107038282149130,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762868,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038282149130,
+        "st_nlink": 1,
+        "st_size": 34416,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts": {
+      "bytes": 2426,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-test.dts",
+      "sha256": "cbb4a34fb144d01f2df5804049b6de1fc58cd3fdb0417cec04ee44b01a5b0cef",
+      "stat": {
+        "st_ctime_ns": 1796107038285149289,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762875,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038285149289,
+        "st_nlink": 1,
+        "st_size": 2426,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts": {
+      "bytes": 22590,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+      "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+      "stat": {
+        "st_ctime_ns": 1796107038286149342,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762876,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038286149342,
+        "st_nlink": 1,
+        "st_size": 22590,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch": {
+      "bytes": 4783,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+      "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56",
+      "stat": {
+        "st_ctime_ns": 1796107038289149501,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762879,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038289149501,
+        "st_nlink": 1,
+        "st_size": 4783,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch": {
+      "bytes": 1354,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+      "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6",
+      "stat": {
+        "st_ctime_ns": 1796107038290149554,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764160,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038290149554,
+        "st_nlink": 1,
+        "st_size": 1354,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch": {
+      "bytes": 2029,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+      "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a",
+      "stat": {
+        "st_ctime_ns": 1796107038291149607,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764161,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038291149607,
+        "st_nlink": 1,
+        "st_size": 2029,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch": {
+      "bytes": 1429,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+      "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07",
+      "stat": {
+        "st_ctime_ns": 1796107038292149660,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764162,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038292149660,
+        "st_nlink": 1,
+        "st_size": 1429,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch": {
+      "bytes": 1606,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+      "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105",
+      "stat": {
+        "st_ctime_ns": 1796107038294149766,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764163,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038294149766,
+        "st_nlink": 1,
+        "st_size": 1606,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch": {
+      "bytes": 1947,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
+      "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5",
+      "stat": {
+        "st_ctime_ns": 1796107038295149819,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764164,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038295149819,
+        "st_nlink": 1,
+        "st_size": 1947,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch": {
+      "bytes": 4559,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+      "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f",
+      "stat": {
+        "st_ctime_ns": 1796107038296149872,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764165,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038296149872,
+        "st_nlink": 1,
+        "st_size": 4559,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch": {
+      "bytes": 14096,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+      "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6",
+      "stat": {
+        "st_ctime_ns": 1796107038297149925,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764166,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038297149925,
+        "st_nlink": 1,
+        "st_size": 14096,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch": {
+      "bytes": 3662,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+      "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea",
+      "stat": {
+        "st_ctime_ns": 1796107038298149978,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764167,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038298149978,
+        "st_nlink": 1,
+        "st_size": 3662,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch": {
+      "bytes": 3991,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0023-arm64-tb371fc-explicit-memblock-page-tables.patch",
+      "sha256": "1f324128bb37ace6c682c7e152cf6674f019aa5bfdc8f28b82ad724bd38c4702",
+      "stat": {
+        "st_ctime_ns": 1796107038299150031,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764168,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038299150031,
+        "st_nlink": 1,
+        "st_size": 3991,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch": {
+      "bytes": 5513,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+      "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f",
+      "stat": {
+        "st_ctime_ns": 1796107038300150084,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764169,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038300150084,
+        "st_nlink": 1,
+        "st_size": 5513,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c": {
+      "bytes": 75627,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+      "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33",
+      "stat": {
+        "st_ctime_ns": 1796107038301150137,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764170,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038301150137,
+        "st_nlink": 1,
+        "st_size": 75627,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts": {
+      "bytes": 1492,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+      "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2",
+      "stat": {
+        "st_ctime_ns": 1796107038303150243,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764171,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038303150243,
+        "st_nlink": 1,
+        "st_size": 1492,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts": {
+      "bytes": 1177,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-input-test-6.12.dts",
+      "sha256": "9c90d87b527dd52b7195190328effaea321dd5ec717f983dcf2dd9c58876f758",
+      "stat": {
+        "st_ctime_ns": 1796107038304150296,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764172,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038304150296,
+        "st_nlink": 1,
+        "st_size": 1177,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts": {
+      "bytes": 1587,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-test-6.12.dts",
+      "sha256": "8cac3ffe34d6eaf3ee43ea1c63b4395fd6a38325ccb5f289283da3e234bfe1f7",
+      "stat": {
+        "st_ctime_ns": 1796107038305150349,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764173,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038305150349,
+        "st_nlink": 1,
+        "st_size": 1587,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/tb371fc-ktz8866.c": {
+      "bytes": 5088,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+      "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127",
+      "stat": {
+        "st_ctime_ns": 1796107038306150402,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764174,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038306150402,
+        "st_nlink": 1,
+        "st_size": 5088,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch": {
+      "bytes": 106728,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+      "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+      "stat": {
+        "st_ctime_ns": 1796107038307150455,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764176,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038307150455,
+        "st_nlink": 1,
+        "st_size": 106728,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch": {
+      "bytes": 1319,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+      "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b",
+      "stat": {
+        "st_ctime_ns": 1796107038309150560,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764177,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038309150560,
+        "st_nlink": 1,
+        "st_size": 1319,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch": {
+      "bytes": 3816,
+      "path": "/build-hwen-ssd-91bf/control/public-source-inputs/mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+      "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67",
+      "stat": {
+        "st_ctime_ns": 1796107038310150614,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4764178,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796107038310150614,
+        "st_nlink": 1,
+        "st_size": 3816,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/control/qualify_tools.py": {
+      "bytes": 54169,
+      "path": "/build-hwen-ssd-91bf/control/qualify_tools.py",
+      "sha256": "8ef7ad7b8fb8532fa9c9d4e945f411f3d0ea4ac6b5de4c8a703c33c1d1ac02c8",
+      "stat": {
+        "st_ctime_ns": 1796106553086441095,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755424,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796106553086441095,
+        "st_nlink": 1,
+        "st_size": 54169,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-ssd-91bf/tool-qualification01/result.json": {
+      "bytes": 298464,
+      "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+      "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255",
+      "stat": {
+        "st_ctime_ns": 1796106582307989395,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763663,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796106582301989077,
+        "st_nlink": 1,
+        "st_size": 298464,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_inventory": {
+    "bytes": 17407395,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/source-inventory.json",
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+  },
+  "space_floor_bytes": 12884901888,
+  "started_utc": "2026-12-01T07:29:07.707139+00:00",
+  "tool_host_qualification": {
+    "bytes": 461357,
+    "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+    "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b"
+  },
+  "tool_qualification": {
+    "bytes": 298464,
+    "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+    "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255"
+  },
+  "work": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330"
+}

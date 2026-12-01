@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "instance": {
+    "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+    "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+    "Pid": 2241222,
+    "StartedAt": "2026-12-01T06:18:09.025557337Z"
+  },
+  "provision_receipt": {
+    "bytes": 175972,
+    "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+    "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029"
+  },
+  "schema": "tb371fc-hwen-ssd-source-binding-v2",
+  "source_modules": {
+    "fetch_public_seed.py": {
+      "bytes": 7824,
+      "sha256": "801f6a972ccf5ef32e18423dec0a9980815ddbd8342aa77d2f552c63c26e939e"
+    },
+    "reconstruct_source.py": {
+      "bytes": 15963,
+      "sha256": "bc0c19ed96750524721461c633641176d9c2f7e7243d093715ff7a8de5dc97b6"
+    },
+    "run_source_reconstruction.py": {
+      "bytes": 11657,
+      "sha256": "92d66d5787bb3b660bf9997be67f721bea2cb7ec4c49a8410e2f60719cbf80ca"
+    },
+    "source_contract.py": {
+      "bytes": 26865,
+      "sha256": "07fc8fdc822e0d4c0741c33d98fee69198fa8c6e85ceb865b2ab72b685b0c22b"
+    },
+    "source_outer_runtime.py": {
+      "bytes": 15439,
+      "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3"
+    },
+    "source_profile.py": {
+      "bytes": 3399,
+      "sha256": "c0f4138c9a10478537595f31c67d08f748b70bb14890e3dbf0d130c52ea918b2"
+    },
+    "source_runtime.py": {
+      "bytes": 14494,
+      "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732"
+    }
+  },
+  "tool_host_qualification": {
+    "bytes": 461357,
+    "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+    "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b"
+  },
+  "tool_qualification": {
+    "bytes": 298464,
+    "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+    "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255"
+  },
+  "tool_qualifier": {
+    "bytes": 54169,
+    "path": "/build-hwen-ssd-91bf/control/qualify_tools.py",
+    "sha256": "8ef7ad7b8fb8532fa9c9d4e945f411f3d0ea4ac6b5de4c8a703c33c1d1ac02c8"
+  }
+}

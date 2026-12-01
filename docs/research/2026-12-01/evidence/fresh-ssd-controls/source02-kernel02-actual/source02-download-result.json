@@ -1,0 +1,64 @@
+{
+  "admission": {
+    "bytes": 597,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/download-admission.json",
+    "sha256": "6ec48e00f4fc9efd7b754c2dde4d9502c58e6a01853b1d5f030f015d891eff71",
+    "stat": {
+      "st_ctime_ns": 1796110147710200358,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1263938,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796110147710200358,
+      "st_nlink": 1,
+      "st_size": 597,
+      "st_uid": 0
+    }
+  },
+  "archive": {
+    "bytes": 148721296,
+    "path": "/build-hwen-ssd-91bf/public-download02-1c9330/linux-6.12.114.tar.xz",
+    "sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+    "stat": {
+      "st_ctime_ns": 1796110182913068648,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1297100,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796110182755060262,
+      "st_nlink": 1,
+      "st_size": 148721296,
+      "st_uid": 0
+    }
+  },
+  "archive_content_limit_bytes": 8589934592,
+  "archive_limit_bytes": 268435456,
+  "complete": true,
+  "downloaded_from_public_url": true,
+  "elapsed_seconds": 45.03629118204117,
+  "expected_sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+  "extracted": false,
+  "finished_utc": "2026-12-01T07:29:56.016112+00:00",
+  "header_admission": {
+    "all_members_contained": true,
+    "declared_regular_bytes": 1480791965,
+    "entry_count": 92472,
+    "only_regular_directories_and_contained_links": true,
+    "ordered_path_type_link_sha256": "078d963d339a28fc607e3a59b1c077d4777e2aaaa57bfc3c29f7d936c2b7af0c",
+    "types": {
+      "directory": 5762,
+      "file": 86648,
+      "symlink": 62
+    }
+  },
+  "old_archive_or_source_read": false,
+  "passed": true,
+  "private_key_read": false,
+  "producer_identity": {
+    "pid": 170,
+    "starttime_ticks": 56176429
+  },
+  "schema": "tb371fc-hwen-public-linux-download-v2",
+  "started_utc": "2026-12-01T07:29:11.622350+00:00",
+  "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz"
+}

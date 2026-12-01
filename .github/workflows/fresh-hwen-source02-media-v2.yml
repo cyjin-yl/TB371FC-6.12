@@ -1,0 +1,23 @@
+name: Fresh HWEN source02 and media v2
+on:
+  pull_request:
+    paths:
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*fresh*'
+      - 'docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory04/**'
+      - 'docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source05/**'
+      - '.github/workflows/fresh-hwen-source02-media-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generation-admission:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Reproduce the archive link mismatch and test historical extraction
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_fresh_source_extraction.py -v
+      - name: Verify v2 source, signing cohort and cross-generation rejection
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_display_fresh_hwen_media_v2.py -v

@@ -1,0 +1,73 @@
+{
+  "changes": [
+    "historical tarfile.extractall(filter=data) and no precreated final baseline",
+    "explicit second-generation source/control/download paths and schemas",
+    "actual original public inputs/provision/tools remain at their recorded paths",
+    "new component and binding identities; original gates and payload pins retained"
+  ],
+  "diff": {
+    "bytes": 11795,
+    "sha256": "130b51f92046b546a4b7bcf6c73b6e2b3f66b24dc89d5be84db8d1ed65be7b26"
+  },
+  "executed": false,
+  "external_phase_count": 34,
+  "files": {
+    "build_rpmh_candidate.py": {
+      "bytes": 33925,
+      "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a"
+    },
+    "fetch_public_seed.py": {
+      "bytes": 7824,
+      "sha256": "801f6a972ccf5ef32e18423dec0a9980815ddbd8342aa77d2f552c63c26e939e"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6"
+    },
+    "reconstruct_source.py": {
+      "bytes": 15963,
+      "sha256": "bc0c19ed96750524721461c633641176d9c2f7e7243d093715ff7a8de5dc97b6"
+    },
+    "run_source_reconstruction.py": {
+      "bytes": 11657,
+      "sha256": "92d66d5787bb3b660bf9997be67f721bea2cb7ec4c49a8410e2f60719cbf80ca"
+    },
+    "source_contract.py": {
+      "bytes": 26865,
+      "sha256": "07fc8fdc822e0d4c0741c33d98fee69198fa8c6e85ceb865b2ab72b685b0c22b"
+    },
+    "source_outer_runtime.py": {
+      "bytes": 15439,
+      "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3"
+    },
+    "source_profile.py": {
+      "bytes": 3399,
+      "sha256": "c0f4138c9a10478537595f31c67d08f748b70bb14890e3dbf0d130c52ea918b2"
+    },
+    "source_runtime.py": {
+      "bytes": 14494,
+      "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732"
+    }
+  },
+  "frozen_runtime_owned_tree_support_unchanged": true,
+  "generation_step_count": 30,
+  "new_control_root": "/build-hwen-ssd-91bf/control-source02-1c9330",
+  "original_binding": {
+    "bytes": 2174,
+    "sha256": "129bbe365c7377b39113b1cdd765afc21f7d13b7d335abd7684a74868aa3bf94"
+  },
+  "original_controls_preserved": true,
+  "schema": "tb371fc-historical-extraction-source-preparation-v1",
+  "source_binding": {
+    "bytes": 2174,
+    "sha256": "7af29c4e48fe25e1c85fc731d4a765bc66fc7bf8ed0061f734ef15461b6ff6f8"
+  },
+  "source_generation": 2,
+  "source_inventory_pins_unchanged": true,
+  "source_only": true,
+  "source_profile_schema": "tb371fc-hwen-ssd-source-reconstruction-v2"
+}

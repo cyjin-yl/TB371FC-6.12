@@ -1,0 +1,22 @@
+test_changed_installed_metadata_is_rejected (__main__.FreshMediaCohortTests.test_changed_installed_metadata_is_rejected) ... ok
+test_changed_signed_payload_is_rejected (__main__.FreshMediaCohortTests.test_changed_signed_payload_is_rejected) ... ok
+test_coherently_old_certificate_is_rejected (__main__.FreshMediaCohortTests.test_coherently_old_certificate_is_rejected) ... ok
+test_current_staging_cohort_is_admitted (__main__.FreshMediaCohortTests.test_current_staging_cohort_is_admitted) ... ok
+test_legacy_qualification_is_rejected (__main__.FreshMediaCohortTests.test_legacy_qualification_is_rejected) ... ok
+test_missing_member_is_rejected (__main__.FreshMediaCohortTests.test_missing_member_is_rejected) ... ok
+test_old_modules_prefix_is_rejected (__main__.FreshMediaCohortTests.test_old_modules_prefix_is_rejected) ... ok
+test_receipt_from_other_signing_generation_is_rejected (__main__.FreshMediaCohortTests.test_receipt_from_other_signing_generation_is_rejected) ... ok
+test_source04_build_schema_is_rejected (__main__.FreshMediaCohortTests.test_source04_build_schema_is_rejected) ... ok
+test_source04_construction_profile_is_rejected (__main__.FreshMediaCohortTests.test_source04_construction_profile_is_rejected) ... ok
+test_source04_qualification_schema_is_rejected (__main__.FreshMediaCohortTests.test_source04_qualification_schema_is_rejected) ... ok
+test_wrong_source_identity_is_rejected (__main__.FreshMediaCohortTests.test_wrong_source_identity_is_rejected) ... ok
+test_bound_source05_is_admitted_without_importing_or_running_it (__main__.FreshQualifierSourceTests.test_bound_source05_is_admitted_without_importing_or_running_it) ... ok
+test_exact_v2_namespace_is_required (__main__.FreshQualifierSourceTests.test_exact_v2_namespace_is_required) ... ok
+test_non_binding_source_change_is_rejected (__main__.FreshQualifierSourceTests.test_non_binding_source_change_is_rejected) ... ok
+test_other_generation_template_is_rejected (__main__.FreshQualifierSourceTests.test_other_generation_template_is_rejected) ... ok
+test_unbound_source05_is_rejected (__main__.FreshQualifierSourceTests.test_unbound_source05_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.122s
+
+OK
