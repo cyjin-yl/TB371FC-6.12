@@ -1,0 +1,54 @@
+{
+  "actual_source_capture": {
+    "bytes": 103975,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-control-source-capture01/source-read.stdout",
+    "sha256": "5d71b6fdfd39e1e97384afd4df0402389aa489b295f46a9d9ef5a46375e6c20c"
+  },
+  "all_derivation_AST_checks_passed": true,
+  "build_executed": false,
+  "copy_executed": false,
+  "files": {
+    "README.md": {
+      "bytes": 5094,
+      "sha256": "8b40947305af65d4b9f4fea4d1d4e7aee96b74b4633b62206326e61a23db9699"
+    },
+    "derivation-checks.json": {
+      "bytes": 1640,
+      "sha256": "d0bf31f69fd52638b870f35dff0c475979f4b3336761b0166253735ec745512d"
+    },
+    "hwen-baseline-recovery01-host.py": {
+      "bytes": 10514,
+      "sha256": "ffe75799deeb99425e582727462f4d841646163cb7bd54d5e4aea73d9500f411"
+    },
+    "outer-from-c704.diff": {
+      "bytes": 30840,
+      "sha256": "b8cb6a6cf5fb3e713db9dc0bc379e8afc8d737dfe7dba89d70e5d0ea6318f9e4"
+    },
+    "plan.json": {
+      "bytes": 2299,
+      "sha256": "a5c5a0dccda3efd0c4312c3507d67c3ac83fcaae9630671532fd77f422744c83"
+    },
+    "producer-from-9bba.diff": {
+      "bytes": 73604,
+      "sha256": "32360d598cf86fc3b57ee761d33376d71bcee899d56365daac85006ea194f09d"
+    },
+    "recover_baseline.py": {
+      "bytes": 43999,
+      "sha256": "0c85e739463d70b6ce30d182b8c7b2c34c7acbd350a678eaccdea2112801bb3c"
+    },
+    "run_recovery.py": {
+      "bytes": 40150,
+      "sha256": "1bd653745c3321a0fc2a3f7bcb160d4237a57dff44cbcb93567cb2cc5d6a3963"
+    }
+  },
+  "inventory_executed": false,
+  "owned_tree_actual_qualification": {
+    "bytes": 138884,
+    "sha256": "c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe"
+  },
+  "patch_executed": false,
+  "schema": "tb371fc-baseline-recovery-prepared-source-v1",
+  "source_helpers_unchanged": true,
+  "status": "prepared-unexecuted",
+  "tests_executed": false
+}

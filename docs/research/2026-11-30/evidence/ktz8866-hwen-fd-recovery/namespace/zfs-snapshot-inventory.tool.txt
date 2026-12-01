@@ -1,0 +1,5 @@
+exit_code: 0
+stdout:
+{"command": {"argv": ["/usr/sbin/zfs", "list", "-Hp", "-t", "snapshot", "-o", "name,creation,used", "-r", "rpool/hot"], "completed_wait": true, "elapsed_seconds": 0.011371722037438303, "exit_code": 0, "stderr": "", "stdout": "rpool/hot/qq@qq-vm-local-20261029\t1793271404\t8192\n", "stdout_sha256": "63fe0bbc6ad95d93bfbd85e275c469268ac2fde58a56d41aaf1ff9f9950f10a5"}, "dataset": "rpool/hot", "finished_utc": "2026-11-30T15:02:34.513599+00:00", "read_only": true, "schema": "tb371fc-hwen-zfs-snapshot-read-v1", "started_utc": "2026-11-30T15:02:34.502133+00:00", "zfs_exists": true}
+
+stderr:

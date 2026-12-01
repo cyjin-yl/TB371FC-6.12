@@ -1,0 +1,29 @@
+{
+  "schema": "tb371fc-hwen-compiler-only-admission-preparation-v1",
+  "status": "unexecuted revision02; readonly fd audit fix; original source preparation preserved",
+  "source_preparation": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02",
+  "work": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01",
+  "body_budget_seconds": 225,
+  "one_child_timeout_seconds": 240,
+  "harness_total_seconds": 300,
+  "host_client_requested_seconds": 420,
+  "body_no_children": true,
+  "harness_actual_children": 1,
+  "read_scope": "eleven pinned public evidence files including existing 17 MiB inventory JSON; no tree inventory, binary/header content, module, key, media or source code beyond fixed public control sources",
+  "source_pin": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c",
+  "stage_import": "Full exact reviewed support and producer source; main guards false. Profile rejects recovery/build/lifecycle entrypoints; audit forbids body subprocesses and writes.",
+  "lifecycle": "Pinned unchanged ContinuationRunner plus private-draft publisher AST, separate harness globals only. 12 GiB floor retained. No production constant/source mutation.",
+  "outputs": {
+    "body_result": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01/result.json",
+    "harness_result": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01/build-result.json",
+    "phase_log": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01/compiler-admission.log"
+  },
+  "gates": "All four production gates stay None. No compiler-closure.json or recovery-inputs.json. Whole RecoveryResolver success waits for paired baseline completion.",
+  "allowed_readonly_fd_wrapper_checks": [
+    "F_GETFL access mode is O_RDONLY",
+    "/proc/self/fd target exactly in allowed public evidence paths",
+    "fstat full nine fields equal allowed path lstat",
+    "regular root-owned single-link file"
+  ],
+  "allowed_fd_stat_counter_is_not_a_forbidden_attempt": true
+}

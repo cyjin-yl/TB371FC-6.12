@@ -1,0 +1,153 @@
+{
+  "build_or_guest_executed": false,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:50:01.515758+00:00",
+      "forced_cleanup": false,
+      "name": "inspect-before",
+      "owned_identity": {
+        "pgid": 2567261,
+        "pid": 2567261,
+        "sid": 2567261,
+        "starttime_ticks": 50902456
+      },
+      "pid": 2567261,
+      "started_utc": "2026-11-30T16:49:59.906926+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 59.99999896000372,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-w",
+        "/build-hwen-91bf",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-c",
+        "from pathlib import Path\nimport datetime,hashlib,json,os,signal,stat,sys,time,traceback\nROOT=Path('/build-hwen-91bf/hwen-control-recovery-01')\nREPO=ROOT/'ktz-sync-repo02'\nOUT=ROOT/'public-inputs'\nKEYS=('st_dev','st_ino','st_mode','st_uid','st_gid','st_nlink','st_size','st_mtime_ns','st_ctime_ns')\nOLD='/work/continue-91bf-linux/'\nE=REPO/'docs/research/2026-11-30/evidence'\nROWS=[\n ('continuation01-producer.py',E/'ktz8866-hwen-continuation-preparation/continuation/continue_hwen.py',47975,'9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e',OLD+'hwen-continuation-preparation01/continue_hwen.py'),\n ('continuation01-outer.py',E/'ktz8866-hwen-continuation-preparation/continuation/run_continuation.py',35980,'c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634',OLD+'hwen-continuation-preparation01/run_continuation.py'),\n ('continuation01-host-result.json',E/'ktz8866-hwen-fd-recovery/continuation01/host-result.json',7107,'c3e1d932400786f133bbd9a7f68451a0f2c52fe8f1bdd28ae1ea830c92746ae1',OLD+'hwen-continuation-preparation02/public-failure-inputs/continuation01-host-result.json'),\n ('parent-wrapper.json',E/'ktz8866-hwen-media-orchestration/candidate-failed01/wrapper-result.json',4836,'2828f89c3fff74ee042ff20b797eef230fd999bfde1f373b18ab38ea00a7e092',OLD+'hwen-full-build-wrapper01-result.json'),\n ('baseline-build.json',E/'native-display-media-91bf/build-result.json',36127,'69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b','/work/r7-rpmh-clock-display-91bf-01/build-result.json'),\n ('baseline-kernel.config',Path('/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out/.config'),223595,'db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381','/work/r7-rpmh-clock-display-91bf-01/out/.config')\n]\ndef require(ok,msg):\n if not ok:raise RuntimeError(msg)\ndef now():return datetime.datetime.now(datetime.timezone.utc).isoformat()\ndef stamp(p):\n s=p.lstat();return {k:getattr(s,k) for k in KEYS}\ndef read(p,size,sha):\n before=stamp(p)\n require(p.resolve(strict=True)==p and stat.S_ISREG(before['st_mode']) and before['st_nlink']==1 and before['st_uid']==before['st_gid']==0,'ordinary canonical public input')\n require(before['st_size']==size<=256*1024,'public input bound')\n b=p.read_bytes()\n require(len(b)==size and hashlib.sha256(b).hexdigest()==sha and stamp(p)==before,'public source bytes/identity differ')\n return b,{'path':str(p),'bytes':size,'sha256':sha,'stat':before}\ndef put(p,b):\n with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())\n require(p.read_bytes()==b,'new public copy readback differs')\n return {'path':str(p),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'stat':stamp(p)}\ndef timeout(*_):raise TimeoutError('public copy deadline')\nsignal.signal(signal.SIGALRM,timeout);signal.alarm(120)\nrequire(os.geteuid()==0 and ROOT.resolve(strict=True)==ROOT,'fixed root')\ns=stamp(ROOT);require([s[k] for k in ('st_dev','st_ino','st_mode','st_uid','st_gid')]==[113,21981681,16832,0,0],'control root identity')\nrequire(not os.path.lexists(OUT),'fresh public-copy destination')\nrecord={'schema':'tb371fc-hwen-public-input-byte-recovery-v1','started_utc':now(),'complete':False,'passed':False,'files':[],'original_namespace_continuity_claimed':False,'source_files_modified':False,'private_key_read':False,'baseline_certificate_body_recovered':False,'recovery_manifest_created':False,'compiler_closure_created':False,'build_or_guest_executed':False}\nsources=[]\nfor name,p,size,sha,origin in ROWS:\n b,ident=read(p,size,sha);sources.append((name,p,b,ident,origin))\nOUT.mkdir(mode=0o700)\ntry:\n for name,p,b,ident,origin in sources:\n  new=put(OUT/name,b)\n  record['files'].append({'historical_origin':origin,'historical_payload_identity':{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},'actual_copy_source':ident,'actual_copy':new,'former_inode_reproduced':False})\n for name,p,b,ident,origin in sources:require(stamp(p)==ident['stat'],'copy source changed')\n record.update(complete=True,passed=True,source_before_after_equal=True,recovered_file_count=len(sources),copied_bytes=sum(len(x[2]) for x in sources))\nexcept BaseException:record['error']=traceback.format_exc()\nfinally:\n signal.alarm(0);record['finished_utc']=now()\n b=(json.dumps(record,sort_keys=True,indent=2)+'\\n').encode()\n ident=put(OUT/'copy-result.json',b)\n print(json.dumps({'passed':record['passed'],'complete':record['complete'],'recovered_file_count':record.get('recovered_file_count'),'copied_bytes':record.get('copied_bytes'),'result':{k:ident[k] for k in ('path','bytes','sha256')},'error':record.get('error')},sort_keys=True))\nraise SystemExit(0 if record['passed'] else 1)\n"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:50:39.167024+00:00",
+      "forced_cleanup": false,
+      "name": "recover-six-public-inputs",
+      "owned_identity": {
+        "pgid": 2567295,
+        "pid": 2567295,
+        "sid": 2567295,
+        "starttime_ticks": 50902617
+      },
+      "pid": 2567295,
+      "started_utc": "2026-11-30T16:50:01.518064+00:00",
+      "stdout_bytes": 290,
+      "stdout_sha256": "3b0557592a272046662163dd665f28ce7a2698b4a132459a6bd71a3bc3d660c0",
+      "timeout_seconds": 179.99999753996963,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:50:40.782629+00:00",
+      "forced_cleanup": false,
+      "name": "inspect-after",
+      "owned_identity": {
+        "pgid": 2568517,
+        "pid": 2568517,
+        "sid": 2568517,
+        "starttime_ticks": 50906383
+      },
+      "pid": 2568517,
+      "started_utc": "2026-11-30T16:50:39.170548+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 59.99999465898145,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "docker_outcome": {
+    "complete": true,
+    "copied_bytes": 355620,
+    "error": null,
+    "passed": true,
+    "recovered_file_count": 6,
+    "result": {
+      "bytes": 9351,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/public-inputs/copy-result.json",
+      "sha256": "a4bb2ceb3d2c0dc58a74a8f1299bc1b456e4853ba6ce2e033657e42f01f095a7"
+    }
+  },
+  "elapsed_seconds": 40.87728558597155,
+  "finished_utc": "2026-11-30T16:50:40.784173+00:00",
+  "host_budget_seconds": 420,
+  "instance_unchanged": true,
+  "passed": true,
+  "recipe_sha256": "bd3300b31534bb36e6a559263c7e78def01e66bbe13965d47744133809bbb760",
+  "schema": "tb371fc-hwen-public-input-byte-recovery-host-v1",
+  "started_utc": "2026-11-30T16:49:59.906903+00:00"
+}

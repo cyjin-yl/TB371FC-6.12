@@ -1,0 +1,105 @@
+{
+  "actual_local_children_terminal": [
+    {
+      "exit_code": 0,
+      "kind": "inspect-before/client",
+      "pid": 1368432
+    }
+  ],
+  "actual_public_export_executed": false,
+  "cases": [
+    {
+      "case": "normal",
+      "commands": [],
+      "complete": false
+    }
+  ],
+  "commands_use_real_docker": true,
+  "complete": false,
+  "container_before": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": true,
+        "Source": "/tank/hot/tb371fc-build-20261123",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/linux-6.12.114.tar.xz",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/downloads/linux-6.12.114.tar.xz",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/source-manifest.json",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/source-manifest.json",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "elapsed_seconds": 0.13569424505112693,
+  "error": "IndexError('list index out of range')",
+  "passed": false,
+  "production_commit": "961f148efa6d6ba6f2a162cb3655a4286e34b315",
+  "production_source_modified": false,
+  "real_build_media_or_key_read": false,
+  "schema": "tb371fc-hwen-docker-transport-fixture-v1",
+  "source_admit_called": false,
+  "source_before": {
+    "fixture": {
+      "identity": {
+        "bytes": 16870,
+        "sha256": "0bfdd6af013773ae4d619b64c7b5336207e2fa4013ad9b0a021dc29ef0cefe6f"
+      },
+      "stat": {
+        "st_ctime_ns": 1796026788434969748,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759576,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796026788434969748,
+        "st_nlink": 1,
+        "st_size": 16870,
+        "st_uid": 0
+      }
+    },
+    "production": {
+      "identity": {
+        "bytes": 26562,
+        "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29"
+      },
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "worker_program_sha256": "4926f91c7f923d3b4614c15a1f0b049d2755b54a33d3a4f76a2e77d9ddfe4a89"
+}

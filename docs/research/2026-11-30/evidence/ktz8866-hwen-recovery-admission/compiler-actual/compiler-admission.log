@@ -1,0 +1,1369 @@
+{
+  "actual_complete_source_inventory_performed": false,
+  "all_four_production_gates_remain_unbound": true,
+  "allowed_readonly_fd_wraps": 22,
+  "audit": {
+    "forbidden_calls": 0,
+    "forbidden_opens": 0,
+    "spawn_attempts": 0,
+    "writes": 0
+  },
+  "baseline_qualifier_invoked": false,
+  "body_budget_seconds": 225,
+  "cancelled_signal": null,
+  "compiler_admission": {
+    "coverage": {
+      "global_final_source_stat_claimed": false,
+      "inventory_entries": 92484,
+      "matched_files": [
+        "samples/auxdisplay/Makefile",
+        "samples/binderfs/Makefile",
+        "samples/cgroup/Makefile",
+        "samples/connector/Makefile",
+        "samples/fanotify/Makefile",
+        "samples/hidraw/Makefile",
+        "samples/landlock/Makefile",
+        "samples/mei/Makefile",
+        "samples/pfsm/Makefile",
+        "samples/seccomp/Makefile",
+        "samples/timers/Makefile",
+        "samples/uhid/Makefile",
+        "samples/vfs/Makefile",
+        "samples/watch_queue/Makefile",
+        "samples/watchdog/Makefile"
+      ],
+      "new_regular": 1464,
+      "partial01_remains_failed": true,
+      "prior_regular": 1701,
+      "regular_construction_files": 3165,
+      "remaining_unread_paths": [],
+      "same_basename_symlinks": []
+    },
+    "current_tools": {
+      "clang": {
+        "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "bytes": 132352,
+        "canonical_path": "/usr/lib/llvm-19/bin/clang",
+        "name": "clang",
+        "requested_path": "/usr/lib/llvm-19/bin/clang",
+        "selected_path": "/usr/lib/llvm-19/bin/clang",
+        "sha256": "0a3c55936ac43954fbe4914e6e73b577ca9e35e75d89ef13d3e28c187f41ca1a",
+        "stat": {
+          "st_ctime_ns": 1795387810370222361,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16439995,
+          "st_mode": 33261,
+          "st_mtime_ns": 1749934299000000000,
+          "st_nlink": 1,
+          "st_size": 132352,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      },
+      "ld.lld": {
+        "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "bytes": 5634096,
+        "canonical_path": "/usr/lib/llvm-19/bin/lld",
+        "name": "ld.lld",
+        "requested_path": "/usr/lib/llvm-19/bin/ld.lld",
+        "selected_path": "/usr/lib/llvm-19/bin/ld.lld",
+        "sha256": "7a2fd87d82662beac4371a1a21067b37cd4b7d43777aa61c089d85c45f772f6e",
+        "stat": {
+          "st_ctime_ns": 1795387895772904098,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16443288,
+          "st_mode": 33261,
+          "st_mtime_ns": 1749934299000000000,
+          "st_nlink": 1,
+          "st_size": 5634096,
+          "st_uid": 0
+        },
+        "symlink_chain": [
+          {
+            "path": "/usr/lib/llvm-19/bin/ld.lld",
+            "stat": {
+              "st_ctime_ns": 1795387895772904098,
+              "st_dev": 113,
+              "st_gid": 0,
+              "st_ino": 16443290,
+              "st_mode": 41471,
+              "st_mtime_ns": 1749934299000000000,
+              "st_nlink": 1,
+              "st_size": 3,
+              "st_uid": 0
+            },
+            "target": "lld"
+          }
+        ]
+      },
+      "pahole": {
+        "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "bytes": 237184,
+        "canonical_path": "/usr/bin/pahole",
+        "name": "pahole",
+        "requested_path": "/usr/bin/pahole",
+        "selected_path": "/usr/bin/pahole",
+        "sha256": "b1e75981a1ef4a79eca394f420f63808ec6a8135ed742b46512430abe69c6134",
+        "stat": {
+          "st_ctime_ns": 1795387846439199647,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16441627,
+          "st_mode": 33261,
+          "st_mtime_ns": 1744957595000000000,
+          "st_nlink": 1,
+          "st_size": 237184,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      }
+    },
+    "evidence": {
+      "bpf_makefile": {
+        "bytes": 1999,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/bpf-Makefile",
+        "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd",
+        "stat": {
+          "st_ctime_ns": 1796059695005902259,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21995896,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059695005902259,
+          "st_nlink": 1,
+          "st_size": 1999,
+          "st_uid": 0
+        }
+      },
+      "compiler_sources": {
+        "bytes": 402982,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/docs/research/2026-11-30/evidence/ktz8866-hwen-fd-recovery/recovery-inputs/compiler-public-inputs.json",
+        "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+        "stat": {
+          "st_ctime_ns": 1796055081507278670,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21989916,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796055081507278670,
+          "st_nlink": 1,
+          "st_size": 402982,
+          "st_uid": 0
+        }
+      },
+      "configuration": {
+        "bytes": 223595,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/public-inputs/baseline-kernel.config",
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+        "stat": {
+          "st_ctime_ns": 1796057438473654366,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21990255,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796057438473654366,
+          "st_nlink": 1,
+          "st_size": 223595,
+          "st_uid": 0
+        }
+      },
+      "difference_host": {
+        "bytes": 32866,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/difference-host-result.json",
+        "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524",
+        "stat": {
+          "st_ctime_ns": 1796059694536876232,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21993581,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059694536876232,
+          "st_nlink": 1,
+          "st_size": 32866,
+          "st_uid": 0
+        }
+      },
+      "difference_stream": {
+        "bytes": 2136347,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/construction-difference-events.jsonl",
+        "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3",
+        "stat": {
+          "st_ctime_ns": 1796059693986845710,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21994315,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059693986845710,
+          "st_nlink": 1,
+          "st_size": 2136347,
+          "st_uid": 0
+        }
+      },
+      "difference_terminal": {
+        "bytes": 58169,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/worker-terminal.json",
+        "sha256": "3b7eb0b99e76ea61049da0b12902c28318dec92be3a73f54ff5949ccf0efbb41",
+        "stat": {
+          "st_ctime_ns": 1796059694218858585,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21995894,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059694218858585,
+          "st_nlink": 1,
+          "st_size": 58169,
+          "st_uid": 0
+        }
+      },
+      "partial_host": {
+        "bytes": 6339,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/partial-host-result.json",
+        "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2",
+        "stat": {
+          "st_ctime_ns": 1796059693614825067,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21994314,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059693614825067,
+          "st_nlink": 1,
+          "st_size": 6339,
+          "st_uid": 0
+        }
+      },
+      "partial_scan": {
+        "bytes": 2822526,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/kernel-userprogs-public-inputs.json",
+        "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6",
+        "stat": {
+          "st_ctime_ns": 1796059693403813357,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21994313,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059693403813357,
+          "st_nlink": 1,
+          "st_size": 2822526,
+          "st_uid": 0
+        }
+      },
+      "root_kbuild": {
+        "bytes": 2573,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/Kbuild",
+        "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd",
+        "stat": {
+          "st_ctime_ns": 1796059694844893325,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21995895,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059694844893325,
+          "st_nlink": 1,
+          "st_size": 2573,
+          "st_uid": 0
+        }
+      },
+      "source_inventory": {
+        "bytes": 17407395,
+        "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/source-inventory.json",
+        "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+        "stat": {
+          "st_ctime_ns": 1796026365790531328,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21879345,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796026365790531328,
+          "st_nlink": 1,
+          "st_size": 17407395,
+          "st_uid": 0
+        }
+      },
+      "tools_probe": {
+        "bytes": 29202,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/result.json",
+        "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe",
+        "stat": {
+          "st_ctime_ns": 1796057722964471349,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21993104,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796057722693456310,
+          "st_nlink": 1,
+          "st_size": 29202,
+          "st_uid": 0
+        }
+      }
+    },
+    "full_recompilation_claimed": false,
+    "historical_tool_binary_hashes_claimed": false,
+    "include_directories": {
+      "compat-cc-include": {
+        "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "stat": {
+          "st_ctime_ns": 1795387806922033333,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16436551,
+          "st_mode": 16877,
+          "st_mtime_ns": 1795387806922033333,
+          "st_nlink": 9,
+          "st_size": 210,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      },
+      "main-cc-include": {
+        "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "stat": {
+          "st_ctime_ns": 1795387806922033333,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16436551,
+          "st_mode": 16877,
+          "st_mtime_ns": 1795387806922033333,
+          "st_nlink": 9,
+          "st_size": 210,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      }
+    },
+    "include_file_contents_read": false,
+    "live_admission_scope": "full-nine-integer-stat-and-link-targets-only",
+    "schema": "tb371fc-hwen-compiler-admission-v2",
+    "source_scope": {
+      "actual_translation_unit_execution_count_claimed": false,
+      "bpf_preload": "disabled-by-CONFIG_BPF_PRELOAD",
+      "compat_vdso": "enabled-and-separately-resource-probed",
+      "configuration": {
+        "bytes": 223595,
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+      },
+      "fixed_kbuild_source_identities": {
+        "Makefile": {
+          "bytes": 70667,
+          "sha256": "05c592f51f0b754b060e9e3ed9255315661bccecfc9f2482949cb651f5a96f7d"
+        },
+        "arch/arm64/Makefile": {
+          "bytes": 8563,
+          "sha256": "5f5bd495541ee157d1688d217ee72bb17eaca09d3e198b9a14daf65f0a5ccd93"
+        },
+        "scripts/Makefile.build": {
+          "bytes": 17649,
+          "sha256": "975c2fdd0479a2a6f357705d9fda6e13a413b21bc60ff1bc39441713c15e6fb0"
+        },
+        "scripts/Makefile.compiler": {
+          "bytes": 3667,
+          "sha256": "71babecd9b10daec040565846c0603e0272da02fe89869ee2104f6e9cdb54c74"
+        },
+        "scripts/Makefile.host": {
+          "bytes": 6230,
+          "sha256": "129133d5fc245f72cc8260b9e81af93342ef7677b412242076f44ccbb9112d75"
+        },
+        "scripts/Makefile.lib": {
+          "bytes": 19211,
+          "sha256": "0f4fb2e05257ce82141ab92621ded55b7ff4e82c74b01bd8966cc5ba20fb175b"
+        },
+        "scripts/Makefile.modfinal": {
+          "bytes": 2902,
+          "sha256": "1d4894846f2efa55efe0978ac609676842072930770293ae9f8496db9b99ed06"
+        },
+        "scripts/Makefile.userprogs": {
+          "bytes": 1628,
+          "sha256": "62cfc7a1c7eb8d83cf9b2ac51cfa69f25964c765070d3899bcb0a46e9d46f100"
+        },
+        "scripts/Makefile.vmlinux": {
+          "bytes": 1993,
+          "sha256": "f6fbe02ee6250320c1b48ac8894906af1b3c8591be21857ade612c8474264d36"
+        },
+        "scripts/link-vmlinux.sh": {
+          "bytes": 7510,
+          "sha256": "b064ce027a3f276e9e6efd275834b383a2d00ba617092ba3230fce6975080391"
+        }
+      },
+      "historical_command_files": {
+        "drivers/video/backlight/.tb371fc-ktz8866.o.cmd": {
+          "bytes": 100492,
+          "sha256": "54a71e0415abc7cfbeec8fe5da043b7fcf8cad4045966e4275721137d02b36aa"
+        },
+        "init/.main.o.cmd": {
+          "bytes": 126599,
+          "sha256": "10b3f016d389f8a5d7350a9767d26a63859842e89856d089fd38b54f7ffb0f7c"
+        }
+      },
+      "samples": "disabled-by-CONFIG_SAMPLES"
+    },
+    "tool_binary_bytes_rehashed_at_live_admission": false,
+    "tool_byte_hashes_actually_computed_by_probe": true,
+    "version_checks_remain_required_construction_phases": [
+      "toolchain-clang",
+      "toolchain-ld-lld",
+      "toolchain-pahole"
+    ]
+  },
+  "compiler_query_or_build_invoked": false,
+  "complete": true,
+  "elapsed_seconds": 17.865709777979646,
+  "evidence_after": {
+    "bpf_makefile": {
+      "bytes": 1999,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/bpf-Makefile",
+      "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd",
+      "stat": {
+        "st_ctime_ns": 1796059695005902259,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995896,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059695005902259,
+        "st_nlink": 1,
+        "st_size": 1999,
+        "st_uid": 0
+      }
+    },
+    "compiler_sources": {
+      "bytes": 402982,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/docs/research/2026-11-30/evidence/ktz8866-hwen-fd-recovery/recovery-inputs/compiler-public-inputs.json",
+      "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+      "stat": {
+        "st_ctime_ns": 1796055081507278670,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21989916,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796055081507278670,
+        "st_nlink": 1,
+        "st_size": 402982,
+        "st_uid": 0
+      }
+    },
+    "configuration": {
+      "bytes": 223595,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/public-inputs/baseline-kernel.config",
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+      "stat": {
+        "st_ctime_ns": 1796057438473654366,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21990255,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796057438473654366,
+        "st_nlink": 1,
+        "st_size": 223595,
+        "st_uid": 0
+      }
+    },
+    "difference_host": {
+      "bytes": 32866,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/difference-host-result.json",
+      "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524",
+      "stat": {
+        "st_ctime_ns": 1796059694536876232,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21993581,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059694536876232,
+        "st_nlink": 1,
+        "st_size": 32866,
+        "st_uid": 0
+      }
+    },
+    "difference_stream": {
+      "bytes": 2136347,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/construction-difference-events.jsonl",
+      "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3",
+      "stat": {
+        "st_ctime_ns": 1796059693986845710,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994315,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059693986845710,
+        "st_nlink": 1,
+        "st_size": 2136347,
+        "st_uid": 0
+      }
+    },
+    "difference_terminal": {
+      "bytes": 58169,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/worker-terminal.json",
+      "sha256": "3b7eb0b99e76ea61049da0b12902c28318dec92be3a73f54ff5949ccf0efbb41",
+      "stat": {
+        "st_ctime_ns": 1796059694218858585,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995894,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059694218858585,
+        "st_nlink": 1,
+        "st_size": 58169,
+        "st_uid": 0
+      }
+    },
+    "partial_host": {
+      "bytes": 6339,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/partial-host-result.json",
+      "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2",
+      "stat": {
+        "st_ctime_ns": 1796059693614825067,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994314,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059693614825067,
+        "st_nlink": 1,
+        "st_size": 6339,
+        "st_uid": 0
+      }
+    },
+    "partial_scan": {
+      "bytes": 2822526,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/kernel-userprogs-public-inputs.json",
+      "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6",
+      "stat": {
+        "st_ctime_ns": 1796059693403813357,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994313,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059693403813357,
+        "st_nlink": 1,
+        "st_size": 2822526,
+        "st_uid": 0
+      }
+    },
+    "root_kbuild": {
+      "bytes": 2573,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/Kbuild",
+      "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd",
+      "stat": {
+        "st_ctime_ns": 1796059694844893325,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995895,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059694844893325,
+        "st_nlink": 1,
+        "st_size": 2573,
+        "st_uid": 0
+      }
+    },
+    "source_inventory": {
+      "bytes": 17407395,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/source-inventory.json",
+      "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+      "stat": {
+        "st_ctime_ns": 1796026365790531328,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21879345,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796026365790531328,
+        "st_nlink": 1,
+        "st_size": 17407395,
+        "st_uid": 0
+      }
+    },
+    "tools_probe": {
+      "bytes": 29202,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/result.json",
+      "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe",
+      "stat": {
+        "st_ctime_ns": 1796057722964471349,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21993104,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057722693456310,
+        "st_nlink": 1,
+        "st_size": 29202,
+        "st_uid": 0
+      }
+    }
+  },
+  "evidence_before": {
+    "bpf_makefile": {
+      "bytes": 1999,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/bpf-Makefile",
+      "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd",
+      "stat": {
+        "st_ctime_ns": 1796059695005902259,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995896,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059695005902259,
+        "st_nlink": 1,
+        "st_size": 1999,
+        "st_uid": 0
+      }
+    },
+    "compiler_sources": {
+      "bytes": 402982,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/docs/research/2026-11-30/evidence/ktz8866-hwen-fd-recovery/recovery-inputs/compiler-public-inputs.json",
+      "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+      "stat": {
+        "st_ctime_ns": 1796055081507278670,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21989916,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796055081507278670,
+        "st_nlink": 1,
+        "st_size": 402982,
+        "st_uid": 0
+      }
+    },
+    "configuration": {
+      "bytes": 223595,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/public-inputs/baseline-kernel.config",
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+      "stat": {
+        "st_ctime_ns": 1796057438473654366,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21990255,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796057438473654366,
+        "st_nlink": 1,
+        "st_size": 223595,
+        "st_uid": 0
+      }
+    },
+    "difference_host": {
+      "bytes": 32866,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/difference-host-result.json",
+      "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524",
+      "stat": {
+        "st_ctime_ns": 1796059694536876232,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21993581,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059694536876232,
+        "st_nlink": 1,
+        "st_size": 32866,
+        "st_uid": 0
+      }
+    },
+    "difference_stream": {
+      "bytes": 2136347,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/construction-difference-events.jsonl",
+      "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3",
+      "stat": {
+        "st_ctime_ns": 1796059693986845710,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994315,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059693986845710,
+        "st_nlink": 1,
+        "st_size": 2136347,
+        "st_uid": 0
+      }
+    },
+    "difference_terminal": {
+      "bytes": 58169,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/worker-terminal.json",
+      "sha256": "3b7eb0b99e76ea61049da0b12902c28318dec92be3a73f54ff5949ccf0efbb41",
+      "stat": {
+        "st_ctime_ns": 1796059694218858585,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995894,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059694218858585,
+        "st_nlink": 1,
+        "st_size": 58169,
+        "st_uid": 0
+      }
+    },
+    "partial_host": {
+      "bytes": 6339,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/partial-host-result.json",
+      "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2",
+      "stat": {
+        "st_ctime_ns": 1796059693614825067,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994314,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059693614825067,
+        "st_nlink": 1,
+        "st_size": 6339,
+        "st_uid": 0
+      }
+    },
+    "partial_scan": {
+      "bytes": 2822526,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/kernel-userprogs-public-inputs.json",
+      "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6",
+      "stat": {
+        "st_ctime_ns": 1796059693403813357,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994313,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059693403813357,
+        "st_nlink": 1,
+        "st_size": 2822526,
+        "st_uid": 0
+      }
+    },
+    "root_kbuild": {
+      "bytes": 2573,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/Kbuild",
+      "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd",
+      "stat": {
+        "st_ctime_ns": 1796059694844893325,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995895,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796059694844893325,
+        "st_nlink": 1,
+        "st_size": 2573,
+        "st_uid": 0
+      }
+    },
+    "source_inventory": {
+      "bytes": 17407395,
+      "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/source-inventory.json",
+      "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+      "stat": {
+        "st_ctime_ns": 1796026365790531328,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21879345,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796026365790531328,
+        "st_nlink": 1,
+        "st_size": 17407395,
+        "st_uid": 0
+      }
+    },
+    "tools_probe": {
+      "bytes": 29202,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/result.json",
+      "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe",
+      "stat": {
+        "st_ctime_ns": 1796057722964471349,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21993104,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796057722693456310,
+        "st_nlink": 1,
+        "st_size": 29202,
+        "st_uid": 0
+      }
+    }
+  },
+  "evidence_before_after_equal": true,
+  "finished_utc": "2026-11-30T17:53:52.858877+00:00",
+  "live_metadata": {
+    "compiler_queries_executed": false,
+    "include_directories": {
+      "compat-cc-include": {
+        "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "stat": {
+          "st_ctime_ns": 1795387806922033333,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16436551,
+          "st_mode": 16877,
+          "st_mtime_ns": 1795387806922033333,
+          "st_nlink": 9,
+          "st_size": 210,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      },
+      "main-cc-include": {
+        "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+        "stat": {
+          "st_ctime_ns": 1795387806922033333,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16436551,
+          "st_mode": 16877,
+          "st_mtime_ns": 1795387806922033333,
+          "st_nlink": 9,
+          "st_size": 210,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      }
+    },
+    "include_file_contents_read": false,
+    "missing_sysroot": "ENOENT",
+    "tool_binary_bytes_read": false,
+    "tools": {
+      "clang": {
+        "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "bytes": 132352,
+        "canonical_path": "/usr/lib/llvm-19/bin/clang",
+        "name": "clang",
+        "requested_path": "/usr/lib/llvm-19/bin/clang",
+        "selected_path": "/usr/lib/llvm-19/bin/clang",
+        "sha256": "0a3c55936ac43954fbe4914e6e73b577ca9e35e75d89ef13d3e28c187f41ca1a",
+        "stat": {
+          "st_ctime_ns": 1795387810370222361,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16439995,
+          "st_mode": 33261,
+          "st_mtime_ns": 1749934299000000000,
+          "st_nlink": 1,
+          "st_size": 132352,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      },
+      "ld.lld": {
+        "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "bytes": 5634096,
+        "canonical_path": "/usr/lib/llvm-19/bin/lld",
+        "name": "ld.lld",
+        "requested_path": "/usr/lib/llvm-19/bin/ld.lld",
+        "selected_path": "/usr/lib/llvm-19/bin/ld.lld",
+        "sha256": "7a2fd87d82662beac4371a1a21067b37cd4b7d43777aa61c089d85c45f772f6e",
+        "stat": {
+          "st_ctime_ns": 1795387895772904098,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16443288,
+          "st_mode": 33261,
+          "st_mtime_ns": 1749934299000000000,
+          "st_nlink": 1,
+          "st_size": 5634096,
+          "st_uid": 0
+        },
+        "symlink_chain": [
+          {
+            "path": "/usr/lib/llvm-19/bin/ld.lld",
+            "stat": {
+              "st_ctime_ns": 1795387895772904098,
+              "st_dev": 113,
+              "st_gid": 0,
+              "st_ino": 16443290,
+              "st_mode": 41471,
+              "st_mtime_ns": 1749934299000000000,
+              "st_nlink": 1,
+              "st_size": 3,
+              "st_uid": 0
+            },
+            "target": "lld"
+          }
+        ]
+      },
+      "pahole": {
+        "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "bytes": 237184,
+        "canonical_path": "/usr/bin/pahole",
+        "name": "pahole",
+        "requested_path": "/usr/bin/pahole",
+        "selected_path": "/usr/bin/pahole",
+        "sha256": "b1e75981a1ef4a79eca394f420f63808ec6a8135ed742b46512430abe69c6134",
+        "stat": {
+          "st_ctime_ns": 1795387846439199647,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 16441627,
+          "st_mode": 33261,
+          "st_mtime_ns": 1744957595000000000,
+          "st_nlink": 1,
+          "st_size": 237184,
+          "st_uid": 0
+        },
+        "symlink_chain": []
+      }
+    }
+  },
+  "no_children_after_ECHILD": true,
+  "no_children_before_ECHILD": true,
+  "passed": true,
+  "pid": 416327,
+  "private_key_or_media_read": false,
+  "production_claim_or_work_created": false,
+  "production_json_created": false,
+  "readonly_fd_self_metadata_checks_performed": true,
+  "recovery_resolver_invoked": false,
+  "schema": "tb371fc-hwen-compiler-only-admission-v1",
+  "source_after": {
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/qualify_compiler_only.py": {
+      "bytes": 10810,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/qualify_compiler_only.py",
+      "sha256": "d8b6eb6e22b36e911f146362b77a5b6ec4e4df4a5b2700894157fab8a1fafa0f",
+      "stat": {
+        "st_ctime_ns": 1796060763398104452,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21996464,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796060763398104452,
+        "st_nlink": 1,
+        "st_size": 10810,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/continue_hwen.py": {
+      "bytes": 104920,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/continue_hwen.py",
+      "sha256": "f0fecd66bed00fa39009577fce2dec36b4981c1cc86b63244d07bf12b3e4f7c3",
+      "stat": {
+        "st_ctime_ns": 1796055666812830501,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21991561,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055666812830501,
+        "st_nlink": 1,
+        "st_size": 104920,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/continue_hwen.py": {
+      "bytes": 138935,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/continue_hwen.py",
+      "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c",
+      "stat": {
+        "st_ctime_ns": 1796058916569705915,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995392,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796058916569705915,
+        "st_nlink": 1,
+        "st_size": 138935,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/run_continuation.py": {
+      "bytes": 43289,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/run_continuation.py",
+      "sha256": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369",
+      "stat": {
+        "st_ctime_ns": 1796055667063844528,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21990811,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055667063844528,
+        "st_nlink": 1,
+        "st_size": 43289,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796051844517453149,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21987491,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796051844517453149,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/qualify_compiler_only.py": {
+      "bytes": 10810,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/qualify_compiler_only.py",
+      "sha256": "d8b6eb6e22b36e911f146362b77a5b6ec4e4df4a5b2700894157fab8a1fafa0f",
+      "stat": {
+        "st_ctime_ns": 1796060763398104452,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21996464,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796060763398104452,
+        "st_nlink": 1,
+        "st_size": 10810,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/continue_hwen.py": {
+      "bytes": 104920,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/continue_hwen.py",
+      "sha256": "f0fecd66bed00fa39009577fce2dec36b4981c1cc86b63244d07bf12b3e4f7c3",
+      "stat": {
+        "st_ctime_ns": 1796055666812830501,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21991561,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055666812830501,
+        "st_nlink": 1,
+        "st_size": 104920,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/continue_hwen.py": {
+      "bytes": 138935,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/continue_hwen.py",
+      "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c",
+      "stat": {
+        "st_ctime_ns": 1796058916569705915,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995392,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796058916569705915,
+        "st_nlink": 1,
+        "st_size": 138935,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/run_continuation.py": {
+      "bytes": 43289,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/run_continuation.py",
+      "sha256": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369",
+      "stat": {
+        "st_ctime_ns": 1796055667063844528,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21990811,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055667063844528,
+        "st_nlink": 1,
+        "st_size": 43289,
+        "st_uid": 0
+      }
+    },
+    "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "bytes": 9459,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796051844517453149,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21987491,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796051844517453149,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before_after_equal": true,
+  "started_utc": "2026-11-30T17:53:35.017578+00:00",
+  "tool_binary_bytes_rehashed_by_body": false,
+  "validated_closure_metadata": {
+    "cc_argument": "CC=clang --sysroot=/work/research5-services/target-sysroot",
+    "complete": true,
+    "config": {
+      "bytes": 223595,
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+    },
+    "coverage": {
+      "global_final_source_stat_claimed": false,
+      "inventory_entries": 92484,
+      "matched_files": [
+        "samples/auxdisplay/Makefile",
+        "samples/binderfs/Makefile",
+        "samples/cgroup/Makefile",
+        "samples/connector/Makefile",
+        "samples/fanotify/Makefile",
+        "samples/hidraw/Makefile",
+        "samples/landlock/Makefile",
+        "samples/mei/Makefile",
+        "samples/pfsm/Makefile",
+        "samples/seccomp/Makefile",
+        "samples/timers/Makefile",
+        "samples/uhid/Makefile",
+        "samples/vfs/Makefile",
+        "samples/watch_queue/Makefile",
+        "samples/watchdog/Makefile"
+      ],
+      "new_regular": 1464,
+      "partial01_remains_failed": true,
+      "prior_regular": 1701,
+      "regular_construction_files": 3165,
+      "remaining_unread_paths": [],
+      "same_basename_symlinks": []
+    },
+    "decision": "retain-exact-original-cc-argument",
+    "evidence": {
+      "bpf_makefile": {
+        "bytes": 1999,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/bpf-Makefile",
+        "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd",
+        "stat": {
+          "st_ctime_ns": 1796059695005902259,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21995896,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059695005902259,
+          "st_nlink": 1,
+          "st_size": 1999,
+          "st_uid": 0
+        }
+      },
+      "compiler_sources": {
+        "bytes": 402982,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/docs/research/2026-11-30/evidence/ktz8866-hwen-fd-recovery/recovery-inputs/compiler-public-inputs.json",
+        "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+        "stat": {
+          "st_ctime_ns": 1796055081507278670,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21989916,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796055081507278670,
+          "st_nlink": 1,
+          "st_size": 402982,
+          "st_uid": 0
+        }
+      },
+      "configuration": {
+        "bytes": 223595,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/public-inputs/baseline-kernel.config",
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+        "stat": {
+          "st_ctime_ns": 1796057438473654366,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21990255,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796057438473654366,
+          "st_nlink": 1,
+          "st_size": 223595,
+          "st_uid": 0
+        }
+      },
+      "difference_host": {
+        "bytes": 32866,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/difference-host-result.json",
+        "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524",
+        "stat": {
+          "st_ctime_ns": 1796059694536876232,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21993581,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059694536876232,
+          "st_nlink": 1,
+          "st_size": 32866,
+          "st_uid": 0
+        }
+      },
+      "difference_stream": {
+        "bytes": 2136347,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/construction-difference-events.jsonl",
+        "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3",
+        "stat": {
+          "st_ctime_ns": 1796059693986845710,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21994315,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059693986845710,
+          "st_nlink": 1,
+          "st_size": 2136347,
+          "st_uid": 0
+        }
+      },
+      "difference_terminal": {
+        "bytes": 58169,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/worker-terminal.json",
+        "sha256": "3b7eb0b99e76ea61049da0b12902c28318dec92be3a73f54ff5949ccf0efbb41",
+        "stat": {
+          "st_ctime_ns": 1796059694218858585,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21995894,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059694218858585,
+          "st_nlink": 1,
+          "st_size": 58169,
+          "st_uid": 0
+        }
+      },
+      "partial_host": {
+        "bytes": 6339,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/partial-host-result.json",
+        "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2",
+        "stat": {
+          "st_ctime_ns": 1796059693614825067,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21994314,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059693614825067,
+          "st_nlink": 1,
+          "st_size": 6339,
+          "st_uid": 0
+        }
+      },
+      "partial_scan": {
+        "bytes": 2822526,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/kernel-userprogs-public-inputs.json",
+        "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6",
+        "stat": {
+          "st_ctime_ns": 1796059693403813357,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21994313,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059693403813357,
+          "st_nlink": 1,
+          "st_size": 2822526,
+          "st_uid": 0
+        }
+      },
+      "root_kbuild": {
+        "bytes": 2573,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/compiler-evidence01/Kbuild",
+        "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd",
+        "stat": {
+          "st_ctime_ns": 1796059694844893325,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21995895,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796059694844893325,
+          "st_nlink": 1,
+          "st_size": 2573,
+          "st_uid": 0
+        }
+      },
+      "source_inventory": {
+        "bytes": 17407395,
+        "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/source-inventory.json",
+        "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+        "stat": {
+          "st_ctime_ns": 1796026365790531328,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21879345,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796026365790531328,
+          "st_nlink": 1,
+          "st_size": 17407395,
+          "st_uid": 0
+        }
+      },
+      "tools_probe": {
+        "bytes": 29202,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01/result.json",
+        "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe",
+        "stat": {
+          "st_ctime_ns": 1796057722964471349,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21993104,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796057722693456310,
+          "st_nlink": 1,
+          "st_size": 29202,
+          "st_uid": 0
+        }
+      }
+    },
+    "kernel_targets": [
+      "Image",
+      "modules",
+      "qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dtb",
+      "modules_install"
+    ],
+    "missing_sysroot_path": "/work/research5-services/target-sysroot",
+    "missing_sysroot_recreated": false,
+    "passed": true,
+    "private_key_read": false,
+    "schema": "tb371fc-hwen-compiler-sysroot-closure-v2",
+    "source_inventory": {
+      "bytes": 17407395,
+      "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+    },
+    "source_path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+    "source_scope": {
+      "actual_translation_unit_execution_count_claimed": false,
+      "bpf_preload": "disabled-by-CONFIG_BPF_PRELOAD",
+      "compat_vdso": "enabled-and-separately-resource-probed",
+      "configuration": {
+        "bytes": 223595,
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+      },
+      "fixed_kbuild_source_identities": {
+        "Makefile": {
+          "bytes": 70667,
+          "sha256": "05c592f51f0b754b060e9e3ed9255315661bccecfc9f2482949cb651f5a96f7d"
+        },
+        "arch/arm64/Makefile": {
+          "bytes": 8563,
+          "sha256": "5f5bd495541ee157d1688d217ee72bb17eaca09d3e198b9a14daf65f0a5ccd93"
+        },
+        "scripts/Makefile.build": {
+          "bytes": 17649,
+          "sha256": "975c2fdd0479a2a6f357705d9fda6e13a413b21bc60ff1bc39441713c15e6fb0"
+        },
+        "scripts/Makefile.compiler": {
+          "bytes": 3667,
+          "sha256": "71babecd9b10daec040565846c0603e0272da02fe89869ee2104f6e9cdb54c74"
+        },
+        "scripts/Makefile.host": {
+          "bytes": 6230,
+          "sha256": "129133d5fc245f72cc8260b9e81af93342ef7677b412242076f44ccbb9112d75"
+        },
+        "scripts/Makefile.lib": {
+          "bytes": 19211,
+          "sha256": "0f4fb2e05257ce82141ab92621ded55b7ff4e82c74b01bd8966cc5ba20fb175b"
+        },
+        "scripts/Makefile.modfinal": {
+          "bytes": 2902,
+          "sha256": "1d4894846f2efa55efe0978ac609676842072930770293ae9f8496db9b99ed06"
+        },
+        "scripts/Makefile.userprogs": {
+          "bytes": 1628,
+          "sha256": "62cfc7a1c7eb8d83cf9b2ac51cfa69f25964c765070d3899bcb0a46e9d46f100"
+        },
+        "scripts/Makefile.vmlinux": {
+          "bytes": 1993,
+          "sha256": "f6fbe02ee6250320c1b48ac8894906af1b3c8591be21857ade612c8474264d36"
+        },
+        "scripts/link-vmlinux.sh": {
+          "bytes": 7510,
+          "sha256": "b064ce027a3f276e9e6efd275834b383a2d00ba617092ba3230fce6975080391"
+        }
+      },
+      "historical_command_files": {
+        "drivers/video/backlight/.tb371fc-ktz8866.o.cmd": {
+          "bytes": 100492,
+          "sha256": "54a71e0415abc7cfbeec8fe5da043b7fcf8cad4045966e4275721137d02b36aa"
+        },
+        "init/.main.o.cmd": {
+          "bytes": 126599,
+          "sha256": "10b3f016d389f8a5d7350a9767d26a63859842e89856d089fd38b54f7ffb0f7c"
+        }
+      },
+      "samples": "disabled-by-CONFIG_SAMPLES"
+    },
+    "target_headers_from_missing_sysroot": false,
+    "target_libraries_from_missing_sysroot": false,
+    "target_userprogs_reachable": false,
+    "toolchain": {
+      "clang": "Debian clang version 19.1.7 (3+b1)",
+      "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+      "pahole": "v1.30"
+    }
+  }
+}

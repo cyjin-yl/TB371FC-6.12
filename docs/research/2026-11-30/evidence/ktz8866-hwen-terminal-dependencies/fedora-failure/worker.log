@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "<stdin>", line 192, in main
+  File "<stdin>", line 46, in check
+  File "<stdin>", line 41, in require
+RuntimeError: canonical tree qualification working deadline exceeded
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<stdin>", line 280, in <module>
+  File "<stdin>", line 230, in main
+  File "/usr/lib/python3.13/traceback.py", line 212, in format_exc
+    return "".join(format_exception(sys.exception(), limit=limit, chain=chain))
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/traceback.py", line 155, in format_exception
+    return list(te.format(chain=chain, colorize=colorize))
+  File "/usr/lib/python3.13/traceback.py", line 1405, in format
+    yield from _ctx.emit(exc.stack.format(colorize=colorize))
+                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/traceback.py", line 757, in format
+    formatted_frame = self.format_frame_summary(frame_summary, colorize=colorize)
+  File "/usr/lib/python3.13/traceback.py", line 549, in format_frame_summary
+    if frame_summary._dedented_lines and frame_summary._dedented_lines.strip():
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/traceback.py", line 368, in _dedented_lines
+    self._lines_dedented = textwrap.dedent(self._lines)
+                           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/textwrap.py", line 435, in dedent
+    text = _whitespace_only_re.sub('', text)
+  File "<stdin>", line 52, in alarm
+TimeoutError: canonical qualification 1800-second working alarm

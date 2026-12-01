@@ -1,0 +1,139 @@
+{
+  "build_executed": false,
+  "files": {
+    "Dockerfile": {
+      "bytes": 888,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/Dockerfile",
+      "sha256": "03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14",
+      "stat": {
+        "st_ctime_ns": 1796101954869778476,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3546958,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101954869778476,
+        "st_nlink": 1,
+        "st_size": 888,
+        "st_uid": 1000
+      }
+    },
+    "PLAN.json": {
+      "bytes": 2950,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/PLAN.json",
+      "sha256": "8230b7b8d187a37050492ec19168b51b89335d545bcbbc84eead988cb9dc3e15",
+      "stat": {
+        "st_ctime_ns": 1796101954872778638,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3546961,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101954872778638,
+        "st_nlink": 1,
+        "st_size": 2950,
+        "st_uid": 1000
+      }
+    },
+    "README.md": {
+      "bytes": 1895,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/README.md",
+      "sha256": "58a8824c7c4bca359057942b58ef1722da9978a058b34b58281d34e08b80c977",
+      "stat": {
+        "st_ctime_ns": 1796101954872778638,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3546962,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101954872778638,
+        "st_nlink": 1,
+        "st_size": 1895,
+        "st_uid": 1000
+      }
+    },
+    "build_tool_image05.py": {
+      "bytes": 18769,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/build_tool_image05.py",
+      "sha256": "6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28",
+      "stat": {
+        "st_ctime_ns": 1796101954870778530,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3546959,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101954870778530,
+        "st_nlink": 1,
+        "st_size": 18769,
+        "st_uid": 1000
+      }
+    },
+    "image05.diff": {
+      "bytes": 11649,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/image05.diff",
+      "sha256": "e608cf49a98330444387f382befcb3861ed75a6d97cb4b875d816380221d83ff",
+      "stat": {
+        "st_ctime_ns": 1796101954871778584,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3546960,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101954871778584,
+        "st_nlink": 1,
+        "st_size": 11649,
+        "st_uid": 1000
+      }
+    }
+  },
+  "new_function": "previous_attempt_evidence",
+  "only_changed_existing_function": "main",
+  "original_27_packages_preserved": true,
+  "original_Dockerfile_recovered_by_removing_exact_bootstrap": true,
+  "originals": {
+    "dockerfile": {
+      "bytes": 758,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation01/Dockerfile",
+      "sha256": "3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c",
+      "stat": {
+        "st_ctime_ns": 1796096477963232214,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3434827,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796096477963232214,
+        "st_nlink": 1,
+        "st_size": 758,
+        "st_uid": 1000
+      }
+    },
+    "runner": {
+      "bytes": 15377,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation01/build_tool_image04.py",
+      "sha256": "517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279",
+      "stat": {
+        "st_ctime_ns": 1796098554100765356,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3488042,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796098554100765356,
+        "st_nlink": 1,
+        "st_size": 15377,
+        "st_uid": 1000
+      }
+    }
+  },
+  "originals_full9_unchanged": true,
+  "prepared_utc": "2026-12-01T05:12:34.875038+00:00",
+  "provision_executed": false,
+  "runtime_tests_executed": false,
+  "schema": "tb371fc-hwen-public-tool-image05-prepared-source-v1",
+  "seven_lifecycle_definitions_AST_equal": {
+    "Publication": true,
+    "now": true,
+    "proc_identity": true,
+    "require": true,
+    "run_client": true,
+    "stamp": true,
+    "write_new": true
+  },
+  "source_only": true,
+  "tag_probe_only_tag_literal_changed": true
+}

@@ -1,0 +1,15 @@
+--- /home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/run.py
++++ /home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/run-reviewed.py
+@@ -84,9 +84,10 @@
+  row,raw=run(name,dock(["inspect","--format",fmt,CID]),45)
+  require(row["exit_code"]==0,"container inspect failed");value=json.loads(raw)
+  require(value["Id"]==CID and value["Name"]==NAME and value["Image"]==IMAGE and value["Running"] is True
+-         and type(value["Pid"]) is int and value["Pid"]>0 and bool(value["StartedAt"]),"fixed C1 instance differs")
++         and type(value["Pid"]) is int and value["Pid"]==2043602
++         and value["StartedAt"]=="2026-11-25T18:00:08.385204118Z","fixed C1 instance differs")
+  return value
+-sources=[ROOT/"run.py",ROOT/"capture.py"]
++sources=[ROOT/"run-reviewed.py",ROOT/"capture.py"]
+ record["source_before"]={str(path):ident(path) for path in sources}
+ for name in ("execution-start.json","host-result.json","host-result.json.writing","actual-evidence",
+              "c1-before.log","compiler-closure-constructor.log","capture-originals.log","c1-after.log"):

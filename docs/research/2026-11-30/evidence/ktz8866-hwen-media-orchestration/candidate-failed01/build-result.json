@@ -1,0 +1,704 @@
+{
+  "baseline_build": {
+    "bytes": 36127,
+    "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+  },
+  "baseline_source_inventory": {
+    "bytes": 17407164,
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "cancelled_signal": null,
+  "candidate_config": {
+    "bytes": 223595,
+    "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+  },
+  "candidate_source_delta": [
+    "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+    "drivers/video/backlight/Kconfig",
+    "drivers/video/backlight/tb371fc-ktz8866.c"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "clang",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T06:49:03.991220+00:00",
+      "log": {
+        "bytes": 118,
+        "sha256": "d55fcb3e9abb393ac95ffffa5fe52c13c79abead018abb911a0f46a324b0f91d"
+      },
+      "log_limit_bytes": 65536,
+      "name": "toolchain-clang",
+      "pid": 369980,
+      "started_utc": "2026-11-30T06:48:50.478780+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "ld.lld",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T06:49:05.767516+00:00",
+      "log": {
+        "bytes": 48,
+        "sha256": "e3d624696544a4d73ac6c4f364ddf6f6fbcd9b1b959025c7997f02fe2ffa4a13"
+      },
+      "log_limit_bytes": 65536,
+      "name": "toolchain-ld-lld",
+      "pid": 369981,
+      "started_utc": "2026-11-30T06:49:04.302735+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "pahole",
+        "--version"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T06:49:07.229379+00:00",
+      "log": {
+        "bytes": 6,
+        "sha256": "fc151023d2b883ab5535ed5fde59110788a12fa1e6f179a30992d81bee72c311"
+      },
+      "log_limit_bytes": 65536,
+      "name": "toolchain-pahole",
+      "pid": 369982,
+      "started_utc": "2026-11-30T06:49:06.029376+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+        "inventory",
+        "--legacy",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py",
+        "--source",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "--output",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/baseline-source-inventory.json"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T06:49:46.252529+00:00",
+      "log": {
+        "bytes": 131,
+        "sha256": "0e7388f9e7184b8e20cf47fc35446ec78d8cd264cfc7e71f5646bcf86e54b54f"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-frozen-source",
+      "pid": 369983,
+      "started_utc": "2026-11-30T06:49:07.448881+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "cp",
+        "-a",
+        "--reflink=auto",
+        "--no-clobber",
+        "/work/r7-rpmh-clock-display-91bf-01/linux",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T06:50:30.604209+00:00",
+      "log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "copy-source",
+      "pid": 369990,
+      "started_utc": "2026-11-30T06:49:46.513037+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+        "inventory",
+        "--legacy",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py",
+        "--source",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+        "--output",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/copied-source-inventory.json"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T07:44:45.491134+00:00",
+      "log": {
+        "bytes": 131,
+        "sha256": "0e7388f9e7184b8e20cf47fc35446ec78d8cd264cfc7e71f5646bcf86e54b54f"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-copied-source",
+      "pid": 369991,
+      "started_utc": "2026-11-30T06:50:32.570767+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/prepare_ktz_hwen.py",
+        "--repo",
+        "/work/continue-91bf-linux/ktz-sync-repo",
+        "--kernel-source",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+        "--output",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/hwen-delta"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T07:46:34.070487+00:00",
+      "log": {
+        "bytes": 2320,
+        "sha256": "6000b911ccae170d1f7f50a0f923de05dea730e03d00c6a2a894e0db1c75b2ef"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "prepare-hwen-delta",
+      "pid": 370335,
+      "started_utc": "2026-11-30T07:46:31.029732+00:00",
+      "timeout_seconds": 120
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+        "inventory",
+        "--legacy",
+        "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py",
+        "--source",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+        "--output",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/source-inventory.json"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:12:46.123252+00:00",
+      "log": {
+        "bytes": 131,
+        "sha256": "2ca6f7dd179119ec496c2924f3ad971f67a1a0323d6a63332b17e832bf68be51"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "verify-patched-source",
+      "pid": 370337,
+      "started_utc": "2026-11-30T07:46:34.120152+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "make",
+        "-C",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+        "O=/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out",
+        "KCONFIG_CONFIG=.config",
+        "ARCH=arm64",
+        "LLVM=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "olddefconfig"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T08:16:37.909279+00:00",
+      "log": {
+        "bytes": 848,
+        "sha256": "9badb31fdf18927dfba3e7a569252fab85ce3d361279845598ca4ac78a45e7b3"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "olddefconfig",
+      "pid": 370594,
+      "started_utc": "2026-11-30T08:12:46.578618+00:00",
+      "timeout_seconds": 7200
+    },
+    {
+      "argv": [
+        "make",
+        "-C",
+        "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+        "O=/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out",
+        "KCONFIG_CONFIG=.config",
+        "ARCH=arm64",
+        "LLVM=1",
+        "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "Image",
+        "modules"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "error": "TimeoutExpired(['make', '-C', '/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux', 'O=/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out', 'KCONFIG_CONFIG=.config', 'ARCH=arm64', 'LLVM=1', 'CC=clang --sysroot=/work/research5-services/target-sysroot', 'Image', 'modules'], 7200)",
+      "exit_code": -15,
+      "finished_utc": "2026-11-30T10:16:38.736852+00:00",
+      "log": {
+        "bytes": 174274,
+        "sha256": "be4eea809d9f510a9497080f31eb3464c168528423b0c7dd5f6907aca5577c1d"
+      },
+      "log_limit_bytes": 67108864,
+      "name": "kernel-modules",
+      "pid": 371120,
+      "started_utc": "2026-11-30T08:16:38.263982+00:00",
+      "termination_requested": true,
+      "timeout_seconds": 7200
+    }
+  ],
+  "complete": false,
+  "construction_profile": "r7-native-display-hwen-v1",
+  "copy_isolation": {
+    "all_inventory_entries_have_distinct_input_inodes": true,
+    "ordinary_files_with_distinct_input_inodes": 86659
+  },
+  "diagnostic_dtb_role": "diagnostic-only-not-native-board-model",
+  "elapsed_seconds": 12468.772239340004,
+  "error": "TimeoutExpired(['make', '-C', '/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux', 'O=/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out', 'KCONFIG_CONFIG=.config', 'ARCH=arm64', 'LLVM=1', 'CC=clang --sysroot=/work/research5-services/target-sysroot', 'Image', 'modules'], 7200)",
+  "expected_module_paths": [
+    "kernel/crypto/michael_mic.ko",
+    "kernel/drivers/base/regmap/regmap-sdw.ko",
+    "kernel/drivers/bluetooth/btqca.ko",
+    "kernel/drivers/bluetooth/hci_uart.ko",
+    "kernel/drivers/clk/qcom/camcc-sm8250.ko",
+    "kernel/drivers/clk/qcom/dispcc-sm8250.ko",
+    "kernel/drivers/clk/qcom/videocc-sm8250.ko",
+    "kernel/drivers/gpu/drm/panel/panel-novatek-nt36523.ko",
+    "kernel/drivers/gpu/drm/virtio/virtio-gpu.ko",
+    "kernel/drivers/i2c/busses/i2c-qcom-cci.ko",
+    "kernel/drivers/input/misc/pm8941-pwrkey.ko",
+    "kernel/drivers/input/touchscreen/novatek-nvt-ts.ko",
+    "kernel/drivers/input/touchscreen/nt36523/nt36523_ts.ko",
+    "kernel/drivers/interconnect/qcom/icc-bcm-voter.ko",
+    "kernel/drivers/interconnect/qcom/icc-rpmh.ko",
+    "kernel/drivers/interconnect/qcom/interconnect_qcom.ko",
+    "kernel/drivers/interconnect/qcom/qnoc-sm8250.ko",
+    "kernel/drivers/media/common/videobuf2/videobuf2-dma-contig.ko",
+    "kernel/drivers/media/i2c/gc08a3.ko",
+    "kernel/drivers/media/platform/qcom/camss/qcom-camss.ko",
+    "kernel/drivers/media/platform/qcom/venus/venus-core.ko",
+    "kernel/drivers/media/platform/qcom/venus/venus-dec.ko",
+    "kernel/drivers/media/platform/qcom/venus/venus-enc.ko",
+    "kernel/drivers/media/v4l2-core/v4l2-cci.ko",
+    "kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko",
+    "kernel/drivers/net/usb/r8152.ko",
+    "kernel/drivers/net/usb/r8153_ecm.ko",
+    "kernel/drivers/net/wireless/ath/ath.ko",
+    "kernel/drivers/net/wireless/ath/ath11k/ath11k.ko",
+    "kernel/drivers/net/wireless/ath/ath11k/ath11k_pci.ko",
+    "kernel/drivers/net/wireless/ath/wil6210/wil6210.ko",
+    "kernel/drivers/pci/pwrctl/pci-pwrctl-core.ko",
+    "kernel/drivers/pci/pwrctl/pci-pwrctl-pwrseq.ko",
+    "kernel/drivers/phy/qualcomm/phy-qcom-qmp-pcie.ko",
+    "kernel/drivers/phy/qualcomm/phy-qcom-snps-femto-v2.ko",
+    "kernel/drivers/pinctrl/qcom/pinctrl-lpass-lpi.ko",
+    "kernel/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.ko",
+    "kernel/drivers/power/sequencing/pwrseq-core.ko",
+    "kernel/drivers/power/sequencing/pwrseq-qcom-wcn.ko",
+    "kernel/drivers/regulator/qcom-rpmh-regulator.ko",
+    "kernel/drivers/remoteproc/qcom_common.ko",
+    "kernel/drivers/remoteproc/qcom_pil_info.ko",
+    "kernel/drivers/remoteproc/qcom_q6v5.ko",
+    "kernel/drivers/remoteproc/qcom_q6v5_pas.ko",
+    "kernel/drivers/remoteproc/qcom_sysmon.ko",
+    "kernel/drivers/soc/qcom/apr.ko",
+    "kernel/drivers/soc/qcom/pdr_interface.ko",
+    "kernel/drivers/soc/qcom/qcom_pdr_msg.ko",
+    "kernel/drivers/soc/qcom/qmi_helpers.ko",
+    "kernel/drivers/soundwire/soundwire-bus.ko",
+    "kernel/drivers/soundwire/soundwire-qcom.ko",
+    "kernel/drivers/usb/dwc3/dwc3-qcom.ko",
+    "kernel/drivers/video/backlight/tb371fc-ktz8866.ko",
+    "kernel/drivers/virtio/virtio_dma_buf.ko",
+    "kernel/drivers/watchdog/qcom-wdt.ko",
+    "kernel/drivers/watchdog/watchdog.ko",
+    "kernel/fs/autofs/autofs4.ko",
+    "kernel/net/mac80211/mac80211.ko",
+    "kernel/net/wireless/cfg80211.ko",
+    "kernel/sound/soc/codecs/snd-soc-lpass-macro-common.ko",
+    "kernel/sound/soc/codecs/snd-soc-lpass-rx-macro.ko",
+    "kernel/sound/soc/codecs/snd-soc-lpass-tx-macro.ko",
+    "kernel/sound/soc/codecs/snd-soc-lpass-va-macro.ko",
+    "kernel/sound/soc/codecs/snd-soc-wcd-classh.ko",
+    "kernel/sound/soc/codecs/snd-soc-wcd-mbhc.ko",
+    "kernel/sound/soc/codecs/snd-soc-wcd938x-sdw.ko",
+    "kernel/sound/soc/codecs/snd-soc-wcd938x.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6adm.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6afe-clocks.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6afe-dai.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6afe.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6apm-dai.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6apm-lpass-dais.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6asm-dai.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6asm.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6core.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6prm-clocks.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6prm.ko",
+    "kernel/sound/soc/qcom/qdsp6/q6routing.ko",
+    "kernel/sound/soc/qcom/qdsp6/snd-q6apm.ko",
+    "kernel/sound/soc/qcom/qdsp6/snd-q6dsp-common.ko",
+    "kernel/sound/soc/qcom/snd-soc-qcom-common.ko",
+    "kernel/sound/soc/qcom/snd-soc-qcom-sdw.ko",
+    "kernel/sound/soc/qcom/snd-soc-sm8250.ko"
+  ],
+  "finished_utc": "2026-11-30T10:16:38.977749+00:00",
+  "guest_executed": false,
+  "hwen_preparation": {
+    "bytes": 2320,
+    "sha256": "6000b911ccae170d1f7f50a0f923de05dea730e03d00c6a2a894e0db1c75b2ef"
+  },
+  "inputs": {
+    "abi_verifier": {
+      "bytes": 8756,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/verify_module_abi.py",
+      "sha256": "3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb"
+    },
+    "baseline_build": {
+      "bytes": 36127,
+      "path": "/work/r7-rpmh-clock-display-91bf-01/build-result.json",
+      "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+    },
+    "baseline_config": {
+      "bytes": 223595,
+      "path": "/work/r7-rpmh-clock-display-91bf-01/out/.config",
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+    },
+    "baseline_inventory": {
+      "bytes": 17407164,
+      "path": "/work/r7-rpmh-clock-display-91bf-01/source-inventory.json",
+      "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+    },
+    "baseline_module_paths": {
+      "bytes": 4104,
+      "path": "/work/r7-rpmh-clock-display-91bf-01/expected-module-paths.json",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    },
+    "baseline_public_certificate": {
+      "bytes": 1324,
+      "path": "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509",
+      "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+    },
+    "dts": {
+      "bytes": 1492,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts",
+      "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+    },
+    "hwen_module_paths": {
+      "bytes": 4104,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen-module-paths.json",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    },
+    "legacy_source_helpers": {
+      "bytes": 33925,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py",
+      "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a"
+    },
+    "patch": {
+      "bytes": 5513,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+      "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+    },
+    "prepare_hwen": {
+      "bytes": 5951,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/prepare_ktz_hwen.py",
+      "sha256": "66c5997e570d4d2f61a9a74ef53a8158732f7a62964cedac0f6d0fb6bcc6c593"
+    },
+    "recipe": {
+      "bytes": 27036,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py",
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+    },
+    "signature_verifier": {
+      "bytes": 13706,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/verify_module_signatures.py",
+      "sha256": "8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082"
+    },
+    "support": {
+      "bytes": 9459,
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    }
+  },
+  "kernel_release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "old_objects_copied": false,
+  "old_private_key_copied": false,
+  "passed": false,
+  "private_key_read": false,
+  "public_input_stamps": {
+    "/work/continue-91bf-linux/ktz-sync-repo/mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch": {
+      "identity": {
+        "bytes": 5513,
+        "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+      },
+      "stat": {
+        "st_ctime_ns": 1796016527893271407,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4746490,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796016527893271407,
+        "st_nlink": 1,
+        "st_size": 5513,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts": {
+      "identity": {
+        "bytes": 1492,
+        "sha256": "a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"
+      },
+      "stat": {
+        "st_ctime_ns": 1796017363571625086,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4746491,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796017363571625086,
+        "st_nlink": 1,
+        "st_size": 1492,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/prepare_ktz_hwen.py": {
+      "identity": {
+        "bytes": 5951,
+        "sha256": "66c5997e570d4d2f61a9a74ef53a8158732f7a62964cedac0f6d0fb6bcc6c593"
+      },
+      "stat": {
+        "st_ctime_ns": 1796017363572625140,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762568,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796017363572625140,
+        "st_nlink": 1,
+        "st_size": 5951,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/display/verify_module_signatures.py": {
+      "identity": {
+        "bytes": 13706,
+        "sha256": "8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082"
+      },
+      "stat": {
+        "st_ctime_ns": 1796016052240271711,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762194,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796016052240271711,
+        "st_nlink": 1,
+        "st_size": 13706,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py": {
+      "identity": {
+        "bytes": 33925,
+        "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a"
+      },
+      "stat": {
+        "st_ctime_ns": 1796016052280273897,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762549,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796016052280273897,
+        "st_nlink": 1,
+        "st_size": 33925,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py": {
+      "identity": {
+        "bytes": 27036,
+        "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+      },
+      "stat": {
+        "st_ctime_ns": 1796021080553444828,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762719,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796021080553444828,
+        "st_nlink": 1,
+        "st_size": 27036,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen-module-paths.json": {
+      "identity": {
+        "bytes": 4104,
+        "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+      },
+      "stat": {
+        "st_ctime_ns": 1796019899279643199,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4755752,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796019899279643199,
+        "st_nlink": 1,
+        "st_size": 4104,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+      "identity": {
+        "bytes": 9459,
+        "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+      },
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/verify_module_abi.py": {
+      "identity": {
+        "bytes": 8756,
+        "sha256": "3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb"
+      },
+      "stat": {
+        "st_ctime_ns": 1796016052286274225,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4760097,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796016052286274225,
+        "st_nlink": 1,
+        "st_size": 8756,
+        "st_uid": 0
+      }
+    },
+    "/work/r7-rpmh-clock-display-91bf-01/build-result.json": {
+      "identity": {
+        "bytes": 36127,
+        "sha256": "69d5bc9250a498c00f499f55b7f44a7c251b5731873b31a0454178772eb15f9b"
+      },
+      "stat": {
+        "st_ctime_ns": 1796007175349769513,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4745628,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796007175349769513,
+        "st_nlink": 1,
+        "st_size": 36127,
+        "st_uid": 0
+      }
+    },
+    "/work/r7-rpmh-clock-display-91bf-01/expected-module-paths.json": {
+      "identity": {
+        "bytes": 4104,
+        "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+      },
+      "stat": {
+        "st_ctime_ns": 1796007098954548464,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4745276,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796007098954548464,
+        "st_nlink": 1,
+        "st_size": 4104,
+        "st_uid": 0
+      }
+    },
+    "/work/r7-rpmh-clock-display-91bf-01/out/.config": {
+      "identity": {
+        "bytes": 223595,
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+      },
+      "stat": {
+        "st_ctime_ns": 1796004167155448033,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4636311,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796004167155448033,
+        "st_nlink": 1,
+        "st_size": 223595,
+        "st_uid": 0
+      }
+    },
+    "/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509": {
+      "identity": {
+        "bytes": 1324,
+        "sha256": "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893"
+      },
+      "stat": {
+        "st_ctime_ns": 1796004334046516943,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4612936,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796004334046516943,
+        "st_nlink": 1,
+        "st_size": 1324,
+        "st_uid": 0
+      }
+    },
+    "/work/r7-rpmh-clock-display-91bf-01/source-inventory.json": {
+      "identity": {
+        "bytes": 17407164,
+        "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+      },
+      "stat": {
+        "st_ctime_ns": 1796004083862925484,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4612888,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796004083862925484,
+        "st_nlink": 1,
+        "st_size": 17407164,
+        "st_uid": 0
+      }
+    }
+  },
+  "recipe": {
+    "bytes": 27036,
+    "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+  },
+  "runtime_board_model_dtb_replaced": false,
+  "runtime_signature_enforcement_verified": false,
+  "schema": "tb371fc-rpmh-hwen-candidate-v1",
+  "source_inputs_reverified": false,
+  "source_inventory": {
+    "bytes": 17407395,
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+  },
+  "started_utc": "2026-11-30T06:48:50.205554+00:00",
+  "support_recipe": {
+    "bytes": 9459,
+    "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+  },
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "pahole": "v1.30"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "all_30_steps_and34_commands_unchanged": true,
+  "bound": false,
+  "changes": [
+    "fixed tools-host raw receipt and joint pure API",
+    "all three tools APIs receive actual current full9 descriptors",
+    "producer/outer/projection preserve the three-field host content identity",
+    "component pins updated for these source changes"
+  ],
+  "diff": {
+    "bytes": 11343,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/host-joint03.diff",
+    "sha256": "754e392a3aaefafbb91e9fe3d7bbda3c279fcdc1ac467ed7ae1ae458706ad2a2"
+  },
+  "downloaded": false,
+  "executed": false,
+  "files": {
+    "fetch_public_seed.py": {
+      "bytes": 7808,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/fetch_public_seed.py",
+      "sha256": "b657ed59f57cb136ef050440e58d74ccd327aed15fc1170c2faa0743bef2718a"
+    },
+    "reconstruct_source.py": {
+      "bytes": 15974,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/reconstruct_source.py",
+      "sha256": "1f48b03e758e71ed980105c7a68fc88518940b91e6d67686307fd8936131548f"
+    },
+    "run_source_reconstruction.py": {
+      "bytes": 11641,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/run_source_reconstruction.py",
+      "sha256": "8c4e202e1deb41dfd186e50b1e3c31f4f2a833574df5dce9400abdb84d32122e"
+    },
+    "source_contract.py": {
+      "bytes": 25888,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_contract.py",
+      "sha256": "9d5c3b03cbe5fc9f548b23d683a16c8b2c7d80abe9eaf5673963b61ee8b0523e"
+    },
+    "source_outer_runtime.py": {
+      "bytes": 15439,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_outer_runtime.py",
+      "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3"
+    },
+    "source_profile.py": {
+      "bytes": 3265,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_profile.py",
+      "sha256": "72d6e7e590af0604e0ec122173272e1e72c3eb2f46c9ccf5b071fdc5494482f2"
+    },
+    "source_runtime.py": {
+      "bytes": 14494,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_runtime.py",
+      "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732"
+    }
+  },
+  "previous_preparation": {
+    "bytes": 3133,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation02/prepared-source.json",
+    "sha256": "620f67dd3304bbc814d3e15c88c23b1bdbe2ccddab27c2b4d81a719b98003972"
+  },
+  "reviewed_runtime_and_outer_runtime_byte_unchanged": true,
+  "schema": "tb371fc-ssd-source-factory-joint-revision-v1",
+  "source_only": true
+}

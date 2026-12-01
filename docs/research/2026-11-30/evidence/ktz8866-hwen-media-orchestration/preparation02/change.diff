@@ -1,0 +1,488 @@
+--- preparation01/run_media.py
++++ preparation02/run_media.py
+@@ -9,6 +9,7 @@
+ """
+ from __future__ import annotations
+ import argparse
++import ctypes
+ import datetime
+ import hashlib
+ import importlib.util
+@@ -27,7 +28,7 @@
+ sys.dont_write_bytecode = True
+ REPO = Path("/work/continue-91bf-linux/ktz-sync-repo")
+ HERE = REPO / "scripts/research/system-kernel/research7-rpmh-clock"
+-PREP = Path("/work/continue-91bf-linux/hwen-media-wrapper-preparation01")
++PREP = Path("/work/continue-91bf-linux/hwen-media-wrapper-preparation02")
+ SELF = PREP / "run_media.py"
+ PLAN = Path("/work/continue-91bf-linux/hwen-media-launch-preparation01/plan.json")
+ PLAN_SHA = "3dcd4de772fac31f36dd755005d3e8c60666cc60e14a414f825c2d30ae3587ae"
+@@ -46,6 +47,8 @@
+ ROOT_BASE_SHA = "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+ BUDGET = 7200
+ TERM_GRACE = 60
++KILL_GRACE = 10
++FINAL_WAIT = 1
+ LOG_LIMIT = 64 * 1024**2
+ READ_LIMIT = 32 * 1024**2
+ STAMP_KEYS = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+@@ -80,6 +83,195 @@
+         f.write(raw)
+         f.flush()
+         os.fsync(f.fileno())
++
++def process_info(pid):
++    raw = Path("/proc/%d/stat" % pid).read_text()
++    fields = raw[raw.rindex(")") + 2:].split()
++    return {"pid": pid, "state": fields[0], "ppid": int(fields[1]),
++            "pgid": int(fields[2]), "sid": int(fields[3]),
++            "starttime_ticks": int(fields[19])}
++
++def process_snapshot():
++    rows = {}
++    for item in Path("/proc").iterdir():
++        if not item.name.isdigit():
++            continue
++        try:
++            row = process_info(int(item.name))
++        except (FileNotFoundError, ProcessLookupError):
++            continue
++        rows[row["pid"]] = row
++    return rows
++
++class OwnedTree:
++    """The sole Popen's descendants, including independently created sessions.
++
++    A dedicated wrapper has no existing children. PR_SET_CHILD_SUBREAPER makes
++    orphaned descendants become its direct children; a new PPID==wrapper edge
++    therefore proves adoption from this attempt. Other processes are never
++    admitted through a shared PGID alone. A pidfd pins each observed identity.
++    """
++    def __init__(self):
++        self.parent = os.getpid()
++        self.root = None
++        self.nodes = {}
++        self.handles = {}
++        self.signals = []
++        self.reaps = []
++        self.root_waits = []
++        self.root_reaped = False
++        self.enabled = False
++        self.old_subreaper = None
++
++    @staticmethod
++    def key(row):
++        return row["pid"], row["starttime_ticks"]
++
++    def enable(self):
++        require(hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"),
++                "Linux pidfd ownership APIs are required before Popen")
++        before = process_snapshot()
++        require(not any(r["ppid"] == self.parent for r in before.values()),
++                "dedicated wrapper must start without existing children")
++        # Prove the pidfd operation is permitted without signalling anything.
++        own = os.pidfd_open(self.parent, 0)
++        os.close(own)
++        libc = ctypes.CDLL(None, use_errno=True)
++        old = ctypes.c_int()
++        if libc.prctl(37, ctypes.byref(old), 0, 0, 0) != 0:
++            raise OSError(ctypes.get_errno(), "PR_GET_CHILD_SUBREAPER")
++        if libc.prctl(36, 1, 0, 0, 0) != 0:
++            raise OSError(ctypes.get_errno(), "PR_SET_CHILD_SUBREAPER")
++        current = ctypes.c_int()
++        require(libc.prctl(37, ctypes.byref(current), 0, 0, 0) == 0 and current.value == 1,
++                "subreaper was not enabled")
++        self.libc, self.old_subreaper, self.enabled = libc, old.value, True
++
++    def add(self, row, evidence):
++        key = self.key(row)
++        if key in self.nodes:
++            return True
++        try:
++            fd = os.pidfd_open(row["pid"], 0)
++        except ProcessLookupError:
++            return False
++        try:
++            now = process_info(row["pid"])
++            if self.key(now) != key:
++                return False
++            self.nodes[key] = {"identity": dict(row), "ownership_evidence": evidence,
++                               "observed_utc": utc(), "actually_reaped_by_outer": False}
++            self.handles[key] = fd
++            fd = None
++            return True
++        except (FileNotFoundError, ProcessLookupError):
++            return False
++        finally:
++            if fd is not None:
++                os.close(fd)
++
++    def attach(self, proc):
++        self.root = proc.pid
++        row = process_info(proc.pid)
++        require(row["ppid"] == self.parent and row["pgid"] == row["sid"] == proc.pid,
++                "new direct child/session identity differs")
++        require(self.add(row, "direct-Popen-child"), "direct child identity vanished")
++
++    def scan(self):
++        snap = process_snapshot()
++        changed = True
++        while changed:
++            changed = False
++            for row in snap.values():
++                key = self.key(row)
++                if key in self.nodes or row["pid"] == self.parent:
++                    continue
++                ancestor = snap.get(row["ppid"])
++                if row["ppid"] == self.parent:
++                    # There is one Popen and no pre-existing child. This edge is
++                    # the root or a real kernel subreaper adoption, not a guess.
++                    proof = "direct-Popen-child" if row["pid"] == self.root else "subreaper-adoption"
++                elif ancestor is not None and self.key(ancestor) in self.nodes:
++                    proof = "observed-PPID-chain:%d:%d" % self.key(ancestor)
++                else:
++                    continue
++                if self.add(row, proof):
++                    changed = True
++        return [r for r in snap.values() if self.key(r) in self.nodes]
++
++    def reap_adopted(self):
++        for row in self.scan():
++            if row["pid"] == self.root or row["ppid"] != self.parent:
++                continue
++            try:
++                pid, status = os.waitpid(row["pid"], os.WNOHANG)
++            except ChildProcessError:
++                continue
++            if pid:
++                key = self.key(row)
++                self.nodes[key]["actually_reaped_by_outer"] = True
++                self.reaps.append({"pid": pid, "starttime_ticks": key[1],
++                                   "called": "os.waitpid(WNOHANG)",
++                                   "exit_code": os.waitstatus_to_exitcode(status)})
++
++    def root_waitable(self):
++        if self.root_reaped:
++            return True
++        return os.waitid(os.P_PID, self.root, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
++
++    def wait_root(self, proc, timeout):
++        require(timeout > 0, "positive bounded root wait required")
++        event = {"called": "Popen.wait", "timeout_seconds": timeout}
++        self.root_waits.append(event)
++        try:
++            code = proc.wait(timeout=timeout)
++        except subprocess.TimeoutExpired:
++            event["timed_out"] = True
++            return False
++        event["exit_code"] = code
++        self.root_reaped = True
++        for key, node in self.nodes.items():
++            if key[0] == self.root:
++                node["actually_reaped_by_outer"] = True
++        return True
++
++    def signal_current(self, number, sent):
++        for row in self.scan():
++            key = self.key(row)
++            if key in sent or row["state"] == "Z":
++                continue
++            # The handle was opened against this exact PID/starttime. Signal
++            # through it, never a potentially reused numeric PID or PGID.
++            try:
++                signal.pidfd_send_signal(self.handles[key], number, None, 0)
++                self.signals.append({"pid": row["pid"], "starttime_ticks": key[1],
++                                     "pgid": row["pgid"], "sid": row["sid"],
++                                     "signal": signal.Signals(number).name,
++                                     "via": "pidfd_send_signal"})
++            except ProcessLookupError:
++                pass
++            sent.add(key)
++
++    def evidence(self):
++        return {"backend": "Linux-subreaper-and-pidfd",
++                "preexisting_children": [],
++                "root_pid": self.root, "root_waits": list(self.root_waits),
++                "root_actually_reaped": self.root_reaped,
++                "observed_owned_processes": list(self.nodes.values()),
++                "signals": list(self.signals), "adopted_actual_reaps": list(self.reaps),
++                "remaining_owned": self.scan(),
++                "signals_to_preexisting_processes": False}
++
++    def close(self):
++        remaining = self.scan()
++        for fd in self.handles.values():
++            os.close(fd)
++        self.handles.clear()
++        # A failed bounded recovery keeps subreaper ownership until this
++        # wrapper exits; it does not pretend a still-live tool was recovered.
++        if self.enabled and not remaining:
++            require(self.libc.prctl(36, self.old_subreaper, 0, 0, 0) == 0,
++                    "could not restore subreaper state")
+ 
+ class Launch:
+     def __init__(self, args):
+@@ -90,12 +282,15 @@
+         self.tracked = {}
+         self.result_stamp = None
+         self.output_claimed = False
++        self.terminal_sealed = False
+         self.record = {"schema": "tb371fc-hwen-media-outer-wrapper-v1",
+                        "complete": False, "passed": False, "started_utc": utc(),
+                        "wrapper_pid": os.getpid(), "child_started": False,
+                        "child_reaped": False, "exit_code": None,
+                        "construction_budget_seconds": BUDGET,
+                        "owned_cleanup_grace_seconds": TERM_GRACE,
++                       "owned_kill_grace_seconds": KILL_GRACE,
++                       "owned_final_wait_seconds": FINAL_WAIT,
+                        "guest_executed": False, "full_media_export_executed": False,
+                        "private_key_read_by_wrapper": False,
+                        "candidate_outer_wrapper_acceptance_is_external": True}
+@@ -243,79 +438,154 @@
+             os.replace(temporary, RESULT)
+         self.result_stamp = stamp(RESULT)
+ 
+-    def stop_owned(self, proc):
++    def stop_owned(self, proc, tree):
+         self.record["termination_requested"] = True
+-        try:
+-            os.killpg(proc.pid, signal.SIGTERM)
+-            self.record["term_sent_to_owned_group"] = True
+-        except ProcessLookupError:
+-            self.record["owned_group_absent_at_term"] = True
+-        try:
+-            proc.wait(timeout=TERM_GRACE)
+-        except subprocess.TimeoutExpired:
+-            self.record["term_grace_exhausted"] = True
+-        # As in the reviewed support Runner, a direct child can exit while
+-        # another member keeps the owned group alive. Close that group too.
+-        try:
+-            os.killpg(proc.pid, signal.SIGKILL)
+-            self.record["kill_sent_to_owned_group"] = True
+-        except ProcessLookupError:
+-            self.record["owned_group_absent_at_kill"] = True
+-        proc.wait()
++        for number, grace in ((signal.SIGTERM, TERM_GRACE),
++                              (signal.SIGKILL, KILL_GRACE)):
++            end = time.monotonic() + grace
++            sent = set()
++            while True:
++                tree.signal_current(number, sent)
++                tree.reap_adopted()
++                if not tree.root_reaped and tree.root_waitable():
++                    tree.wait_root(proc, min(1.0, max(.001, end - time.monotonic())))
++                if not tree.scan():
++                    break
++                if time.monotonic() >= end:
++                    break
++                time.sleep(min(.05, max(0, end - time.monotonic())))
++            if not tree.scan():
++                break
++        # A final wait is bounded even when a killed process is stuck in D.
++        if not tree.root_reaped:
++            tree.wait_root(proc, FINAL_WAIT)
++        tree.reap_adopted()
++        self.record["process_tree"] = tree.evidence()
++        self.record["owned_tree_recovered"] = tree.root_reaped and not self.record["process_tree"]["remaining_owned"]
++        require(self.record["owned_tree_recovered"],
++                "bounded cleanup left an unreaped/live owned process; see exact identities")
+ 
+     def run_child(self, argv):
+         self.check(floor=True)
+         env = {"PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LC_ALL": "C", "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1"}
+-        proc = None
+-        with LOG.open("xb") as log:
+-            proc = subprocess.Popen(argv, cwd=LARGE, env=env, stdin=subprocess.DEVNULL,
+-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
++        tree, proc = OwnedTree(), None
++        tree.enable()  # Before the sole Popen, including orphan-adoption setup.
++        try:
++            with LOG.open("xb") as log:
++                proc = subprocess.Popen(argv, cwd=LARGE, env=env, stdin=subprocess.DEVNULL,
++                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
++                try:
++                    # Every post-Popen operation is owned, even receipt ENOSPC.
++                    tree.attach(proc)
++                    self.record.update(pid=proc.pid, owned_process_group=proc.pid,
++                                       child_started=True, child_started_utc=utc())
++                    self.checkpoint()
++                    with selectors.DefaultSelector() as poller:
++                        poller.register(proc.stdout, selectors.EVENT_READ)
++                        while True:
++                            self.check(floor=True)
++                            tree.scan()
++                            if tree.root_waitable():
++                                descendants = [r for r in tree.scan() if r["pid"] != proc.pid]
++                                require(not descendants,
++                                        "direct child exited while owned descendants remained")
++                            else:
++                                tree.reap_adopted()
++                            if not poller.get_map() and tree.root_waitable():
++                                break
++                            if poller.get_map():
++                                ready = poller.select(min(.25, max(0, self.deadline-time.monotonic())))
++                                for key, unused in ready:
++                                    chunk = os.read(key.fd, 65536)
++                                    if not chunk:
++                                        poller.unregister(key.fileobj)
++                                        continue
++                                    kept = chunk[:max(0, LOG_LIMIT-log.tell())]
++                                    log.write(kept)
++                                    log.flush()
++                                    require(len(kept) == len(chunk), "outer media log limit exceeded")
++                            else:
++                                time.sleep(min(.05, max(0, self.deadline-time.monotonic())))
++                    require(tree.wait_root(proc, FINAL_WAIT), "bounded normal child wait failed")
++                    self.check(floor=True)
++                    require(proc.returncode == 0, "media construction child failed")
++                    require(not tree.scan(), "owned descendants remained after normal child exit")
++                    self.record["owned_tree_recovered"] = True
++                except BaseException:
++                    try:
++                        self.stop_owned(proc, tree)
++                    except BaseException as cleanup_error:
++                        self.record["owned_cleanup_error"] = repr(cleanup_error)
++                        self.record["owned_tree_recovered"] = False
++                    raise
++                finally:
++                    proc.stdout.close()
++                    self.record["process_tree"] = tree.evidence()
++                    if tree.root_reaped:
++                        self.record.update(exit_code=proc.returncode, child_reaped=True)
++                        try:
++                            os.waitpid(proc.pid, os.WNOHANG)
++                        except ChildProcessError:
++                            self.record["already_reaped_ECHILD"] = True
++                        else:
++                            self.record["already_reaped_ECHILD"] = False
++                    else:
++                        self.record.update(exit_code=proc.returncode, child_reaped=False,
++                                           already_reaped_ECHILD=False)
++                    self.record["child_finished_utc"] = utc()
++                log.flush()
++                os.fsync(log.fileno())
++        finally:
++            tree.close()
++        require(self.record.get("already_reaped_ECHILD") is True
++                and self.record.get("owned_tree_recovered") is True
++                and not self.record["process_tree"]["remaining_owned"],
++                "owned child/descendants not fully recovered")
++
++    def terminal_outcome(self):
++        pending = set(signal.sigpending()) & {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
++        if self.cancelled is None and pending:
++            self.cancelled = min(map(int, pending))
++        self.record.update(ended_utc=utc(), elapsed_seconds=time.monotonic()-self.started,
++                           cancelled_signal=self.cancelled)
++        if self.cancelled is not None:
++            self.record.update(complete=False, passed=False)
++            self.record.setdefault("error", "cancelled before terminal receipt seal")
++        if time.monotonic() >= self.deadline:
++            self.record.update(complete=False, passed=False)
++            self.record.setdefault("error", "construction deadline expired before terminal receipt seal")
++
++    def publish_terminal(self):
++        # Terminal commit follows source/log verification and a receipt fsync.
++        # Block cancellation only for publication, then check pending signals
++        # after the write. A cancellation during it rewrites failure, never
++        # leaves a successful receipt paired with cancelled_signal != None.
++        watched = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
++        previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, watched)
++        written = False
++        try:
++            self.terminal_outcome()
++            before = (self.record["complete"], self.record["passed"], self.cancelled)
+             try:
+-                # No publication/deadline initialization is outside this owned
+-                # region after successful Popen, including an ENOSPC checkpoint.
+-                self.record.update(pid=proc.pid, owned_process_group=proc.pid,
+-                                   child_started=True, child_started_utc=utc())
+-                self.checkpoint()
+-                with selectors.DefaultSelector() as poller:
+-                    poller.register(proc.stdout, selectors.EVENT_READ)
+-                    while poller.get_map():
+-                        self.check(floor=True)
+-                        for key, unused in poller.select(min(.25, max(0, self.deadline - time.monotonic()))):
+-                            chunk = os.read(key.fd, 65536)
+-                            if not chunk:
+-                                poller.unregister(key.fileobj)
+-                                continue
+-                            kept = chunk[:max(0, LOG_LIMIT - log.tell())]
+-                            log.write(kept)
+-                            log.flush()
+-                            require(len(kept) == len(chunk), "outer media log limit exceeded")
+-                while proc.poll() is None:
+-                    self.check(floor=True)
+-                    try:
+-                        proc.wait(timeout=min(.25, max(.001, self.deadline - time.monotonic())))
+-                    except subprocess.TimeoutExpired:
+-                        pass
+-                proc.wait()
+-                self.check(floor=True)
+-                require(proc.returncode == 0, "media construction child failed")
+-            except BaseException:
+-                self.stop_owned(proc)
+-                raise
+-            finally:
+-                proc.stdout.close()
+-                if proc.returncode is not None:
+-                    self.record.update(exit_code=proc.returncode, child_reaped=True)
+-                    try:
+-                        os.waitpid(proc.pid, os.WNOHANG)
+-                    except ChildProcessError:
+-                        self.record["already_reaped_ECHILD"] = True
+-                    else:
+-                        self.record["already_reaped_ECHILD"] = False
+-                self.record["child_finished_utc"] = utc()
+-            log.flush()
+-            os.fsync(log.fileno())
+-        require(self.record.get("already_reaped_ECHILD") is True, "owned child not actually reaped")
++                self.checkpoint(first=self.result_stamp is None)
++                written = True
++            except BaseException as error:
++                self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
++            self.terminal_outcome()
++            after = (self.record["complete"], self.record["passed"], self.cancelled)
++            if written and after != before:
++                try:
++                    self.checkpoint()
++                except BaseException as error:
++                    written = False
++                    self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
++            # This is the completion boundary. Signals after it are outside
++            # the completed attempt; the temporary handler no longer mutates it.
++            self.terminal_sealed = True
++        finally:
++            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
++        return written
+ 
+     def validate_media(self):
+         self.check(floor=True)
+@@ -354,6 +624,8 @@
+         handlers = {}
+         receipt_written = False
+         def cancel(number, unused):
++            if self.terminal_sealed:
++                return
+             if self.cancelled is None:
+                 self.cancelled = number
+         for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+@@ -422,14 +694,10 @@
+                 except BaseException as error:
+                     self.record.update(complete=False, passed=False, log_identity_error=repr(error))
+                     self.record.setdefault("error", "outer log identity failed: " + repr(error))
+-            self.record.update(ended_utc=utc(), elapsed_seconds=time.monotonic() - self.started,
+-                               cancelled_signal=self.cancelled)
+             if self.output_claimed:
+-                try:
+-                    self.checkpoint(first=self.result_stamp is None)
+-                    receipt_written = True
+-                except BaseException as error:
+-                    self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
++                receipt_written = self.publish_terminal()
++            else:
++                self.terminal_outcome()
+             for number, old in handlers.items():
+                 signal.signal(number, old)
+             print(json.dumps({"schema": self.record["schema"], "complete": self.record["complete"],

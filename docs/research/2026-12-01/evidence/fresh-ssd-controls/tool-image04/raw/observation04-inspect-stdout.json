@@ -1,0 +1,26 @@
+{
+  "Ref": "3r3fzil49tmk685vh4fzxbrop",
+  "Context": "-",
+  "Dockerfile": "Dockerfile",
+  "StartedAt": "2026-12-01T04:16:15.855010603Z",
+  "CompletedAt": "2026-12-01T04:46:22.85844424Z",
+  "Duration": 1807003433637,
+  "Status": "canceled",
+  "Error": {
+    "Code": 1,
+    "Message": "context canceled",
+    "Stack": "Q2FuY2VsZWQ6IGNvbnRleHQgY2FuY2VsZWQKMjE4Njc3OCB2MC4zNy4xIC91c3IvbGliZXhlYy9kb2NrZXIvY2xpLXBsdWdpbnMvZG9ja2VyLWJ1aWxkeCBidWlsZHggaGlzdG9yeSBpbnNwZWN0IC0tYnVpbGRlciBkZWZhdWx0IC0tZm9ybWF0IGpzb24gM3IzZnppbDQ5dG1rNjg1dmg0Znp4YnJvcApnaXRodWIuY29tL2RvY2tlci9idWlsZHgvY29tbWFuZHMvaGlzdG9yeS5ydW5JbnNwZWN0CglnaXRodWIuY29tL2RvY2tlci9idWlsZHgvY29tbWFuZHMvaGlzdG9yeS9pbnNwZWN0LmdvOjMyNwpnaXRodWIuY29tL2RvY2tlci9idWlsZHgvY29tbWFuZHMvaGlzdG9yeS5pbnNwZWN0Q21kLmZ1bmMxCglnaXRodWIuY29tL2RvY2tlci9idWlsZHgvY29tbWFuZHMvaGlzdG9yeS9pbnNwZWN0LmdvOjY5NApnaXRodWIuY29tL2RvY2tlci9jbGkvY2xpLXBsdWdpbnMvcGx1Z2luLlJ1blBsdWdpbi5mdW5jMS4xLjIKCWdpdGh1Yi5jb20vZG9ja2VyL2NsaUB2MjkuNy4yK2luY29tcGF0aWJsZS9jbGktcGx1Z2lucy9wbHVnaW4vcGx1Z2luLmdvOjY1CmdpdGh1Yi5jb20vc3BmMTMvY29icmEuKCpDb21tYW5kKS5leGVjdXRlCglnaXRodWIuY29tL3NwZjEzL2NvYnJhQHYxLjEwLjIvY29tbWFuZC5nbzoxMDE1CmdpdGh1Yi5jb20vc3BmMTMvY29icmEuKCpDb21tYW5kKS5FeGVjdXRlQwoJZ2l0aHViLmNvbS9zcGYxMy9jb2JyYUB2MS4xMC4yL2NvbW1hbmQuZ286MTE0OApnaXRodWIuY29tL3NwZjEzL2NvYnJhLigqQ29tbWFuZCkuRXhlY3V0ZQoJZ2l0aHViLmNvbS9zcGYxMy9jb2JyYUB2MS4xMC4yL2NvbW1hbmQuZ286MTA3MQpnaXRodWIuY29tL2RvY2tlci9jbGkvY2xpLXBsdWdpbnMvcGx1Z2luLlJ1blBsdWdpbgoJZ2l0aHViLmNvbS9kb2NrZXIvY2xpQHYyOS43LjIraW5jb21wYXRpYmxlL2NsaS1wbHVnaW5zL3BsdWdpbi9wbHVnaW4uZ286ODAKbWFpbi5ydW5QbHVnaW4KCWdpdGh1Yi5jb20vZG9ja2VyL2J1aWxkeC9jbWQvYnVpbGR4L21haW4uZ286NjYKbWFpbi5ydW4KCWdpdGh1Yi5jb20vZG9ja2VyL2J1aWxkeC9jbWQvYnVpbGR4L21haW4uZ286ODAKbWFpbi5tYWluCglnaXRodWIuY29tL2RvY2tlci9idWlsZHgvY21kL2J1aWxkeC9tYWluLmdvOjkwCnJ1bnRpbWUubWFpbgoJcnVudGltZS9wcm9jLmdvOjI5MApydW50aW1lLmdvZXhpdAoJcnVudGltZS9hc21fYW1kNjQuczoxNzcxCgo="
+  },
+  "NumCompletedSteps": 5,
+  "NumTotalSteps": 6,
+  "NumCachedSteps": 1,
+  "Config": {
+    "ImageResolveMode": "local",
+    "RestRaw": [
+      {
+        "Name": "dockerfilekey",
+        "Value": "dockerfile"
+      }
+    ]
+  }
+}

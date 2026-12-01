@@ -1,0 +1,18 @@
+Debian clang version 19.1.7 (3+b1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/lib/llvm-19/bin
+{"name": "toolchain-clang", "argv": ["clang", "--version"], "started_utc": "2026-11-30T11:07:18.858145+00:00", "timeout_seconds": 120, "log_limit_bytes": 65536, "child_started": true, "child_reaped": true, "exit_code": 0, "phase_deadline_monotonic_ns": 488583516948670, "pid": 413787, "finished_utc": "2026-11-30T11:07:57.838425+00:00", "log": {"bytes": 118, "sha256": "d55fcb3e9abb393ac95ffffa5fe52c13c79abead018abb911a0f46a324b0f91d"}}
+Debian LLD 19.1.7 (compatible with GNU linkers)
+{"name": "toolchain-ld-lld", "argv": ["ld.lld", "--version"], "started_utc": "2026-11-30T11:07:58.397047+00:00", "timeout_seconds": 120, "log_limit_bytes": 65536, "child_started": true, "child_reaped": true, "exit_code": 0, "phase_deadline_monotonic_ns": 488623061819618, "pid": 413794, "finished_utc": "2026-11-30T11:08:00.275753+00:00", "log": {"bytes": 48, "sha256": "e3d624696544a4d73ac6c4f364ddf6f6fbcd9b1b959025c7997f02fe2ffa4a13"}}
+v1.30
+{"name": "toolchain-pahole", "argv": ["pahole", "--version"], "started_utc": "2026-11-30T11:08:00.432140+00:00", "timeout_seconds": 120, "log_limit_bytes": 65536, "child_started": true, "child_reaped": true, "exit_code": 0, "phase_deadline_monotonic_ns": 488625090931973, "pid": 413795, "finished_utc": "2026-11-30T11:08:01.172412+00:00", "log": {"bytes": 6, "sha256": "fc151023d2b883ab5535ed5fde59110788a12fa1e6f179a30992d81bee72c311"}}
+{"entries": 92484, "inventory": {"bytes": 17407395, "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"}}
+{"name": "verify-continuation-source", "argv": ["python3", "-B", "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py", "inventory", "--legacy", "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py", "--source", "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux", "--output", "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01/source-inventory.json"], "started_utc": "2026-11-30T11:08:01.351564+00:00", "timeout_seconds": 7200, "log_limit_bytes": 67108864, "child_started": true, "child_reaped": true, "exit_code": 0, "phase_deadline_monotonic_ns": 495706010354032, "pid": 413796, "finished_utc": "2026-11-30T12:24:11.784858+00:00", "log": {"bytes": 131, "sha256": "2ca6f7dd179119ec496c2924f3ad971f67a1a0323d6a63332b17e832bf68be51"}}
+make: Entering directory '/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux'
+make[1]: Entering directory '/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out'
+  GEN     Makefile
+  DESCEND bpf/resolve_btfids
+  INSTALL libsubcmd_headers
+  CALL    /build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/scripts/checksyscalls.sh
+  CHK     kernel/kheaders_data.tar.xz

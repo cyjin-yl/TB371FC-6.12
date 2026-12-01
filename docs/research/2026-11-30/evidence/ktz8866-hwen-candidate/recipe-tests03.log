@@ -1,0 +1,24 @@
+test_abi_and_exact_module_cohort_are_bound (__main__.InputAndReceiptTests.test_abi_and_exact_module_cohort_are_bound) ... ok
+test_ancestry_config_and_dt_are_bound (__main__.InputAndReceiptTests.test_ancestry_config_and_dt_are_bound) ... ok
+test_copy_inode_alias_and_ns_integer_preservation (__main__.InputAndReceiptTests.test_copy_inode_alias_and_ns_integer_preservation) ... ok
+test_exact_output_roots_and_outside_paths (__main__.InputAndReceiptTests.test_exact_output_roots_and_outside_paths) ... ok
+test_exact_three_file_delta (__main__.InputAndReceiptTests.test_exact_three_file_delta) ... ok
+test_existing_destination_and_real_symlink_alias_are_rejected (__main__.InputAndReceiptTests.test_existing_destination_and_real_symlink_alias_are_rejected) ... ok
+test_exit_failure_missing_reap_and_boolean_exit_are_rejected (__main__.InputAndReceiptTests.test_exit_failure_missing_reap_and_boolean_exit_are_rejected) ... ok
+test_new_public_cert_and_per_module_signature_binding (__main__.InputAndReceiptTests.test_new_public_cert_and_per_module_signature_binding) ... ok
+test_no_runtime_claim_or_unbound_copy_import (__main__.InputAndReceiptTests.test_no_runtime_claim_or_unbound_copy_import) ... ok
+test_old_or_incomplete_profiles_are_rejected (__main__.InputAndReceiptTests.test_old_or_incomplete_profiles_are_rejected) ... ok
+test_positive_contract_is_not_a_build (__main__.InputAndReceiptTests.test_positive_contract_is_not_a_build) ... ok
+test_cancel_before_spawn_and_nonfinite_limit (__main__.RealChildTests.test_cancel_before_spawn_and_nonfinite_limit) ... ok
+test_cancel_during_child_stops_and_reaps (__main__.RealChildTests.test_cancel_during_child_stops_and_reaps) ... ok
+test_checkpoint_failure_after_spawn_reaps_and_closes_descendant_pipe (__main__.RealChildTests.test_checkpoint_failure_after_spawn_reaps_and_closes_descendant_pipe) ... ok
+test_log_limit_stops_and_reaps (__main__.RealChildTests.test_log_limit_stops_and_reaps) ... ok
+test_spawn_failure_is_not_fabricated_reap (__main__.RealChildTests.test_spawn_failure_is_not_fabricated_reap) ... ok
+test_success_and_actual_exit (__main__.RealChildTests.test_success_and_actual_exit) ... ok
+test_timeout_stops_and_reaps (__main__.RealChildTests.test_timeout_stops_and_reaps) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.485s
+
+OK
+retained path-negative fixtures: /work/r7-rpmh-clock-display-hwen-location-zvuiifvq /work/r7-rpmh-clock-display-hwen-location-zvuiifvq-alias /work/tmp/hwen-parent-canonical-1sfyqkkh

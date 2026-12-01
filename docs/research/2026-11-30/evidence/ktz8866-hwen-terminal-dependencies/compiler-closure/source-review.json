@@ -1,0 +1,31 @@
+{
+  "all_four_gates_remain_none": true,
+  "constructor_executed": false,
+  "host_receipt": {
+    "bytes": 20463,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-preparation01/host-result.json",
+    "sha256": "83fca660402b8e18bb3e73564393198641ceac807b54af94af4aad83ab76a9ad"
+  },
+  "schema": "tb371fc-hwen-compiler-closure-host-source-review-copy-v1",
+  "source_only_preparation": true,
+  "sources": {
+    "PLAN.json": {
+      "bytes": 2406,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-preparation01/review01/PLAN.json",
+      "same_bytes_as_c1_written": true,
+      "sha256": "4a82b4a02b4ac3894e32970c0326cb90c50d2e519cd72032d6659f0c8771f3bb"
+    },
+    "README.md": {
+      "bytes": 6875,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-preparation01/review01/README.md",
+      "same_bytes_as_c1_written": true,
+      "sha256": "e07de3b6a05f6f469eadb18b815905440719b07dfc5498f7225f45a199548909"
+    },
+    "construct_compiler_closure.py": {
+      "bytes": 17022,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-preparation01/review01/construct_compiler_closure.py",
+      "same_bytes_as_c1_written": true,
+      "sha256": "ca3077a3fc363b7ed73e67e8f38679eade4f9a3bd66a3b00a0a12fc154c15f28"
+    }
+  }
+}

@@ -1,0 +1,722 @@
+{
+  "byte_exact_snapshot_count": 25,
+  "file_count_including_manifest": 28,
+  "files": [
+    {
+      "byte_exact_copy": true,
+      "bytes": 47975,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/continuation/continue_hwen.py",
+      "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+      "source": {
+        "bytes": 47975,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py",
+        "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+        "stat": {
+          "st_ctime_ns": 1796036206141073517,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4758096,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036206140073463,
+          "st_nlink": 1,
+          "st_size": 47975,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 35980,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/continuation/run_continuation.py",
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+      "source": {
+        "bytes": 35980,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py",
+        "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+        "stat": {
+          "st_ctime_ns": 1796035982191991994,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4757108,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796035982190991940,
+          "st_nlink": 1,
+          "st_size": 35980,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 3677,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/continuation/run_selfcheck.py",
+      "sha256": "1917dd31396a0bb6b3cc39b8c86e8a3a47bf2b711497e5d118bec282e3905bed",
+      "source": {
+        "bytes": 3677,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/run_selfcheck.py",
+        "sha256": "1917dd31396a0bb6b3cc39b8c86e8a3a47bf2b711497e5d118bec282e3905bed",
+        "stat": {
+          "st_ctime_ns": 1796036430221177178,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4759037,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036430220177123,
+          "st_nlink": 1,
+          "st_size": 3677,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 6644,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/continuation/selfcheck-outer-result.json",
+      "sha256": "7e29a321a71d6c0c3e7e15c5a7ea10482bca0a7e99293dde036799660fb269ee",
+      "source": {
+        "bytes": 6644,
+        "namespace": "linux-docker",
+        "path": "/build-hwen-91bf/hwen-continuation-selfcheck-01/outer-result.json",
+        "sha256": "7e29a321a71d6c0c3e7e15c5a7ea10482bca0a7e99293dde036799660fb269ee",
+        "stat": {
+          "st_ctime_ns": 1796036503162130587,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21957799,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036502954119313,
+          "st_nlink": 1,
+          "st_size": 6644,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 15462,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/continuation/selfcheck-result.json",
+      "sha256": "525c4d939ae8e5a1b907ec2aa68b51b4d90080039ac3dffea6697d5260add934",
+      "source": {
+        "bytes": 15462,
+        "namespace": "linux-docker",
+        "path": "/build-hwen-91bf/hwen-continuation-selfcheck-01/result.json",
+        "sha256": "525c4d939ae8e5a1b907ec2aa68b51b4d90080039ac3dffea6697d5260add934",
+        "stat": {
+          "st_ctime_ns": 1796036501969065923,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21957798,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796036501969065923,
+          "st_nlink": 1,
+          "st_size": 15462,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 18672,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/continuation/test_continuation.py",
+      "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a",
+      "source": {
+        "bytes": 18672,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/test_continuation.py",
+        "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a",
+        "stat": {
+          "st_ctime_ns": 1796036430220177123,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4759036,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036430216176906,
+          "st_nlink": 1,
+          "st_size": 18672,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 852,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/corrective-host-result.json",
+      "sha256": "691f0bb07f0d0b1b083ebf2ef938adbf184ebff133b7f3b3a8c49973f197aef3",
+      "source": {
+        "bytes": 852,
+        "namespace": "doesvm-host",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-export-corrective02-host-result.json",
+        "sha256": "691f0bb07f0d0b1b083ebf2ef938adbf184ebff133b7f3b3a8c49973f197aef3",
+        "stat": {
+          "st_ctime_ns": 1796039989543822634,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14156696,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796039989543822634,
+          "st_nlink": 1,
+          "st_size": 852,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 6832,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/corrective-selfcheck02-result.json",
+      "sha256": "4fde0d8cbce6e2fb8d76654cbadd8c39486a98000fd2e8e0ae046dedb39d0b3d",
+      "source": {
+        "bytes": 6832,
+        "namespace": "linux-docker",
+        "path": "/build-hwen-91bf/hwen-continuation-export-corrective-selfcheck-02/result.json",
+        "sha256": "4fde0d8cbce6e2fb8d76654cbadd8c39486a98000fd2e8e0ae046dedb39d0b3d",
+        "stat": {
+          "st_ctime_ns": 1796039989293807246,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21961813,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796039989293807246,
+          "st_nlink": 1,
+          "st_size": 6832,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 29923,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/export-source01.py",
+      "sha256": "c5a68ea7691bd1488575be3a7089a2e81d3942bc722d00f3bb54e909699e953b",
+      "source": {
+        "bytes": 29923,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export-source01.py",
+        "sha256": "c5a68ea7691bd1488575be3a7089a2e81d3942bc722d00f3bb54e909699e953b",
+        "stat": {
+          "st_ctime_ns": 1796038555107570891,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763402,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796038555107570891,
+          "st_nlink": 1,
+          "st_size": 29923,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 11082,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/export-terminal-client02.diff",
+      "sha256": "99f4ba1729b2140a75591c1c50dd3f567a8c7b888edfcc866fddd2eb3f0df95f",
+      "source": {
+        "bytes": 11082,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export-terminal-client02.diff",
+        "sha256": "99f4ba1729b2140a75591c1c50dd3f567a8c7b888edfcc866fddd2eb3f0df95f",
+        "stat": {
+          "st_ctime_ns": 1796038555114571284,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763404,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796038555114571284,
+          "st_nlink": 1,
+          "st_size": 11082,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 1772,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/export-tests01-result.json",
+      "sha256": "ea9e4b7509b0cb0b8df8b5077b973c5827b3038f4af74e87b08ef208524fd191",
+      "source": {
+        "bytes": 1772,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export-tests01-result.json",
+        "sha256": "ea9e4b7509b0cb0b8df8b5077b973c5827b3038f4af74e87b08ef208524fd191",
+        "stat": {
+          "st_ctime_ns": 1796038088951080570,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763167,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796038088951080570,
+          "st_nlink": 1,
+          "st_size": 1772,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 35137,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/export_native_hwen_continuation_media.py",
+      "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+      "source": {
+        "bytes": 35137,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export_native_hwen_continuation_media.py",
+        "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+        "stat": {
+          "st_ctime_ns": 1796038555113571228,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763403,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796038555107570891,
+          "st_nlink": 1,
+          "st_size": 35137,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 842,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/lifecycle-host-result.json",
+      "sha256": "c1cea3487c4d54c4bc15051f63cb26a9bf3904ee31867c68f3f6e97098791fd2",
+      "source": {
+        "bytes": 842,
+        "namespace": "doesvm-host",
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-export-lifecycle01-host-result.json",
+        "sha256": "c1cea3487c4d54c4bc15051f63cb26a9bf3904ee31867c68f3f6e97098791fd2",
+        "stat": {
+          "st_ctime_ns": 1796039722057358496,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14153407,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796039722057358496,
+          "st_nlink": 1,
+          "st_size": 842,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 16838,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/lifecycle-selfcheck01-result.json",
+      "sha256": "10de8dd160fa8160f966b8483fc5e83dfe5d1aafbb157a36799d297b8746b7cb",
+      "source": {
+        "bytes": 16838,
+        "namespace": "linux-docker",
+        "path": "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/result.json",
+        "sha256": "10de8dd160fa8160f966b8483fc5e83dfe5d1aafbb157a36799d297b8746b7cb",
+        "stat": {
+          "st_ctime_ns": 1796039721863346555,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21963167,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796039721863346555,
+          "st_nlink": 1,
+          "st_size": 16838,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 7760,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/test_export_admission.py",
+      "sha256": "5207336b4aec34e745e71cefcf31936544cafa1b9ba4c811fa0a9b322cff7601",
+      "source": {
+        "bytes": 7760,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_admission.py",
+        "sha256": "5207336b4aec34e745e71cefcf31936544cafa1b9ba4c811fa0a9b322cff7601",
+        "stat": {
+          "st_ctime_ns": 1796038086310937474,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4759991,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796038086310937474,
+          "st_nlink": 1,
+          "st_size": 7760,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 17094,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/test_export_corrective_enospc.py",
+      "sha256": "8c6203e24bd464ef0b40a27b6ba9b1fd771ab519ae05c1b8727777cc7778864a",
+      "source": {
+        "bytes": 17094,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_corrective_enospc.py",
+        "sha256": "8c6203e24bd464ef0b40a27b6ba9b1fd771ab519ae05c1b8727777cc7778864a",
+        "stat": {
+          "st_ctime_ns": 1796039939349733123,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755883,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796039939349733123,
+          "st_nlink": 1,
+          "st_size": 17094,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 22856,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/test_export_lifecycle.py",
+      "sha256": "e4007ae3b791c3260463c0d3c27684a503094cd670333e9dd0e7bfc1c8ddfea8",
+      "source": {
+        "bytes": 22856,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+        "sha256": "e4007ae3b791c3260463c0d3c27684a503094cd670333e9dd0e7bfc1c8ddfea8",
+        "stat": {
+          "st_ctime_ns": 1796039590374253231,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4758100,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796039590374253231,
+          "st_nlink": 1,
+          "st_size": 22856,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 41540,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/build_native_display_hwen_continuation_media.py",
+      "sha256": "1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d",
+      "source": {
+        "bytes": 41540,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py",
+        "sha256": "1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d",
+        "stat": {
+          "st_ctime_ns": 1796036791541760804,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763547,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036791533760370,
+          "st_nlink": 1,
+          "st_size": 41540,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 10450,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/hwen-continuation-media-host-template01.py",
+      "sha256": "73046168a8159b03a28ddd21bed04995f88c3854114313498e24342d7beb72de",
+      "source": {
+        "bytes": 10450,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/hwen-continuation-media-host-template01.py",
+        "sha256": "73046168a8159b03a28ddd21bed04995f88c3854114313498e24342d7beb72de",
+        "stat": {
+          "st_ctime_ns": 1796039500784738880,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763407,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796039500778738511,
+          "st_nlink": 1,
+          "st_size": 10450,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 2611,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/media-tests03-result.json",
+      "sha256": "70c7f39711604364aa97a082a5a1da5b0840edf559574cc9d33f47d4ee7ff6da",
+      "source": {
+        "bytes": 2611,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/media-tests03-result.json",
+        "sha256": "70c7f39711604364aa97a082a5a1da5b0840edf559574cc9d33f47d4ee7ff6da",
+        "stat": {
+          "st_ctime_ns": 1796036808511680576,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755821,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036808511680576,
+          "st_nlink": 1,
+          "st_size": 2611,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 5986,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/pending-admission-result.json",
+      "sha256": "e8f329fff858d367748d84c79087e512aa89b8ed6c3f6ddb7ae10ac4fcfb0df9",
+      "source": {
+        "bytes": 5986,
+        "namespace": "linux-docker",
+        "path": "/build-hwen-91bf/hwen-continuation-media-admission-selfcheck-01/result.json",
+        "sha256": "e8f329fff858d367748d84c79087e512aa89b8ed6c3f6ddb7ae10ac4fcfb0df9",
+        "stat": {
+          "st_ctime_ns": 1796037340611520462,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21959181,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796037340611520462,
+          "st_nlink": 1,
+          "st_size": 5986,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 13526,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/plan.json",
+      "sha256": "008aab73ab8657cb2a3c75826d72ad5f9d22da30f6b3eb20ad972313acf0a196",
+      "source": {
+        "bytes": 13526,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/plan.json",
+        "sha256": "008aab73ab8657cb2a3c75826d72ad5f9d22da30f6b3eb20ad972313acf0a196",
+        "stat": {
+          "st_ctime_ns": 1796037151150251634,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4762599,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796037151150251634,
+          "st_nlink": 1,
+          "st_size": 13526,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 42186,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/run_media.py",
+      "sha256": "63bde2a6a308fead4749faee9a7ff55a93e9ebb31cc7dea9e277a6566de90c3d",
+      "source": {
+        "bytes": 42186,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/run_media.py",
+        "sha256": "63bde2a6a308fead4749faee9a7ff55a93e9ebb31cc7dea9e277a6566de90c3d",
+        "stat": {
+          "st_ctime_ns": 1796037151158252068,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4762600,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796037151158252068,
+          "st_nlink": 1,
+          "st_size": 42186,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 11250,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/test_media_admission.py",
+      "sha256": "fd339797c87dc72ddb51ab79393bf9844a7b838958d34fab9cdc72c0094994aa",
+      "source": {
+        "bytes": 11250,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_media_admission.py",
+        "sha256": "fd339797c87dc72ddb51ab79393bf9844a7b838958d34fab9cdc72c0094994aa",
+        "stat": {
+          "st_ctime_ns": 1796036791543760912,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763548,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796036791541760804,
+          "st_nlink": 1,
+          "st_size": 11250,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "byte_exact_copy": true,
+      "bytes": 5435,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/media/test_outer_pending_admission.py",
+      "sha256": "ae192f168601baaf930bf9987322174695a3baa9e4bf0630951087ae83d4e5d4",
+      "source": {
+        "bytes": 5435,
+        "namespace": "linux-docker",
+        "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_outer_pending_admission.py",
+        "sha256": "ae192f168601baaf930bf9987322174695a3baa9e4bf0630951087ae83d4e5d4",
+        "stat": {
+          "st_ctime_ns": 1796037329035893061,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4762929,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796037329035893061,
+          "st_nlink": 1,
+          "st_size": 5435,
+          "st_uid": 0
+        }
+      }
+    },
+    {
+      "bytes": 9354,
+      "generated_document": true,
+      "repo_path": "docs/research/2026-11-30/ktz8866-hwen-continuation-preparation.md",
+      "sha256": "1bf8a87599873b0aa3d35d937f42387f6ceadc202a71c7191ef482adbae87fe5"
+    },
+    {
+      "bytes": 2082,
+      "generated_document": true,
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/README.md",
+      "sha256": "110b13c2286e2a7f129d27d5f8d4f31036d73681478aaacc73dc260bb2d12da2"
+    }
+  ],
+  "manifest_self_excluded_from_files": true,
+  "path_base": "repository root",
+  "prior_evidence_manifest": {
+    "bytes": 12707,
+    "namespace": "linux-docker",
+    "path": "/work/continue-91bf-linux/ktz-sync-repo/docs/research/2026-11-30/evidence/ktz8866-hwen-media-orchestration/manifest.json",
+    "sha256": "6186202f6aa04809be956110b96c194c425a25c48bead06045269795c3814c5a",
+    "stat": {
+      "st_ctime_ns": 1796034365475816638,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4755818,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796034365468816304,
+      "st_nlink": 1,
+      "st_size": 12707,
+      "st_uid": 0
+    }
+  },
+  "production_helpers_unchanged": {
+    "build_native_display_hwen_media.py": {
+      "bytes": 33190,
+      "namespace": "linux-docker",
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_native_display_hwen_media.py",
+      "sha256": "031ff940b6f39d545cd0b6b0ae204cae2bfd61774fe928c96c4612685919ef8e",
+      "stat": {
+        "st_ctime_ns": 1796022471248685352,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759006,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796022471248685352,
+        "st_nlink": 1,
+        "st_size": 33190,
+        "st_uid": 0
+      }
+    },
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "namespace": "linux-docker",
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py",
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15",
+      "stat": {
+        "st_ctime_ns": 1796021080553444828,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762719,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796021080553444828,
+        "st_nlink": 1,
+        "st_size": 27036,
+        "st_uid": 0
+      }
+    },
+    "export_native_hwen_media.py": {
+      "bytes": 26562,
+      "namespace": "linux-docker",
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py",
+      "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29",
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "namespace": "linux-docker",
+      "path": "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732,
+        "st_nlink": 1,
+        "st_size": 9459,
+        "st_uid": 0
+      }
+    }
+  },
+  "raw_diff_whitespace_exceptions": [
+    {
+      "original_trailing_whitespace_lines": [
+        182,
+        211
+      ],
+      "reason": "Byte-exact original unified-diff context spaces; not normalized.",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-continuation-preparation/export/export-terminal-client02.diff",
+      "sha256": "99f4ba1729b2140a75591c1c50dd3f567a8c7b888edfcc866fddd2eb3f0df95f"
+    }
+  ],
+  "repository_head_at_preparation": "5f1e7df55b4812908cd579ef948cd1218b6248a1",
+  "schema": "tb371fc-hwen-continuation-preparation-evidence-v1",
+  "scope": {
+    "continuation_media_constructed": false,
+    "continuation_media_exported": false,
+    "continuation_state_at_scope_approval": "RUNNING",
+    "guest_executed": false,
+    "host_media_template_executed": false,
+    "live_checkpoints_copied": false,
+    "new_continuation_phase_count": 13,
+    "old_parent_attempt_remains_failed": true,
+    "private_key_or_large_payload_included": false,
+    "terminal_candidate_qualification_included": false,
+    "whole_output_tree_copied": false
+  },
+  "snapshot_metadata_is_not_retroactive_execution_metadata": true,
+  "tests": {
+    "actual_pending_admission_rejection_included": true,
+    "continuation_groups": 7,
+    "continuation_metadata_rejection_vectors": 19,
+    "corrective_draft_actual_children": 1,
+    "corrective_draft_additional_cases_at_d3": 1,
+    "export_admission_cases_at_c5": 12,
+    "export_lifecycle_actual_children": 5,
+    "export_lifecycle_cases_at_d3": 9,
+    "export_lifecycle_explicit_fake_cases": 4,
+    "full_transport_or_media_execution_claimed": false,
+    "media_pure_cases": 27
+  }
+}

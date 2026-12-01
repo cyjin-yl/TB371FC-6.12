@@ -1,0 +1,58 @@
+{
+  "actual_recovered_repository": "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo",
+  "build_media_or_guest_executed": false,
+  "bundle_before": {
+    "bytes": 7361333,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/source.bundle",
+    "sha256": "cba3dc320fb6b799c05665e1962fd6df8dd17a53e6a424ac66bd5295890c8cbd",
+    "stat": {
+      "st_ctime_ns": 1796051398623884410,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21981682,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796051398406872453,
+      "st_nlink": 1,
+      "st_size": 7361333,
+      "st_uid": 0
+    }
+  },
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "git",
+        "clone",
+        "--quiet",
+        "--no-hardlinks",
+        "--branch",
+        "tb371fc-hwen-media-recipes-91bf",
+        "/build-hwen-91bf/hwen-control-recovery-01/source.bundle",
+        "/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 128,
+      "finished_utc": "2026-11-30T15:10:07.474324+00:00",
+      "forced_cleanup": false,
+      "pid": 415750,
+      "started_utc": "2026-11-30T15:10:01.802059+00:00",
+      "stderr": "error: Could not read 390cafb53595b131b99781ea4f6d550f385b5d3b\nfatal: Failed to traverse parents of commit 77e6ff43847cc99c53e5d595ce6737422e465c17\nfatal: remote did not send all necessary objects\n",
+      "stdout": "",
+      "wait_method": "Popen.communicate"
+    }
+  ],
+  "complete": false,
+  "construction_qualification_claimed": false,
+  "error": "Traceback (most recent call last):\n  File \"<stdin>\", line 57, in <module>\n  File \"<stdin>\", line 38, in run\n  File \"<stdin>\", line 12, in require\nValueError: Git recovery command failed\n",
+  "expected_branch": "tb371fc-hwen-media-recipes-91bf",
+  "expected_head": "eeee7c956be8e0e27b3173d5adcb1a4cb187ae42",
+  "finished_utc": "2026-11-30T15:10:08.022810+00:00",
+  "historical_original_repository": "/work/continue-91bf-linux/ktz-sync-repo",
+  "original_work_mapping_restored": false,
+  "passed": false,
+  "private_keys_read_or_copied": false,
+  "schema": "tb371fc-control-recovery-git-v1",
+  "source_build_cache_modified": false,
+  "started_utc": "2026-11-30T15:10:01.802026+00:00"
+}

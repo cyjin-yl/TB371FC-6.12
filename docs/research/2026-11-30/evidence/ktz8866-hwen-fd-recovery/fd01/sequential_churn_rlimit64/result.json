@@ -1,0 +1,26 @@
+{
+  "build_or_media_executed": false,
+  "case": "sequential_churn_rlimit64",
+  "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+  "elapsed_seconds": 5.07419380400097,
+  "error": "TimeoutError('bounded small IPC read')",
+  "fixture_cleanup": [
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "emergency_signal": true,
+      "errors": [],
+      "exit_code": -15,
+      "pid": 415706
+    }
+  ],
+  "optimize": 0,
+  "passed": false,
+  "root_fixture_processes": [
+    {
+      "kind": "actual Popen fixture root",
+      "pid": 415706
+    }
+  ],
+  "schema": "tb371fc-owned-tree-fd-case-v1"
+}

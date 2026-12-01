@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Bound one completed HWEN candidate to the reviewed media recipe; no auto-launch.
+
+Run only inside the existing Linux development Docker, after root has accepted
+the final candidate and its outer wrapper. The CLI must name the exact final
+build-result SHA256. A checkpoint or incomplete phase cohort is rejected before
+Popen. This wrapper never opens an old initramfs or private signing key.
+"""
+from __future__ import annotations
+import argparse
+import datetime
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+REPO = Path("/work/continue-91bf-linux/ktz-sync-repo")
+HERE = REPO / "scripts/research/system-kernel/research7-rpmh-clock"
+PREP = Path("/work/continue-91bf-linux/hwen-media-wrapper-preparation01")
+SELF = PREP / "run_media.py"
+PLAN = Path("/work/continue-91bf-linux/hwen-media-launch-preparation01/plan.json")
+PLAN_SHA = "3dcd4de772fac31f36dd755005d3e8c60666cc60e14a414f825c2d30ae3587ae"
+LARGE = Path("/build-hwen-91bf")
+KERNEL = LARGE / "r7-rpmh-clock-display-hwen-91bf-01"
+DT_WORK = LARGE / "native-display-hwen-dt-91bf-01"
+MEDIA_WORK = LARGE / "native-display-hwen-media-91bf-01"
+LOG = LARGE / "hwen-native-media01.log"
+RESULT = LARGE / "hwen-native-media01-wrapper-result.json"
+CLAIM = LARGE / "hwen-native-media01-launch.json"
+PLACEHOLDER = "UNBOUND_COMPLETED_BUILD_RESULT_SHA256"
+MEDIA_SHA = "031ff940b6f39d545cd0b6b0ae204cae2bfd61774fe928c96c4612685919ef8e"
+CANDIDATE_SHA = "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+SUPPORT_SHA = "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+DT_RECEIPT_SHA = "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+ROOT_BASE_SHA = "2332b3c0702c3c66fe01a4b5feb2fe31db2a3825e137697ae043b119c31b5a21"
+BUDGET = 7200
+TERM_GRACE = 60
+LOG_LIMIT = 64 * 1024**2
+READ_LIMIT = 32 * 1024**2
+STAMP_KEYS = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def utc():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+def digest(value):
+    require(type(value) is str and re.fullmatch("[0-9a-f]{64}", value),
+            "explicit lowercase final SHA256 required")
+    return value
+
+def stamp(path):
+    s = Path(path).lstat()
+    return {k: getattr(s, k) for k in STAMP_KEYS}
+
+def payload(row):
+    return {"bytes": row["bytes"], "sha256": row["sha256"]}
+
+def canonical_dir(path):
+    require(path.is_absolute() and path.is_dir() and path.resolve(strict=True) == path
+            and not path.is_symlink(), "canonical existing directory required: " + str(path))
+
+def write_new(path, raw):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(raw)
+        f.flush()
+        os.fsync(f.fileno())
+
+class Launch:
+    def __init__(self, args):
+        self.args = args
+        self.started = time.monotonic()
+        self.deadline = self.started + BUDGET
+        self.cancelled = None
+        self.tracked = {}
+        self.result_stamp = None
+        self.output_claimed = False
+        self.record = {"schema": "tb371fc-hwen-media-outer-wrapper-v1",
+                       "complete": False, "passed": False, "started_utc": utc(),
+                       "wrapper_pid": os.getpid(), "child_started": False,
+                       "child_reaped": False, "exit_code": None,
+                       "construction_budget_seconds": BUDGET,
+                       "owned_cleanup_grace_seconds": TERM_GRACE,
+                       "guest_executed": False, "full_media_export_executed": False,
+                       "private_key_read_by_wrapper": False,
+                       "candidate_outer_wrapper_acceptance_is_external": True}
+
+    def check(self, floor=False):
+        if self.cancelled is not None:
+            raise InterruptedError("media wrapper interrupted by signal " + str(self.cancelled))
+        require(time.monotonic() < self.deadline, "total media construction deadline exceeded")
+        if floor:
+            require(shutil.disk_usage(LARGE).free >= 5 * 1024**3,
+                    "five GiB media running floor reached")
+
+    def read(self, path, wanted=None, *, track=True, bounded=True, limit=READ_LIMIT):
+        if bounded:
+            self.check()
+        require(path.is_absolute() and path.resolve(strict=True) == path
+                and not path.is_symlink(), "canonical public input required: " + str(path))
+        before = stamp(path)
+        require(stat.S_ISREG(before["st_mode"]) and before["st_nlink"] == 1
+                and before["st_size"] <= limit, "bounded ordinary public file required")
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            require(all(getattr(os.fstat(fd), k) == v for k, v in before.items()), "opened input changed")
+            with os.fdopen(fd, "rb", closefd=False) as f:
+                raw = f.read(limit + 1)
+            require(len(raw) == before["st_size"] and stamp(path) == before
+                    and all(getattr(os.fstat(fd), k) == v for k, v in before.items()),
+                    "public input changed during read")
+        finally:
+            os.close(fd)
+        row = {"path": str(path), "bytes": len(raw),
+               "sha256": hashlib.sha256(raw).hexdigest(), "stat": before}
+        if wanted is not None:
+            require(payload(row) == wanted if type(wanted) is dict else row["sha256"] == wanted,
+                    "public input identity differs: " + str(path))
+        if track:
+            if str(path) in self.tracked:
+                require(self.tracked[str(path)] == row, "public input changed between reads")
+            self.tracked[str(path)] = row
+        if bounded:
+            self.check()
+        return raw, row
+
+    def load(self, name, path, wanted):
+        unused, before = self.read(path, wanted)
+        require(name not in sys.modules, "qualification module already loaded")
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+        unused, after = self.read(path, wanted)
+        require(before == after, "qualification source changed during import")
+        return module
+
+    def preflight(self):
+        digest(self.args.build_result_sha256)
+        digest(self.args.wrapper_sha256)
+        require(os.geteuid() == 0 and Path(__file__).resolve(strict=True) == SELF,
+                "run the reviewed source inside the Linux development Docker")
+        for path in (PREP, REPO, HERE, LARGE, KERNEL, DT_WORK):
+            canonical_dir(path)
+        self.read(SELF, self.args.wrapper_sha256)
+        raw, plan_id = self.read(PLAN, PLAN_SHA)
+        plan = json.loads(raw)
+        require(plan["status"] == "prepared-unbound-not-launched"
+                and plan["launchable"] is False
+                and plan["candidate"]["completed_receipt_sha256"] is None,
+                "reviewed unbound plan differs")
+        require(plan["work"] == str(MEDIA_WORK) and plan["candidate"]["work"] == str(KERNEL)
+                and plan["runtime_dt"]["work"] == str(DT_WORK), "fixed work paths differ")
+        outer = plan["proposed_outer_orchestration"]
+        require(outer["timeout_seconds"] == BUDGET and outer["termination_grace_seconds"] == TERM_GRACE
+                and outer["log"] == str(LOG) and outer["wrapper_result"] == str(RESULT),
+                "reviewed outer limits or paths differ")
+        for name, wanted in plan["public_recipe_identities_checked"].items():
+            require(Path(name).name == name, "recipe basename required")
+            self.read(HERE / name, payload(wanted))
+        sys.path.insert(0, str(HERE))
+        self.support = self.load("hwen_recipe_support", HERE / "hwen_recipe_support.py", SUPPORT_SHA)
+        self.candidate = self.load("outer_hwen_candidate", HERE / "build_rpmh_hwen_candidate.py", CANDIDATE_SHA)
+        self.media = self.load("outer_hwen_media", HERE / "build_native_display_hwen_media.py", MEDIA_SHA)
+        require(self.media.ROOT_BASE_SHA == ROOT_BASE_SHA == plan["root_base"]["expected_sha256"]
+                and self.media.DT_RECEIPT_SHA == DT_RECEIPT_SHA, "fixed base/runtime-DT binding differs")
+
+        # Read only completed public receipts here. The pinned child independently
+        # revalidates inventories, every module/artifact byte and media inputs.
+        raw, build_id = self.read(KERNEL / "build-result.json", self.args.build_result_sha256)
+        build = json.loads(raw)
+        require(build.get("complete") is True and build.get("passed") is True and "error" not in build
+                and type(build.get("finished_utc")) is str and bool(build["finished_utc"])
+                and "cancelled_signal" in build and build["cancelled_signal"] is None,
+                "completed terminal candidate required; checkpoints are not admissible")
+        require(build["recipe"] == payload(self.tracked[str(HERE / "build_rpmh_hwen_candidate.py")])
+                and build["support_recipe"] == payload(self.tracked[str(HERE / "hwen_recipe_support.py")]),
+                "candidate source identity differs")
+        raw, signature_id = self.read(KERNEL / "module-signatures.json", build["offline_signature_result"])
+        signatures = json.loads(raw)
+        raw, abi_id = self.read(KERNEL / "module-abi.json", build["offline_abi_result"])
+        abi = json.loads(raw)
+        relative = self.candidate.validate_evidence(build, signatures, abi, terminal=True)
+        require(len(relative) == 84, "candidate module cohort differs")
+        dt_path = DT_WORK / "dt-result.json"
+        raw, dt_id = self.read(dt_path, DT_RECEIPT_SHA)
+        dt = json.loads(raw)
+        require(dt.get("complete") is True and dt.get("passed") is True and "error" not in dt,
+                "completed pinned runtime DT required")
+        self.read(Path(plan["runtime_dt"]["artifact"]["path"]), payload(plan["runtime_dt"]["artifact"]))
+        self.read(Path(plan["bootstrap_receipt"]["path"]), payload(plan["bootstrap_receipt"]))
+        base = Path(plan["root_base"]["path"])
+        require(base.resolve(strict=True) == base and not base.is_symlink()
+                and stamp(base) == plan["root_base"]["observed_stat_only"]
+                and stat.S_ISREG(stamp(base)["st_mode"]), "sealed root-base metadata changed")
+        self.base = base
+        self.base_before = stamp(base)
+        for path in (MEDIA_WORK, LOG, RESULT, RESULT.with_name(RESULT.name + ".writing"), CLAIM):
+            require(not os.path.lexists(path), "fresh media attempt required: " + str(path))
+        require(shutil.disk_usage(LARGE).free >= 8 * 1024**3, "eight GiB media admission space required")
+        argv = list(plan["argv_template"])
+        require(argv.count(PLACEHOLDER) == 1 and argv[argv.index(PLACEHOLDER) - 1] == "--build-result-sha256",
+                "single explicit build receipt argument required")
+        argv[argv.index(PLACEHOLDER)] = self.args.build_result_sha256
+        self.plan, self.build, self.build_id, self.dt_id = plan, build, build_id, dt_id
+        self.record.update(plan=plan_id, argv=argv, work=str(MEDIA_WORK), log_path=str(LOG),
+                           completed_candidate_receipt=build_id, signature_receipt=signature_id,
+                           abi_receipt=abi_id, runtime_dt_receipt=dt_id,
+                           candidate_metadata_admitted=True,
+                           full_candidate_byte_validation_delegated_to_pinned_media_recipe=True,
+                           admitted_candidate_phase_count=len(build["commands"]),
+                           admitted_candidate_phases=[{k: row[k] for k in
+                               ("name", "child_started", "child_reaped", "exit_code")} for row in build["commands"]],
+                           public_signing_certificate=build["artifacts"]["signing-cert.der"],
+                           root_base_stat_before=self.base_before, source_before=dict(self.tracked))
+        self.check()
+        return argv
+
+    def checkpoint(self, *, first=False):
+        raw = (json.dumps(self.record, sort_keys=True, indent=2) + "\n").encode()
+        if first:
+            write_new(RESULT, raw)
+        else:
+            require(self.result_stamp is not None and stamp(RESULT) == self.result_stamp,
+                    "owned wrapper receipt changed")
+            temporary = RESULT.with_name(RESULT.name + ".writing")
+            write_new(temporary, raw)
+            os.replace(temporary, RESULT)
+        self.result_stamp = stamp(RESULT)
+
+    def stop_owned(self, proc):
+        self.record["termination_requested"] = True
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+            self.record["term_sent_to_owned_group"] = True
+        except ProcessLookupError:
+            self.record["owned_group_absent_at_term"] = True
+        try:
+            proc.wait(timeout=TERM_GRACE)
+        except subprocess.TimeoutExpired:
+            self.record["term_grace_exhausted"] = True
+        # As in the reviewed support Runner, a direct child can exit while
+        # another member keeps the owned group alive. Close that group too.
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+            self.record["kill_sent_to_owned_group"] = True
+        except ProcessLookupError:
+            self.record["owned_group_absent_at_kill"] = True
+        proc.wait()
+
+    def run_child(self, argv):
+        self.check(floor=True)
+        env = {"PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+               "LC_ALL": "C", "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1"}
+        proc = None
+        with LOG.open("xb") as log:
+            proc = subprocess.Popen(argv, cwd=LARGE, env=env, stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                # No publication/deadline initialization is outside this owned
+                # region after successful Popen, including an ENOSPC checkpoint.
+                self.record.update(pid=proc.pid, owned_process_group=proc.pid,
+                                   child_started=True, child_started_utc=utc())
+                self.checkpoint()
+                with selectors.DefaultSelector() as poller:
+                    poller.register(proc.stdout, selectors.EVENT_READ)
+                    while poller.get_map():
+                        self.check(floor=True)
+                        for key, unused in poller.select(min(.25, max(0, self.deadline - time.monotonic()))):
+                            chunk = os.read(key.fd, 65536)
+                            if not chunk:
+                                poller.unregister(key.fileobj)
+                                continue
+                            kept = chunk[:max(0, LOG_LIMIT - log.tell())]
+                            log.write(kept)
+                            log.flush()
+                            require(len(kept) == len(chunk), "outer media log limit exceeded")
+                while proc.poll() is None:
+                    self.check(floor=True)
+                    try:
+                        proc.wait(timeout=min(.25, max(.001, self.deadline - time.monotonic())))
+                    except subprocess.TimeoutExpired:
+                        pass
+                proc.wait()
+                self.check(floor=True)
+                require(proc.returncode == 0, "media construction child failed")
+            except BaseException:
+                self.stop_owned(proc)
+                raise
+            finally:
+                proc.stdout.close()
+                if proc.returncode is not None:
+                    self.record.update(exit_code=proc.returncode, child_reaped=True)
+                    try:
+                        os.waitpid(proc.pid, os.WNOHANG)
+                    except ChildProcessError:
+                        self.record["already_reaped_ECHILD"] = True
+                    else:
+                        self.record["already_reaped_ECHILD"] = False
+                self.record["child_finished_utc"] = utc()
+            log.flush()
+            os.fsync(log.fileno())
+        require(self.record.get("already_reaped_ECHILD") is True, "owned child not actually reaped")
+
+    def validate_media(self):
+        self.check(floor=True)
+        raw, media_id = self.read(MEDIA_WORK / "media-result.json", track=False)
+        record = json.loads(raw)
+        require(record.get("complete") is True and record.get("passed") is True and "error" not in record
+                and type(record.get("finished_utc")) is str and bool(record["finished_utc"])
+                and "cancelled_signal" in record and record["cancelled_signal"] is None,
+                "child exit 0 is insufficient without terminal completed media receipt")
+        self.media.validate_final(record)
+        expected_build = {"path": str(KERNEL / "build-result.json"), **payload(self.build_id)}
+        expected_dt = {"path": str(DT_WORK / "dt-result.json"), **payload(self.dt_id)}
+        require(record["kernel_build"] == expected_build and record["runtime_dt_derivation"] == expected_dt,
+                "media receipt bound to different inputs")
+        for key, name in (("recipe", "build_native_display_hwen_media.py"),
+                          ("support_recipe", "hwen_recipe_support.py"),
+                          ("source_algorithms", "build_native_display_media.py"),
+                          ("source_whitelist", "native-display-initramfs-sources.json")):
+            require(record[key] == payload(self.tracked[str(HERE / name)]), "media algorithm identity differs")
+        require(record["public_signing_certificate"] == self.build["artifacts"]["signing-cert.der"],
+                "media public certificate differs")
+        outputs = {}
+        for key, path_string in self.plan["expected_four_public_paths"].items():
+            path = Path(path_string)
+            now = stamp(path)
+            require(record[key]["path"] == path_string and path.resolve(strict=True) == path
+                    and stat.S_ISREG(now["st_mode"]) and now["st_nlink"] == 1
+                    and now == record[key]["stat"] and now["st_size"] == record[key]["bytes"],
+                    "media output namespace/stat differs: " + key)
+            outputs[key] = {"path": path_string, **payload(record[key]), "stat": now,
+                            "wrapper_verification": "receipt identity plus current stat; no duplicate full payload hash"}
+        self.record.update(media_receipt=media_id, media_phase_count=len(record["commands"]),
+                           media_receipt_contract_validated=True, public_outputs=outputs)
+
+    def run(self):
+        handlers = {}
+        receipt_written = False
+        def cancel(number, unused):
+            if self.cancelled is None:
+                self.cancelled = number
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            handlers[number] = signal.signal(number, cancel)
+        try:
+            argv = self.preflight()
+            os.umask(0o077)
+            write_new(CLAIM, (json.dumps({"wrapper_pid": os.getpid(), "started_utc": utc(),
+                                         "wrapper_sha256": self.args.wrapper_sha256,
+                                         "completed_build_receipt_sha256": self.args.build_result_sha256},
+                                        sort_keys=True, indent=2) + "\n").encode())
+            self.output_claimed = True
+            self.checkpoint(first=True)
+            self.run_child(argv)
+            self.validate_media()
+            after = {}
+            for name, wanted in self.tracked.items():
+                unused, row = self.read(Path(name), payload(wanted), track=False)
+                require(row == wanted, "public source changed during media construction")
+                after[name] = row
+            require(stamp(self.base) == self.base_before, "sealed root-base source metadata changed")
+            self.record.update(source_after=after, source_before_after_equal=after == self.tracked,
+                               root_base_stat_after=stamp(self.base), root_base_metadata_unchanged=True)
+            self.check(floor=True)
+            self.record.update(complete=True, passed=True)
+        except BaseException as error:
+            self.record.update(complete=False, passed=False, error=repr(error))
+        finally:
+            # Failure evidence is also collected with Python integers. This is
+            # bounded public metadata collection, not another construction phase.
+            if self.output_claimed and "source_after" not in self.record:
+                after, errors = {}, {}
+                for name in self.tracked:
+                    try:
+                        unused, after[name] = self.read(Path(name), track=False, bounded=False)
+                    except BaseException as error:
+                        errors[name] = repr(error)
+                self.record.update(source_before=dict(self.tracked), source_after=after,
+                                   source_before_after_equal=not errors and after == self.tracked)
+                if errors:
+                    self.record["source_after_errors"] = errors
+                try:
+                    self.record["root_base_stat_after"] = stamp(self.base)
+                    self.record["root_base_metadata_unchanged"] = stamp(self.base) == self.base_before
+                except BaseException as error:
+                    self.record["root_base_after_error"] = repr(error)
+            failed_receipt = MEDIA_WORK / "media-result.json"
+            if self.output_claimed and not self.record["passed"] and os.path.lexists(failed_receipt):
+                try:
+                    raw, info = self.read(failed_receipt, track=False, bounded=False)
+                    failed = json.loads(raw)
+                    self.record["media_receipt_on_failure"] = info
+                    self.record["media_status_on_failure"] = {
+                        "complete": failed.get("complete"), "passed": failed.get("passed"),
+                        "error": failed.get("error"),
+                        "commands": [{k: row.get(k) for k in ("name", "pid", "child_started",
+                                     "child_reaped", "exit_code", "error")}
+                                     for row in failed.get("commands", [])]}
+                except BaseException as error:
+                    self.record["failed_media_receipt_read_error"] = repr(error)
+            if self.output_claimed:
+                try:
+                    if LOG.exists():
+                        unused, info = self.read(LOG, track=False, bounded=False, limit=LOG_LIMIT)
+                        self.record["log_identity"] = info
+                except BaseException as error:
+                    self.record.update(complete=False, passed=False, log_identity_error=repr(error))
+                    self.record.setdefault("error", "outer log identity failed: " + repr(error))
+            self.record.update(ended_utc=utc(), elapsed_seconds=time.monotonic() - self.started,
+                               cancelled_signal=self.cancelled)
+            if self.output_claimed:
+                try:
+                    self.checkpoint(first=self.result_stamp is None)
+                    receipt_written = True
+                except BaseException as error:
+                    self.record.update(complete=False, passed=False, receipt_write_error=repr(error))
+            for number, old in handlers.items():
+                signal.signal(number, old)
+            print(json.dumps({"schema": self.record["schema"], "complete": self.record["complete"],
+                              "passed": self.record["passed"], "child_started": self.record["child_started"],
+                              "exit_code": self.record["exit_code"], "child_reaped": self.record["child_reaped"],
+                              "already_reaped_ECHILD": self.record.get("already_reaped_ECHILD"),
+                              "result": str(RESULT) if self.output_claimed else None,
+                              "receipt_written": receipt_written, "error": self.record.get("error"),
+                              "receipt_write_error": self.record.get("receipt_write_error")}), flush=True)
+        return 0 if self.record["passed"] and receipt_written else 1
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-result-sha256", required=True)
+    parser.add_argument("--wrapper-sha256", required=True)
+    args = parser.parse_args()
+    raise SystemExit(Launch(args).run())
+
+if __name__ == "__main__":
+    main()

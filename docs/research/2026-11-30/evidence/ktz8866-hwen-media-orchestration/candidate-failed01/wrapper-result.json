@@ -1,0 +1,161 @@
+{
+  "argv": [
+    "nice",
+    "-n",
+    "10",
+    "ionice",
+    "-c",
+    "2",
+    "-n",
+    "7",
+    "python3",
+    "-u",
+    "-B",
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py",
+    "--repo",
+    "/work/continue-91bf-linux/ktz-sync-repo",
+    "--baseline",
+    "/work/r7-rpmh-clock-display-91bf-01",
+    "--work",
+    "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01"
+  ],
+  "candidate_result": {
+    "bytes": 25644,
+    "sha256": "281fd993d581305bbc6d36fc7d9648ab3463dc729bc37758e76e72c733da3d49",
+    "stat": {
+      "st_ctime_ns": 1796033799073228697,
+      "st_dev": 113,
+      "st_ino": 21953457,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796033798989224423
+    }
+  },
+  "child_exit_code": 1,
+  "child_pid": 369979,
+  "child_reaped": true,
+  "control_head_at_launch": "eb9df2d0ee3e78aaadce03dc9d855365242b3d30",
+  "delivery": {
+    "bytes": 2817,
+    "sha256": "4909c22b5f71622417bc024168485c592c6e63b02a0cc450ac4297d145d0be66",
+    "stat": {
+      "st_ctime_ns": 1796021233710722163,
+      "st_dev": 53,
+      "st_ino": 4759121,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796021233710722163
+    }
+  },
+  "error": "RuntimeError('candidate construction failed')",
+  "finished_utc": "2026-11-30T10:16:39.715393+00:00",
+  "input_after": {
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15",
+      "stat": {
+        "st_ctime_ns": 1796021080553444828,
+        "st_dev": 53,
+        "st_ino": 4762719,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796021080553444828
+      }
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+      "stat": {
+        "st_ctime_ns": 1796019899279643199,
+        "st_dev": 53,
+        "st_ino": 4755752,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796019899279643199
+      }
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732
+      }
+    },
+    "test_rpmh_hwen_candidate.py": {
+      "bytes": 17705,
+      "sha256": "8f34c981ede5d5729ec6374c07f44e13ef5cafdb81ab39f18677c506c9ab605f",
+      "stat": {
+        "st_ctime_ns": 1796021080563445368,
+        "st_dev": 53,
+        "st_ino": 4755751,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796021080563445368
+      }
+    }
+  },
+  "input_before": {
+    "build_rpmh_hwen_candidate.py": {
+      "bytes": 27036,
+      "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15",
+      "stat": {
+        "st_ctime_ns": 1796021080553444828,
+        "st_dev": 53,
+        "st_ino": 4762719,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796021080553444828
+      }
+    },
+    "hwen-module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+      "stat": {
+        "st_ctime_ns": 1796019899279643199,
+        "st_dev": 53,
+        "st_ino": 4755752,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796019899279643199
+      }
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "stat": {
+        "st_ctime_ns": 1796020366374377732,
+        "st_dev": 53,
+        "st_ino": 4762718,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796020366374377732
+      }
+    },
+    "test_rpmh_hwen_candidate.py": {
+      "bytes": 17705,
+      "sha256": "8f34c981ede5d5729ec6374c07f44e13ef5cafdb81ab39f18677c506c9ab605f",
+      "stat": {
+        "st_ctime_ns": 1796021080563445368,
+        "st_dev": 53,
+        "st_ino": 4755751,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796021080563445368
+      }
+    }
+  },
+  "old_private_key_read": false,
+  "passed": false,
+  "physical_device_accessed": false,
+  "recipe_commit": "eb9df2d0ee3e78aaadce03dc9d855365242b3d30",
+  "schema": "tb371fc-hwen-fullbuild-wrapper-v1",
+  "started_utc": "2026-11-30T06:48:48.914553+00:00",
+  "storage_admission": {
+    "bytes": 519,
+    "sha256": "062ea5fa9fc0221be1dccb581a19e493cd4d3c853c17f77b48871ee694ad8d04",
+    "stat": {
+      "st_ctime_ns": 1796020935471603928,
+      "st_dev": 113,
+      "st_ino": 21768681,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796020935471603928
+    }
+  },
+  "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 39, in <module>\n  File \"<stdin>\", line 10, in require\nRuntimeError: candidate construction failed\n",
+  "work": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01"
+}

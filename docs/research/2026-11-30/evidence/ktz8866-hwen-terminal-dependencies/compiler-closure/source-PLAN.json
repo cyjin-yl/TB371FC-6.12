@@ -1,0 +1,57 @@
+{
+  "schema": "tb371fc-hwen-compiler-closure-preparation-plan-v1",
+  "status": "prepared-not-executed",
+  "source_promotion_executed": false,
+  "all_four_production_gates_remain_none": true,
+  "constructor": {
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-closure-preparation01/construct_compiler_closure.py",
+    "bytes": 17022,
+    "sha256": "ca3077a3fc363b7ed73e67e8f38679eade4f9a3bd66a3b00a0a12fc154c15f28"
+  },
+  "proposal": {
+    "producer": {
+      "bytes": 138935,
+      "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+    },
+    "closure": {
+      "bytes": 10058,
+      "sha256": "d95416b747a11486e5696c7929504b6c194a3a9447a86e0fbb4db87ba4691c28"
+    }
+  },
+  "actual_admission": {
+    "body": {
+      "bytes": 47278,
+      "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7"
+    },
+    "execution": {
+      "bytes": 10237,
+      "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23"
+    }
+  },
+  "future": {
+    "work": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-closure-construction01",
+    "target": "/build-hwen-91bf/hwen-control-recovery-01/compiler-closure.json",
+    "result": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-closure-construction01/build-result.json",
+    "body_total_seconds": 180,
+    "minimum_free_bytes": 12884901888,
+    "expected_children": 0,
+    "publication": "private-fsync-draft-exclusive-hardlink-unlink-draft-readback",
+    "failure_policy": "preserve-incomplete-and-any-published-file-no-overwrite-no-rollback-no-retry"
+  },
+  "preserved": {
+    "formal_producer": "f0fecd66bed00fa39009577fce2dec36b4981c1cc86b63244d07bf12b3e4f7c3",
+    "formal_outer": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369",
+    "staged_producer": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+  },
+  "scope": {
+    "evidence_role_count": 11,
+    "evidence_full_hash_reads": 1,
+    "final_evidence_check": "full9stat-only",
+    "source_control_final_check": "bytes-sha256-and-full9stat",
+    "tool_binary_byte_hashes": "prior-actual-probe",
+    "live_tools": "full9stat-linkchain-include-directories-only",
+    "baseline_qualification": "pending-independent-pair",
+    "queries_build_inventory_media_guest": false
+  },
+  "required_future_authorization": "root review of this exact source and a bounded execution plan"
+}

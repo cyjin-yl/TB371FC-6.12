@@ -1,0 +1,135 @@
+{
+  "actual_host_ECHILD": true,
+  "actual_host_child_reaped": true,
+  "actual_host_exit_code": 0,
+  "actual_preparation": {
+    "ast_evidence": {
+      "bytes": 1770,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/ast-reuse.json",
+      "sha256": "4dc5c19b7a156bd23f1cefb602ce3a97669ef58b1a33044c86ec4218cb6de507",
+      "stat": {
+        "st_ctime_ns": 1796058918393807136,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994175,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796058918393807136,
+        "st_nlink": 1,
+        "st_size": 1770,
+        "st_uid": 0
+      }
+    },
+    "complete": true,
+    "no_builder_or_import": true,
+    "passed": true,
+    "producer_diff": {
+      "bytes": 40323,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/producer.diff",
+      "sha256": "3aeb9b633f912e50b2aa894e4c931595f4b378c8d1e3937d3ea8318e618792fa",
+      "stat": {
+        "st_ctime_ns": 1796058918003785493,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21995397,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796058918003785493,
+        "st_nlink": 1,
+        "st_size": 40323,
+        "st_uid": 0
+      }
+    },
+    "result": {
+      "bytes": 8589,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/preparation-result.json",
+      "sha256": "c3b4c366d9e1b6a5c9bc2f3abaa3b8b80cce37c7071bf116ac64313ca6bee9fb",
+      "stat": {
+        "st_ctime_ns": 1796058918696823951,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21994176,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796058918696823951,
+        "st_nlink": 1,
+        "st_size": 8589,
+        "st_uid": 0
+      }
+    },
+    "source_files": {
+      "ADMISSION-TEST-PLAN.md": {
+        "bytes": 3067,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/ADMISSION-TEST-PLAN.md",
+        "sha256": "02314768c6d34db80408e906cf9a88deebab3d66c2a1599d96b58ec1577c0f9e"
+      },
+      "COMPILER-EVIDENCE-PLAN.md": {
+        "bytes": 2997,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/COMPILER-EVIDENCE-PLAN.md",
+        "sha256": "22ae5d4ef6346250355a3421e74e8935b6e8f9511f0fc3f37e8cf92bc2fc3d40"
+      },
+      "README.md": {
+        "bytes": 6419,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/README.md",
+        "sha256": "51a28733c4e3ec056f7e654e7ba1a5bd80c583ab9110511d4a658fc8900838e5"
+      },
+      "continue_hwen.py": {
+        "bytes": 138935,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/continue_hwen.py",
+        "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+      },
+      "run_continuation.py": {
+        "bytes": 43289,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-continuation-preparation03/revision02/run_continuation.py",
+        "sha256": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369"
+      }
+    }
+  },
+  "actual_preparation_host_result": {
+    "bytes": 15133,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/host-result.json",
+    "sha256": "49815f5ed7470f2dbcf928995109ad343bade992d026e0230f03c6f2a1784ad1"
+  },
+  "files": {
+    "ADMISSION-TEST-PLAN.md": {
+      "bytes": 3067,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/ADMISSION-TEST-PLAN.md",
+      "sha256": "02314768c6d34db80408e906cf9a88deebab3d66c2a1599d96b58ec1577c0f9e"
+    },
+    "COMPILER-EVIDENCE-PLAN.md": {
+      "bytes": 2997,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/COMPILER-EVIDENCE-PLAN.md",
+      "sha256": "22ae5d4ef6346250355a3421e74e8935b6e8f9511f0fc3f37e8cf92bc2fc3d40"
+    },
+    "README.md": {
+      "bytes": 6419,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/README.md",
+      "sha256": "51a28733c4e3ec056f7e654e7ba1a5bd80c583ab9110511d4a658fc8900838e5"
+    },
+    "compiler-logic-review.py": {
+      "bytes": 38129,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/compiler-logic-review.py",
+      "sha256": "6067c035b21b5bb3336cfca4cf4b2ddf69e0fa78046713e91b3e6b6f7585634c"
+    },
+    "continue_hwen.py": {
+      "bytes": 138935,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/continue_hwen.py",
+      "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+    },
+    "producer.diff": {
+      "bytes": 40323,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/producer.diff",
+      "sha256": "3aeb9b633f912e50b2aa894e4c931595f4b378c8d1e3937d3ea8318e618792fa"
+    },
+    "run_continuation.py": {
+      "bytes": 43289,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation03-compiler-revision02/review01/run_continuation.py",
+      "sha256": "595ac33b6b6ecab3a1687245d5ec3dfa3e046d41fd8e41f4e3c9004f1c420369"
+    }
+  },
+  "formal_parent_id": {
+    "bytes": 104920,
+    "sha256": "f0fecd66bed00fa39009577fce2dec36b4981c1cc86b63244d07bf12b3e4f7c3"
+  },
+  "formal_source_unmodified": true,
+  "schema": "tb371fc-hwen-compiler-revision02-host-review-package-v1",
+  "scope": "source preparation and exact host/C1 byte identity only; no validator/test/build execution",
+  "source_before_after_equal": true
+}

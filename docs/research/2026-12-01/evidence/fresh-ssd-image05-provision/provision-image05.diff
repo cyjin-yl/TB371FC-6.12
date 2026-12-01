@@ -1,0 +1,30 @@
+--- b8fe/provision_tools_ssd02.py
++++ image05/provision_tools_ssd02_image05.py
+@@ -162,7 +162,7 @@
+          and stamp(parent_receipt_path)==parent_before,'root-approved mapped-parent creation receipt differs')
+  parent_input={'path':str(parent_receipt_path),'bytes':len(parent_raw),'sha256':hashlib.sha256(parent_raw).hexdigest(),
+                'stat':parent_before,'record':json.loads(parent_raw)}
+- image_receipt_path=HOSTROOT/'hwen-ssd-tool-image-build04/host-result.json'
++ image_receipt_path=HOSTROOT/'hwen-ssd-tool-image-build05/host-result.json'
+  image_before=stamp(image_receipt_path)
+  require(image_receipt_path.resolve(strict=True)==image_receipt_path
+          and stat.S_ISREG(image_before['st_mode']) and image_before['st_nlink']==1
+@@ -177,12 +177,15 @@
+          and 'receipt_write_error' not in image_build,'completed public tool image build required')
+  require(image_build.get('base_config_image')==BASE_IMAGE
+          and image_build.get('base_repository_digest')=='debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a'
+-         and image_build.get('new_image_tag')=='tb371fc-hwen-public-tools:91bf-01'
++         and image_build.get('new_image_tag')=='tb371fc-hwen-public-tools:91bf-02'
+          and image_build.get('new_image',{}).get('Id')==IMAGE and IMAGE!=BASE_IMAGE,
+          'reviewed public image lineage differs')
+- require(image_build.get('recipe',{}).get('sha256')=='517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279'
+-         and image_build.get('dockerfile',{}).get('sha256')=='3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c',
++ require(image_build.get('recipe',{}).get('sha256')=='6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28'
++         and image_build.get('dockerfile',{}).get('sha256')=='03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14',
+          'reviewed image runner or Dockerfile differs')
++ require(image_build.get('image_build_timeout_seconds')==7200
++         and image_build.get('host_budget_seconds')==7500,
++         'reviewed image05 bounded budgets differ')
+  require(all(image_build.get(k) is False for k in ('automatic_retry_permitted','old_container_layers_copied',
+          'docker_commit_used','source_or_output_or_key_copied','kernel_or_source_build_executed'))
+          and image_build.get('source_identities_unchanged') is True

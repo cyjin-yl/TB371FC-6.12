@@ -1,0 +1,199 @@
+{
+  "actual_child_processes_started": 0,
+  "checks": [
+    {
+      "canonical_publications": [
+        {
+          "destination": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-publishes-only-failure/wrapper-result.json",
+          "passed": false,
+          "source": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-publishes-only-failure/wrapper-result.json.terminal-draft-02"
+        }
+      ],
+      "canonical_receipt": {
+        "bytes": 724,
+        "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-publishes-only-failure/wrapper-result.json",
+        "sha256": "40e5ff46acae4bd46d1a785f26528936f9f046d21d949b2837dd3de6a65735e3",
+        "stat": {
+          "st_ctime_ns": 1796033044764181977,
+          "st_dev": 53,
+          "st_ino": 4762591,
+          "st_mtime_ns": 1796033044764181977,
+          "st_size": 724
+        }
+      },
+      "name": "late-signal-publishes-only-failure",
+      "old_incomplete_preserved": false,
+      "passed": true,
+      "private_draft_writes": [
+        {
+          "passed_in_private_draft": true,
+          "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-publishes-only-failure/wrapper-result.json.terminal-draft-01"
+        },
+        {
+          "passed_in_private_draft": false,
+          "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-publishes-only-failure/wrapper-result.json.terminal-draft-02"
+        }
+      ],
+      "publication_return": true,
+      "real_SIGTERM_raised": true,
+      "record": {
+        "cancelled_signal": 15,
+        "candidate_outer_wrapper_acceptance_is_external": true,
+        "child_reaped": false,
+        "child_started": false,
+        "complete": false,
+        "construction_budget_seconds": 7200,
+        "elapsed_seconds": 0.031015261018183082,
+        "ended_utc": "2026-11-30T10:04:04.764922+00:00",
+        "error": "cancelled before terminal receipt seal",
+        "exit_code": null,
+        "full_media_export_executed": false,
+        "guest_executed": false,
+        "owned_cleanup_grace_seconds": 60,
+        "owned_final_wait_seconds": 1,
+        "owned_kill_grace_seconds": 10,
+        "passed": false,
+        "private_key_read_by_wrapper": false,
+        "schema": "tb371fc-hwen-media-outer-wrapper-v1",
+        "started_utc": "2026-11-30T10:04:04.738568+00:00",
+        "wrapper_pid": 413188
+      }
+    },
+    {
+      "canonical_publications": [],
+      "canonical_receipt": {
+        "bytes": 551,
+        "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-failure-draft-enospc/wrapper-result.json",
+        "sha256": "240a5f7b6809e460db203e9fe88a35cfc7d8e1bd04f9864a92e3b089a693436d",
+        "stat": {
+          "st_ctime_ns": 1796033044765182026,
+          "st_dev": 53,
+          "st_ino": 4762594,
+          "st_mtime_ns": 1796033044765182026,
+          "st_size": 551
+        }
+      },
+      "name": "late-signal-failure-draft-enospc",
+      "old_incomplete_preserved": true,
+      "passed": true,
+      "private_draft_writes": [
+        {
+          "passed_in_private_draft": true,
+          "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-failure-draft-enospc/wrapper-result.json.terminal-draft-01"
+        },
+        {
+          "passed_in_private_draft": false,
+          "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-selfcheck-01/late-signal-failure-draft-enospc/wrapper-result.json.terminal-draft-02"
+        }
+      ],
+      "publication_return": false,
+      "real_SIGTERM_raised": true,
+      "record": {
+        "cancelled_signal": 15,
+        "candidate_outer_wrapper_acceptance_is_external": true,
+        "child_reaped": false,
+        "child_started": false,
+        "complete": false,
+        "construction_budget_seconds": 7200,
+        "elapsed_seconds": 0.006661410967353731,
+        "ended_utc": "2026-11-30T10:04:04.772391+00:00",
+        "error": "cancelled before terminal receipt seal",
+        "exit_code": null,
+        "full_media_export_executed": false,
+        "guest_executed": false,
+        "owned_cleanup_grace_seconds": 60,
+        "owned_final_wait_seconds": 1,
+        "owned_kill_grace_seconds": 10,
+        "passed": false,
+        "private_key_read_by_wrapper": false,
+        "receipt_write_error": "OSError(28, 'injected failure-draft ENOSPC')",
+        "schema": "tb371fc-hwen-media-outer-wrapper-v1",
+        "started_utc": "2026-11-30T10:04:04.765740+00:00",
+        "wrapper_pid": 413188
+      }
+    }
+  ],
+  "large_payloads_opened": false,
+  "media_constructed": false,
+  "passed": true,
+  "prior_lifecycle_cases_rerun": false,
+  "private_key_accessed": false,
+  "retained_prior_lifecycle_cases": 4,
+  "schema": "tb371fc-hwen-outer03-terminal-selfcheck-v1",
+  "source_after": {
+    "prior_lifecycle_receipt": {
+      "bytes": 15985,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/selfcheck-01/result.json",
+      "sha256": "6e6c1e0be32e9d1b22d87eb3d5dbfb9652185126bf83c35373dfd0fa1aa7c8a9",
+      "stat": {
+        "st_ctime_ns": 1796032167115097311,
+        "st_dev": 53,
+        "st_ino": 4758211,
+        "st_mtime_ns": 1796032167115097311,
+        "st_size": 15985
+      }
+    },
+    "test": {
+      "bytes": 5623,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/test_terminal.py",
+      "sha256": "50b153a74d5c2051c9acfbd30fb1e18f7f1e62754402396d5a9bba97146d1853",
+      "stat": {
+        "st_ctime_ns": 1796032921887116236,
+        "st_dev": 53,
+        "st_ino": 4759905,
+        "st_mtime_ns": 1796032921887116236,
+        "st_size": 5623
+      }
+    },
+    "wrapper": {
+      "bytes": 38126,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/run_media.py",
+      "sha256": "d7a167099064d485439426fc50864ead04898812e45fcc389ed98b8bd26ce8c8",
+      "stat": {
+        "st_ctime_ns": 1796032921885116137,
+        "st_dev": 53,
+        "st_ino": 4759904,
+        "st_mtime_ns": 1796032921885116137,
+        "st_size": 38126
+      }
+    }
+  },
+  "source_before": {
+    "prior_lifecycle_receipt": {
+      "bytes": 15985,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/selfcheck-01/result.json",
+      "sha256": "6e6c1e0be32e9d1b22d87eb3d5dbfb9652185126bf83c35373dfd0fa1aa7c8a9",
+      "stat": {
+        "st_ctime_ns": 1796032167115097311,
+        "st_dev": 53,
+        "st_ino": 4758211,
+        "st_mtime_ns": 1796032167115097311,
+        "st_size": 15985
+      }
+    },
+    "test": {
+      "bytes": 5623,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/test_terminal.py",
+      "sha256": "50b153a74d5c2051c9acfbd30fb1e18f7f1e62754402396d5a9bba97146d1853",
+      "stat": {
+        "st_ctime_ns": 1796032921887116236,
+        "st_dev": 53,
+        "st_ino": 4759905,
+        "st_mtime_ns": 1796032921887116236,
+        "st_size": 5623
+      }
+    },
+    "wrapper": {
+      "bytes": 38126,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/run_media.py",
+      "sha256": "d7a167099064d485439426fc50864ead04898812e45fcc389ed98b8bd26ce8c8",
+      "stat": {
+        "st_ctime_ns": 1796032921885116137,
+        "st_dev": 53,
+        "st_ino": 4759904,
+        "st_mtime_ns": 1796032921885116137,
+        "st_size": 38126
+      }
+    }
+  }
+}

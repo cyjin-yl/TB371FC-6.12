@@ -1,0 +1,175 @@
+{
+  "admission": {
+    "actual_small_tests_accepted": true,
+    "fresh_continuation_namespace": true,
+    "large_root_free_bytes": 8866522726400,
+    "nice": 0,
+    "reviewed_pins": {
+      "/build-hwen-91bf/hwen-continuation-selfcheck-01/outer-result.json": {
+        "bytes": 6644,
+        "sha256": "7e29a321a71d6c0c3e7e15c5a7ea10482bca0a7e99293dde036799660fb269ee"
+      },
+      "/build-hwen-91bf/hwen-continuation-selfcheck-01/result.json": {
+        "bytes": 15462,
+        "sha256": "525c4d939ae8e5a1b907ec2aa68b51b4d90080039ac3dffea6697d5260add934"
+      },
+      "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py": {
+        "bytes": 47975,
+        "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e"
+      },
+      "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py": {
+        "bytes": 35980,
+        "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634"
+      },
+      "/work/continue-91bf-linux/hwen-continuation-preparation01/run_selfcheck.py": {
+        "bytes": 3677,
+        "sha256": "1917dd31396a0bb6b3cc39b8c86e8a3a47bf2b711497e5d118bec282e3905bed"
+      },
+      "/work/continue-91bf-linux/hwen-continuation-preparation01/test_continuation.py": {
+        "bytes": 18672,
+        "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a"
+      },
+      "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_native_display_hwen_media.py": {
+        "bytes": 33190,
+        "sha256": "031ff940b6f39d545cd0b6b0ae204cae2bfd61774fe928c96c4612685919ef8e"
+      },
+      "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_hwen_candidate.py": {
+        "bytes": 27036,
+        "sha256": "66db3cca4bd8b48f3bf9698e1b19007827b43bb9c1035c837985dd1312d2ae15"
+      },
+      "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py": {
+        "bytes": 26562,
+        "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29"
+      },
+      "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py": {
+        "bytes": 9459,
+        "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+      }
+    },
+    "tiny_source_hash_and_stat_unchanged": true
+  },
+  "candidate_qualification_requires_actual_receipt_review": true,
+  "commands": [
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{{json .Id}}\n{{json .State.Running}}\n{{json .State.StartedAt}}\n{{json .State.Pid}}\n{{json .Image}}",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T11:06:53.101008+00:00",
+      "name": "container-before",
+      "started_utc": "2026-11-30T11:06:52.049306+00:00",
+      "stderr_tail": "",
+      "stdout_bytes": 187,
+      "stdout_sha256": "5af4caec177e6f46eef954e7af02925fec926e85f45eed870c36fcaab2e56242",
+      "timeout_seconds": 30
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "tb371fc-build-ssd-20261123",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T11:06:54.722765+00:00",
+      "name": "verify-reviewed-source-tests-and-fresh-namespace",
+      "started_utc": "2026-11-30T11:06:53.102189+00:00",
+      "stderr_tail": "",
+      "stdout_bytes": 2094,
+      "stdout_sha256": "795c04783385fd6f424eb068b01b9207781fd26a5e47c5b6174114ed2506983a",
+      "timeout_seconds": 45
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "tb371fc-build-ssd-20261123",
+        "python3",
+        "-u",
+        "-B",
+        "-O",
+        "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py",
+        "--recipe-sha256",
+        "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+        "--wrapper-sha256",
+        "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+        "--parent-failure-sha256",
+        "281fd993d581305bbc6d36fc7d9648ab3463dc729bc37758e76e72c733da3d49"
+      ],
+      "child_reaped": true,
+      "exit_code": 1,
+      "finished_utc": "2026-11-30T13:00:56.074944+00:00",
+      "name": "bounded-continuation-outer",
+      "started_utc": "2026-11-30T11:06:54.725168+00:00",
+      "stdout_bytes": 348,
+      "stdout_sha256": "c33366bd4826b7a05ea2d354326e144c59cbf6455736013d96b79f52c8fe2005",
+      "timeout_seconds": 11000
+    }
+  ],
+  "container": "tb371fc-build-ssd-20261123",
+  "container_before": {
+    "id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "pid": 2043602,
+    "running": true,
+    "started_at": "2026-11-25T18:00:08.385204118Z"
+  },
+  "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-launch01.py\", line 55, in <module>\n    run('bounded-continuation-outer',argv,timeout=11000,output=OUT/'outer-client.log')\n    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-launch01.py\", line 37, in run\n    require(result.returncode==0,'command failed: '+name)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-continuation-launch01.py\", line 14, in require\n    if not ok:raise RuntimeError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: command failed: bounded-continuation-outer\n",
+  "finished_utc": "2026-11-30T13:00:56.288968+00:00",
+  "launch_argv": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "docker",
+    "exec",
+    "tb371fc-build-ssd-20261123",
+    "python3",
+    "-u",
+    "-B",
+    "-O",
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py",
+    "--recipe-sha256",
+    "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+    "--wrapper-sha256",
+    "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+    "--parent-failure-sha256",
+    "281fd993d581305bbc6d36fc7d9648ab3463dc729bc37758e76e72c733da3d49"
+  ],
+  "launch_requested_utc": "2026-11-30T11:06:54.724324+00:00",
+  "launched": true,
+  "outer_client_success": false,
+  "outer_sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+  "producer_sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+  "schema": "tb371fc-hwen-continuation-host-launch-v1",
+  "started_utc": "2026-11-30T11:06:52.049280+00:00"
+}

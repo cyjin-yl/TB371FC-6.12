@@ -1,0 +1,148 @@
+{
+  "build_or_media_executed": false,
+  "case": "exit_is_not_reap_and_live_adoption",
+  "component_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+  "elapsed_seconds": 0.06830936000915244,
+  "evidence": {
+    "fixture_descendants_created": 2,
+    "process_tree": {
+      "adopted_actual_reaps": [
+        {
+          "called": "os.waitpid(WNOHANG)",
+          "exit_code": -15,
+          "pid": 416025,
+          "starttime_ticks": 50447782
+        }
+      ],
+      "backend": "Linux-subreaper-and-pidfd",
+      "historical_node_count": 2,
+      "observed_owned_processes": [
+        {
+          "actually_reaped_by_outer": true,
+          "identity": {
+            "pgid": 416024,
+            "pid": 416024,
+            "ppid": 416023,
+            "sid": 416024,
+            "starttime_ticks": 50447778,
+            "state": "R"
+          },
+          "observed_utc": "2026-11-30T15:34:13.122535+00:00",
+          "ownership_evidence": "direct-Popen-child",
+          "pidfd_retirement": {
+            "poll_events": 1,
+            "reason": "pidfd-poll-exit"
+          }
+        },
+        {
+          "actually_reaped_by_outer": true,
+          "identity": {
+            "pgid": 416025,
+            "pid": 416025,
+            "ppid": 416024,
+            "sid": 416025,
+            "starttime_ticks": 50447782,
+            "state": "S"
+          },
+          "observed_utc": "2026-11-30T15:34:13.173394+00:00",
+          "ownership_evidence": "observed-PPID-chain:416024:50447778",
+          "pidfd_retirement": {
+            "reason": "waitpid-reaped"
+          }
+        }
+      ],
+      "open_owned_pidfd_count": 0,
+      "pidfd_errors": [],
+      "pidfd_evidence_precedes_final_close": true,
+      "pidfd_lifecycle": {
+        "closed_at_finalization": 0,
+        "owned_closed": 2,
+        "owned_opened": 2,
+        "peak_owned_handles": 2,
+        "retired_after_actual_wait": 1,
+        "retired_on_poll_exit": 1
+      },
+      "preexisting_children": [],
+      "remaining_owned": [],
+      "root_actually_reaped": true,
+      "root_pid": 416024,
+      "root_waits": [
+        {
+          "called": "Popen.wait",
+          "exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ],
+      "scan_errors": [],
+      "signals": [
+        {
+          "pgid": 416025,
+          "pid": 416025,
+          "sid": 416025,
+          "signal": "SIGTERM",
+          "starttime_ticks": 50447782,
+          "via": "pidfd_send_signal"
+        }
+      ],
+      "signals_to_preexisting_processes": false
+    },
+    "readiness_before_wait_did_not_claim_reap": true,
+    "stale_retired_row_signal_calls": 0
+  },
+  "fixture_cleanup": [
+    {
+      "actually_waited_and_reaped": true,
+      "already_reaped_ECHILD": true,
+      "emergency_signal": false,
+      "errors": [],
+      "exit_code": 0,
+      "pid": 416024
+    }
+  ],
+  "optimize": 0,
+  "passed": true,
+  "progress": {
+    "case_deadline_monotonic": 504584.11764716,
+    "cleanup_reserve_seconds": 10,
+    "controller_main_entered_monotonic": 504477.772388173,
+    "controller_module_entered_monotonic": 504464.223614491,
+    "controller_pid": 416023,
+    "controller_ready_monotonic": 504477.776177226,
+    "current_ipc_phase": "B:parent-exit-request",
+    "current_operation": "wait-until:reaped_leaf",
+    "global_work_deadline_monotonic": 504873.258365812,
+    "helper_popen_pid": 416024,
+    "helper_popen_returned_monotonic": 504477.781144844,
+    "helper_popen_started_monotonic": 504477.780430584,
+    "helper_ready": {
+      "pid": 416024,
+      "received_monotonic": 504477.830669321,
+      "reported_monotonic": 504477.830188234,
+      "role": "B-orphan-parent"
+    },
+    "helper_role": "B-orphan-parent",
+    "last_ipc_message": {
+      "import_complete": true,
+      "leaf": 416025,
+      "pgid": 416025,
+      "pid": 416024,
+      "ready": true,
+      "ready_monotonic": 504477.830188234,
+      "sid": 416025
+    },
+    "last_ipc_received_monotonic": 504477.83065792,
+    "last_ipc_send_monotonic": 504477.832203707,
+    "last_ipc_wait_deadline_monotonic": 504574.11764716,
+    "last_ipc_wait_started_monotonic": 504477.781406339,
+    "observed_leaf_reap_acks": 0,
+    "observed_leaf_start_acks": 0,
+    "unacknowledged_leaf_state_inferred": false
+  },
+  "root_fixture_processes": [
+    {
+      "kind": "actual Popen fixture root",
+      "pid": 416024
+    }
+  ],
+  "schema": "tb371fc-owned-tree-fd-case-v2"
+}

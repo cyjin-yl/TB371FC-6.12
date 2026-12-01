@@ -1,0 +1,175 @@
+{
+  "captured": {
+    "original-host-result.json": {
+      "bytes": 6533,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/original-host-result.json",
+      "sha256": "7ae7d12a919abc36a38a299dbeba1e0c463a96600add6b1be71ade1e861d29aa",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery01-host/host-result.json"
+    },
+    "outer-result.json": {
+      "bytes": 18957,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/outer-result.json",
+      "sha256": "4a04662c597e1ff31ad9c75a4cd78c0d893379b596099444548a2db7ada23b5a",
+      "source_path": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01-wrapper-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796062990133678183,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999512,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796062989771658702,
+        "st_nlink": 1,
+        "st_size": 18957,
+        "st_uid": 0
+      }
+    },
+    "producer-result.json": {
+      "bytes": 11443,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/producer-result.json",
+      "sha256": "06b3e09c1f2aece99241c5f34cabf6f1b7c0504655761088932016cdf402d66f",
+      "source_path": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/recovery-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796062980972185191,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998822,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796062980591164688,
+        "st_nlink": 1,
+        "st_size": 11443,
+        "st_uid": 0
+      }
+    }
+  },
+  "commands": [
+    {
+      "actual_timeout_seconds": 30,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Running\":{{json .State.Running}},\"StartedAt\":{{json .State.StartedAt}},\"Pid\":{{json .State.Pid}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:24:19.628963+00:00",
+      "forced_cleanup": false,
+      "label": "inspect",
+      "owned_identity": {
+        "pgid": 2736942,
+        "pid": 2736942,
+        "sid": 2736942,
+        "starttime_ticks": 51468293
+      },
+      "pid": 2736942,
+      "started_utc": "2026-11-30T18:24:18.276972+00:00",
+      "stderr": "",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "{\"Id\":\"c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9\",\"Running\":true,\"StartedAt\":\"2026-11-25T18:00:08.385204118Z\",\"Pid\":2043602,\"Image\":\"sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b\"}\n",
+      "stdout_bytes": 230,
+      "stdout_sha256": "bd11c755bf975d6148836b40accda0ecb8cb11f27073475c470ece37e61cdb98",
+      "wait_method": "Popen.communicate"
+    },
+    {
+      "actual_timeout_seconds": 120,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "-w",
+        "/build-hwen-91bf/hwen-control-recovery-01",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:24:37.508456+00:00",
+      "forced_cleanup": false,
+      "label": "original-paired-terminal",
+      "owned_identity": {
+        "pgid": 2737001,
+        "pid": 2737001,
+        "sid": 2737001,
+        "starttime_ticks": 51468428
+      },
+      "pid": 2737001,
+      "started_utc": "2026-11-30T18:24:19.629029+00:00",
+      "stderr": "",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "{\"inventory_or_control_action_executed\": false, \"observed_utc\": \"2026-11-30T18:24:37.443778+00:00\", \"phase_log\": {\"path\": \"/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/verify-source.log\", \"stat_after\": {\"st_ctime_ns\": 1796055779633134986, \"st_dev\": 113, \"st_gid\": 0, \"st_ino\": 21990960, \"st_mode\": 33152, \"st_mtime_ns\": 1796055779633134986, \"st_nlink\": 1, \"st_size\": 0, \"st_uid\": 0}, \"stat_before\": {\"st_ctime_ns\": 1796055779633134986, \"st_dev\": 113, \"st_gid\": 0, \"st_ino\": 21990960, \"st_mode\": 33152, \"st_mtime_ns\": 1796055779633134986, \"st_nlink\": 1, \"st_size\": 0, \"st_uid\": 0}, \"tail_base64\": \"\", \"tail_bytes\": 0}, \"rows\": {\"outer-result.json\": {\"bytes\": 18957, \"path\": \"/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01-wrapper-result.json\", \"raw_zlib_base64\": \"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\", \"sha256\": \"4a04662c597e1ff31ad9c75a4cd78c0d893379b596099444548a2db7ada23b5a\", \"stat_after\": {\"st_ctime_ns\": 1796062990133678183, \"st_dev\": 113, \"st_gid\": 0, \"st_ino\": 21999512, \"st_mode\": 33152, \"st_mtime_ns\": 1796062989771658702, \"st_nlink\": 1, \"st_size\": 18957, \"st_uid\": 0}, \"stat_before\": {\"st_ctime_ns\": 1796062990133678183, \"st_dev\": 113, \"st_gid\": 0, \"st_ino\": 21999512, \"st_mode\": 33152, \"st_mtime_ns\": 1796062989771658702, \"st_nlink\": 1, \"st_size\": 18957, \"st_uid\": 0}, \"summary\": {\"complete\": false, \"elapsed_seconds\": 7218.375986242958, \"ended_utc\": \"2026-11-30T18:23:09.771800+00:00\", \"error\": \"ValueError('media construction child failed')\", \"finished_utc\": null, \"passed\": false, \"schema\": \"tb371fc-hwen-baseline-source-recovery-outer-v1\", \"started_utc\": \"2026-11-30T16:22:51.400464+00:00\"}}, \"producer-result.json\": {\"bytes\": 11443, \"path\": \"/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/recovery-result.json\", \"raw_zlib_base64\": \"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\", \"sha256\": \"06b3e09c1f2aece99241c5f34cabf6f1b7c0504655761088932016cdf402d66f\", \"stat_after\": {\"st_ctime_ns\": 1796062980972185191, \"st_dev\": 113, \"st_gid\": 0, \"st_ino\": 21998822, \"st_mode\": 33152, \"st_mtime_ns\": 1796062980591164688, \"st_nlink\": 1, \"st_size\": 11443, \"st_uid\": 0}, \"stat_before\": {\"st_ctime_ns\": 1796062980972185191, \"st_dev\": 113, \"st_gid\": 0, \"st_ino\": 21998822, \"st_mode\": 33152, \"st_mtime_ns\": 1796062980591164688, \"st_nlink\": 1, \"st_size\": 11443, \"st_uid\": 0}, \"summary\": {\"complete\": false, \"elapsed_seconds\": 7201.708936728013, \"ended_utc\": null, \"error\": \"TimeoutExpired(['python3', '-B', '/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py', 'inventory', '--legacy', '/build-hwen-91bf/hwen-control-recovery-01/ktz-sync-repo02/scripts/research/system-kernel/research7-rpmh-clock/build_rpmh_candidate.py', '--source', '/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux', '--output', '/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/source-before.json'], 7199.999910375)\", \"finished_utc\": \"2026-11-30T18:23:00.591693+00:00\", \"passed\": false, \"schema\": \"tb371fc-hwen-baseline-source-recovery-v1\", \"started_utc\": \"2026-11-30T16:22:58.893254+00:00\"}}}, \"schema\": \"tb371fc-baseline-original-paired-terminal-capture-v1\"}\n",
+      "stdout_bytes": 10562,
+      "stdout_sha256": "a9155a0906d7b4ed7e5608e56ac6487fd4b692d4470f2dc2ded132533c2128ce",
+      "wait_method": "Popen.communicate"
+    },
+    {
+      "actual_timeout_seconds": 30,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Running\":{{json .State.Running}},\"StartedAt\":{{json .State.StartedAt}},\"Pid\":{{json .State.Pid}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:24:39.230397+00:00",
+      "forced_cleanup": false,
+      "label": "inspect-after",
+      "owned_identity": {
+        "pgid": 2737538,
+        "pid": 2737538,
+        "sid": 2737538,
+        "starttime_ticks": 51470217
+      },
+      "pid": 2737538,
+      "started_utc": "2026-11-30T18:24:37.512019+00:00",
+      "stderr": "",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "{\"Id\":\"c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9\",\"Running\":true,\"StartedAt\":\"2026-11-25T18:00:08.385204118Z\",\"Pid\":2043602,\"Image\":\"sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b\"}\n",
+      "stdout_bytes": 230,
+      "stdout_sha256": "bd11c755bf975d6148836b40accda0ecb8cb11f27073475c470ece37e61cdb98",
+      "wait_method": "Popen.communicate"
+    }
+  ],
+  "elapsed_seconds": 20.953744093014393,
+  "finished_utc": "2026-11-30T18:24:39.230681+00:00",
+  "observation": {
+    "bytes": 10562,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery-terminal01/observation.json",
+    "sha256": "a9155a0906d7b4ed7e5608e56ac6487fd4b692d4470f2dc2ded132533c2128ce"
+  },
+  "passed": true,
+  "read_only": true,
+  "schema": "tb371fc-baseline-terminal-capture-host-v1",
+  "started_utc": "2026-11-30T18:24:18.276951+00:00"
+}

@@ -1,0 +1,120 @@
+{
+  "actual_recovery_summary": {
+    "bytes": 16725,
+    "complete": true,
+    "passed": true,
+    "restored_source_count": 9,
+    "result": "/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/recovery-result.json",
+    "sha256": "76771fc24e330d828d9b0d134d66da8dc2b88286904e61c480513c938c6ec84c",
+    "source_bytes_modified": false,
+    "tests_executed": false
+  },
+  "actual_timeout_seconds": 294.2756196419941,
+  "already_reaped_ECHILD": true,
+  "argv": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "docker",
+    "exec",
+    "-i",
+    "-w",
+    "/build-hwen-91bf/hwen-control-recovery-01",
+    "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "python3",
+    "-B",
+    "-"
+  ],
+  "automatic_retry_permitted": false,
+  "child_reaped": true,
+  "child_started": true,
+  "client_budget_seconds": 300,
+  "elapsed_seconds": 30.355069352022838,
+  "exit_code": 0,
+  "finished_utc": "2026-11-30T15:25:52.971593+00:00",
+  "fixed_container_before": [
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    },
+    {
+      "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "Name": "/tb371fc-build-ssd-20261123",
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z"
+    }
+  ],
+  "forced_cleanup": false,
+  "host_finished_utc": "2026-11-30T15:25:52.971661+00:00",
+  "host_started_utc": "2026-11-30T15:25:22.616606+00:00",
+  "inspection_child": {
+    "actual_timeout_seconds": 60,
+    "already_reaped_ECHILD": true,
+    "argv": [
+      "sudo",
+      "-n",
+      "/usr/sbin/pct",
+      "exec",
+      "102",
+      "--",
+      "docker",
+      "inspect",
+      "--format",
+      "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+      "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "tb371fc-build-ssd-20261123"
+    ],
+    "child_reaped": true,
+    "child_started": true,
+    "exit_code": 0,
+    "finished_utc": "2026-11-30T15:25:24.340742+00:00",
+    "forced_cleanup": false,
+    "owned_identity": {
+      "pgid": 2426263,
+      "pid": 2426263,
+      "sid": 2426263,
+      "starttime_ticks": 50394727
+    },
+    "pid": 2426263,
+    "started_utc": "2026-11-30T15:25:22.616699+00:00",
+    "stderr": "",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout": "{\"Id\":\"c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9\",\"Name\":\"/tb371fc-build-ssd-20261123\",\"Running\":true,\"Pid\":2043602,\"StartedAt\":\"2026-11-25T18:00:08.385204118Z\",\"Image\":\"sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b\"}\n{\"Id\":\"c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9\",\"Name\":\"/tb371fc-build-ssd-20261123\",\"Running\":true,\"Pid\":2043602,\"StartedAt\":\"2026-11-25T18:00:08.385204118Z\",\"Image\":\"sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b\"}\n",
+    "stdout_bytes": 534,
+    "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+    "wait_method": "Popen.communicate"
+  },
+  "owned_identity": {
+    "pgid": 2426329,
+    "pid": 2426329,
+    "sid": 2426329,
+    "starttime_ticks": 50394899
+  },
+  "pid": 2426329,
+  "recipe": {
+    "bytes": 76413,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-owned-tree-fd-recovery01-host.py",
+    "sha256": "838775ab9122fc00b94a2086d0fa33afac7adf6437d035a9bedcc3e04f5ed5e8"
+  },
+  "schema": "tb371fc-owned-tree-fd-recovery-host-v1",
+  "source_payload_sha256": "5ba93bdd8594d5a446510eaa8dc24b24a3e56310a2d085a6f0537cf23dcfd124",
+  "started_utc": "2026-11-30T15:25:24.340969+00:00",
+  "stderr": "",
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout": "{\"bytes\": 16725, \"complete\": true, \"passed\": true, \"restored_source_count\": 9, \"result\": \"/build-hwen-91bf/hwen-control-recovery-01/hwen-owned-tree-fd-preparation01/recovery-result.json\", \"sha256\": \"76771fc24e330d828d9b0d134d66da8dc2b88286904e61c480513c938c6ec84c\", \"source_bytes_modified\": false, \"tests_executed\": false}\n",
+  "stdout_bytes": 323,
+  "stdout_sha256": "6a182b493e5188d6799569a54f725e8e5a01727cb5cd63803b4627970ca18825",
+  "tests_executed": false,
+  "wait_method": "Popen.communicate"
+}

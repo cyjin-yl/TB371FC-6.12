@@ -1,0 +1,85 @@
+{
+  "schema": "tb371fc-hwen-runtime-dt-wrapper-v1",
+  "complete": true,
+  "argv": [
+    "python3",
+    "-B",
+    "/work/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/derive_native_hwen_dtb.py",
+    "--repo",
+    "/work/continue-91bf-linux/ktz-sync-repo",
+    "--work",
+    "/build-hwen-91bf/native-display-hwen-dt-91bf-01"
+  ],
+  "source_before": {
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98",
+      "dev": 53,
+      "ino": 4762816,
+      "mtime_ns": 1796021146415004294,
+      "ctime_ns": 1796021146415004294
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "dev": 53,
+      "ino": 4762718,
+      "mtime_ns": 1796020366374377732,
+      "ctime_ns": 1796020366374377732
+    }
+  },
+  "started_utc": "2026-11-30T06:56:06.968692+00:00",
+  "child_started": true,
+  "child_reaped": true,
+  "exit_code": 0,
+  "guest_executed": false,
+  "kernel_build_started": false,
+  "old_initrd_or_private_key_read": false,
+  "pid": 370058,
+  "source_after": {
+    "derive_native_hwen_dtb.py": {
+      "bytes": 17485,
+      "sha256": "0e5f3d209c2429460d67ae79ab8d30a598a2430fa72a321ca6a93274b9fb0c98",
+      "dev": 53,
+      "ino": 4762816,
+      "mtime_ns": 1796021146415004294,
+      "ctime_ns": 1796021146415004294
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "dev": 53,
+      "ino": 4762718,
+      "mtime_ns": 1796020366374377732,
+      "ctime_ns": 1796020366374377732
+    }
+  },
+  "source_unchanged": true,
+  "dt_receipt": {
+    "path": "/build-hwen-91bf/native-display-hwen-dt-91bf-01/dt-result.json",
+    "bytes": 7181,
+    "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+  },
+  "dtb": {
+    "bytes": 127416,
+    "path": "/build-hwen-91bf/native-display-hwen-dt-91bf-01/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+    "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476",
+    "stat": {
+      "st_ctime_ns": 1796021769436675295,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21868621,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796021769436675295,
+      "st_nlink": 1,
+      "st_size": 127416,
+      "st_uid": 0
+    }
+  },
+  "finished_utc": "2026-11-30T06:56:09.905636+00:00",
+  "elapsed_seconds": 2.926092625944875,
+  "log": {
+    "bytes": 153494,
+    "sha256": "5c4b15786fee9db336ae5b2b261b032394990f8ca991f88944bace2b48abaeef"
+  }
+}

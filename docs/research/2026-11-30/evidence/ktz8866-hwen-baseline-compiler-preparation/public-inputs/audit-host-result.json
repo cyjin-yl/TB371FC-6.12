@@ -1,0 +1,155 @@
+{
+  "build_or_guest_executed": false,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:56:14.933697+00:00",
+      "forced_cleanup": false,
+      "name": "inspect-before",
+      "owned_identity": {
+        "pgid": 2578663,
+        "pid": 2578663,
+        "sid": 2578663,
+        "starttime_ticks": 50939858
+      },
+      "pid": 2578663,
+      "started_utc": "2026-11-30T16:56:13.929447+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 44.99999861000106,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "-w",
+        "/build-hwen-91bf",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-c",
+        "from pathlib import Path\nimport datetime,hashlib,json,os,signal,stat,sys,time,traceback\nROOT=Path('/build-hwen-91bf/hwen-control-recovery-01')\nOUT=ROOT/'historical-public-inputs-audit01'\nKEYS=('st_dev','st_ino','st_mode','st_uid','st_gid','st_nlink','st_size','st_mtime_ns','st_ctime_ns')\nMAP_SHA='b08c09ddd306493a4520900b358ff958eea0d0d42240252bf650a1dc667c2624'\ndef require(ok,msg):\n if not ok:raise RuntimeError(msg)\ndef now():return datetime.datetime.now(datetime.timezone.utc).isoformat()\ndef stamp(p):\n s=p.lstat();return {k:getattr(s,k) for k in KEYS}\ndef timeout(*_):raise TimeoutError('historical public-input audit deadline')\nsignal.signal(signal.SIGALRM,timeout);signal.alarm(300)\nstarted=time.monotonic()\nraw=sys.stdin.buffer.read(65537)\nrequire(len(raw)==16104 and hashlib.sha256(raw).hexdigest()==MAP_SHA,'exact reviewed closed origin map')\nmapping=json.loads(raw)\nrequire(len(mapping)==43,'closed 43-origin table')\nlost=[(k,v) for k,v in mapping.items() if v['actual_path'] is None]\nrequire(len(lost)==1 and lost[0][0]=='/work/r7-rpmh-clock-display-91bf-01/out/certs/signing_key.x509' and lost[0][1]['identity']=={'bytes':1324,'sha256':'8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893'},'only witnessed unavailable public DER')\nrequire(os.geteuid()==0 and ROOT.resolve(strict=True)==ROOT and not os.path.lexists(OUT),'fresh fixed control output')\ns=stamp(ROOT);require([s[k] for k in ('st_dev','st_ino','st_mode','st_uid','st_gid')]==[113,21981681,16832,0,0],'control root identity')\nos.umask(0o077);OUT.mkdir(mode=0o700)\nrecord={'schema':'tb371fc-hwen-historical-public-input-audit-v1','started_utc':now(),'complete':False,'passed':False,'origin_map_sha256':MAP_SHA,'origin_bindings':{},'unique_current_files':{},'unavailable_origin':lost[0][0],'unavailable_payload_read':False,'original_namespace_continuity_claimed':False,'source_files_modified':False,'private_key_read':False,'recovery_manifest_created':False,'compiler_closure_created':False,'baseline_recovery_qualified':False,'build_or_guest_executed':False}\ndef check():\n if time.monotonic()-started>=295:raise TimeoutError('audit work budget')\ndef read(path,wanted):\n check();p=Path(path);before=stamp(p)\n require(p.is_absolute() and p.resolve(strict=True)==p and stat.S_ISREG(before['st_mode']) and before['st_nlink']==1 and before['st_uid']==before['st_gid']==0,'ordinary canonical public file')\n require(before['st_size']==wanted['bytes']<=32*1024**2,'public file exact size/bound')\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC);h=hashlib.sha256();count=0\n try:\n  require(all(getattr(os.fstat(fd),k)==v for k,v in before.items()),'opened public identity differs')\n  while True:\n   check();part=os.read(fd,1024**2)\n   if not part:break\n   count+=len(part);require(count<=wanted['bytes'],'public file grew');h.update(part)\n  require(count==wanted['bytes'] and h.hexdigest()==wanted['sha256'],'public original-byte pin differs: '+path)\n  require(stamp(p)==before and all(getattr(os.fstat(fd),k)==v for k,v in before.items()),'public file changed while hashing')\n finally:os.close(fd)\n return {'path':path,'bytes':count,'sha256':h.hexdigest(),'stat':before}\ntry:\n for origin,spec in mapping.items():\n  path=spec['actual_path']\n  if path is None:\n   row={'origin_path':origin,'historical_identity':spec['identity'],'resolution':spec['resolution'],'actual_file':None}\n  else:\n   if path not in record['unique_current_files']:record['unique_current_files'][path]=read(path,spec['identity'])\n   actual=record['unique_current_files'][path]\n   require({k:actual[k] for k in ('bytes','sha256')}==spec['identity'],'two origins disagree about one actual copy')\n   row={'origin_path':origin,'historical_identity':spec['identity'],'resolution':spec['resolution'],'actual_file':actual}\n  record['origin_bindings'][origin]=row\n for path,row in record['unique_current_files'].items():\n  check();require(stamp(Path(path))==row['stat'],'public input changed after audit')\n require(len(record['origin_bindings'])==43 and len(record['unique_current_files'])==40,'exact origin and unique file counts')\n record.update(complete=True,passed=True,origin_count=43,available_origin_count=42,unique_current_file_count=40,source_before_after_equal=True,unique_bytes_hashed=sum(x['bytes'] for x in record['unique_current_files'].values()))\nexcept BaseException:record['error']=traceback.format_exc()\nfinally:\n signal.alarm(0);record.update(finished_utc=now(),elapsed_seconds=time.monotonic()-started)\n b=(json.dumps(record,sort_keys=True,indent=2)+'\\n').encode()\n p=OUT/'result.json'\n with p.open('xb') as f:f.write(b);f.flush();os.fsync(f.fileno())\n require(p.read_bytes()==b,'audit result readback')\n print(json.dumps({'passed':record['passed'],'complete':record['complete'],'result':{'path':str(p),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},'available_origin_count':record.get('available_origin_count'),'unique_current_file_count':record.get('unique_current_file_count'),'unique_bytes_hashed':record.get('unique_bytes_hashed'),'error':record.get('error')},sort_keys=True))\nraise SystemExit(0 if record['passed'] else 1)\n"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:56:32.950702+00:00",
+      "forced_cleanup": false,
+      "name": "audit-public-origins",
+      "owned_identity": {
+        "pgid": 2578711,
+        "pid": 2578711,
+        "sid": 2578711,
+        "starttime_ticks": 50939959
+      },
+      "pid": 2578711,
+      "started_utc": "2026-11-30T16:56:14.935122+00:00",
+      "stdout_bytes": 350,
+      "stdout_sha256": "f750bf46916482be1f0f1028146bb3e5b874e68236b3ff16c21fbb3d2d07aa2c",
+      "timeout_seconds": 359.99999793001916,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "tb371fc-build-ssd-20261123"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:56:34.161482+00:00",
+      "forced_cleanup": false,
+      "name": "inspect-after",
+      "owned_identity": {
+        "pgid": 2579286,
+        "pid": 2579286,
+        "sid": 2579286,
+        "starttime_ticks": 50941761
+      },
+      "pid": 2579286,
+      "started_utc": "2026-11-30T16:56:32.952164+00:00",
+      "stdout_bytes": 534,
+      "stdout_sha256": "2c250a17a8ad0325377e7c9a4b1c7d922a260cdfb00ddfc84d270a3195a76d46",
+      "timeout_seconds": 44.99999866000144,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "docker_outcome": {
+    "available_origin_count": 42,
+    "complete": true,
+    "error": null,
+    "passed": true,
+    "result": {
+      "bytes": 64808,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/historical-public-inputs-audit01/result.json",
+      "sha256": "b46aae34b372f5977d887b2ba4999439b3af8024cd293272bdebfbe2295c7a13"
+    },
+    "unique_bytes_hashed": 70764802,
+    "unique_current_file_count": 40
+  },
+  "elapsed_seconds": 20.234305010002572,
+  "finished_utc": "2026-11-30T16:56:34.163041+00:00",
+  "host_budget_seconds": 480,
+  "instance_unchanged": true,
+  "passed": true,
+  "recipe_sha256": "d89924670c8ccb3d30895cd4d5c3ce2060b729ca6d703092b9c47421ca25ab44",
+  "schema": "tb371fc-hwen-historical-public-input-audit-host-v1",
+  "started_utc": "2026-11-30T16:56:13.928754+00:00"
+}

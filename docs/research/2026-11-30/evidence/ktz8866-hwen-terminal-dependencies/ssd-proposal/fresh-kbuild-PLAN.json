@@ -1,0 +1,43 @@
+{
+  "schema": "tb371fc-hwen-fresh-ssd-kbuild-contract-proposal-v1",
+  "status": "static-plan-only",
+  "actual_build_qualified": false,
+  "storage_speedup_verified": false,
+  "new_container_created": false,
+  "seed_or_private_payload_read": false,
+  "old_output_reused": false,
+  "source_contract": "pending-independent-ordered-source-reconstruction-receipt",
+  "proposed_candidate_schema": "tb371fc-rpmh-hwen-fresh-ssd-candidate-v1",
+  "proposed_profile": "r7-native-display-hwen-fresh-ssd-v1",
+  "input_identities": {
+    "source_inventory": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+    "baseline_inventory": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31",
+    "configuration": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+    "module_paths": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+  },
+  "new_public_certificate_sha256": null,
+  "new_image_sha256": null,
+  "new_module_signatures_sha256": null,
+  "new_module_abi_sha256": null,
+  "new_container_identity": null,
+  "new_storage_root": null,
+  "total_phase_budgets": null,
+  "release": "6.12.114-tb371fc-research7-rpmh-clock",
+  "module_count": 84,
+  "config_module_sig_force": false,
+  "next_native_requires_explicit_module_sig_enforce_1": true,
+  "old_certificates_for_nonreuse_only": [
+    "8415f5828f7eaa932637a66f6c3e54c1d1ab31e6d093ac8b71fa86b3d5114893",
+    "738331b7e46f1eebb192080c46d34ba66ab6432179ef5b36635b0be2e45b1d8d"
+  ],
+  "old_current_c1_compiler_closure_is_new_container_live_qualification": false,
+  "formal_continuation_sources_changed": false,
+  "evidence": {
+    "public_git_ref": "1f685a74fea765530b23dd7af86d9e39d93fad41",
+    "read_receipt": {
+      "bytes": 5036,
+      "sha256": "bf52ca39fddac858ae7ef01995d9805cc744d31e0501b7a80c99350aea9d9941"
+    }
+  },
+  "linux_primary_reference": "https://www.kernel.org/doc/html/v6.12/admin-guide/module-signing.html"
+}

@@ -1,0 +1,172 @@
+{
+  "capture_identity": {
+    "bytes": 2822526,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01/kernel-userprogs-public-inputs.json",
+    "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6"
+  },
+  "commands": [
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"State\":{\"Running\":{{json .State.Running}},\"Status\":{{json .State.Status}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}},\"Mounts\":{{json .Mounts}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T16:01:28.510849+00:00",
+      "name": "c1-inspect-before",
+      "pid": 2483890,
+      "started_utc": "2026-11-30T16:01:26.900833+00:00",
+      "stdout_bytes": 978,
+      "stdout_sha256": "f019f132d82f169fb5b5d14a7d378aadf83760a86339eb2bd3bab9aef3fe86e7",
+      "timeout_seconds": 90,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "-w",
+        "/build-hwen-91bf",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-u",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "error": "RuntimeError('host orchestration command failed: kernel-userprogs-read')",
+      "exit_code": 1,
+      "finished_utc": "2026-11-30T16:11:26.036910+00:00",
+      "name": "kernel-userprogs-read",
+      "pid": 2483946,
+      "remote_state_requires_inspection": true,
+      "signal_events": [
+        {
+          "result": "skipped-already-reaped",
+          "signal": 15
+        }
+      ],
+      "started_utc": "2026-11-30T16:01:28.512636+00:00",
+      "timeout_seconds": 720,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 1
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": false,
+  "config_identity": {
+    "bytes": 223595,
+    "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/out/.config",
+    "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+  },
+  "elapsed_seconds": 599.1962115429924,
+  "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01.py\", line 246, in main\n    raw=run(\"kernel-userprogs-read\",PREFIX+[\"docker\",\"exec\",\"-i\",\"-w\",\"/build-hwen-91bf\",\n            CONTAINER_ID,\"python3\",\"-u\",\"-B\",\"-\"],input_text=JOB,timeout=remaining_seconds(720))\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01.py\", line 92, in run\n    require(row['exit_code']==0,'host orchestration command failed: '+name)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01.py\", line 25, in require\n    if not ok:raise RuntimeError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: host orchestration command failed: kernel-userprogs-read\n",
+  "finished_utc": "2026-11-30T16:11:26.096015+00:00",
+  "fixed_container_id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+  "fixed_image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+  "fixed_name": "/tb371fc-build-ssd-20261123",
+  "fixed_pid": 2043602,
+  "fixed_started_at": "2026-11-25T18:00:08.385204118Z",
+  "guest_build_make_clang_or_media_started": false,
+  "host_budget_seconds": 900,
+  "instance_before": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": true,
+        "Source": "/tank/hot/tb371fc-build-20261123",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/linux-6.12.114.tar.xz",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/downloads/linux-6.12.114.tar.xz",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/seed/source-manifest.json",
+        "Mode": "",
+        "Propagation": "rslave",
+        "RW": false,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/source-manifest.json",
+        "Type": "bind"
+      }
+    ],
+    "Name": "/tb371fc-build-ssd-20261123",
+    "State": {
+      "Pid": 2043602,
+      "Running": true,
+      "StartedAt": "2026-11-25T18:00:08.385204118Z",
+      "Status": "running"
+    }
+  },
+  "old_timed_out_actions_replayed": false,
+  "passed": false,
+  "read_only": true,
+  "recipe": {
+    "bytes": 26761,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01.py",
+    "sha256": "c03bafabd285eb51d8fef1491377bc66b564b456cecc13198cb37b4daef7d7a8"
+  },
+  "schema": "tb371fc-kernel-userprogs-public-closure-host-v1",
+  "single_docker_exec_requested": true,
+  "source_or_out_writes": false,
+  "source_root": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+  "started_utc": "2026-11-30T16:01:26.900043+00:00",
+  "unknown_remote_state_requires_inspection_without_retry": true,
+  "worker_budget_seconds": 600,
+  "worker_source": {
+    "bytes": 10606,
+    "sha256": "4aa366bc95bb84427e7630f2d2c82c4a8368de4fd938c0b2a5be844a18becba1"
+  }
+}

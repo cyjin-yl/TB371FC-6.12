@@ -1,0 +1,42 @@
+{
+  "OwnedTree_unchanged": true,
+  "files": {
+    "diff": {
+      "bytes": 4550,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/terminal-change.diff",
+      "sha256": "b24b7eea161aac7bc1b010e3dc1663ca1f51d77989dc7e26602047d23e83a18b"
+    },
+    "source": {
+      "bytes": 38126,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/run_media.py",
+      "sha256": "d7a167099064d485439426fc50864ead04898812e45fcc389ed98b8bd26ce8c8"
+    },
+    "test": {
+      "bytes": 5623,
+      "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/test_terminal.py",
+      "sha256": "50b153a74d5c2051c9acfbd30fb1e18f7f1e62754402396d5a9bba97146d1853"
+    }
+  },
+  "media_constructed": false,
+  "only_changed_Launch_method": "publish_terminal",
+  "prior_lifecycle_receipt": {
+    "bytes": 15985,
+    "path": "/work/continue-91bf-linux/hwen-media-wrapper-preparation02/selfcheck-01/result.json",
+    "sha256": "6e6c1e0be32e9d1b22d87eb3d5dbfb9652185126bf83c35373dfd0fa1aa7c8a9"
+  },
+  "schema": "tb371fc-hwen-outer03-source-preparation-v1",
+  "tests_executed": false,
+  "unchanged_Launch_methods": [
+    "__init__",
+    "check",
+    "read",
+    "load",
+    "preflight",
+    "checkpoint",
+    "stop_owned",
+    "run_child",
+    "terminal_outcome",
+    "validate_media",
+    "run"
+  ]
+}

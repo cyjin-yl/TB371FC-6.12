@@ -1,0 +1,1294 @@
+{
+  "actual_tar_argv": [
+    "tar",
+    "--sort=name",
+    "--format=posix",
+    "--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime",
+    "--numeric-owner",
+    "--acls",
+    "--selinux",
+    "--xattrs",
+    "--xattrs-include=*",
+    "-cf",
+    "-",
+    "-C",
+    "/work/fedora-input-system-v5/rootfs",
+    "."
+  ],
+  "cancelled_signal": null,
+  "captured_event_count": 63,
+  "captured_process_identity_events": [
+    {
+      "data": {
+        "fixed_container_id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+        "pgrp": 268,
+        "pid": 268,
+        "pid_namespace": "fixed-docker-container",
+        "ppid": 0,
+        "session": 268,
+        "starttime_ticks": 54810125,
+        "stat_bytes": 286,
+        "stat_sha256": "342a7247516b598a480c5a3ff1a90f8c4da55a00146150512a12100281427f0e"
+      },
+      "elapsed_seconds": 1.4730435879901052,
+      "kind": "worker-start",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 0
+    },
+    {
+      "data": {
+        "argv": [
+          "tar",
+          "--sort=name",
+          "--format=posix",
+          "--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime",
+          "--numeric-owner",
+          "--acls",
+          "--selinux",
+          "--xattrs",
+          "--xattrs-include=*",
+          "-cf",
+          "-",
+          "-C",
+          "/work/fedora-input-system-v5/rootfs",
+          "."
+        ],
+        "identity": {
+          "fixed_container_id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+          "pgrp": 274,
+          "pid": 274,
+          "pid_namespace": "fixed-docker-container",
+          "ppid": 268,
+          "session": 274,
+          "starttime_ticks": 54812299,
+          "stat_bytes": 293,
+          "stat_sha256": "53aae2725e509f38c3aa2e8dc643ea7329f87baf385f146dc610c16791842259"
+        },
+        "pid": 274,
+        "pidfd_opened": false,
+        "worker": {
+          "fixed_container_id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+          "pgrp": 268,
+          "pid": 268,
+          "pid_namespace": "fixed-docker-container",
+          "ppid": 0,
+          "session": 268,
+          "starttime_ticks": 54810125,
+          "stat_bytes": 286,
+          "stat_sha256": "342a7247516b598a480c5a3ff1a90f8c4da55a00146150512a12100281427f0e"
+        }
+      },
+      "elapsed_seconds": 3.075664519914426,
+      "kind": "child-start",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 1
+    }
+  ],
+  "captured_progress_events": [
+    {
+      "data": {
+        "bytes": 166686720,
+        "content_qualified": false,
+        "prefix_sha256": "c021aa7123d5328e60e826c646aeb72b9516fd817e42063622b3beabf956302a",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 33.29524299094919,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 2
+    },
+    {
+      "data": {
+        "bytes": 173465600,
+        "content_qualified": false,
+        "prefix_sha256": "973ec4c695ce7eab0c1c46777cf4734a4bc0706fc74674531185339cc25adb74",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 63.53557609801646,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 3
+    },
+    {
+      "data": {
+        "bytes": 204410880,
+        "content_qualified": false,
+        "prefix_sha256": "9ccd156eb5233cc131d3b5e6a7762722685ff6a8f7ff07637297bfae70bd568b",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 93.6911898299586,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 4
+    },
+    {
+      "data": {
+        "bytes": 225124352,
+        "content_qualified": false,
+        "prefix_sha256": "fe321ce85bff2f105aef1c508174bba040b9b0a8032b9e117d830d7abfebf86e",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 123.70912718994077,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 5
+    },
+    {
+      "data": {
+        "bytes": 248133632,
+        "content_qualified": false,
+        "prefix_sha256": "81f3030305d7e3b9be35649603038e0c7325025dae4334a575ae134f2176f0b1",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 153.91242246096954,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 6
+    },
+    {
+      "data": {
+        "bytes": 269760512,
+        "content_qualified": false,
+        "prefix_sha256": "d08994dfae728539b244c71a82a62f4e5942eb8d83a7d77dab6a6d825e115739",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 183.97416101500858,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 7
+    },
+    {
+      "data": {
+        "bytes": 284639232,
+        "content_qualified": false,
+        "prefix_sha256": "e8bafabb7e9a0af573dbc19918d58629dce73689dd6bc3b375fab38336ce3c20",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 214.1166371429572,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 8
+    },
+    {
+      "data": {
+        "bytes": 286461952,
+        "content_qualified": false,
+        "prefix_sha256": "d350ce2746d1e79625610455015cb5c469bb8a876bc77766993fb233c7ac3bdc",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 244.12138229596894,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 9
+    },
+    {
+      "data": {
+        "bytes": 311736320,
+        "content_qualified": false,
+        "prefix_sha256": "4158c81063ce5889b3da5b84fce08b08dbe3ee19ad4be2d977919fc8d2e41cba",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 274.34709487098735,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 10
+    },
+    {
+      "data": {
+        "bytes": 323307520,
+        "content_qualified": false,
+        "prefix_sha256": "c90c499b3ee3da75288f9c16e058658e4d1c96e2dbe6ebdbc9db2b1b7e12d247",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 304.39234273391776,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 11
+    },
+    {
+      "data": {
+        "bytes": 324001792,
+        "content_qualified": false,
+        "prefix_sha256": "26a0296229b8fdd4abb0f8c0b43e6711270f264e7541e446c310afd3efd7e410",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 334.45618686801754,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 12
+    },
+    {
+      "data": {
+        "bytes": 324352000,
+        "content_qualified": false,
+        "prefix_sha256": "e6c64c64d7ae12a1a80d5d9cb6ad6a2b2f4895ede98ea0d4d5fed1df1284e831",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 364.64833595999517,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 13
+    },
+    {
+      "data": {
+        "bytes": 326359040,
+        "content_qualified": false,
+        "prefix_sha256": "49e1557eeddd4f0ac80551bb7eb15b789e29bf1ca86856d17149c70b919b7291",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 394.6913692660164,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 14
+    },
+    {
+      "data": {
+        "bytes": 334702592,
+        "content_qualified": false,
+        "prefix_sha256": "56b30f45eb4f61a7771810a98a2209f959b2c3126a7d72486dbba99be09d7504",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 424.78780948591884,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 15
+    },
+    {
+      "data": {
+        "bytes": 349317120,
+        "content_qualified": false,
+        "prefix_sha256": "a9b1e9c878e145cea0a74abef4d6b60fdfe2214031fdaf725ab66ba6459ed446",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 455.0053299819119,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 16
+    },
+    {
+      "data": {
+        "bytes": 369467392,
+        "content_qualified": false,
+        "prefix_sha256": "d64b453809020f30ac97e3f1178fb4db8fece3d9e8a0486c8e0c2024265054f7",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 485.01540301996283,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 17
+    },
+    {
+      "data": {
+        "bytes": 388874240,
+        "content_qualified": false,
+        "prefix_sha256": "46b79ec33ac2ca46602d82090a584c3a126da58f7ec0032c82711c104b186a0c",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 515.2435486239847,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 18
+    },
+    {
+      "data": {
+        "bytes": 558907392,
+        "content_qualified": false,
+        "prefix_sha256": "54e6307ea65c4883a18d2874f77b58ac7a56fb746f3a8023c6c745a55d36bf61",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 545.4414202509215,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 19
+    },
+    {
+      "data": {
+        "bytes": 601423872,
+        "content_qualified": false,
+        "prefix_sha256": "bcd21daad54a99063c52ab5f1e2e9e81e82e43b7c069ec5e04c59975bce36c7b",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 575.4715464789188,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 20
+    },
+    {
+      "data": {
+        "bytes": 730757120,
+        "content_qualified": false,
+        "prefix_sha256": "ee5cc03d21df3c66f6f2c6c036a705d6bb4500ecf3cc9a083ff5e32da17b16c7",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 605.5144771009218,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 21
+    },
+    {
+      "data": {
+        "bytes": 748298240,
+        "content_qualified": false,
+        "prefix_sha256": "4cb7b386d86ed1847ce9d4be7b9f38259a3c8ff912b0f96bb201228041531878",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 635.6531512970105,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 22
+    },
+    {
+      "data": {
+        "bytes": 788918272,
+        "content_qualified": false,
+        "prefix_sha256": "6ba6ad60c7348f14c6eada297a06c3129ae58b587035ce506deb585e8a92fba2",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 665.7270196009194,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 23
+    },
+    {
+      "data": {
+        "bytes": 940869632,
+        "content_qualified": false,
+        "prefix_sha256": "f5f7891f6b0ba1bbde2bd0a66166dbe42b356c8d6decd7fafd8a90bd2a498309",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 695.7312916689552,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 24
+    },
+    {
+      "data": {
+        "bytes": 946769920,
+        "content_qualified": false,
+        "prefix_sha256": "c27c5f83dcd2516c99a4f9ef4f00f1ed2b4693193cda83f2b71df4832e3b0b69",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 725.9023094119038,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 25
+    },
+    {
+      "data": {
+        "bytes": 950925312,
+        "content_qualified": false,
+        "prefix_sha256": "f8927efa61b638ce6fe02f7c97292c0d98a38e92e85723de3ea76c20e2b0b935",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 756.0188745469786,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 26
+    },
+    {
+      "data": {
+        "bytes": 957571072,
+        "content_qualified": false,
+        "prefix_sha256": "104802a813644aedabea0ec96b1d6f5ce78084e4a5c3da989645d5d8a877bb8c",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 786.2261997089954,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 27
+    },
+    {
+      "data": {
+        "bytes": 961544192,
+        "content_qualified": false,
+        "prefix_sha256": "8b432487d740e51e6b20888ad605edbf2ca0d81d83fca92b89ff1087893eb60c",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 816.3208143009106,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 28
+    },
+    {
+      "data": {
+        "bytes": 965548032,
+        "content_qualified": false,
+        "prefix_sha256": "6aa676dd423431422b5dea309df94449854214327d833d03f2c0ed93c23089cc",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 846.3396437659394,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 29
+    },
+    {
+      "data": {
+        "bytes": 968458240,
+        "content_qualified": false,
+        "prefix_sha256": "43bc4076fb9f2e1eefca5c27d9cfa8b3b9314eb53f3cf963de2e8a38184a7a1e",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 876.5538383049425,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 30
+    },
+    {
+      "data": {
+        "bytes": 978194432,
+        "content_qualified": false,
+        "prefix_sha256": "1172799b87fa5f991f4778ce3ed08f41086de99f47ff98eb984c905521cfd929",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 906.5608149669133,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 31
+    },
+    {
+      "data": {
+        "bytes": 980549632,
+        "content_qualified": false,
+        "prefix_sha256": "6a5e41f186d4265a331e9d2dc8f8dced0d543ce282e6a7e64149cdfe64082eb9",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 936.7239902809961,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 32
+    },
+    {
+      "data": {
+        "bytes": 984739840,
+        "content_qualified": false,
+        "prefix_sha256": "2ec1ebf13ccd5c51c433d2480254706798b00f576985400167cff0f149f0c55c",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 966.8120211019414,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 33
+    },
+    {
+      "data": {
+        "bytes": 988372992,
+        "content_qualified": false,
+        "prefix_sha256": "98c9115a005d915dc416d60604e90fdf6d23485fe20f07c8e9a0a71a71e4b30b",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 996.8404125979869,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 34
+    },
+    {
+      "data": {
+        "bytes": 1013057536,
+        "content_qualified": false,
+        "prefix_sha256": "ebce1bfc0ee6753122463a265e90f51dea2856d3d767aaaf95d13087c3184565",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1026.9389625899494,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 35
+    },
+    {
+      "data": {
+        "bytes": 1033185280,
+        "content_qualified": false,
+        "prefix_sha256": "849a795528556162848021023ad34b409fe079bc6d60805c7aa4289452cf804d",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1057.1459274429362,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 36
+    },
+    {
+      "data": {
+        "bytes": 1033789440,
+        "content_qualified": false,
+        "prefix_sha256": "8e2c7ed8cf125fe299965b7c3b3c6e1b5411a52fb1311487be85b3a7d2bcad34",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1087.306640765979,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 37
+    },
+    {
+      "data": {
+        "bytes": 1034485760,
+        "content_qualified": false,
+        "prefix_sha256": "5c688089529cfca406a3463a42bd7f525152e38f5322aa522881a4eb3148149d",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1117.4326272939797,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 38
+    },
+    {
+      "data": {
+        "bytes": 1035089920,
+        "content_qualified": false,
+        "prefix_sha256": "3edae069d4086f5dfa83b3dd45a73a7a7a717200835ce8310e1154a19e5a8644",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1147.5167747479863,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 39
+    },
+    {
+      "data": {
+        "bytes": 1035929600,
+        "content_qualified": false,
+        "prefix_sha256": "d5e9fae24d06187c831c2db0961ce9223de4541efe5a09a5321402f897769311",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1177.6838627409888,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 40
+    },
+    {
+      "data": {
+        "bytes": 1067210752,
+        "content_qualified": false,
+        "prefix_sha256": "9204a0cd9b120de40b9d9fc165fb5f531d0c9b470e09b92fed922836605ab52c",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1207.7505158300046,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 41
+    },
+    {
+      "data": {
+        "bytes": 1068675072,
+        "content_qualified": false,
+        "prefix_sha256": "6bedbe57812d4dec27a5269750033bf8d5247ad65b29304109b7d9eff2707d66",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1237.830625528004,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 42
+    },
+    {
+      "data": {
+        "bytes": 1070325760,
+        "content_qualified": false,
+        "prefix_sha256": "2fe1aceeb150d1a5aaa0bff0541e74d455c8792ab3af3e97588aa1af5321878d",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1267.8470749449916,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 43
+    },
+    {
+      "data": {
+        "bytes": 1071767552,
+        "content_qualified": false,
+        "prefix_sha256": "67533bbdf80779c23fdf667573148ac8446e64874f4501d3461407d2de54d193",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1297.9977577920072,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 44
+    },
+    {
+      "data": {
+        "bytes": 1073334272,
+        "content_qualified": false,
+        "prefix_sha256": "1f26b38b4f841e5b56b84b4c7983cc3a6f18507fbb2c79a1e82536ee333e7e36",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1328.0363748939708,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 45
+    },
+    {
+      "data": {
+        "bytes": 1074563072,
+        "content_qualified": false,
+        "prefix_sha256": "26f50c73b14e06cfd2a872360e16e63ae0095418fa2bb577fb9df18fe1455437",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1358.0647744300077,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 46
+    },
+    {
+      "data": {
+        "bytes": 1074810880,
+        "content_qualified": false,
+        "prefix_sha256": "13787a057b871588dba3c761fe6a100df9e58ddf8f369f3d70cfcaedad071b86",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1388.1826999369077,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 47
+    },
+    {
+      "data": {
+        "bytes": 1075300352,
+        "content_qualified": false,
+        "prefix_sha256": "6920d693d2ccd4de70a440f15950987e1ebc9b467abd00d4faf2bf26e80ec663",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1418.202813340933,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 48
+    },
+    {
+      "data": {
+        "bytes": 1078016000,
+        "content_qualified": false,
+        "prefix_sha256": "cb3fb0a0756c1a40f85dc5a57912609240445ff8bac9ed0528029f14aa290d6b",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1448.206336133997,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 49
+    },
+    {
+      "data": {
+        "bytes": 1080676352,
+        "content_qualified": false,
+        "prefix_sha256": "67eeccee41c2b81b197091eafac40b02dc84aeb6167fc9276fead0a0eec1a851",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1478.317927150987,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 50
+    },
+    {
+      "data": {
+        "bytes": 1088356352,
+        "content_qualified": false,
+        "prefix_sha256": "ac40ca6109a3f4ea9c0486ae63af2e1cb03b265c369eb14eff6c1c2364da26dc",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1508.4515874279896,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 51
+    },
+    {
+      "data": {
+        "bytes": 1095288832,
+        "content_qualified": false,
+        "prefix_sha256": "0cfd3d76fce497e7cf33f89eb0f86bb2c6415b851b6ddfc6e8488685c961bc3c",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1538.5979394050082,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 52
+    },
+    {
+      "data": {
+        "bytes": 1103091712,
+        "content_qualified": false,
+        "prefix_sha256": "a208f60171fa1adec2b738bb57beaef06ce457ab0eac567186746301012f7073",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1568.84073326597,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 53
+    },
+    {
+      "data": {
+        "bytes": 1110978560,
+        "content_qualified": false,
+        "prefix_sha256": "61a18e6b5ed0df902484f419ce8047aa0431b2b5a1856ea527fc838d02f0d2f8",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1599.0741120249731,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 54
+    },
+    {
+      "data": {
+        "bytes": 1121196032,
+        "content_qualified": false,
+        "prefix_sha256": "5ea613fe3d1d0deb542d11e36b1b5225ae0e1355c46b3d7d0a537d4b56fc1479",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1629.243300322909,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 55
+    },
+    {
+      "data": {
+        "bytes": 1132408832,
+        "content_qualified": false,
+        "prefix_sha256": "4c4de63b4866b38a0a3d6899a4f07395f360ed3868c70de866194ca77fc98391",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1659.3146799739916,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 56
+    },
+    {
+      "data": {
+        "bytes": 1136996352,
+        "content_qualified": false,
+        "prefix_sha256": "973847c47b084139f7c27745ec853d24cb2d25792098438e954e782662e69810",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1689.3653258070117,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 57
+    },
+    {
+      "data": {
+        "bytes": 1137561600,
+        "content_qualified": false,
+        "prefix_sha256": "a2729b8a9752ca7486087857b906929121277902ff6336c1039d1b435d36f91e",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1720.33418114495,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 58
+    },
+    {
+      "data": {
+        "bytes": 1138010112,
+        "content_qualified": false,
+        "prefix_sha256": "1b9002e2b4f22da28c853649794d10dc36ab98c1ff2d41163e33852f3f702c62",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1749.5784753159387,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 59
+    },
+    {
+      "data": {
+        "bytes": 1139066880,
+        "content_qualified": false,
+        "prefix_sha256": "9e0bb46ff12ea25a756e6f750faa88757a88e3bad5774480edff9ea94c0962a6",
+        "tar_stderr_observed_bytes": 0,
+        "whole_stream_complete": false
+      },
+      "elapsed_seconds": 1780.3653427489335,
+      "kind": "progress",
+      "schema": "tb371fc-fedora-v5-qualification-event-v2",
+      "sequence": 60
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}},\"Mounts\":{{json .Mounts}}}",
+        "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T03:41:15.656052+00:00",
+      "name": "fixed-instance-before",
+      "pid": 3712113,
+      "started_utc": "2026-12-01T03:41:14.248436+00:00",
+      "stdout_bytes": 603,
+      "stdout_sha256": "2f22f08613be31fb696841557d4a04ab3ecfd43e530f53e805337a56caf1f725",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "-w",
+        "/",
+        "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+        "python3",
+        "-u",
+        "-B",
+        "-",
+        "--worker-sha256",
+        "805208186d80243e5aacad3ef7b00db7b4f7896e3e12797d578a3416b1435614",
+        "--prior-attempt-resolution-sha256",
+        "d5f20ce1a955705265b55e66138903960b3e2ad16094a6ddee7531198ae076a0"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "error": "RuntimeError('host orchestration command failed: v5-canonical-qualification')",
+      "event_log_bytes_last_synced": 27415,
+      "exit_code": 1,
+      "finished_utc": "2026-12-01T04:11:42.718021+00:00",
+      "name": "v5-canonical-qualification",
+      "pid": 3712161,
+      "remote_state_requires_inspection": true,
+      "signal_events": [
+        {
+          "result": "skipped-already-reaped",
+          "signal": 15
+        }
+      ],
+      "started_utc": "2026-12-01T03:41:15.658206+00:00",
+      "timeout_seconds": 1950,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 1
+        },
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 1,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": false,
+  "container_started": false,
+  "current_observation_is_not_historical_cleanup_proof": true,
+  "elapsed_seconds": 1828.4800523639424,
+  "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2_host.py\", line 451, in main\n    raw=run(\"v5-canonical-qualification\",PREFIX+[\"docker\",\"exec\",\"-i\",\"-w\",\"/\",ID,\n            \"python3\",\"-u\",\"-B\",\"-\",\"--worker-sha256\",WORKER_SHA,\n            \"--prior-attempt-resolution-sha256\",args.prior_attempt_resolution_sha256],\n            input_text=worker,timeout=remaining(WORKER_CLIENT_SECONDS))\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2_host.py\", line 117, in run\n    require(row['exit_code']==0,'host orchestration command failed: '+name)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2_host.py\", line 42, in require\n    if not ok:raise RuntimeError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: host orchestration command failed: v5-canonical-qualification\n",
+  "event_parse_error": null,
+  "finished_utc": "2026-12-01T04:11:42.727867+00:00",
+  "fixed_container_id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+  "fixed_tree": "/work/fedora-input-system-v5/rootfs",
+  "historical_ext4_2332_identity_claimed": false,
+  "historical_tar_exit_code": null,
+  "historical_tar_wait_reap_verified": false,
+  "host_budget_seconds": 2100,
+  "host_client_log_hard_limit_bytes": 524288,
+  "instance_before": {
+    "Id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Driver": "local",
+        "Mode": "z",
+        "Name": "tb371fc-build-20261123",
+        "Propagation": "",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data",
+        "Type": "volume"
+      }
+    ],
+    "Name": "/tb371fc-build-20261123",
+    "Pid": 2053325,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:03:17.129124046Z"
+  },
+  "original_attempt_replayed": false,
+  "original_timeout_wrapper": [
+    "timeout",
+    "--signal=TERM",
+    "--kill-after=10s",
+    "1800s"
+  ],
+  "passed": false,
+  "prerequisite_evidence": {
+    "current_no_matching_or_unclassified_process_observed": true,
+    "current_observation_window_finished_utc": "2026-11-30T19:26:03.263876+00:00",
+    "fixture_scope": "three owned small Python children in C1; no D1/tar/rootfs",
+    "historical_cleanup_status": "unknown: no original tar wait/reap receipt",
+    "historical_tar_exit_code": null,
+    "historical_tar_wait_reap_verified": false,
+    "new_attempt_requires_separate_root_authorization": true,
+    "original_failed_attempt_preserved": true,
+    "receipts": {
+      "current_observation_host": {
+        "bytes": 13556,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/host-result.json",
+        "sha256": "d5f20ce1a955705265b55e66138903960b3e2ad16094a6ddee7531198ae076a0",
+        "stat": {
+          "st_ctime_ns": 1796066764506180923,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206324,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796066764505180868,
+          "st_nlink": 1,
+          "st_size": 13556,
+          "st_uid": 1000
+        }
+      },
+      "current_observation_worker": {
+        "bytes": 3159,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/worker-result.json",
+        "sha256": "b6ea578d5e3bc9e3d20edf0d75ee5a7f7d8344326ce7f967c6706c8f01f22fb1",
+        "stat": {
+          "st_ctime_ns": 1796066763495125519,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206319,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796066763495125519,
+          "st_nlink": 1,
+          "st_size": 3159,
+          "st_uid": 1000
+        }
+      },
+      "fixture_body": {
+        "bytes": 9566,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/actual-evidence/fixture-result.json",
+        "sha256": "9e8843666cedd53d4add9262502e9d778d14b187cd111b5d5c9f767f145f1c0f",
+        "stat": {
+          "st_ctime_ns": 1796066136175749161,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207526,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796066136174749106,
+          "st_nlink": 1,
+          "st_size": 9566,
+          "st_uid": 1000
+        }
+      },
+      "fixture_execution": {
+        "bytes": 39027,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/execution-result.json",
+        "sha256": "7d3dc446915ed603d706a8041a631eb2c72045154dddcbd5225bbb986ca1a1f6",
+        "stat": {
+          "st_ctime_ns": 1796066136174749106,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207524,
+          "st_mode": 33060,
+          "st_mtime_ns": 1796066136173749051,
+          "st_nlink": 1,
+          "st_size": 39027,
+          "st_uid": 1000
+        }
+      },
+      "fixture_host": {
+        "bytes": 20525,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/host-result.json",
+        "sha256": "b18272624af3b2cb08b10276a0c406fbf5857f52f0d95a9cd1d63392419f43ec",
+        "stat": {
+          "st_ctime_ns": 1796066137188804675,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207536,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796066137187804620,
+          "st_nlink": 1,
+          "st_size": 20525,
+          "st_uid": 1000
+        }
+      }
+    }
+  },
+  "prior_attempt_resolution_sha256": "d5f20ce1a955705265b55e66138903960b3e2ad16094a6ddee7531198ae076a0",
+  "qualification_result": {
+    "bytes": 6788,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/qualification-result.json",
+    "sha256": "25b8bc5dfa2ad0d9de25c0c4a4b3a2d0e07436853fd41c1f23b4580fbc9db755",
+    "stat": {
+      "st_ctime_ns": 1796098302726181492,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3474373,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796098302726181492,
+      "st_nlink": 1,
+      "st_size": 6788,
+      "st_uid": 1000
+    }
+  },
+  "schema": "tb371fc-fedora-v5-canonical-qualification-host-v2",
+  "source_before": {
+    "current_observation_host": {
+      "bytes": 13556,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/host-result.json",
+      "sha256": "d5f20ce1a955705265b55e66138903960b3e2ad16094a6ddee7531198ae076a0",
+      "stat": {
+        "st_ctime_ns": 1796066764506180923,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206324,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066764505180868,
+        "st_nlink": 1,
+        "st_size": 13556,
+        "st_uid": 1000
+      }
+    },
+    "current_observation_worker": {
+      "bytes": 3159,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/worker-result.json",
+      "sha256": "b6ea578d5e3bc9e3d20edf0d75ee5a7f7d8344326ce7f967c6706c8f01f22fb1",
+      "stat": {
+        "st_ctime_ns": 1796066763495125519,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206319,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066763495125519,
+        "st_nlink": 1,
+        "st_size": 3159,
+        "st_uid": 1000
+      }
+    },
+    "fixture_body": {
+      "bytes": 9566,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/actual-evidence/fixture-result.json",
+      "sha256": "9e8843666cedd53d4add9262502e9d778d14b187cd111b5d5c9f767f145f1c0f",
+      "stat": {
+        "st_ctime_ns": 1796066136175749161,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207526,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066136174749106,
+        "st_nlink": 1,
+        "st_size": 9566,
+        "st_uid": 1000
+      }
+    },
+    "fixture_execution": {
+      "bytes": 39027,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/execution-result.json",
+      "sha256": "7d3dc446915ed603d706a8041a631eb2c72045154dddcbd5225bbb986ca1a1f6",
+      "stat": {
+        "st_ctime_ns": 1796066136174749106,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207524,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066136173749051,
+        "st_nlink": 1,
+        "st_size": 39027,
+        "st_uid": 1000
+      }
+    },
+    "fixture_host": {
+      "bytes": 20525,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/host-result.json",
+      "sha256": "b18272624af3b2cb08b10276a0c406fbf5857f52f0d95a9cd1d63392419f43ec",
+      "stat": {
+        "st_ctime_ns": 1796066137188804675,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207536,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066137187804620,
+        "st_nlink": 1,
+        "st_size": 20525,
+        "st_uid": 1000
+      }
+    },
+    "historical_quiescent_copy": {
+      "bytes": 1881,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification-preparation01/reference/fedora-source-copy-quiescent.json",
+      "sha256": "c385dc8b5cab3a068ba18d4cb385f31beb401f8e51e83d8adfd9e2008955d75f",
+      "stat": {
+        "st_ctime_ns": 1796060271128872004,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207756,
+        "st_mode": 33024,
+        "st_mtime_ns": 1796060271127871948,
+        "st_nlink": 1,
+        "st_size": 1881,
+        "st_uid": 1000
+      }
+    },
+    "origin_metadata": {
+      "bytes": 9628,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-read01/host-result.json",
+      "sha256": "561c93feb1799bb4dd8f3b1f2385fced2c52527b6bbe3bb249f6ddd84987a753",
+      "stat": {
+        "st_ctime_ns": 1796058705826011498,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206031,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796058705826011498,
+        "st_nlink": 1,
+        "st_size": 9628,
+        "st_uid": 1000
+      }
+    },
+    "recipe": {
+      "bytes": 31129,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2_host.py",
+      "sha256": "518de2565340d4200907b34cf364cef2d3d2d246e45a1cc766f8a38f792db4d2",
+      "stat": {
+        "st_ctime_ns": 1796096387579488172,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3431578,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796096387578488120,
+        "st_nlink": 1,
+        "st_size": 31129,
+        "st_uid": 1000
+      }
+    },
+    "reference_recipe": {
+      "bytes": 14845,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification-preparation01/reference/stage_r5_fedora.py",
+      "sha256": "4a4f8ea16a154b6ef2cfcb49766412c99df5d3ca3945cfc691841f3a8060fbfb",
+      "stat": {
+        "st_ctime_ns": 1796060271127871948,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207755,
+        "st_mode": 33024,
+        "st_mtime_ns": 1796060271126871893,
+        "st_nlink": 1,
+        "st_size": 14845,
+        "st_uid": 1000
+      }
+    },
+    "worker": {
+      "bytes": 22328,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2.py",
+      "sha256": "805208186d80243e5aacad3ef7b00db7b4f7896e3e12797d578a3416b1435614",
+      "stat": {
+        "st_ctime_ns": 1796096387578488120,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3431577,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796096387577488068,
+        "st_nlink": 1,
+        "st_size": 22328,
+        "st_uid": 1000
+      }
+    }
+  },
+  "started_utc": "2026-12-01T03:41:14.247317+00:00",
+  "supervision_change": "direct-Popen tar; 1800-second worker window, TERM10/KILL1; host1950/2100",
+  "tar_child_started": null,
+  "terminal_record_observed": true,
+  "terminal_sealed": true,
+  "worker_client_started": true,
+  "worker_client_timeout_seconds": 1950,
+  "worker_event_log": {
+    "bytes": 27415,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/v5-canonical-qualification.log",
+    "sha256": "bb6130325d77aea207c9918d2a7c544f19236b0d41cbde50793a00d082f9d2c7",
+    "stat": {
+      "st_ctime_ns": 1796098300612067248,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3434824,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796098300612067248,
+      "st_nlink": 1,
+      "st_size": 27415,
+      "st_uid": 1000
+    }
+  },
+  "worker_event_protocol": "tb371fc-fedora-v5-qualification-event-v2",
+  "worker_result_limit_bytes": 262144,
+  "worker_result_validated": false
+}

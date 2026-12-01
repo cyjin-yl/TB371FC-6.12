@@ -1,0 +1,39 @@
+{
+  "actual_execution": null,
+  "execution_authorized": false,
+  "groups": [
+    [
+      "unbound-gates",
+      "three gates reject before claim/work/spawn"
+    ],
+    [
+      "closed-inputs",
+      "complete synthetic21-role positive; unknown/missing role, foreign path, wrong hash/full9/bool-ns rejected"
+    ],
+    [
+      "current-source-tools-provision",
+      "paired source/tool/provision identities; staleC1/failednamespace/missingcompat/literalCC/currentstat mismatches rejected; worker-only tools evidence and three-field descriptor passed to a full-stat API rejected"
+    ],
+    [
+      "fresh-output-and-key",
+      "preexisting out/work or either historic DER reject; explicit SSD tmp and sanitized fixed argv required"
+    ],
+    [
+      "fourteen-phase-ledger",
+      "missing/duplicate/foreign argv/unreaped/nonzero/error/overbudget phases reject; allsuccess must be actual typed exit0 metadata"
+    ],
+    [
+      "same84-public-payloads",
+      "wrong signer, module cohort, ABI/Symvers, changed DER/Imageflag or runtime overclaim rejected"
+    ],
+    [
+      "joint-outer",
+      "producer alone insufficient; wrong outer/claim/receipt, incomplete owned FD/reap evidence rejected"
+    ]
+  ],
+  "no_actual_source_tool_or_kernel_qualification_claimed": true,
+  "prior_actual_lifecycle_proof_reused_without_rerun": true,
+  "required_reporting": "optimize0, exact source hashes+raw full9 before/after, actual harness wait/reap/ECHILD separate from fake tests",
+  "schema": "tb371fc-hwen-fresh-ssd-targeted-tests-plan-v1",
+  "scope": "pure synthetic metadata/fake live I/O plus no-spawn sentinels; no Kbuild/source scan/keys/media/container creation"
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "tb371fc-hwen-compiler-closure-host-plan-v1",
+  "status": "prepared-unexecuted",
+  "fixed_container": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+  "host_sources": {
+    "run.py": {
+      "bytes": 12074,
+      "sha256": "178f6574fc0f2b296aae85b1bde7d50d7761c244cc69964edf92732cda16ba18"
+    },
+    "capture.py": {
+      "bytes": 1771,
+      "sha256": "3ae72b2ce2faa0410f0d0f411dccc28de60859b94284dcdd92b447bfcb7ee647"
+    }
+  },
+  "constructor": {
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-closure-preparation01/construct_compiler_closure.py",
+    "bytes": 17022,
+    "sha256": "ca3077a3fc363b7ed73e67e8f38679eade4f9a3bd66a3b00a0a12fc154c15f28"
+  },
+  "expected_closure": {
+    "bytes": 10058,
+    "sha256": "d95416b747a11486e5696c7929504b6c194a3a9447a86e0fbb4db87ba4691c28"
+  },
+  "bounds": {
+    "constructor_seconds": 180,
+    "constructor_client_seconds": 300,
+    "total_host_seconds": 480,
+    "inspect_seconds": 45,
+    "capture_client_seconds": 120,
+    "capture_body_seconds": 90,
+    "per_original_bytes": 1048576,
+    "three_originals_total_bytes": 3145728
+  },
+  "all_four_gates_remain_none": true,
+  "baseline_status": "attempt01-failed-no-new-baseline-qualification",
+  "fresh_ssd_container_live_qualification": false,
+  "actual_execution_authorized": false,
+  "originals": {
+    "c1": [
+      "/build-hwen-91bf/hwen-control-recovery-01/compiler-closure.json",
+      "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-closure-construction01/build-result.json"
+    ],
+    "host": [
+      "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/compiler-closure-constructor.log"
+    ]
+  }
+}

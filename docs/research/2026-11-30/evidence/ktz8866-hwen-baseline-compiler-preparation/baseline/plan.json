@@ -1,0 +1,57 @@
+{
+  "baseline_inventory": {
+    "bytes": 17407164,
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "body_budget_seconds": 21600,
+  "copy_and_isolation_shared_seconds": 7200,
+  "executed": false,
+  "final_inventory_seconds": 7200,
+  "five_actual_command_names": [
+    "verify-source",
+    "copy-source",
+    "verify-copy-isolation",
+    "reverse-hwen-patch",
+    "verify-baseline"
+  ],
+  "host_argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-baseline-recovery01-host.py",
+    "--recipe-sha256",
+    "ffe75799deeb99425e582727462f4d841646163cb7bd54d5e4aea73d9500f411"
+  ],
+  "host_client_budget_seconds": 21900,
+  "inventory": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/baseline-source-inventory.json",
+  "inventory_copy_patch_executed": false,
+  "log_limit_bytes": 67108864,
+  "no_make_no_media_no_guest": true,
+  "original_source_and_out_are_not_mutation_targets": true,
+  "outer_argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/build-hwen-91bf/hwen-control-recovery-01/hwen-baseline-recovery-preparation01/run_recovery.py",
+    "--recipe-sha256",
+    "0c85e739463d70b6ce30d182b8c7b2c34c7acbd350a678eaccdea2112801bb3c",
+    "--wrapper-sha256",
+    "1bd653745c3321a0fc2a3f7bcb160d4237a57dff44cbcb93567cb2cc5d6a3963"
+  ],
+  "outer_receipt": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01-wrapper-result.json",
+  "patch_and_dts_removal_shared_seconds": 60,
+  "preparation": "/build-hwen-91bf/hwen-control-recovery-01/hwen-baseline-recovery-preparation01",
+  "producer_receipt": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/recovery-result.json",
+  "pure_qualification_API": "validate_recovery(record, outer, producer_receipt_id)",
+  "schema": "tb371fc-hwen-baseline-source-recovery-prepared-plan-v1",
+  "source": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+  "source_group_seconds": 7200,
+  "source_inventory": {
+    "bytes": 17407395,
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+  },
+  "space_floor_bytes": 12884901888,
+  "target": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01/linux",
+  "tests_executed": false,
+  "work": "/build-hwen-91bf/hwen-control-recovery-01/recovered-baseline01"
+}

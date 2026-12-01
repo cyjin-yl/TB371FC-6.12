@@ -1,0 +1,76 @@
+{
+  "actual_query_execution_started": false,
+  "ast_proof": {
+    "all_four_python_sources_parse": true,
+    "exact_five_queries": true,
+    "host_five_helpers_unchanged_from_3c77": true,
+    "publisher_reused_9bba_only_filename_changed": true,
+    "worker_popen_sites": 1
+  },
+  "baseline_running_task_modified": false,
+  "binary_content_roots": [
+    "/usr",
+    "/bin",
+    "/lib"
+  ],
+  "combined_query_output_limit": 65536,
+  "host_argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/host.py"
+  ],
+  "host_seconds": 900,
+  "include_directory_metadata_only": true,
+  "make_compile_private_key_or_initrd_actions": false,
+  "per_executable_limit": 268435456,
+  "per_query_seconds": 45,
+  "queries": [
+    [
+      "clang-version",
+      [
+        "clang",
+        "--version"
+      ]
+    ],
+    [
+      "ld-lld-version",
+      [
+        "ld.lld",
+        "--version"
+      ]
+    ],
+    [
+      "pahole-version",
+      [
+        "pahole",
+        "--version"
+      ]
+    ],
+    [
+      "main-cc-include",
+      [
+        "clang",
+        "--sysroot=/work/research5-services/target-sysroot",
+        "-print-file-name=include"
+      ]
+    ],
+    [
+      "compat-cc-include",
+      [
+        "clang",
+        "--sysroot=/work/research5-services/target-sysroot",
+        "--target=arm-linux-gnueabi",
+        "-print-file-name=include"
+      ]
+    ]
+  ],
+  "schema": "tb371fc-hwen-compiler-tools-probe-plan-v1",
+  "total_before_and_after_executable_read_limit": 536870912,
+  "worker": {
+    "bytes": 18964,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-tools-closure-read01-preparation/probe.py",
+    "sha256": "e2bc63242728df5a693dfd077c8153fad9aff03092ce96333fab49116c8e5984"
+  },
+  "worker_seconds": 600
+}

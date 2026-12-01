@@ -1,0 +1,57 @@
+{
+  "checks": {
+    "base_dtb": {
+      "bytes": 126965,
+      "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+    },
+    "historical_dt_receipt_bytes_unchanged": true,
+    "runtime_dt_origin_paths_preserved": true,
+    "runtime_dt_structure_reverified": true,
+    "runtime_dtb": {
+      "bytes": 127416,
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    }
+  },
+  "copies": {
+    "base.dtb": {
+      "identity": {
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      },
+      "independent_ordinary_copy": true,
+      "source": "/work/dt-restore-attempt03-1c9330/base-recompiled.dtb",
+      "source_stat_unchanged": true,
+      "target": "/work/mapped-dt-qualification02-1c9330/runtime-dt/base.dtb"
+    },
+    "board-model-geni-console-rpmh-cx-hwen-v1.dtb": {
+      "identity": {
+        "bytes": 127416,
+        "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+      },
+      "independent_ordinary_copy": true,
+      "source": "/work/dt-restore-inputs-1c9330/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+      "source_stat_unchanged": true,
+      "target": "/work/mapped-dt-qualification02-1c9330/runtime-dt/board-model-geni-console-rpmh-cx-hwen-v1.dtb"
+    },
+    "dt-result.json": {
+      "identity": {
+        "bytes": 7181,
+        "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+      },
+      "independent_ordinary_copy": true,
+      "source": "/work/dt-restore-inputs-1c9330/dt-result.json",
+      "source_stat_unchanged": true,
+      "target": "/work/mapped-dt-qualification02-1c9330/runtime-dt/dt-result.json"
+    }
+  },
+  "full_media_map_qualified": false,
+  "guest_executed": false,
+  "kernel_container_modified": false,
+  "original_receipt_rewritten": false,
+  "passed": true,
+  "recipe": {
+    "bytes": 23076,
+    "sha256": "5e1b95eb52d5b0798e806e513cce5ab280f21277761f5f87a20de88b9d388635"
+  },
+  "schema": "tb371fc-mapped-runtime-dt-actual-check-v3"
+}

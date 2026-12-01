@@ -1,0 +1,39 @@
+{
+  "already_reaped_ECHILD": true,
+  "argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01.py",
+    "--recipe-sha256",
+    "015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5"
+  ],
+  "child_reaped": true,
+  "earlier_preparation_only_failure": {
+    "docker_queries_dispatched": false,
+    "error": "SyntaxError: invalid syntax at finally line 50",
+    "occurred_before_source_write_and_before_tmux": true,
+    "source_sha256": "8aeba8722a2683d1780dbf9d577ebe6cd3ebc48843a0bf15e09d3d33709d149b"
+  },
+  "ended_utc": "2026-12-01T04:50:50.109360+00:00",
+  "exit_code": 0,
+  "forced_cleanup": false,
+  "pid": 3831359,
+  "schema": "tb371fc-readonly-observation-durable-launch-v1",
+  "source": {
+    "bytes": 4760,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01.py",
+    "sha256": "015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5"
+  },
+  "started_utc": "2026-12-01T04:50:50.068789+00:00",
+  "stderr": "",
+  "stdout": "",
+  "tmux_argv": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "tb371fc-hwen-image04-observation01",
+    "exec python3 -u -B /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01.py --recipe-sha256 015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5 > /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01-launcher.log 2>&1"
+  ]
+}

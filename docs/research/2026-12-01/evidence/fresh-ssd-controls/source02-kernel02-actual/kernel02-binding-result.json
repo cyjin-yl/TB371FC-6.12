@@ -1,0 +1,891 @@
+{
+  "actual_source_qualifier_invoked": true,
+  "actual_tools_qualifiers_invoked": true,
+  "binding": {
+    "bytes": 27372,
+    "path": "/build-hwen-ssd-91bf/control-source02-1c9330/kernel-inputs.json",
+    "sha256": "42cbceaef1279271b61092153e05d877283a3a73897816429d0fa3614ff44987"
+  },
+  "bound_outer": {
+    "bytes": 10236,
+    "path": "/build-hwen-ssd-91bf/control-source02-1c9330/run_fresh_kernel.py",
+    "sha256": "25f1e06c224408ba9054c620c44195a67fd772f535bd33dc55d7f36b02850a21"
+  },
+  "bound_producer": {
+    "bytes": 21036,
+    "path": "/build-hwen-ssd-91bf/control-source02-1c9330/build_fresh_kernel.py",
+    "sha256": "64350816cc383e910ff84e1d901b4238f340176da24a954326e8b62877f5543c"
+  },
+  "closed_role_count": 21,
+  "complete": true,
+  "input_qualification": {
+    "binding": {
+      "bytes": 27372,
+      "path": "/build-hwen-ssd-91bf/control-source02-1c9330/kernel-inputs.json",
+      "sha256": "42cbceaef1279271b61092153e05d877283a3a73897816429d0fa3614ff44987"
+    },
+    "current_C1_live_evidence_reused": false,
+    "inputs": {
+      "abi": {
+        "bytes": 8756,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/verify_module_abi.py",
+        "sha256": "3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb",
+        "stat": {
+          "st_ctime_ns": 1796110273338867734,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1248702,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796110273338867734,
+          "st_nlink": 1,
+          "st_size": 8756,
+          "st_uid": 0
+        }
+      },
+      "baseline_inventory": {
+        "bytes": 17407164,
+        "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/baseline-source-inventory.json",
+        "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31",
+        "stat": {
+          "st_ctime_ns": 1796110315187088706,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1303780,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796110315187088706,
+          "st_nlink": 1,
+          "st_size": 17407164,
+          "st_uid": 0
+        }
+      },
+      "config": {
+        "bytes": 223595,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/public-inputs/kernel.config",
+        "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+        "stat": {
+          "st_ctime_ns": 1796110273339867787,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1248703,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796110273339867787,
+          "st_nlink": 1,
+          "st_size": 223595,
+          "st_uid": 0
+        }
+      },
+      "legacy": {
+        "bytes": 33925,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/build_rpmh_candidate.py",
+        "sha256": "de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a",
+        "stat": {
+          "st_ctime_ns": 1796109917441979543,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263928,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917441979543,
+          "st_nlink": 1,
+          "st_size": 33925,
+          "st_uid": 0
+        }
+      },
+      "module_paths": {
+        "bytes": 4104,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/public-inputs/module-paths.json",
+        "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+        "stat": {
+          "st_ctime_ns": 1796110273340867840,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1248704,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796110273340867840,
+          "st_nlink": 1,
+          "st_size": 4104,
+          "st_uid": 0
+        }
+      },
+      "owned_tree": {
+        "bytes": 13904,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/owned_tree.py",
+        "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "stat": {
+          "st_ctime_ns": 1796109917442979596,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263929,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917442979596,
+          "st_nlink": 1,
+          "st_size": 13904,
+          "st_uid": 0
+        }
+      },
+      "provision_receipt": {
+        "bytes": 175972,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+        "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029",
+        "stat": {
+          "st_ctime_ns": 1796106553093441466,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755430,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796106553093441466,
+          "st_nlink": 1,
+          "st_size": 175972,
+          "st_uid": 0
+        }
+      },
+      "signature": {
+        "bytes": 13706,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/verify_module_signatures.py",
+        "sha256": "8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082",
+        "stat": {
+          "st_ctime_ns": 1796110273337867681,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1248701,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796110273337867681,
+          "st_nlink": 1,
+          "st_size": 13706,
+          "st_uid": 0
+        }
+      },
+      "source_contract": {
+        "bytes": 26865,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_contract.py",
+        "sha256": "07fc8fdc822e0d4c0741c33d98fee69198fa8c6e85ceb865b2ab72b685b0c22b",
+        "stat": {
+          "st_ctime_ns": 1796109917438979384,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263923,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917438979384,
+          "st_nlink": 1,
+          "st_size": 26865,
+          "st_uid": 0
+        }
+      },
+      "source_inventory": {
+        "bytes": 17407395,
+        "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/source-inventory.json",
+        "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+        "stat": {
+          "st_ctime_ns": 1796110369822011041,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1476820,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796110369822011041,
+          "st_nlink": 1,
+          "st_size": 17407395,
+          "st_uid": 0
+        }
+      },
+      "source_outer": {
+        "bytes": 59580,
+        "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330-wrapper-result.json",
+        "sha256": "28af9b4a94216594b49f5b9832c6d0a3fca089372d4b79089b959d0101a2fad5",
+        "stat": {
+          "st_ctime_ns": 1796110391570176505,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1472179,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796110391561176023,
+          "st_nlink": 1,
+          "st_size": 59580,
+          "st_uid": 0
+        }
+      },
+      "source_outer_qualifier": {
+        "bytes": 11657,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/run_source_reconstruction.py",
+        "sha256": "92d66d5787bb3b660bf9997be67f721bea2cb7ec4c49a8410e2f60719cbf80ca",
+        "stat": {
+          "st_ctime_ns": 1796109917440979490,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263926,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917440979490,
+          "st_nlink": 1,
+          "st_size": 11657,
+          "st_uid": 0
+        }
+      },
+      "source_outer_runtime": {
+        "bytes": 15439,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_outer_runtime.py",
+        "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3",
+        "stat": {
+          "st_ctime_ns": 1796109917438979384,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263922,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917438979384,
+          "st_nlink": 1,
+          "st_size": 15439,
+          "st_uid": 0
+        }
+      },
+      "source_profile": {
+        "bytes": 3399,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_profile.py",
+        "sha256": "c0f4138c9a10478537595f31c67d08f748b70bb14890e3dbf0d130c52ea918b2",
+        "stat": {
+          "st_ctime_ns": 1796109917437979331,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263920,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917437979331,
+          "st_nlink": 1,
+          "st_size": 3399,
+          "st_uid": 0
+        }
+      },
+      "source_qualifier": {
+        "bytes": 15963,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/reconstruct_source.py",
+        "sha256": "bc0c19ed96750524721461c633641176d9c2f7e7243d093715ff7a8de5dc97b6",
+        "stat": {
+          "st_ctime_ns": 1796109917439979437,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263925,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917439979437,
+          "st_nlink": 1,
+          "st_size": 15963,
+          "st_uid": 0
+        }
+      },
+      "source_receipt": {
+        "bytes": 110467,
+        "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/result.json",
+        "sha256": "86edaab5519c1844cf6aeed8ccd58623844a830cf1f778562c4cf366d4d33646",
+        "stat": {
+          "st_ctime_ns": 1796110389432061925,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1498499,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796110389427061657,
+          "st_nlink": 1,
+          "st_size": 110467,
+          "st_uid": 0
+        }
+      },
+      "source_runtime": {
+        "bytes": 14494,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/source_runtime.py",
+        "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732",
+        "stat": {
+          "st_ctime_ns": 1796109917437979331,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263921,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917437979331,
+          "st_nlink": 1,
+          "st_size": 14494,
+          "st_uid": 0
+        }
+      },
+      "support": {
+        "bytes": 9459,
+        "path": "/build-hwen-ssd-91bf/control-source02-1c9330/hwen_recipe_support.py",
+        "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+        "stat": {
+          "st_ctime_ns": 1796109917440979490,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 1263927,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796109917440979490,
+          "st_nlink": 1,
+          "st_size": 9459,
+          "st_uid": 0
+        }
+      },
+      "tool_host_receipt": {
+        "bytes": 461357,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+        "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b",
+        "stat": {
+          "st_ctime_ns": 1796107038266148282,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755435,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796107038266148282,
+          "st_nlink": 1,
+          "st_size": 461357,
+          "st_uid": 0
+        }
+      },
+      "tool_qualifier": {
+        "bytes": 54169,
+        "path": "/build-hwen-ssd-91bf/control/qualify_tools.py",
+        "sha256": "8ef7ad7b8fb8532fa9c9d4e945f411f3d0ea4ac6b5de4c8a703c33c1d1ac02c8",
+        "stat": {
+          "st_ctime_ns": 1796106553086441095,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755424,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796106553086441095,
+          "st_nlink": 1,
+          "st_size": 54169,
+          "st_uid": 0
+        }
+      },
+      "tool_receipt": {
+        "bytes": 298464,
+        "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+        "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255",
+        "stat": {
+          "st_ctime_ns": 1796106582307989395,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763663,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796106582301989077,
+          "st_nlink": 1,
+          "st_size": 298464,
+          "st_uid": 0
+        }
+      }
+    },
+    "instance": {
+      "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+      "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+      "Pid": 2241222,
+      "StartedAt": "2026-12-01T06:18:09.025557337Z"
+    },
+    "live_metadata": {
+      "live_admission_rehashes_tool_binaries": false,
+      "live_full_stat_and_link_chain_rechecked": true,
+      "tool_byte_hashes_computed_by_probe": true,
+      "versions_rechecked_by_actual_build_phases": true
+    },
+    "resource_policy": {
+      "container_memory_limit_is_new_policy": true,
+      "new_container_memory_limit_bytes": 12884901888,
+      "precreate_disk_admission_bytes": 34359738368,
+      "rootfs_read_only": true,
+      "running_disk_floor_bytes": 12884901888,
+      "single_writable_bind_target": "/build-hwen-ssd-91bf"
+    },
+    "source_qualification": {
+      "baseline_inventory": {
+        "bytes": 17407164,
+        "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/baseline-source-inventory.json",
+        "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+      },
+      "baseline_root_stat": {
+        "st_ctime_ns": 1796110266264492282,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1303405,
+        "st_mode": 16832,
+        "st_mtime_ns": 1792571469000000000,
+        "st_nlink": 26,
+        "st_size": 42,
+        "st_uid": 0
+      },
+      "candidate_root_stat": {
+        "st_ctime_ns": 1796110332466009168,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1405615,
+        "st_mode": 16832,
+        "st_mtime_ns": 1792571469000000000,
+        "st_nlink": 26,
+        "st_size": 42,
+        "st_uid": 0
+      },
+      "candidate_source": "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux",
+      "instance": {
+        "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+        "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+        "Pid": 2241222,
+        "StartedAt": "2026-12-01T06:18:09.025557337Z"
+      },
+      "provision_receipt": {
+        "bytes": 175972,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+        "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029"
+      },
+      "retained_baseline_source": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+      "source_inventory": {
+        "bytes": 17407395,
+        "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/source-inventory.json",
+        "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+      },
+      "tool_host_qualification": {
+        "bytes": 461357,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+        "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b"
+      },
+      "tool_qualification": {
+        "bytes": 298464,
+        "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+        "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255"
+      }
+    },
+    "ssd_root_identity": {
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4763554,
+      "st_mode": 16832,
+      "st_uid": 0
+    },
+    "tool_host_qualification": {
+      "five_query_worker_and_host_jointly_qualified": true,
+      "fixed_instance_before_after_equal": true,
+      "historical_source_coverage_reexecuted": false,
+      "host_actual_clients": 3,
+      "host_qualification": {
+        "bytes": 461357,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/tools-host-result.json",
+        "sha256": "e0fbf52843110713bffc7d6efe3b02915148a4ed082999758778c35247374c7b",
+        "stat": {
+          "st_ctime_ns": 1796107038266148282,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755435,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796107038266148282,
+          "st_nlink": 1,
+          "st_size": 461357,
+          "st_uid": 0
+        }
+      },
+      "instance": {
+        "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+        "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+        "Pid": 2241222,
+        "StartedAt": "2026-12-01T06:18:09.025557337Z"
+      },
+      "provision_receipt": {
+        "bytes": 175972,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+        "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029",
+        "stat": {
+          "st_ctime_ns": 1796106553093441466,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755430,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796106553093441466,
+          "st_nlink": 1,
+          "st_size": 175972,
+          "st_uid": 0
+        }
+      },
+      "tool_qualification": {
+        "bytes": 298464,
+        "path": "/build-hwen-ssd-91bf/tool-qualification01/result.json",
+        "sha256": "cddac1142442800b59d2d99ee01b904eace8981941e824e264f7649d4446f255",
+        "stat": {
+          "st_ctime_ns": 1796106582307989395,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4763663,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796106582301989077,
+          "st_nlink": 1,
+          "st_size": 298464,
+          "st_uid": 0
+        }
+      }
+    },
+    "tool_qualification": {
+      "include_directories": {
+        "compat-cc-include": {
+          "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+          "include_file_contents_read": false,
+          "lookup_argv": [
+            "clang",
+            "--sysroot=/work/research5-services/target-sysroot",
+            "--target=arm-linux-gnueabi",
+            "-print-file-name=include"
+          ],
+          "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+          "stat": {
+            "st_ctime_ns": 1796104363696759718,
+            "st_dev": 171,
+            "st_gid": 0,
+            "st_ino": 22078412,
+            "st_mode": 16877,
+            "st_mtime_ns": 1796104363696759718,
+            "st_nlink": 9,
+            "st_size": 210,
+            "st_uid": 0
+          },
+          "stdout_path": "/usr/lib/llvm-19/lib/clang/19/include",
+          "symlink_chain": []
+        },
+        "main-cc-include": {
+          "canonical_path": "/usr/lib/llvm-19/lib/clang/19/include",
+          "include_file_contents_read": false,
+          "lookup_argv": [
+            "clang",
+            "--sysroot=/work/research5-services/target-sysroot",
+            "-print-file-name=include"
+          ],
+          "requested_path": "/usr/lib/llvm-19/lib/clang/19/include",
+          "stat": {
+            "st_ctime_ns": 1796104363696759718,
+            "st_dev": 171,
+            "st_gid": 0,
+            "st_ino": 22078412,
+            "st_mode": 16877,
+            "st_mtime_ns": 1796104363696759718,
+            "st_nlink": 9,
+            "st_size": 210,
+            "st_uid": 0
+          },
+          "stdout_path": "/usr/lib/llvm-19/lib/clang/19/include",
+          "symlink_chain": []
+        }
+      },
+      "instance": {
+        "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+        "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+        "Pid": 2241222,
+        "StartedAt": "2026-12-01T06:18:09.025557337Z"
+      },
+      "provision_receipt": {
+        "bytes": 175972,
+        "path": "/build-hwen-ssd-91bf/control/public-inputs/provision-result.json",
+        "sha256": "2c950ba550ac73e1d38d8e3949cd61e24639a2e0a5c74aec21d4c8d0e5ebd029",
+        "stat": {
+          "st_ctime_ns": 1796106553093441466,
+          "st_dev": 53,
+          "st_gid": 0,
+          "st_ino": 4755430,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796106553093441466,
+          "st_nlink": 1,
+          "st_size": 175972,
+          "st_uid": 0
+        }
+      },
+      "source_coverage": {
+        "cc_literal": "CC=clang --sysroot=/work/research5-services/target-sysroot",
+        "config": {
+          "bytes": 223595,
+          "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+        },
+        "coverage": {
+          "global_final_source_stat_claimed": false,
+          "inventory_entries": 92484,
+          "matched_files": [
+            "samples/auxdisplay/Makefile",
+            "samples/binderfs/Makefile",
+            "samples/cgroup/Makefile",
+            "samples/connector/Makefile",
+            "samples/fanotify/Makefile",
+            "samples/hidraw/Makefile",
+            "samples/landlock/Makefile",
+            "samples/mei/Makefile",
+            "samples/pfsm/Makefile",
+            "samples/seccomp/Makefile",
+            "samples/timers/Makefile",
+            "samples/uhid/Makefile",
+            "samples/vfs/Makefile",
+            "samples/watch_queue/Makefile",
+            "samples/watchdog/Makefile"
+          ],
+          "new_regular": 1464,
+          "partial01_remains_failed": true,
+          "prior_regular": 1701,
+          "regular_construction_files": 3165,
+          "remaining_unread_paths": [],
+          "same_basename_symlinks": []
+        },
+        "current_source_factory_must_match_source_inventory_and_config": true,
+        "current_source_inventory_performed": false,
+        "evidence_domain": "historical-source-coverage",
+        "historical_evidence_roles": {
+          "bpf_makefile": {
+            "bytes": 1999,
+            "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd"
+          },
+          "compiler_sources": {
+            "bytes": 402982,
+            "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab"
+          },
+          "configuration": {
+            "bytes": 223595,
+            "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+          },
+          "difference_host": {
+            "bytes": 32866,
+            "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524"
+          },
+          "difference_stream": {
+            "bytes": 2136347,
+            "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3"
+          },
+          "difference_terminal": {
+            "bytes": 58169,
+            "sha256": "3b7eb0b99e76ea61049da0b12902c28318dec92be3a73f54ff5949ccf0efbb41"
+          },
+          "partial_host": {
+            "bytes": 6339,
+            "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2"
+          },
+          "partial_scan": {
+            "bytes": 2822526,
+            "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6"
+          },
+          "root_kbuild": {
+            "bytes": 2573,
+            "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd"
+          },
+          "source_inventory": {
+            "bytes": 17407395,
+            "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+          },
+          "tools_probe": {
+            "bytes": 29202,
+            "sha256": "33d94ff8c4acf9e00eda0f3012c2fe9e10972b5cafb3a63ecedd43bbe3362bbe"
+          }
+        },
+        "historical_namespace_stats_are_current": false,
+        "historical_receipts": {
+          "admission": {
+            "bytes": 47278,
+            "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7"
+          },
+          "parent": {
+            "bytes": 10237,
+            "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23"
+          },
+          "root_review": {
+            "bytes": 6476,
+            "sha256": "f862ce2150e8c769d67a94db1de5209a00cea1db57419e8aa6587bbeca603701"
+          },
+          "validator_source": {
+            "bytes": 138935,
+            "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+          }
+        },
+        "image_modules_sysroot_dependency_excluded": true,
+        "old_compiler_admission_executed_again": false,
+        "old_namespace_recreated": false,
+        "source_inventory": {
+          "bytes": 17407395,
+          "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+        },
+        "source_scope": {
+          "actual_translation_unit_execution_count_claimed": false,
+          "bpf_preload": "disabled-by-CONFIG_BPF_PRELOAD",
+          "compat_vdso": "enabled-and-separately-resource-probed",
+          "configuration": {
+            "bytes": 223595,
+            "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+          },
+          "fixed_kbuild_source_identities": {
+            "Makefile": {
+              "bytes": 70667,
+              "sha256": "05c592f51f0b754b060e9e3ed9255315661bccecfc9f2482949cb651f5a96f7d"
+            },
+            "arch/arm64/Makefile": {
+              "bytes": 8563,
+              "sha256": "5f5bd495541ee157d1688d217ee72bb17eaca09d3e198b9a14daf65f0a5ccd93"
+            },
+            "scripts/Makefile.build": {
+              "bytes": 17649,
+              "sha256": "975c2fdd0479a2a6f357705d9fda6e13a413b21bc60ff1bc39441713c15e6fb0"
+            },
+            "scripts/Makefile.compiler": {
+              "bytes": 3667,
+              "sha256": "71babecd9b10daec040565846c0603e0272da02fe89869ee2104f6e9cdb54c74"
+            },
+            "scripts/Makefile.host": {
+              "bytes": 6230,
+              "sha256": "129133d5fc245f72cc8260b9e81af93342ef7677b412242076f44ccbb9112d75"
+            },
+            "scripts/Makefile.lib": {
+              "bytes": 19211,
+              "sha256": "0f4fb2e05257ce82141ab92621ded55b7ff4e82c74b01bd8966cc5ba20fb175b"
+            },
+            "scripts/Makefile.modfinal": {
+              "bytes": 2902,
+              "sha256": "1d4894846f2efa55efe0978ac609676842072930770293ae9f8496db9b99ed06"
+            },
+            "scripts/Makefile.userprogs": {
+              "bytes": 1628,
+              "sha256": "62cfc7a1c7eb8d83cf9b2ac51cfa69f25964c765070d3899bcb0a46e9d46f100"
+            },
+            "scripts/Makefile.vmlinux": {
+              "bytes": 1993,
+              "sha256": "f6fbe02ee6250320c1b48ac8894906af1b3c8591be21857ade612c8474264d36"
+            },
+            "scripts/link-vmlinux.sh": {
+              "bytes": 7510,
+              "sha256": "b064ce027a3f276e9e6efd275834b383a2d00ba617092ba3230fce6975080391"
+            }
+          },
+          "historical_command_files": {
+            "drivers/video/backlight/.tb371fc-ktz8866.o.cmd": {
+              "bytes": 100492,
+              "sha256": "54a71e0415abc7cfbeec8fe5da043b7fcf8cad4045966e4275721137d02b36aa"
+            },
+            "init/.main.o.cmd": {
+              "bytes": 126599,
+              "sha256": "10b3f016d389f8a5d7350a9767d26a63859842e89856d089fd38b54f7ffb0f7c"
+            }
+          },
+          "samples": "disabled-by-CONFIG_SAMPLES"
+        }
+      },
+      "sysroot": {
+        "absent": true,
+        "alias_created": false,
+        "path": "/work/research5-services/target-sysroot"
+      },
+      "tools": {
+        "clang": {
+          "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "bytes": 132352,
+          "canonical_path": "/usr/lib/llvm-19/bin/clang",
+          "name": "clang",
+          "requested_path": "/usr/lib/llvm-19/bin/clang",
+          "selected_path": "/usr/lib/llvm-19/bin/clang",
+          "sha256": "0a3c55936ac43954fbe4914e6e73b577ca9e35e75d89ef13d3e28c187f41ca1a",
+          "stat": {
+            "st_ctime_ns": 1796104377463481921,
+            "st_dev": 171,
+            "st_gid": 0,
+            "st_ino": 22078131,
+            "st_mode": 33261,
+            "st_mtime_ns": 1749934299000000000,
+            "st_nlink": 1,
+            "st_size": 132352,
+            "st_uid": 0
+          },
+          "symlink_chain": []
+        },
+        "ld.lld": {
+          "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "bytes": 5634096,
+          "canonical_path": "/usr/lib/llvm-19/bin/lld",
+          "name": "ld.lld",
+          "requested_path": "/usr/lib/llvm-19/bin/ld.lld",
+          "selected_path": "/usr/lib/llvm-19/bin/ld.lld",
+          "sha256": "7a2fd87d82662beac4371a1a21067b37cd4b7d43777aa61c089d85c45f772f6e",
+          "stat": {
+            "st_ctime_ns": 1796104615611975213,
+            "st_dev": 171,
+            "st_gid": 0,
+            "st_ino": 22080434,
+            "st_mode": 33261,
+            "st_mtime_ns": 1749934299000000000,
+            "st_nlink": 1,
+            "st_size": 5634096,
+            "st_uid": 0
+          },
+          "symlink_chain": [
+            {
+              "path": "/usr/lib/llvm-19/bin/ld.lld",
+              "stat": {
+                "st_ctime_ns": 1796104615612975266,
+                "st_dev": 171,
+                "st_gid": 0,
+                "st_ino": 22078322,
+                "st_mode": 41471,
+                "st_mtime_ns": 1749934299000000000,
+                "st_nlink": 1,
+                "st_size": 3,
+                "st_uid": 0
+              },
+              "target": "lld"
+            }
+          ]
+        },
+        "pahole": {
+          "PATH": "/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "bytes": 237184,
+          "canonical_path": "/usr/bin/pahole",
+          "name": "pahole",
+          "requested_path": "/usr/bin/pahole",
+          "selected_path": "/usr/bin/pahole",
+          "sha256": "b1e75981a1ef4a79eca394f420f63808ec6a8135ed742b46512430abe69c6134",
+          "stat": {
+            "st_ctime_ns": 1796104643157420250,
+            "st_dev": 171,
+            "st_gid": 0,
+            "st_ino": 22081478,
+            "st_mode": 33261,
+            "st_mtime_ns": 1744957595000000000,
+            "st_nlink": 1,
+            "st_size": 237184,
+            "st_uid": 0
+          },
+          "symlink_chain": []
+        }
+      },
+      "versions": {
+        "clang": "Debian clang version 19.1.7 (3+b1)",
+        "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+        "pahole": "v1.30"
+      }
+    }
+  },
+  "instance": {
+    "Id": "72ff4ed1b843c9cfea90d80f0033759a7ead32cb67db2d9c63de4257891e6ed8",
+    "Image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+    "Pid": 2241222,
+    "StartedAt": "2026-12-01T06:18:09.025557337Z"
+  },
+  "kernel_output_claimed": false,
+  "kernel_started": false,
+  "launch_argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/build-hwen-ssd-91bf/control-source02-1c9330/run_fresh_kernel.py",
+    "--producer-sha256",
+    "64350816cc383e910ff84e1d901b4238f340176da24a954326e8b62877f5543c",
+    "--outer-sha256",
+    "25f1e06c224408ba9054c620c44195a67fd772f535bd33dc55d7f36b02850a21",
+    "--binding-sha256",
+    "42cbceaef1279271b61092153e05d877283a3a73897816429d0fa3614ff44987"
+  ],
+  "only_outer_owned_tree_review_literal_bound": true,
+  "only_two_producer_literals_bound": true,
+  "outer_environment": {
+    "TEMP": "/build-hwen-ssd-91bf/tmp",
+    "TMP": "/build-hwen-ssd-91bf/tmp",
+    "TMPDIR": "/build-hwen-ssd-91bf/tmp"
+  },
+  "passed": true,
+  "read_only_outer_preflight_passed": true,
+  "schema": "tb371fc-source02-kernel02-binding-v1",
+  "source02_outer_receipt": {
+    "bytes": 59580,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330-wrapper-result.json",
+    "sha256": "28af9b4a94216594b49f5b9832c6d0a3fca089372d4b79089b959d0101a2fad5"
+  },
+  "source02_producer_receipt": {
+    "bytes": 110467,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/result.json",
+    "sha256": "86edaab5519c1844cf6aeed8ccd58623844a830cf1f778562c4cf366d4d33646"
+  },
+  "source04_and_original_source01_preserved": true,
+  "template": {
+    "bytes": 20912,
+    "sha256": "d1c9a45a281075b7b3ae1e502cebe76c56cfc1150cc854df3c515b52bb38c564"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "admission": {
+    "bytes": 1314,
+    "path": "/build-hwen-ssd-91bf/source-reconstruction02-1c9330/copy-admission.json",
+    "sha256": "81da7e5f31f923536c83f502ea688e146de34829f9ee84718be16df6b70875de"
+  },
+  "all_inventory_entries_have_distinct_input_inodes": true,
+  "baseline_inventory": {
+    "bytes": 17407164,
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "complete": true,
+  "finished_utc": "2026-12-01T07:32:19.413192+00:00",
+  "inventory_entry_count": 92483,
+  "ordinary_files_with_distinct_input_inodes": 86659,
+  "passed": true,
+  "schema": "tb371fc-hwen-ssd-copy-isolation-v1",
+  "source": "/build-hwen-ssd-91bf/reconstructed-baseline02-1c9330/linux",
+  "source_root": {
+    "st_ctime_ns": 1796110266264492282,
+    "st_dev": 53,
+    "st_gid": 0,
+    "st_ino": 1303405,
+    "st_mode": 16832,
+    "st_mtime_ns": 1792571469000000000,
+    "st_nlink": 26,
+    "st_size": 42,
+    "st_uid": 0
+  },
+  "target": "/build-hwen-ssd-91bf/reconstructed-hwen02-1c9330/linux",
+  "target_root": {
+    "st_ctime_ns": 1796110332466009168,
+    "st_dev": 53,
+    "st_gid": 0,
+    "st_ino": 1405615,
+    "st_mode": 16832,
+    "st_mtime_ns": 1792571469000000000,
+    "st_nlink": 26,
+    "st_size": 42,
+    "st_uid": 0
+  }
+}

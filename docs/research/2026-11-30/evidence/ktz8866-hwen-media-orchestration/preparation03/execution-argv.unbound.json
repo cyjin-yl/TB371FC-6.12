@@ -1,0 +1,27 @@
+{
+  "actual_media_executed": false,
+  "argv": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "docker",
+    "exec",
+    "-i",
+    "tb371fc-build-ssd-20261123",
+    "python3",
+    "-B",
+    "/work/continue-91bf-linux/hwen-media-wrapper-preparation03/run_media.py",
+    "--build-result-sha256",
+    "UNBOUND_COMPLETED_BUILD_RESULT_SHA256",
+    "--wrapper-sha256",
+    "d7a167099064d485439426fc50864ead04898812e45fcc389ed98b8bd26ce8c8"
+  ],
+  "candidate_outer_wrapper_acceptance_required": true,
+  "final_completed_candidate_sha256": null,
+  "must_replace_exactly_one_token": "UNBOUND_COMPLETED_BUILD_RESULT_SHA256",
+  "schema": "tb371fc-hwen-media-outer03-execution-template-v1",
+  "status": "unbound-not-launched"
+}

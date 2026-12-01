@@ -1,0 +1,48 @@
+{
+  "checked": {
+    "both_candidate_baseline_root_full9_stats_match_current_admission_shape": true,
+    "consumer_CT_mount_source_is_single_new02_root": true,
+    "source_inventory_and_baseline_inventory_paths_and_exact_7a_e53_byte_IDs_match": true,
+    "source_pair_has_10_projection_fields_including_tool_host_qualification": true,
+    "source_producer_outer_tools_and_host_four_field_instance_must_agree": true,
+    "source_producer_six_bootstrap_dependencies_are_in_consumer_closed_input_roles": true,
+    "source_projection_three_receipt_IDs_and_host_ID_are_compared_to_current_content_IDs": true,
+    "source_qualifier_third_argument_is_exact_path_bytes_sha256": true,
+    "tools_provision_worker_and_host_APIs_receive_current_full9_descriptors": true
+  },
+  "not_claimed": {
+    "actual_new_container_qualification": true,
+    "kernel_build_execution": true,
+    "private_key_access": true,
+    "source_or_tools_receipt_success": true,
+    "source_reconstruction_execution": true
+  },
+  "passed": true,
+  "review_kind": "manual source-to-consumer field and import-closure static review",
+  "reviewed_sources": {
+    "consumer_profile": {
+      "bytes": 29901,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source03/public-sources/fresh_profile.py",
+      "sha256": "5cadce1496b6a4b449cd232fbb39e01bf4009c3b27b87973a6e9fdc93c3183e6"
+    },
+    "source_contract": {
+      "bytes": 25888,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_contract.py",
+      "sha256": "9d5c3b03cbe5fc9f548b23d683a16c8b2c7d80abe9eaf5673963b61ee8b0523e"
+    },
+    "source_producer": {
+      "bytes": 15974,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/reconstruct_source.py",
+      "sha256": "1f48b03e758e71ed980105c7a68fc88518940b91e6d67686307fd8936131548f"
+    },
+    "source_profile": {
+      "bytes": 3265,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_profile.py",
+      "sha256": "72d6e7e590af0604e0ec122173272e1e72c3eb2f46c9ccf5b071fdc5494482f2"
+    }
+  },
+  "schema": "tb371fc-hwen-fresh-source-consumer-interface-review-v1",
+  "three_builder_gates_remain_unbound": true,
+  "tool_joint_API_reviewed": "validate_tools_host_qualification(host,tools,host_full_descriptor,tools_full_descriptor)",
+  "tools_revision03_note": "1d638e retains the reviewed API shape; its exact-three-preserved-instance policy belongs to provision validation."
+}

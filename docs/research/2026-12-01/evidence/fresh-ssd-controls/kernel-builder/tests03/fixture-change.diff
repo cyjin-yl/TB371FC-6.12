@@ -1,0 +1,103 @@
+--- fixture02/test_fresh_builder.py
++++ fixture03/test_fresh_builder.py
+@@ -3,9 +3,9 @@
+ from __future__ import annotations
+ import argparse,ast,copy,hashlib,importlib.util,io,json,math,os,re,select,selectors,shutil,signal,stat,subprocess,sys,time,traceback,types
+ from pathlib import Path,PurePosixPath
+-PREP=Path("/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02")
++PREP=Path("/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03")
+ SOURCES=Path("/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-kernel-preparation04")
+-WORK=Path("/build-hwen-91bf/hwen-fresh-ssd-builder-selfcheck-01")
++WORK=Path("/build-hwen-91bf/hwen-fresh-ssd-builder-selfcheck-02")
+ SELF=PREP/"test_fresh_builder.py"
+ RESULT=WORK/"result.json"
+ PINS={
+@@ -270,6 +270,11 @@
+  # Import complete, unchanged source modules through a normal memory loader.
+  # Virtual os/pathlib provide the readonly filesystem; no missing module is
+  # injected into a production module's globals.
++ def virtual_disk_usage(path):
++  check(str(path)==str(profile["B"]),"virtual disk usage accepts only exact SSD B")
++  counts["disk_usage_calls"]=counts.get("disk_usage_calls",0)+1
++  return types.SimpleNamespace(total=32*1024**3,used=12*1024**3,free=20*1024**3)
++ fake_shutil=types.ModuleType("shutil");fake_shutil.__dict__.update(vars(shutil));fake_shutil.disk_usage=virtual_disk_usage
+  fake_os_module=types.ModuleType("os");fake_os_module.__dict__.update(vars(os));fake_os_module.__dict__.update(vars(fake_os))
+  fake_pathlib=types.ModuleType("pathlib");fake_pathlib.__dict__.update(vars(__import__("pathlib")));fake_pathlib.Path=MemoryPath
+  fake_owned=types.ModuleType("owned_tree")
+@@ -313,11 +318,11 @@
+    if name in names:
+     return importlib.util.spec_from_loader(name,MemoryLoader(),origin=str(env["CONTROL"]/names[name]))
+    return None
+- saved={name:sys.modules.get(name) for name in (*names,"os","pathlib","owned_tree")}
++ saved={name:sys.modules.get(name) for name in (*names,"os","pathlib","owned_tree","shutil")}
+  finder=MemoryFinder()
+  try:
+   for name in names:sys.modules.pop(name,None)
+-  sys.modules.update(os=fake_os_module,pathlib=fake_pathlib,owned_tree=fake_owned)
++  sys.modules.update(os=fake_os_module,pathlib=fake_pathlib,owned_tree=fake_owned,shutil=fake_shutil)
+   sys.meta_path.insert(0,finder)
+   outer=importlib.import_module("run_fresh_kernel")
+   base=importlib.import_module("kernel_outer_runtime")
+@@ -334,6 +339,7 @@
+    return launch.read(env["SELF"],copy_json(outer_id))
+   got=launch.preflight()
+   check(got==outer_id and len(launch.inputs.rows)==21,"actual full preflight reached qualified virtual inputs")
++  check(counts.get("disk_usage_calls")==1,"real preflight called the exact virtual disk floor")
+   preflight_reads=counts["read_calls"]-before_preflight
+   cls=next(n for n in ast.parse(raw["run_fresh_kernel.py"]).body if isinstance(n,ast.ClassDef) and n.name=="Launch")
+   run=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=="run")
+@@ -347,6 +353,7 @@
+   return {"actual_preflight_and_inherited_read_executed":True,"actual_final_tracked_read_loop_executed":True,
+           "preflight_read_calls":preflight_reads,"final_read_calls":counts["read_calls"]-final_start,
+           "virtual_opened":counts["opened"],"virtual_closed":counts["closed"],
++          "virtual_disk_usage_calls":counts["disk_usage_calls"],
+           "normal_full_module_imports":list(names),"runtime_hashlib_resolved_by_own_import":base.hashlib is hashlib,
+           "underlying_file_system_and_dependency_loader_fake":True,"owned_tree_dependency_fake":True,
+           "real_kernel_namespace_or_file_descriptors_qualified":False}
+@@ -399,6 +406,13 @@
+ def validate_build(values):return source["validate_artifact_evidence"](*values)
+ def changed(values,change):
+  values=copy_json(values);change(*values);return values
++
++def exception_metadata(error):
++ frames=[];tb=error.__traceback__
++ while tb is not None:
++  frames.append({"file":tb.tb_frame.f_code.co_filename,"line":tb.tb_lineno,"function":tb.tb_frame.f_code.co_name})
++  tb=tb.tb_next
++ return {"type":type(error).__name__,"message":str(error),"frames":frames,"source_lines_read":False}
+ 
+ def group(name,call):
+  check(time.monotonic()<DEADLINE,"metadata body deadline")
+@@ -530,7 +544,7 @@
+  check(len(record["groups"])==7 and not any(audit_counts.values()),"exact metadata groups and zero forbidden actions")
+  record.update(complete=True,passed=True,negative_cases=rejects,negative_count=len(rejects))
+ except BaseException as error:
+- record.update(complete=False,passed=False,error=repr(error),traceback=traceback.format_exc(),
++ record.update(complete=False,passed=False,error=repr(error),traceback=exception_metadata(error),
+                negative_cases=rejects,negative_count=len(rejects))
+ finally:
+  record["source_after"]={p:snapshot(Path(p))[1] for p in before}
+--- fixture02/run_tests.py
++++ fixture03/run_tests.py
+@@ -3,9 +3,9 @@
+ from __future__ import annotations
+ import argparse,ast,hashlib,json,os,re,signal,subprocess,sys,time,traceback,types
+ from pathlib import Path
+-PREP=Path("/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02")
++PREP=Path("/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03")
+ SOURCE=Path("/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-kernel-preparation04")
+-WORK=Path("/build-hwen-91bf/hwen-fresh-ssd-builder-selfcheck-01")
++WORK=Path("/build-hwen-91bf/hwen-fresh-ssd-builder-selfcheck-02")
+ SELF=PREP/"run_tests.py";BODY=PREP/"test_fresh_builder.py"
+ K=("st_dev","st_ino","st_mode","st_uid","st_gid","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+ PARENT_SECONDS=90
+--- fixture02/README.md
++++ fixture03/README.md
+@@ -5,3 +5,7 @@
+ The interface group now imports the complete unchanged fresh_profile, kernel_outer_runtime and run_fresh_kernel modules through a normal in-memory importlib loader. Their imports and bootstrap code execute. A virtual readonly os/pathlib filesystem serves only fixed control bytes and tiny synthetic input files; dependency qualification/loader and the unused OwnedTree dependency are explicitly fake. No hashlib or other missing dependency is injected into module globals. The real inherited LaunchBase.read is retained, complete Launch.preflight executes, and the exact final tracked-read loop executes. Full-descriptor caller rejection and stale full-stat rejection are covered in the same group.
+ 
+ The real parent process launches and actually waits/reaps one test body. Body/child/parent limits remain 60/75/90 seconds with a 1 MiB log limit. The test body runs with Python optimization disabled. Original source03 and test-preparation01 are retained; neither test source preparation ran the tests. All three production gates remain None. The sole actual selfcheck directory is still fresh until separately launched under the existing root authorization.
++
++## Fixture revision03
++
++Actual selfcheck01 failed after two groups: the normal-import fixture omitted the virtual disk-usage provider, and lazy traceback source loading was blocked by its own read audit. That failed result and source02 remain unchanged. This revision only virtualizes shutil.disk_usage for the exact B root and records exception type/message/frame metadata without reading source files. A new selfcheck02 path preserves attempt01. The seven groups, 60/75/90-second budgets, production source04, and three unbound gates remain unchanged. This preparation does not execute the tests.

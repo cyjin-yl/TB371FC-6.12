@@ -1,0 +1,44 @@
+{
+  "actual_body_owned_children": 0,
+  "actual_host_clients": 4,
+  "actual_kernel_build_claimed": false,
+  "actual_source_inventory_claimed": false,
+  "body_ECHILD_before_after": true,
+  "body_elapsed_seconds": 17.282178009976633,
+  "canonical_target_nlink": 1,
+  "complete": true,
+  "exact_eleven_roles_stable": true,
+  "host_actual_wait_reap_ECHILD": true,
+  "host_elapsed_seconds": 55.323531895992346,
+  "new_container_qualification_claimed": false,
+  "originals": {
+    "body": {
+      "bytes": 44769,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/actual-evidence/build-result.json",
+      "sha256": "afe836c030de107ff200f48cf6b5c5077aee7fbd9501022e9f1d2086e75d177b"
+    },
+    "closure": {
+      "bytes": 10058,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/actual-evidence/compiler-closure.json",
+      "sha256": "d95416b747a11486e5696c7929504b6c194a3a9447a86e0fbb4db87ba4691c28"
+    },
+    "host": {
+      "bytes": 16908,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-construction01-host/host-result.json",
+      "sha256": "5980229892cd2feae04fee979acb9b0602335abb0999423385cff595cf1f0899"
+    },
+    "prior": {
+      "bytes": 47278,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/result.json",
+      "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7"
+    }
+  },
+  "passed": true,
+  "production_gates_bound": false,
+  "reviewed_utc": "2026-11-30T18:57:14.216979+00:00",
+  "same_as_actual_prior_validated_closure": true,
+  "schema": "tb371fc-hwen-compiler-closure-root-review-v1",
+  "scope": "actual current-C1 compiler closure only",
+  "source_count": 10,
+  "sources_before_after_equal": true
+}

@@ -1,0 +1,65 @@
+{
+  "all_os_descendants_reaped_claimed": false,
+  "buildkit_completed_at": "2026-12-01T04:46:22.85844424Z",
+  "buildkit_error": "context canceled",
+  "buildkit_status": "canceled",
+  "entire_original_run_is_history_prefix": true,
+  "history_additional_bytes": 79,
+  "history_additional_text": "#5 1795.1 Selecting previously unselected package libclang-cpp19.\r\n#5 CANCELED\n",
+  "history_receipt": {
+    "bytes": 55798,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04/host-result.json",
+    "sha256": "671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1",
+    "stat": {
+      "st_ctime_ns": 1796101091948340145,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3476787,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796101091947340091,
+      "st_nlink": 1,
+      "st_size": 55798,
+      "st_uid": 1000
+    }
+  },
+  "history_run_offset": 454,
+  "inspect_receipt": {
+    "bytes": 2134,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04/history-inspect.json",
+    "sha256": "46416e45c051eaf50aa64ffb597572b35ee6280671f239a23b398d2f824e7eba",
+    "stat": {
+      "st_ctime_ns": 1796101089111187463,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3474402,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796101089111187463,
+      "st_nlink": 1,
+      "st_size": 2134,
+      "st_uid": 1000
+    }
+  },
+  "original_receipt": {
+    "bytes": 65453,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+    "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+    "stat": {
+      "st_ctime_ns": 1796100372059591344,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3474395,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796100372057591236,
+      "st_nlink": 1,
+      "st_size": 65453,
+      "st_uid": 1000
+    }
+  },
+  "original_run_bytes": 46961,
+  "original_run_offset": 564,
+  "original_run_sha256": "b332722411a2a2036f0f989cfab8ee2876faf802a2dfd44d6f02acf383a8ff20",
+  "raw_streams_preserved": true,
+  "reason": "History rendering omits the client-only builder banner and two incomplete transfer-progress rows.",
+  "schema": "tb371fc-hwen-image04-history-byte-comparison-v1",
+  "whole_stream_prefix_equal": false
+}

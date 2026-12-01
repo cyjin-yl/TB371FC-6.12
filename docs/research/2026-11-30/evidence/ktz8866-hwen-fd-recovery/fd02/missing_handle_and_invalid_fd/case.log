@@ -1,0 +1,1 @@
+{"case": "missing_handle_and_invalid_fd", "passed": true, "result_bytes": 1166, "result_sha256": "f6dddf55bf72b8a067142c4eeb58a352b737b4a54b40213e9dfa3f59a5961cd8", "error": null, "current_ipc_phase": null, "observed_leaf_start_acks": 0, "observed_leaf_reap_acks": 0}

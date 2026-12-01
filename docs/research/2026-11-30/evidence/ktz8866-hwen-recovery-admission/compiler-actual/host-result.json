@@ -1,0 +1,440 @@
+{
+  "all_three_captured": true,
+  "cancelled_signal": null,
+  "captured": {
+    "build-result.json": {
+      "bytes": 10237,
+      "local_copy": {
+        "bytes": 10237,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/build-result.json",
+        "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23",
+        "stat": {
+          "st_ctime_ns": 1796061237578856055,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207499,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061237578856055,
+          "st_nlink": 1,
+          "st_size": 10237,
+          "st_uid": 1000
+        }
+      },
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01/build-result.json",
+      "sha256": "5e06d4d4a90a4b3c4c40767425e65bb3d475e1ec5330bdea53a758576e2aae23",
+      "stat_after": {
+        "st_ctime_ns": 1796061233677644189,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998338,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061233398629037,
+        "st_nlink": 1,
+        "st_size": 10237,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796061233677644189,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998338,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061233398629037,
+        "st_nlink": 1,
+        "st_size": 10237,
+        "st_uid": 0
+      }
+    },
+    "compiler-admission.log": {
+      "bytes": 47278,
+      "local_copy": {
+        "bytes": 47278,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/compiler-admission.log",
+        "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+        "stat": {
+          "st_ctime_ns": 1796061237579856109,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207500,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061237579856109,
+          "st_nlink": 1,
+          "st_size": 47278,
+          "st_uid": 1000
+        }
+      },
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01/compiler-admission.log",
+      "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+      "stat_after": {
+        "st_ctime_ns": 1796061232879600850,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21997182,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796061232879600850,
+        "st_nlink": 1,
+        "st_size": 47278,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796061232879600850,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21997182,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796061232879600850,
+        "st_nlink": 1,
+        "st_size": 47278,
+        "st_uid": 0
+      }
+    },
+    "result.json": {
+      "bytes": 47278,
+      "local_copy": {
+        "bytes": 47278,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/actual-evidence/result.json",
+        "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+        "stat": {
+          "st_ctime_ns": 1796061237580856163,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207501,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796061237580856163,
+          "st_nlink": 1,
+          "st_size": 47278,
+          "st_uid": 1000
+        }
+      },
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01/result.json",
+      "sha256": "8a25cbd8e1b7e1db394176dfffdc77aba87f071894611a8e7db29f39d32af5e7",
+      "stat_after": {
+        "st_ctime_ns": 1796061233218619261,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998337,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061233218619261,
+        "st_nlink": 1,
+        "st_size": 47278,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796061233218619261,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21998337,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061233218619261,
+        "st_nlink": 1,
+        "st_size": 47278,
+        "st_uid": 0
+      }
+    }
+  },
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 1.2051782519556582,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T17:52:51.391950+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 267,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/c1-before.log",
+        "sha256": "f8c8b46e5654e39712e5b28690f9273eb738c4ed567dcf5d72366d7c184cce9d",
+        "stat": {
+          "st_ctime_ns": 1796061171377260807,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207496,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061171377260807,
+          "st_nlink": 1,
+          "st_size": 267,
+          "st_uid": 1000
+        }
+      },
+      "name": "c1-before",
+      "pid": 2680143,
+      "started_utc": "2026-11-30T17:52:50.185798+00:00",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-e",
+        "PYTHONOPTIMIZE=0",
+        "-e",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission-preparation01/revision02/run_compiler_admission.py",
+        "--harness-sha256",
+        "a726a303f8156da21efc6cbc443be517940a01e7eed543783ee714f70eb6c04d"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 62.46876213798532,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T17:53:53.862903+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 182,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/compiler-only-harness.log",
+        "sha256": "7e92f6f2cd420e316600251d464882432da71b9f99fd4b2d72a8f857233522e9",
+        "stat": {
+          "st_ctime_ns": 1796061233685644624,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14206798,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061233685644624,
+          "st_nlink": 1,
+          "st_size": 182,
+          "st_uid": 1000
+        }
+      },
+      "name": "compiler-only-harness",
+      "pid": 2680216,
+      "started_utc": "2026-11-30T17:52:51.393555+00:00",
+      "timeout_seconds": 420,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-c",
+        "import base64,hashlib,json,os,stat,time\nfrom pathlib import Path\nWORK=Path(\"/build-hwen-91bf/hwen-control-recovery-01/hwen-compiler-admission01\")\nKEYS=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_uid\",\"st_gid\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\nstarted=time.monotonic();total=0;rows={}\nfor name in (\"result.json\",\"build-result.json\",\"compiler-admission.log\"):\n p=WORK/name\n try:\n  if time.monotonic()-started>90:raise TimeoutError(\"bounded compiler-only capture\")\n  a=p.lstat()\n  if not (p.resolve(strict=True)==p and stat.S_ISREG(a.st_mode) and a.st_uid==a.st_gid==0 and a.st_nlink==1 and a.st_size<=1024*1024):\n   raise ValueError(\"fixed ordinary bounded compiler evidence required\")\n  raw=p.read_bytes();b=p.lstat();before={k:getattr(a,k) for k in KEYS};after={k:getattr(b,k) for k in KEYS}\n  if before!=after or len(raw)!=a.st_size:raise ValueError(\"compiler evidence changed during capture\")\n  total+=len(raw)\n  if total>3*1024*1024:raise ValueError(\"compiler capture aggregate limit\")\n  rows[name]={\"path\":str(p),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n              \"stat_before\":before,\"stat_after\":after,\"raw_base64\":base64.b64encode(raw).decode()}\n except FileNotFoundError as error:rows[name]={\"path\":str(p),\"missing\":True,\"errno\":error.errno,\"error\":repr(error)}\nprint(json.dumps({\"schema\":\"tb371fc-hwen-compiler-only-original-capture-v1\",\"files\":rows,\n \"all_three_present\":all(\"raw_base64\" in row for row in rows.values()),\"total_bytes\":total,\n \"per_file_limit\":1024*1024,\"aggregate_limit\":3*1024*1024,\"elapsed_seconds\":time.monotonic()-started},sort_keys=True))\n"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 3.7110031429911032,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T17:53:57.576526+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 141848,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/capture-originals.log",
+        "sha256": "98f75a349f8b4b0eada7c4c278dd60daa0ec02fc683a8cfa20c42b1fc7ca46e2",
+        "stat": {
+          "st_ctime_ns": 1796061237516852687,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14208006,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061237516852687,
+          "st_nlink": 1,
+          "st_size": 141848,
+          "st_uid": 1000
+        }
+      },
+      "name": "capture-originals",
+      "pid": 2682025,
+      "started_utc": "2026-11-30T17:53:53.864761+00:00",
+      "timeout_seconds": 120,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}}",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 1.0033044510055333,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T17:53:58.586179+00:00",
+      "forced_cleanup": false,
+      "log": {
+        "bytes": 267,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/c1-after.log",
+        "sha256": "f8c8b46e5654e39712e5b28690f9273eb738c4ed567dcf5d72366d7c184cce9d",
+        "stat": {
+          "st_ctime_ns": 1796061238516906998,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 14207503,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796061238516906998,
+          "st_nlink": 1,
+          "st_size": 267,
+          "st_uid": 1000
+        }
+      },
+      "name": "c1-after",
+      "pid": 2682212,
+      "started_utc": "2026-11-30T17:53:57.582061+00:00",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 68.40421544696437,
+  "finished_utc": "2026-11-30T17:53:58.588396+00:00",
+  "fixed_container": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+  "harness_client_seconds": 420,
+  "harness_exit_code": 0,
+  "host_budget_seconds": 600,
+  "instance_after": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "instance_before": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Name": "/tb371fc-build-ssd-20261123",
+    "Pid": 2043602,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "no_automatic_retry": true,
+  "passed": true,
+  "production_gates_bound": false,
+  "schema": "tb371fc-hwen-compiler-only-admission-host-v1",
+  "source_after": {
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/capture.py": {
+      "bytes": 1598,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/capture.py",
+      "sha256": "ccacb080171865ce4f470a0f3e1454a7631d224e90761f7630397aae0a26358f",
+      "stat": {
+        "st_ctime_ns": 1796061170107191833,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206516,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061170107191833,
+        "st_nlink": 1,
+        "st_size": 1598,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/run.py": {
+      "bytes": 8325,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/run.py",
+      "sha256": "d10f9acdc312d756393e8bea540e81443bc0c9d034ca748d937505c6a368e135",
+      "stat": {
+        "st_ctime_ns": 1796061170106191779,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206515,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061170106191779,
+        "st_nlink": 1,
+        "st_size": 8325,
+        "st_uid": 1000
+      }
+    }
+  },
+  "source_before": {
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/capture.py": {
+      "bytes": 1598,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/capture.py",
+      "sha256": "ccacb080171865ce4f470a0f3e1454a7631d224e90761f7630397aae0a26358f",
+      "stat": {
+        "st_ctime_ns": 1796061170107191833,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206516,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061170107191833,
+        "st_nlink": 1,
+        "st_size": 1598,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/run.py": {
+      "bytes": 8325,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-admission01-host/run.py",
+      "sha256": "d10f9acdc312d756393e8bea540e81443bc0c9d034ca748d937505c6a368e135",
+      "stat": {
+        "st_ctime_ns": 1796061170106191779,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206515,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796061170106191779,
+        "st_nlink": 1,
+        "st_size": 8325,
+        "st_uid": 1000
+      }
+    }
+  },
+  "source_before_after_equal": true,
+  "started_utc": "2026-11-30T17:52:50.184194+00:00",
+  "whole_recovery_or_build_qualification_claimed": false
+}

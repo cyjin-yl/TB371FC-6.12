@@ -1,0 +1,217 @@
+{
+  "already_reaped_ECHILD": true,
+  "cancelled_signal": null,
+  "child_finished_utc": "2026-11-30T11:01:42.543047+00:00",
+  "child_reaped": true,
+  "child_started": true,
+  "child_started_utc": "2026-11-30T11:01:11.776600+00:00",
+  "complete": true,
+  "construction_budget_seconds": 120,
+  "elapsed_seconds": 31.51266329502687,
+  "ended_utc": "2026-11-30T11:01:42.953849+00:00",
+  "exit_code": 0,
+  "fixture_only": true,
+  "full_media_export_executed": false,
+  "guest_executed": false,
+  "owned_cleanup_grace_seconds": 60,
+  "owned_final_wait_seconds": 1,
+  "owned_kill_grace_seconds": 10,
+  "owned_process_group": 413714,
+  "owned_tree_recovered": true,
+  "parent_failed_attempt_preserved": true,
+  "passed": true,
+  "pid": 413714,
+  "private_key_read_by_wrapper": false,
+  "process_tree": {
+    "adopted_actual_reaps": [],
+    "backend": "Linux-subreaper-and-pidfd",
+    "observed_owned_processes": [
+      {
+        "actually_reaped_by_outer": true,
+        "identity": {
+          "pgid": 413714,
+          "pid": 413714,
+          "ppid": 413708,
+          "sid": 413714,
+          "starttime_ticks": 48809643,
+          "state": "R"
+        },
+        "observed_utc": "2026-11-30T11:01:11.776578+00:00",
+        "ownership_evidence": "direct-Popen-child"
+      },
+      {
+        "actually_reaped_by_outer": false,
+        "identity": {
+          "pgid": 413715,
+          "pid": 413715,
+          "ppid": 413714,
+          "sid": 413715,
+          "starttime_ticks": 48811198,
+          "state": "D"
+        },
+        "observed_utc": "2026-11-30T11:01:27.546046+00:00",
+        "ownership_evidence": "observed-PPID-chain:413714:48809643"
+      },
+      {
+        "actually_reaped_by_outer": false,
+        "identity": {
+          "pgid": 413716,
+          "pid": 413716,
+          "ppid": 413714,
+          "sid": 413716,
+          "starttime_ticks": 48811280,
+          "state": "S"
+        },
+        "observed_utc": "2026-11-30T11:01:28.227053+00:00",
+        "ownership_evidence": "observed-PPID-chain:413714:48809643"
+      }
+    ],
+    "preexisting_children": [],
+    "remaining_owned": [],
+    "root_actually_reaped": true,
+    "root_pid": 413714,
+    "root_waits": [
+      {
+        "called": "Popen.wait",
+        "exit_code": 0,
+        "timeout_seconds": 1
+      }
+    ],
+    "signals": [],
+    "signals_to_preexisting_processes": false
+  },
+  "real_candidate_admission_or_make_executed": false,
+  "schema": "tb371fc-hwen-continuation-selfcheck-outer-v1",
+  "source_after": {
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py": {
+      "bytes": 47975,
+      "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+      "stat": {
+        "st_ctime_ns": 1796036206141073517,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4758096,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036206140073463,
+        "st_nlink": 1,
+        "st_size": 47975,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py": {
+      "bytes": 35980,
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+      "stat": {
+        "st_ctime_ns": 1796035982191991994,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757108,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796035982190991940,
+        "st_nlink": 1,
+        "st_size": 35980,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_selfcheck.py": {
+      "bytes": 3677,
+      "sha256": "1917dd31396a0bb6b3cc39b8c86e8a3a47bf2b711497e5d118bec282e3905bed",
+      "stat": {
+        "st_ctime_ns": 1796036430221177178,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759037,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036430220177123,
+        "st_nlink": 1,
+        "st_size": 3677,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/test_continuation.py": {
+      "bytes": 18672,
+      "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a",
+      "stat": {
+        "st_ctime_ns": 1796036430220177123,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759036,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036430216176906,
+        "st_nlink": 1,
+        "st_size": 18672,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/continue_hwen.py": {
+      "bytes": 47975,
+      "sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+      "stat": {
+        "st_ctime_ns": 1796036206141073517,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4758096,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036206140073463,
+        "st_nlink": 1,
+        "st_size": 47975,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py": {
+      "bytes": 35980,
+      "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+      "stat": {
+        "st_ctime_ns": 1796035982191991994,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757108,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796035982190991940,
+        "st_nlink": 1,
+        "st_size": 35980,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/run_selfcheck.py": {
+      "bytes": 3677,
+      "sha256": "1917dd31396a0bb6b3cc39b8c86e8a3a47bf2b711497e5d118bec282e3905bed",
+      "stat": {
+        "st_ctime_ns": 1796036430221177178,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759037,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036430220177123,
+        "st_nlink": 1,
+        "st_size": 3677,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-preparation01/test_continuation.py": {
+      "bytes": 18672,
+      "sha256": "1ecfa69b60de1ac63bdd18cc9e8c666b82605fbf47cf746f63e1eefe2a92ef0a",
+      "stat": {
+        "st_ctime_ns": 1796036430220177123,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759036,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036430216176906,
+        "st_nlink": 1,
+        "st_size": 18672,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before_after_equal": true,
+  "started_utc": "2026-11-30T11:01:11.452401+00:00",
+  "test_result": {
+    "bytes": 15462,
+    "path": "/build-hwen-91bf/hwen-continuation-selfcheck-01/result.json",
+    "sha256": "525c4d939ae8e5a1b907ec2aa68b51b4d90080039ac3dffea6697d5260add934"
+  },
+  "wrapper_pid": 413708
+}

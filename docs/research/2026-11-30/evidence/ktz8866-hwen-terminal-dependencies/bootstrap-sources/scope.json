@@ -1,0 +1,239 @@
+{
+  "schema": "tb371fc-bootstrap-tools-headers-qualification-scope-v1",
+  "state": "unexecuted review preparation",
+  "forbidden": [
+    "kernel or bootstrap compilation",
+    "make",
+    "package installation",
+    "old initrd/TZ/archive reads",
+    "private key reads",
+    "source/out modification",
+    "D1 read while ancestor qualification is in flight",
+    "host/global policy or binfmt changes"
+  ],
+  "c1_read_job": {
+    "namespace": {
+      "id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+      "name": "tb371fc-build-ssd-20261123",
+      "pid": 2043602,
+      "started_at": "2026-11-25T18:00:08.385204118Z",
+      "image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+      "cwd": "/"
+    },
+    "inspect_before_after_fields": [
+      "Id",
+      "Name",
+      "Running",
+      "Pid",
+      "StartedAt",
+      "Image",
+      "Mounts"
+    ],
+    "initial_paths": [
+      {
+        "path": "/usr/bin/aarch64-linux-gnu-gcc",
+        "expected_resolved_sha256": "fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131",
+        "role": "bootstrap compiler driver"
+      },
+      {
+        "path": "/usr/bin/qemu-aarch64",
+        "expected_resolved_sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943",
+        "role": "later target ldconfig/policy/depmod compatibility; identity only"
+      },
+      {
+        "path": "/usr/bin/readelf",
+        "expected_resolved_sha256": null,
+        "role": "record current inspection tool identity only; not imply historical equivalence"
+      },
+      {
+        "path": "/usr/bin/dpkg-query",
+        "expected_resolved_sha256": null,
+        "role": "record current package metadata query tool identity"
+      }
+    ],
+    "path_rules": {
+      "enumerate_directories": false,
+      "readlink_hop_limit": 16,
+      "discovered_target_policy": "follow only the literal target returned by the current named public tool symlink, no guessed alternatives; require canonical absolute target under /usr/bin or /usr/libexec/qemu-binfmt; report any other target without reading it",
+      "regular_payloads_only": true,
+      "symlink_chain_identity_before_after": true,
+      "full9stat_before_after": true,
+      "root_owned_expected": true,
+      "hardlink_count_recorded_not_forced_to_one_for_installed_tools": true,
+      "no_library_or_include_tree_scan": true
+    },
+    "commands": [
+      [
+        "/usr/bin/dpkg-query",
+        "-W",
+        "-f=${Package}\t${Version}\t${Architecture}\t${db:Status-Abbrev}\n",
+        "binutils-aarch64-linux-gnu",
+        "gcc-14-aarch64-linux-gnu",
+        "libc6-dev-arm64-cross"
+      ],
+      [
+        "/usr/bin/aarch64-linux-gnu-gcc",
+        "--version"
+      ],
+      [
+        "/usr/bin/aarch64-linux-gnu-gcc",
+        "-dumpmachine"
+      ]
+    ],
+    "package_versions": {
+      "binutils-aarch64-linux-gnu": "2.44-3",
+      "gcc-14-aarch64-linux-gnu": "14.2.0-19cross1",
+      "libc6-dev-arm64-cross": "2.41-11cross1"
+    },
+    "package_gate": "exact3names/versions, installed status; architecture recorded explicitly; do not equate package database metadata with verification of every package file or a signed .deb",
+    "dumpmachine": "aarch64-linux-gnu",
+    "env": {
+      "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+      "LC_ALL": "C",
+      "TZ": "UTC"
+    },
+    "budgets": {
+      "worker_seconds": 180,
+      "host_seconds": 420,
+      "each_query_seconds": 30,
+      "term_grace_seconds": 10,
+      "final_wait_seconds": 1,
+      "tool_bytes_each": 33554432,
+      "tool_bytes_total": 67108864,
+      "symlink_metadata_entries_total": 64,
+      "query_stdout_stderr_each": 65536,
+      "receipt_bytes": 1048576
+    },
+    "supervision": "single durable host launch after review; actualwait/reap+ECHILD for owned children; signal only unreaped own child/pidfd; preserve unknown remote state and never retry",
+    "input_content_not_returned": "tool ELF payloads hashed only, not copied or dumped; return identity, symlink metadata, exact version/package output",
+    "proof_limits": "qualifies current driver identity and declared package records; does not prove the full GCC implementation/libc archive closure or any newly compiled ELF"
+  },
+  "header_rpm_job": {
+    "authorization_state": "separate future read/download/extract operation; not yet authorized by this preparation",
+    "intended_namespace": "C1 fixed ID above; no old C1/work path",
+    "proposed_fresh_root": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01",
+    "url": "https://kojipkgs.fedoraproject.org/packages/libselinux/3.11/5.fc45/aarch64/libselinux-devel-3.11-5.fc45.aarch64.rpm",
+    "bytes": 128120,
+    "sha256": "60383ef415eee73f0f2cad12e81010f6a6c2bf810dfed7b3c61f585ea772e6da",
+    "source_contract": {
+      "path": "scripts/research/selinux/build_early_init.py",
+      "bytes": 10877,
+      "sha256": "5ed18306782a44b20c6bf022976c6dc029b0829ec5a72352575ae35440fb493d",
+      "git_ref": "ff91f8406e146231384ce4ae86f10ca0a35fbbc3",
+      "git_blob": "caf804f0880244d0bafc7b6dc3e19a25f2f8687d"
+    },
+    "bounds": {
+      "network_timeout_seconds": 30,
+      "overall_seconds": 90,
+      "download_bytes": 128121,
+      "uncompressed_payload_bytes": 4194304,
+      "selected_header_bytes_total": 65850,
+      "selected_headers": 7,
+      "header_bytes_each": 131072,
+      "receipt_bytes": 262144
+    },
+    "target_header_rows": [
+      {
+        "path": "selinux/avc.h",
+        "bytes": 16786,
+        "sha256": "b8cbacb883bcfd10b5827d24da47d21f1974f4de160b787210d35471a5ebd524"
+      },
+      {
+        "path": "selinux/context.h",
+        "bytes": 1456,
+        "sha256": "bba43da28c95e6018673550318a679e501c9e659851ed3ef106337e99bf44827"
+      },
+      {
+        "path": "selinux/get_context_list.h",
+        "bytes": 2902,
+        "sha256": "e8d9129bf8fc5bb1cb7df250e684b8116f424a743f76e98a63db880243e73c28"
+      },
+      {
+        "path": "selinux/get_default_type.h",
+        "bytes": 638,
+        "sha256": "b41c8ffe702794f3e481e2b9b199ee407fe12102eb1ecab9256dc08865a7982b"
+      },
+      {
+        "path": "selinux/label.h",
+        "bytes": 6421,
+        "sha256": "cc6c7ef62dee069d0206f045551e31e884eee1f707de7ca5af8741973313c2c1"
+      },
+      {
+        "path": "selinux/restorecon.h",
+        "bytes": 8351,
+        "sha256": "452ba2e89e89397a5388acdf4b83954e9b1b7161a11ed69a14a50304a9512bd8"
+      },
+      {
+        "path": "selinux/selinux.h",
+        "bytes": 29296,
+        "sha256": "7e306b900740bacb51f25228cde66cbed277e196ef561cc1feefbd4ddda86ae5"
+      }
+    ],
+    "validation": "full RPM length/hash first; parse only this fixed public RPM; permit only seven expected ordinary unique header members; verify each exact length/hash; no package scripts/install and no arbitrary extraction paths",
+    "signatures": {
+      "rpm_sha256_reverified_required": true,
+      "source_pin_origin": "public Git recipe + historical early-suppliers build",
+      "rpm_gpg_signature_verified": false,
+      "signature_key_or_validator_not_yet_qualified": true,
+      "claim": "byte-pin verification is not an RPM GPG-signature result; if a cryptographic RPM-signature requirement is added, qualify its exact Fedora key bytes/fingerprint and verifier separately"
+    },
+    "output_layout": "one RPM original plus headers/selinux/<7names>, exclusive files and independent readback identities; no prior directory reused",
+    "current_rpm_or_headers_available": false
+  },
+  "d1_proot_followup": {
+    "state": "post-v5 optional separately reviewed read; not included in C1 job",
+    "namespace": {
+      "id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+      "pid": 2053325,
+      "started_at": "2026-11-25T18:03:17.129124046Z",
+      "image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b"
+    },
+    "initially_allowed_path": "/work/fedora-proot-src/src/proot",
+    "expected_sha256": "313e45ea76e65687f543c18d873216310969ec204390e2d817bec263d7b3168f",
+    "bytes_limit": 16777216,
+    "library_source_prefix_from_public_recipe": "/work/fedora-host-tools/unpacked/usr/lib/x86_64-linux-gnu",
+    "initial_action": "only named binary lstat/resolve/fullhash and necessary ELF NEEDED/interpreter metadata; do not list the library directory or follow dependencies without a finite explicit list",
+    "subsequent_action": "publish actual NEEDED/interpreter/symlink destinations for a separate bounded file allowlist; each referenced library must then have byte and namespace identities",
+    "absent_case": "record ENOENT and stop; do not guess another container/path; source rebuild is a new explicit toolchain decision",
+    "no_proot_target_execution_in_initial_probe": true,
+    "dependency_reason": "old media builder performs target depmod through this exact PRoot and host-library closure"
+  },
+  "future_build_gate": {
+    "require_completed_read_proof": true,
+    "require_exact_seven_headers": true,
+    "require_public_source_hashes": [
+      "3c6361da86b7e1e9be52561d1adb03dc714c467135497682eed46058412eb6ee",
+      "f46059e485644eeca031d51c55ad278f3983641679af14839b6e48e645ccc01d",
+      "c4b6e18e6bd6d8db2ccd59f76701d5a9586d4a61547e8062d5904708888118ab"
+    ],
+    "require_new_actual_compilation_and_ELF_inspection": true,
+    "old_ELF_hashes_are_comparison_targets_not_current_outputs": true,
+    "require_current_policy_and_current_signed_module_cohort": true,
+    "old_header_or_bootstrap_receipts_not_manufactured": true
+  },
+  "actual_recipe_proposal": {
+    "tools": {
+      "file": "qualify_tools.py",
+      "bytes": 13088,
+      "sha256": "6a0cb34d364b578b492a3d1af99e4a6ab3a021bb3643ba59cbb6e4540ac3cd05",
+      "worker_seconds": 180,
+      "host_seconds": 420,
+      "remote_client_seconds": 300
+    },
+    "headers": {
+      "file": "qualify_headers.py",
+      "bytes": 19661,
+      "sha256": "ef5d35f0b9a0659946bd5b0262b63b5f77fb1da1771e95c41f5f6d9584e11219",
+      "worker_seconds": 90,
+      "host_seconds": 330,
+      "remote_client_seconds": 210
+    },
+    "host": {
+      "file": "qualify-bootstrap-dependencies-host.py",
+      "bytes": 14754,
+      "sha256": "6bda9719139bcf90f36dad3161f969f2d46944a9445a56b9d19fc8ef799ced2e"
+    },
+    "startup_margin_note": "host budgets supersede the earlier scope-only proposal; explicit startup/cleanup margin for historically observed Docker startup latency, no automatic extension",
+    "execution_performed": false
+  }
+}

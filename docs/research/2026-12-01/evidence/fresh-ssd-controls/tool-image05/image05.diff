@@ -1,0 +1,121 @@
+--- image04/Dockerfile
++++ image05/Dockerfile
+@@ -1,5 +1,7 @@
+ FROM debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+ ARG DEBIAN_FRONTEND=noninteractive
++RUN apt-get update && apt-get install -y --no-install-recommends \
++    ca-certificates python3 python3-pyelftools build-essential
+ RUN apt-get update && apt-get install -y --no-install-recommends \
+     ca-certificates python3 python3-pyelftools git patch tar xz-utils \
+     build-essential bc bison flex libssl-dev libelf-dev libdw-dev pkg-config \
+--- image04/build_tool_image04.py
++++ image05/build_tool_image05.py
+@@ -117,10 +117,10 @@
+ 
+ BASE_IMAGE='sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b'
+ BASE_REPO='debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a'
+-TAG='tb371fc-hwen-public-tools:91bf-01'
++TAG='tb371fc-hwen-public-tools:91bf-02'
+ PREFIX=['sudo','-n','/usr/sbin/pct','exec','102','--']
+ ROOT=Path('/home/ezra/tmp/tb371fc-publish-91bf')
+-OUT=ROOT/'hwen-ssd-tool-image-build04'
++OUT=ROOT/'hwen-ssd-tool-image-build05'
+ RESULT=OUT/'host-result.json'
+ DOCKERFILE=Path(__file__).parent/'Dockerfile'
+ OLD={
+@@ -129,7 +129,55 @@
+  'tb371fc-recovery-ssd-20261130-91bf-01':['0b35623e1138a8a2f50cd3e26d652e0a93e9a5f22854167fc048c4f84bc2a6f0',1861213,'2026-11-30T19:23:50.164161393Z',BASE_IMAGE]}
+ STAT_KEYS=('st_dev','st_ino','st_mode','st_uid','st_gid','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+ 
+-TAG_PROBE='import json,os,signal,subprocess,time\nargv=["docker","image","inspect","--format","{{.Id}}","tb371fc-hwen-public-tools:91bf-01"]\nrecord={"schema":"tb371fc-exact-tool-image-tag-probe-v1","argv":argv,"child_started":False,\n        "child_reaped":False,"already_reaped_ECHILD":False,"forced_cleanup":False,"budget_seconds":30}\nstarted=time.monotonic();proc=None;out=b"";err=b""\ntry:\n    proc=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n    record.update(child_started=True,pid=proc.pid)\n    out,err=proc.communicate(timeout=30)\n    record.update(exit_code=proc.returncode,child_reaped=True)\n    if len(out)>65536 or len(err)>65536:raise ValueError("tag probe output bound")\nexcept BaseException as failure:\n    record["error"]=repr(failure)\n    if isinstance(failure,subprocess.TimeoutExpired):out=failure.output or out;err=failure.stderr or err\n    if proc is not None:\n        for number,seconds in ((signal.SIGTERM,2),(signal.SIGKILL,1)):\n            if proc.returncode is not None:break\n            record["forced_cleanup"]=True\n            try:os.killpg(proc.pid,number)\n            except ProcessLookupError:pass\n            try:proc.wait(timeout=seconds)\n            except subprocess.TimeoutExpired:continue\nfinally:\n    if proc is not None:\n        record.update(exit_code=proc.returncode,child_reaped=proc.returncode is not None)\n        if proc.returncode is not None:\n            try:os.waitpid(proc.pid,os.WNOHANG)\n            except ChildProcessError:record["already_reaped_ECHILD"]=True\n        proc.stdout.close();proc.stderr.close()\n    record.update(stdout=out.decode(errors="replace"),stderr=err.decode(errors="replace"),\n                  elapsed_seconds=time.monotonic()-started)\nprint(json.dumps(record,sort_keys=True))\nraise SystemExit(0 if "error" not in record and record["child_reaped"] and record["already_reaped_ECHILD"] else 1)\n'
++TAG_PROBE='import json,os,signal,subprocess,time\nargv=["docker","image","inspect","--format","{{.Id}}","tb371fc-hwen-public-tools:91bf-02"]\nrecord={"schema":"tb371fc-exact-tool-image-tag-probe-v1","argv":argv,"child_started":False,\n        "child_reaped":False,"already_reaped_ECHILD":False,"forced_cleanup":False,"budget_seconds":30}\nstarted=time.monotonic();proc=None;out=b"";err=b""\ntry:\n    proc=subprocess.Popen(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n    record.update(child_started=True,pid=proc.pid)\n    out,err=proc.communicate(timeout=30)\n    record.update(exit_code=proc.returncode,child_reaped=True)\n    if len(out)>65536 or len(err)>65536:raise ValueError("tag probe output bound")\nexcept BaseException as failure:\n    record["error"]=repr(failure)\n    if isinstance(failure,subprocess.TimeoutExpired):out=failure.output or out;err=failure.stderr or err\n    if proc is not None:\n        for number,seconds in ((signal.SIGTERM,2),(signal.SIGKILL,1)):\n            if proc.returncode is not None:break\n            record["forced_cleanup"]=True\n            try:os.killpg(proc.pid,number)\n            except ProcessLookupError:pass\n            try:proc.wait(timeout=seconds)\n            except subprocess.TimeoutExpired:continue\nfinally:\n    if proc is not None:\n        record.update(exit_code=proc.returncode,child_reaped=proc.returncode is not None)\n        if proc.returncode is not None:\n            try:os.waitpid(proc.pid,os.WNOHANG)\n            except ChildProcessError:record["already_reaped_ECHILD"]=True\n        proc.stdout.close();proc.stderr.close()\n    record.update(stdout=out.decode(errors="replace"),stderr=err.decode(errors="replace"),\n                  elapsed_seconds=time.monotonic()-started)\nprint(json.dumps(record,sort_keys=True))\nraise SystemExit(0 if "error" not in record and record["child_reaped"] and record["already_reaped_ECHILD"] else 1)\n'
++
++def previous_attempt_evidence():
++ specs={
++  'image04':(ROOT/'hwen-ssd-tool-image-build04/host-result.json',65453,
++             '4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686'),
++  'observation04':(ROOT/'hwen-ssd-tool-image-build04-observation04/host-result.json',55798,
++                  '671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1')}
++ values={};inputs={}
++ for name,(path,size,wanted) in specs.items():
++  before=stamp(path)
++  require(path.resolve(strict=True)==path and stat.S_ISREG(before['st_mode'])
++          and before['st_nlink']==1 and before['st_size']==size,
++          'fixed previous-attempt evidence must be ordinary and bounded')
++  raw=path.read_bytes()
++  require(stamp(path)==before and len(raw)==size and hashlib.sha256(raw).hexdigest()==wanted,
++          'fixed previous-attempt evidence changed')
++  values[name]=json.loads(raw)
++  inputs[name]={'path':str(path),'bytes':size,'sha256':wanted,'stat':before}
++ previous=values['image04'];observation=values['observation04']
++ require(previous.get('schema')=='tb371fc-hwen-public-tool-image-build-v1'
++         and previous.get('complete') is False and previous.get('passed') is False
++         and previous.get('image_build_timeout_seconds')==1800
++         and len(previous.get('commands',[]))==4,'preserve the actual failed image04 attempt')
++ build=previous['commands'][-1]
++ require(build.get('label')=='public-debian-tool-image-build' and build.get('exit_code')==-15
++         and build.get('child_reaped') is True and build.get('already_reaped_ECHILD') is True,
++         'image04 host build client was not actually recovered')
++ require(observation.get('schema')=='tb371fc-hwen-tool-image-readonly-observation-v1'
++         and observation.get('complete') is True and observation.get('passed') is True
++         and observation.get('cancelled_signal') is None and not observation.get('error'),
++         'completed exact-record observation required')
++ rows=observation.get('commands',[])
++ require([row.get('label') for row in rows]==['exact-ref-history-inspect','exact-ref-history-logs']
++         and all(type(row.get('exit_code')) is int and row['exit_code']==0
++                 and row.get('child_reaped') is True and row.get('already_reaped_ECHILD') is True
++                 and row.get('forced_cleanup') is False and not row.get('error') for row in rows),
++         'exact-record observation clients did not finish cleanly')
++ raw=rows[0]['stdout'].encode()
++ require(len(raw)==2134 and hashlib.sha256(raw).hexdigest()==
++         '46416e45c051eaf50aa64ffb597572b35ee6280671f239a23b398d2f824e7eba',
++         'original BuildKit record output differs')
++ info=json.loads(raw)
++ require(info.get('Ref')=='3r3fzil49tmk685vh4fzxbrop' and info.get('Status')=='canceled'
++         and info.get('Error',{}).get('Code')==1 and info['Error'].get('Message')=='context canceled'
++         and info.get('CompletedAt')=='2026-12-01T04:46:22.85844424Z',
++         'image04 BuildKit record must be terminal canceled')
++ return {'inputs':inputs,'buildkit_ref':info['Ref'],'status':info['Status'],
++         'completed_at':info['CompletedAt'],'all_os_descendants_reaped_claimed':False}
+ 
+ def main():
+  global started,deadline
+@@ -146,16 +194,17 @@
+  require(hashlib.sha256(source_raw).hexdigest()==args.dockerfile_sha256 and stamp(DOCKERFILE)==source_before
+          and source_raw.decode().splitlines()[0]=='FROM '+BASE_REPO,'reviewed exact public Dockerfile differs')
+  require(os.geteuid()==1000 and ROOT.resolve(strict=True)==ROOT,'fixed host operator/root required')
+- OUT.mkdir(mode=0o700);started=time.monotonic();deadline=started+2100
++ previous=previous_attempt_evidence()
++ OUT.mkdir(mode=0o700);started=time.monotonic();deadline=started+7500
+  record={'schema':'tb371fc-hwen-public-tool-image-build-v1','complete':False,'passed':False,
+-  'started_utc':now(),'commands':[],'host_budget_seconds':2100,'image_build_timeout_seconds':1800,
++  'started_utc':now(),'commands':[],'host_budget_seconds':7500,'image_build_timeout_seconds':7200,
+   'automatic_retry_permitted':False,'old_container_layers_copied':False,'docker_commit_used':False,
+   'source_or_output_or_key_copied':False,'kernel_or_source_build_executed':False,
+   'base_config_image':BASE_IMAGE,'base_repository_digest':BASE_REPO,'new_image_tag':TAG,
+   'recipe':{'path':str(recipe),'bytes':len(recipe_raw),'sha256':args.recipe_sha256,'stat':recipe_before},
+   'dockerfile':{'path':str(DOCKERFILE),'bytes':len(source_raw),'sha256':args.dockerfile_sha256,'stat':source_before},
+   'installed_package_versions_file':'/usr/share/tb371fc-toolchain-package-versions.txt',
+-  'runtime_tool_qualification_pending':True}
++  'runtime_tool_qualification_pending':True,'previous_attempt_evidence':previous}
+  publication=Publication(record)
+  for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):signal.signal(sig,publication.latch)
+  def call(label,argv,payload=None,limit=45):
+@@ -196,7 +245,7 @@
+   # Docker accepts the sole Dockerfile on stdin as an empty build context.
+   # No host directory, old container layer, source/output tree or key is sent.
+   call('public-debian-tool-image-build',PREFIX+['/bin/sh','-c','exec '+shlex.join(argv)+' 2>&1'],
+-       source_raw.decode(),limit=1800)
++       source_raw.decode(),limit=7200)
+   new=json.loads(call('new-image-identity',PREFIX+['docker','image','inspect','--format',fmt,TAG]))
+   require(re.fullmatch('sha256:[0-9a-f]{64}',new['Id']) and new['Id']!=BASE_IMAGE
+           and new['Os']=='linux' and new['Architecture']=='amd64','new immutable tool image required')
+@@ -204,6 +253,8 @@
+   record['preserved_after']=inspect_old('preserved-instances-after')
+   require(record['preserved_before']==record['preserved_after'],'preserved instance metadata changed')
+   require(stamp(recipe)==recipe_before and stamp(DOCKERFILE)==source_before,'reviewed image sources changed')
++  require(all(stamp(Path(row['path']))==row['stat'] for row in previous['inputs'].values()),
++          'previous-attempt evidence changed during this attempt')
+   record.update(complete=True,passed=True,source_identities_unchanged=True,
+                 preserved_instances_unchanged=True)
+  except BaseException:record.update(complete=False,passed=False,error=traceback.format_exc())

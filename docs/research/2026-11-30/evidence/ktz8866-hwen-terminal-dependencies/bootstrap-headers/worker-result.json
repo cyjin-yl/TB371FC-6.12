@@ -1,0 +1,375 @@
+{
+  "cancelled_signal": null,
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "/usr/bin/zstd",
+        "-q",
+        "-d",
+        "-c"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "cleanup_signals": [],
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T18:36:27.378203+00:00",
+      "forced_cleanup": false,
+      "name": "decode-fixed-public-header-rpm",
+      "pid": 416456,
+      "pidfd_closed": true,
+      "pidfd_opened": true,
+      "started_utc": "2026-11-30T18:36:26.973275+00:00",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 160384,
+      "stdout_sha256": "aa71bc9c93a8ae4400f8ab4f8198fcc447bb104da6e93ab36b706983426ec9a9",
+      "timeout_seconds": 15,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "compiler_executed": false,
+  "complete": true,
+  "decompressed_public_payload": {
+    "bytes": 160384,
+    "persisted": false,
+    "sha256": "aa71bc9c93a8ae4400f8ab4f8198fcc447bb104da6e93ab36b706983426ec9a9"
+  },
+  "elapsed_seconds": 6.829533434996847,
+  "finished_utc": "2026-11-30T18:36:28.578298+00:00",
+  "guest_executed": false,
+  "header_bytes_total": 65850,
+  "header_count": 7,
+  "headers_after": {
+    "selinux/avc.h": {
+      "bytes": 16786,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/avc.h",
+      "sha256": "b8cbacb883bcfd10b5827d24da47d21f1974f4de160b787210d35471a5ebd524",
+      "stat": {
+        "st_ctime_ns": 1796063787501586857,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999485,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787386580592,
+        "st_nlink": 1,
+        "st_size": 16786,
+        "st_uid": 0
+      }
+    },
+    "selinux/context.h": {
+      "bytes": 1456,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/context.h",
+      "sha256": "bba43da28c95e6018673550318a679e501c9e659851ed3ef106337e99bf44827",
+      "stat": {
+        "st_ctime_ns": 1796063787641594485,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999486,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787501586857,
+        "st_nlink": 1,
+        "st_size": 1456,
+        "st_uid": 0
+      }
+    },
+    "selinux/get_context_list.h": {
+      "bytes": 2902,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/get_context_list.h",
+      "sha256": "e8d9129bf8fc5bb1cb7df250e684b8116f424a743f76e98a63db880243e73c28",
+      "stat": {
+        "st_ctime_ns": 1796063787760600969,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999487,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787642594539,
+        "st_nlink": 1,
+        "st_size": 2902,
+        "st_uid": 0
+      }
+    },
+    "selinux/get_default_type.h": {
+      "bytes": 638,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/get_default_type.h",
+      "sha256": "b41c8ffe702794f3e481e2b9b199ee407fe12102eb1ecab9256dc08865a7982b",
+      "stat": {
+        "st_ctime_ns": 1796063787876607289,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001161,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787761601023,
+        "st_nlink": 1,
+        "st_size": 638,
+        "st_uid": 0
+      }
+    },
+    "selinux/label.h": {
+      "bytes": 6421,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/label.h",
+      "sha256": "cc6c7ef62dee069d0206f045551e31e884eee1f707de7ca5af8741973313c2c1",
+      "stat": {
+        "st_ctime_ns": 1796063788085618676,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001664,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787877607343,
+        "st_nlink": 1,
+        "st_size": 6421,
+        "st_uid": 0
+      }
+    },
+    "selinux/restorecon.h": {
+      "bytes": 8351,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/restorecon.h",
+      "sha256": "452ba2e89e89397a5388acdf4b83954e9b1b7161a11ed69a14a50304a9512bd8",
+      "stat": {
+        "st_ctime_ns": 1796063788327631861,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001665,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063788085618676,
+        "st_nlink": 1,
+        "st_size": 8351,
+        "st_uid": 0
+      }
+    },
+    "selinux/selinux.h": {
+      "bytes": 29296,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/selinux.h",
+      "sha256": "7e306b900740bacb51f25228cde66cbed277e196ef561cc1feefbd4ddda86ae5",
+      "stat": {
+        "st_ctime_ns": 1796063788568644992,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001666,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063788328631916,
+        "st_nlink": 1,
+        "st_size": 29296,
+        "st_uid": 0
+      }
+    }
+  },
+  "headers_before": {
+    "selinux/avc.h": {
+      "bytes": 16786,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/avc.h",
+      "sha256": "b8cbacb883bcfd10b5827d24da47d21f1974f4de160b787210d35471a5ebd524",
+      "stat": {
+        "st_ctime_ns": 1796063787501586857,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999485,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787386580592,
+        "st_nlink": 1,
+        "st_size": 16786,
+        "st_uid": 0
+      }
+    },
+    "selinux/context.h": {
+      "bytes": 1456,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/context.h",
+      "sha256": "bba43da28c95e6018673550318a679e501c9e659851ed3ef106337e99bf44827",
+      "stat": {
+        "st_ctime_ns": 1796063787641594485,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999486,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787501586857,
+        "st_nlink": 1,
+        "st_size": 1456,
+        "st_uid": 0
+      }
+    },
+    "selinux/get_context_list.h": {
+      "bytes": 2902,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/get_context_list.h",
+      "sha256": "e8d9129bf8fc5bb1cb7df250e684b8116f424a743f76e98a63db880243e73c28",
+      "stat": {
+        "st_ctime_ns": 1796063787760600969,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 21999487,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787642594539,
+        "st_nlink": 1,
+        "st_size": 2902,
+        "st_uid": 0
+      }
+    },
+    "selinux/get_default_type.h": {
+      "bytes": 638,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/get_default_type.h",
+      "sha256": "b41c8ffe702794f3e481e2b9b199ee407fe12102eb1ecab9256dc08865a7982b",
+      "stat": {
+        "st_ctime_ns": 1796063787876607289,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001161,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787761601023,
+        "st_nlink": 1,
+        "st_size": 638,
+        "st_uid": 0
+      }
+    },
+    "selinux/label.h": {
+      "bytes": 6421,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/label.h",
+      "sha256": "cc6c7ef62dee069d0206f045551e31e884eee1f707de7ca5af8741973313c2c1",
+      "stat": {
+        "st_ctime_ns": 1796063788085618676,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001664,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063787877607343,
+        "st_nlink": 1,
+        "st_size": 6421,
+        "st_uid": 0
+      }
+    },
+    "selinux/restorecon.h": {
+      "bytes": 8351,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/restorecon.h",
+      "sha256": "452ba2e89e89397a5388acdf4b83954e9b1b7161a11ed69a14a50304a9512bd8",
+      "stat": {
+        "st_ctime_ns": 1796063788327631861,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001665,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063788085618676,
+        "st_nlink": 1,
+        "st_size": 8351,
+        "st_uid": 0
+      }
+    },
+    "selinux/selinux.h": {
+      "bytes": 29296,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/headers/selinux/selinux.h",
+      "sha256": "7e306b900740bacb51f25228cde66cbed277e196ef561cc1feefbd4ddda86ae5",
+      "stat": {
+        "st_ctime_ns": 1796063788568644992,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22001666,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796063788328631916,
+        "st_nlink": 1,
+        "st_size": 29296,
+        "st_uid": 0
+      }
+    }
+  },
+  "input_identities_unchanged": true,
+  "no_compile": true,
+  "old_initramfs_archives_read": false,
+  "output_root": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01",
+  "package_installed": false,
+  "passed": true,
+  "private_key_read": false,
+  "public_file_bytes_read": 3226460,
+  "recipe": {
+    "bytes": 19661,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-bootstrap-dependencies-preparation01/qualify_headers.py",
+    "sha256": "ef5d35f0b9a0659946bd5b0262b63b5f77fb1da1771e95c41f5f6d9584e11219"
+  },
+  "rpm": {
+    "bytes": 128120,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/libselinux-devel-3.11-5.fc45.aarch64.rpm",
+    "sha256": "60383ef415eee73f0f2cad12e81010f6a6c2bf810dfed7b3c61f585ea772e6da",
+    "stat": {
+      "st_ctime_ns": 1796063786014505839,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21998966,
+      "st_mode": 33060,
+      "st_mtime_ns": 1796063785670487097,
+      "st_nlink": 1,
+      "st_size": 128120,
+      "st_uid": 0
+    }
+  },
+  "rpm_after": {
+    "bytes": 128120,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-bootstrap-headers-01/libselinux-devel-3.11-5.fc45.aarch64.rpm",
+    "sha256": "60383ef415eee73f0f2cad12e81010f6a6c2bf810dfed7b3c61f585ea772e6da",
+    "stat": {
+      "st_ctime_ns": 1796063786014505839,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21998966,
+      "st_mode": 33060,
+      "st_mtime_ns": 1796063785670487097,
+      "st_nlink": 1,
+      "st_size": 128120,
+      "st_uid": 0
+    }
+  },
+  "rpm_compression": "zstd",
+  "rpm_gpg_signature_verified": false,
+  "rpm_members_observed": 225,
+  "rpm_url": "https://kojipkgs.fedoraproject.org/packages/libselinux/3.11/5.fc45/aarch64/libselinux-devel-3.11-5.fc45.aarch64.rpm",
+  "schema": "tb371fc-seven-selinux-headers-qualification-v1",
+  "scope": "one fixed public Fedora RPM and seven developer headers",
+  "started_utc": "2026-11-30T18:36:21.753257+00:00",
+  "terminal": true,
+  "terminal_publication": {
+    "protocol": "private draft, pending check, one atomic replace",
+    "published": true
+  },
+  "working_budget_seconds": 90,
+  "zstd_after": {
+    "invoked_path": "/usr/bin/zstd",
+    "resolved_file": {
+      "bytes": 1418776,
+      "path": "/usr/bin/zstd",
+      "sha256": "3eb7744cf8fd1ecd46d617098ee870b3e7911fe570ffaba662c1c5b7d6456020",
+      "stat": {
+        "st_ctime_ns": 1795387916211024506,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16440803,
+        "st_mode": 33261,
+        "st_mtime_ns": 1741903135000000000,
+        "st_nlink": 1,
+        "st_size": 1418776,
+        "st_uid": 0
+      }
+    },
+    "symlinks": []
+  },
+  "zstd_before": {
+    "invoked_path": "/usr/bin/zstd",
+    "resolved_file": {
+      "bytes": 1418776,
+      "path": "/usr/bin/zstd",
+      "sha256": "3eb7744cf8fd1ecd46d617098ee870b3e7911fe570ffaba662c1c5b7d6456020",
+      "stat": {
+        "st_ctime_ns": 1795387916211024506,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 16440803,
+        "st_mode": 33261,
+        "st_mtime_ns": 1741903135000000000,
+        "st_nlink": 1,
+        "st_size": 1418776,
+        "st_uid": 0
+      }
+    },
+    "symlinks": []
+  }
+}

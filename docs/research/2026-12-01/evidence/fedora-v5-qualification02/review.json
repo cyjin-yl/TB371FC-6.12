@@ -1,0 +1,169 @@
+{
+  "complete": true,
+  "content_qualification": {
+    "archive_stream_persisted": false,
+    "bytes_read": 1139456000,
+    "expected_full_sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96",
+    "expected_full_stream_bytes": 1323141120,
+    "failure_reason": "RuntimeError('canonical tree qualification working deadline exceeded')",
+    "full_digest_qualified": false,
+    "full_stream_complete": false,
+    "historical_ext4_2332_identity_claimed": false,
+    "partial_digest_is_not_full_content_proof": true,
+    "partial_sha256": "9d4bfd8b5ea506801c12f908fc168146d549da57908f42bc290022ad3f06d381",
+    "passed": false,
+    "root_acl_mount_after_qualification_available": false,
+    "unread_expected_bytes": 183685120,
+    "work_budget_seconds": 1800,
+    "worker_elapsed_seconds": 1805.2623665109277
+  },
+  "created_utc": "2026-12-01T04:21:08.536099+00:00",
+  "historical_first_attempt": {
+    "cleanup_status": "unknown: no original tar wait/reap receipt",
+    "historical_wait_reap_verified": false,
+    "later_observation_does_not_prove_historical_reap": true,
+    "later_observation_scope": "bounded current-process observation, not historical reap"
+  },
+  "host_lifecycle": {
+    "elapsed_seconds": 1828.4800523639424,
+    "finished_utc": "2026-12-01T04:11:42.727867+00:00",
+    "host_client_ECHILD_field_available": false,
+    "interpretation": "The original host flags are not changed. Its captured worker terminal now supplies the actual tar cleanup evidence; it does not supply successful content qualification.",
+    "original_flags_retained": {
+      "complete": false,
+      "passed": false,
+      "remote_state_requires_inspection": true,
+      "terminal_record_observed": true,
+      "worker_result_validated": false
+    },
+    "started_utc": "2026-12-01T03:41:14.247317+00:00",
+    "worker_client_exit_code": 1,
+    "worker_client_pid": 3712161,
+    "worker_client_reaped": true,
+    "worker_client_signal_events": [
+      {
+        "result": "skipped-already-reaped",
+        "signal": 15
+      }
+    ],
+    "worker_client_wait_calls": [
+      {
+        "called": "Popen.wait",
+        "returned_exit_code": 1,
+        "timeout_seconds": 1
+      },
+      {
+        "called": "Popen.wait",
+        "returned_exit_code": 1,
+        "timeout_seconds": 1
+      }
+    ]
+  },
+  "not_performed": {
+    "attempt01_or_attempt02_original_rewrite": true,
+    "guest_boot": true,
+    "new_D1_command_or_process_observation": true,
+    "new_tar_run": true,
+    "new_tool_image_execution": true,
+    "rootfs_copy_or_media_construction": true
+  },
+  "original_receipts": {
+    "host": {
+      "bytes": 43517,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/host-result.json",
+      "sha256": "347af809a8cb6cf9c99c6dc60f9ea6082b4e07c46429e2b3871ef81a4adfa9b3"
+    },
+    "jsonl": {
+      "bytes": 27415,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/v5-canonical-qualification.log",
+      "sha256": "bb6130325d77aea207c9918d2a7c544f19236b0d41cbde50793a00d082f9d2c7"
+    },
+    "terminal_event": {
+      "bytes": 6788,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/qualification-result.json",
+      "sha256": "25b8bc5dfa2ad0d9de25c0c4a4b3a2d0e07436853fd41c1f23b4580fbc9db755"
+    }
+  },
+  "progress": {
+    "complete_event_count": 63,
+    "last_progress": {
+      "bytes": 1139066880,
+      "elapsed_seconds": 1780.3653427489335
+    },
+    "note": "Progress continued through the working window; these counters do not identify filesystem latency causes.",
+    "progress_event_count": 59,
+    "progress_sequence_first": 2,
+    "progress_sequence_last": 60,
+    "stderr_observed_bytes": 0,
+    "strictly_increasing_bytes": true
+  },
+  "raw_source_domain": {
+    "host_and_terminal": "Exact original UTF-8 bytes recovered from the prior authorized host-only capture and checked by size and SHA-256 before parsing.",
+    "json_nanoseconds": "Python integers; no JavaScript JSON round trip.",
+    "jsonl": "Identity and complete parse/count are bound by the original host receipt; this review does not read the original log again.",
+    "original_files_modified": false
+  },
+  "review_passed": true,
+  "review_scope": "Offline interpretation of already captured original host and terminal bytes; no new D1 command, source read, tar run, process observation, or payload read.",
+  "schema": "tb371fc-fedora-v5-attempt02-offline-review-v1",
+  "terminal_event_layout": {
+    "kind": "terminal",
+    "note": "qualification-result.json is a terminal event wrapper, not the worker body directly.",
+    "outer_schema": "tb371fc-fedora-v5-qualification-event-v2",
+    "sequence": 62,
+    "worker_record_json_member": "data",
+    "worker_record_schema": "tb371fc-fedora-v5-canonical-qualification-v2"
+  },
+  "this_attempt_tar_lifecycle": {
+    "KILL_recorded": false,
+    "actual_cleanup_proven_for_this_attempt": true,
+    "actually_waited_and_reaped": true,
+    "already_reaped_ECHILD": true,
+    "child_reaped": true,
+    "child_started": true,
+    "cleanup_signals": [
+      {
+        "result": "sent-via-owned-pidfd",
+        "signal": 15
+      }
+    ],
+    "exit_code": -15,
+    "finished_utc": "2026-12-01T04:11:39.009837+00:00",
+    "forced_cleanup": true,
+    "identity": {
+      "fixed_container_id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+      "pgrp": 274,
+      "pid": 274,
+      "pid_namespace": "fixed-docker-container",
+      "ppid": 268,
+      "session": 274,
+      "starttime_ticks": 54812299,
+      "stat_bytes": 293,
+      "stat_sha256": "53aae2725e509f38c3aa2e8dc643ea7329f87baf385f146dc610c16791842259"
+    },
+    "pidfd_closed": true,
+    "pidfd_opened": true,
+    "started_utc": "2026-12-01T03:41:38.419458+00:00",
+    "wait_calls": [
+      {
+        "called": "Popen.wait",
+        "returned_exit_code": -15,
+        "timeout_seconds": 10
+      }
+    ]
+  },
+  "worker_failure_publication": {
+    "alarm_observed": false,
+    "alarm_pending_consumed": false,
+    "cleanup_event_attempted": true,
+    "error_origin": {
+      "check_line": 62,
+      "file": "<stdin>",
+      "main_line": 378,
+      "require_line": 57
+    },
+    "failure_body_was_preserved": true,
+    "terminal_sealed": true,
+    "work_alarm_disarmed": true
+  }
+}

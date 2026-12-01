@@ -1,0 +1,170 @@
+{
+  "changes": [
+    "worker missing datetime import",
+    "launcher stable nine-stat comparison excludes atime",
+    "exact transitive pins and fresh preparation02 paths"
+  ],
+  "compiled_only": true,
+  "files": {
+    "README.md": {
+      "bytes": 3640,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/README.md",
+      "sha256": "ad62c57b1d0fbe7700aea3a33579e9bc3f0fe6f324ef78d31ed2e3c3236cae49"
+    },
+    "deploy_source_factory.py": {
+      "bytes": 11123,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/deploy_source_factory.py",
+      "sha256": "b5540e93d8795eacc419e4b228246bdf984d36e9efea15ddaffe15167ed1107c"
+    },
+    "deployment02.diff": {
+      "bytes": 10469,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/deployment02.diff",
+      "sha256": "c7c6938f4f4adbb870118f508795744b9166bc1d2ba27a4fde3a8a80ce3f0f1c"
+    },
+    "host_runtime.py": {
+      "bytes": 6440,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py",
+      "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3"
+    },
+    "install_source_controls.py": {
+      "bytes": 16105,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/install_source_controls.py",
+      "sha256": "9c001a9a41b05ebb33f2614a1af4569eff069ee0713406045fa4d0677881bff8"
+    },
+    "run_source_factory.py": {
+      "bytes": 13865,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/run_source_factory.py",
+      "sha256": "c866000e5d0b82300ec6511bde0e148285c5a93fb44427c2ad2612c22a352339"
+    }
+  },
+  "installer_executed": false,
+  "old_sources_after": {
+    "README.md": {
+      "st_ctime_ns": 1796099706451797280,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461863,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706451797280,
+      "st_nlink": 1,
+      "st_size": 3640,
+      "st_uid": 1000
+    },
+    "deploy_source_factory.py": {
+      "st_ctime_ns": 1796099706449797173,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461861,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706449797173,
+      "st_nlink": 1,
+      "st_size": 11123,
+      "st_uid": 1000
+    },
+    "host_runtime.py": {
+      "st_ctime_ns": 1796099706448797119,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461859,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706448797119,
+      "st_nlink": 1,
+      "st_size": 6440,
+      "st_uid": 1000
+    },
+    "install_source_controls.py": {
+      "st_ctime_ns": 1796099706449797173,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461860,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706449797173,
+      "st_nlink": 1,
+      "st_size": 16096,
+      "st_uid": 1000
+    },
+    "run_source_factory.py": {
+      "st_ctime_ns": 1796099706450797227,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461862,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706450797227,
+      "st_nlink": 1,
+      "st_size": 13446,
+      "st_uid": 1000
+    }
+  },
+  "old_sources_before": {
+    "README.md": {
+      "st_ctime_ns": 1796099706451797280,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461863,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706451797280,
+      "st_nlink": 1,
+      "st_size": 3640,
+      "st_uid": 1000
+    },
+    "deploy_source_factory.py": {
+      "st_ctime_ns": 1796099706449797173,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461861,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706449797173,
+      "st_nlink": 1,
+      "st_size": 11123,
+      "st_uid": 1000
+    },
+    "host_runtime.py": {
+      "st_ctime_ns": 1796099706448797119,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461859,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706448797119,
+      "st_nlink": 1,
+      "st_size": 6440,
+      "st_uid": 1000
+    },
+    "install_source_controls.py": {
+      "st_ctime_ns": 1796099706449797173,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461860,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706449797173,
+      "st_nlink": 1,
+      "st_size": 16096,
+      "st_uid": 1000
+    },
+    "run_source_factory.py": {
+      "st_ctime_ns": 1796099706450797227,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3461862,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099706450797227,
+      "st_nlink": 1,
+      "st_size": 13446,
+      "st_uid": 1000
+    }
+  },
+  "qualifier_import_check": {
+    "bytes": 53567,
+    "new_control_sys_path_change": false,
+    "sha256": "1d638e258eb17b5264eaef8b0a0aee7eb56220f93757ea2088a3866ea3033b7b",
+    "top_level_imports": [
+      "from pathlib import Path",
+      "import argparse, datetime, errno, hashlib, importlib.util, json, math, os, re, selectors, shutil, signal, stat, subprocess, sys, time, traceback"
+    ]
+  },
+  "schema": "tb371fc-hwen-ssd-source-deployment-revision-v1",
+  "source_outer_executed": false,
+  "unchanged_runtime": {
+    "bytes": 6440,
+    "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3"
+  }
+}

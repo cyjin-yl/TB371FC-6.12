@@ -1,0 +1,49 @@
+{
+  "ast_parse_and_compile_only": true,
+  "baseline": {
+    "bytes": 35980,
+    "path": "/work/continue-91bf-linux/hwen-continuation-preparation01/run_continuation.py",
+    "sha256": "c704f289544caf167fda77d6bc61bff27541bf8fb99deea48e6b54a42f8df634",
+    "stat": {
+      "st_ctime_ns": 1796035982191991994,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4757108,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796035982190991940,
+      "st_nlink": 1,
+      "st_size": 35980,
+      "st_uid": 0
+    }
+  },
+  "build_media_export_executed": false,
+  "files": {
+    "owned-tree-c704.txt": {
+      "bytes": 7258,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned-tree-c704.txt",
+      "sha256": "6f1d56385f0022e77e40e4ec6568c4c94ed74b63567a10785888d08404c8ab9d"
+    },
+    "owned-tree.diff": {
+      "bytes": 12209,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned-tree.diff",
+      "sha256": "f8931d4d0b323e2ce9136c8c484ad7a4e1debb219115b753d2b4081e030fecd5"
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "path": "/work/continue-91bf-linux/hwen-owned-tree-fd-preparation01/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6"
+    }
+  },
+  "history_truncated": false,
+  "real_rlimit_changed": false,
+  "retained_helper_ast": {
+    "process_info": true,
+    "process_snapshot": true,
+    "require": true,
+    "utc": true
+  },
+  "schema": "tb371fc-owned-tree-fd-static-preparation-v1",
+  "source_module_imported": false,
+  "tests_executed": false,
+  "tests_prepared": false
+}

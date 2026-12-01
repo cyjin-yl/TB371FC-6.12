@@ -1,0 +1,178 @@
+--- kernel-source04/build_fresh_kernel.py
++++ kernel-source05/build_fresh_kernel.py
+@@ -15,9 +15,9 @@
+ 
+ REVIEWED_OUTER_SHA = None
+ REVIEWED_INPUT_BINDING_SHA = None
+-PROFILE_SHA = "5cadce1496b6a4b449cd232fbb39e01bf4009c3b27b87973a6e9fdc93c3183e6"
+-RUNTIME_SHA = "674b5e1f783da765498cb080a2f2fd49ea78f8912e299cae832672eccf76ac41"
+-CONTROL = Path("/build-hwen-ssd-91bf/control")
++PROFILE_SHA = '21a96f1e5addd6c68616a10ad0c1b2659a701c695f8d0c46821aeee6acdbe88d'
++RUNTIME_SHA = 'a9d5daac0f682ec463d2d61ebb371dbf16ad277824f9c9f19c209ae73a6a1d42'
++CONTROL = Path("/build-hwen-ssd-91bf/control-source02-1c9330")
+ SELF = CONTROL / "build_fresh_kernel.py"
+ OUTER = CONTROL / "run_fresh_kernel.py"
+ sys.dont_write_bytecode = True
+@@ -63,7 +63,7 @@
+     source_id=public(SELF,digest(args.producer_sha256),1024**2)
+     outer_id=public(OUTER,digest(args.outer_sha256),1024**2)
+     claim,claim_id=read_json(CLAIM,limit=1024**2)
+-    require(claim.get("schema")=="tb371fc-hwen-fresh-ssd-launch-v1"
++    require(claim.get("schema")=="tb371fc-hwen-fresh-ssd-launch-v2"
+             and claim.get("producer")==identifier(source_id) and claim.get("outer")==identifier(outer_id)
+             and claim.get("binding_sha256")==args.binding_sha256
+             and claim.get("work")==str(WORK) and claim.get("construction_budget_seconds")==TOTAL_SECONDS
+@@ -237,7 +237,7 @@
+     return 0 if published and record.get("complete") and record.get("passed") else 1
+ 
+ def validate_outer(record, outer, record_id, claim, claim_id):
+-    require(outer.get("schema")=="tb371fc-hwen-fresh-ssd-outer-v1"
++    require(outer.get("schema")=="tb371fc-hwen-fresh-ssd-outer-v2"
+             and outer.get("complete") is True and outer.get("passed") is True
+             and outer.get("cancelled_signal") is None and not outer.get("error")
+             and not outer.get("owned_cleanup_error") and outer.get("child_started") is True
+@@ -260,7 +260,7 @@
+             and outer.get("public_inputs_before")==outer.get("public_inputs_after")
+             and outer.get("available_inputs_unchanged") is True,
+             "joint outer receipt/input qualification differs")
+-    require(claim.get("schema")=="tb371fc-hwen-fresh-ssd-launch-v1"
++    require(claim.get("schema")=="tb371fc-hwen-fresh-ssd-launch-v2"
+             and claim.get("producer")==record.get("recipe")
+             and claim.get("outer")==record.get("outer_recipe")==outer.get("recipe")
+             and claim.get("input_qualification")==record.get("input_qualification")
+@@ -308,7 +308,7 @@
+     outer,outer_id=read_json(OUTER_RESULT,limit=32*1024**2)
+     joint=validate_outer(record,outer,identifier(record_id),claim,identifier(claim_id))
+     inputs.recheck()
+-    return record,{"schema":"tb371fc-hwen-fresh-ssd-kernel-qualification-v1",
++    return record,{"schema":"tb371fc-hwen-fresh-ssd-kernel-qualification-v2",
+        "build_receipt":identifier(record_id),"bounded_outer":identifier(outer_id),
+        "joint":joint,"module_count":84,"module_payloads":record["modules"],
+        "public_certificate":record["new_signing_certificate"],"artifacts":record["artifacts"],
+--- kernel-source04/fresh_profile.py
++++ kernel-source05/fresh_profile.py
+@@ -14,20 +14,21 @@
+ import sys
+ 
+ B = Path("/build-hwen-ssd-91bf")
+-CONTROL = B / "control"
+-WORK = B / "kernel-build01"
+-SOURCE = B / "reconstructed-hwen01/linux"
+-BASELINE = B / "reconstructed-baseline01/linux"
++CONTROL = B / "control-source02-1c9330"
++PUBLIC_CONTROL = B / "control"
++WORK = B / "kernel-build02-1c9330"
++SOURCE = B / "reconstructed-hwen02-1c9330/linux"
++BASELINE = B / "reconstructed-baseline02-1c9330/linux"
+ OUT = WORK / "out"
+ STAGING = WORK / "staging"
+ TMP = WORK / "tmp"
+-CLAIM = B / "kernel-build01-launch.json"
+-OUTER_RESULT = B / "kernel-build01-wrapper-result.json"
+-OUTER_LOG = B / "kernel-build01-wrapper.log"
++CLAIM = B / "kernel-build02-1c9330-launch.json"
++OUTER_RESULT = B / "kernel-build02-1c9330-wrapper-result.json"
++OUTER_LOG = B / "kernel-build02-1c9330-wrapper.log"
+ BINDING = CONTROL / "kernel-inputs.json"
+ CT_BIND_SOURCE = "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02"
+-SCHEMA = "tb371fc-hwen-fresh-ssd-kernel-v1"
+-PROFILE = "r7-native-display-hwen-fresh-ssd-v1"
++SCHEMA = "tb371fc-hwen-fresh-ssd-kernel-v2"
++PROFILE = "r7-native-display-hwen-fresh-ssd-v2"
+ RELEASE = "6.12.114-tb371fc-research7-rpmh-clock"
+ TOTAL_SECONDS = 32400
+ PHASE_SECONDS = 7200
+@@ -76,14 +77,14 @@
+  "source_contract":CONTROL/"source_contract.py",
+  "source_outer_runtime":CONTROL/"source_outer_runtime.py",
+  "source_outer_qualifier":CONTROL/"run_source_reconstruction.py",
+- "tool_qualifier":CONTROL/"qualify_tools.py",
+- "source_receipt":B/"source-reconstruction01/result.json",
+- "source_outer":B/"source-reconstruction01-wrapper-result.json",
+- "provision_receipt":CONTROL/"public-inputs/provision-result.json",
++ "tool_qualifier":PUBLIC_CONTROL/"qualify_tools.py",
++ "source_receipt":B/"source-reconstruction02-1c9330/result.json",
++ "source_outer":B/"source-reconstruction02-1c9330-wrapper-result.json",
++ "provision_receipt":PUBLIC_CONTROL/"public-inputs/provision-result.json",
+  "tool_receipt":B/"tool-qualification01/result.json",
+- "tool_host_receipt":CONTROL/"public-inputs/tools-host-result.json",
+- "source_inventory":B/"source-reconstruction01/source-inventory.json",
+- "baseline_inventory":B/"source-reconstruction01/baseline-source-inventory.json",
++ "tool_host_receipt":PUBLIC_CONTROL/"public-inputs/tools-host-result.json",
++ "source_inventory":B/"source-reconstruction02-1c9330/source-inventory.json",
++ "baseline_inventory":B/"source-reconstruction02-1c9330/baseline-source-inventory.json",
+  "support":CONTROL/"hwen_recipe_support.py","legacy":CONTROL/"build_rpmh_candidate.py",
+  "signature":CONTROL/"verify_module_signatures.py","abi":CONTROL/"verify_module_abi.py",
+  "config":CONTROL/"public-inputs/kernel.config","module_paths":CONTROL/"public-inputs/module-paths.json",
+@@ -225,7 +226,7 @@
+         b=self.binding
+         require(set(b)=={"schema","complete","passed","instance","ssd_root_identity","resource_policy",
+                         "inputs","source_qualification","tool_qualification","tool_host_qualification"}
+-                and b["schema"]=="tb371fc-hwen-fresh-ssd-build-inputs-v1"
++                and b["schema"]=="tb371fc-hwen-fresh-ssd-build-inputs-v2"
+                 and b["complete"] is True and b["passed"] is True
+                 and b["resource_policy"]==RESOURCE_POLICY and set(b["inputs"])==set(PATHS),
+                 "closed fresh SSD input binding required")
+--- kernel-source04/run_fresh_kernel.py
++++ kernel-source05/run_fresh_kernel.py
+@@ -14,10 +14,10 @@
+ import traceback
+ 
+ OWNED_TREE_REVIEW = None
+-PROFILE_SHA = "5cadce1496b6a4b449cd232fbb39e01bf4009c3b27b87973a6e9fdc93c3183e6"
+-BASE_SHA = "9c1ddbc2671baa1282dde992bf3b4b30fddf15de6624a8fe5e97167d03391339"
+-PRODUCER_UNBOUND_SHA = "0ef2db945c1a22e480c317fe987d39c848cb17cba413347df26d7e57cac7bc15"
+-CONTROL=Path("/build-hwen-ssd-91bf/control")
++PROFILE_SHA = '21a96f1e5addd6c68616a10ad0c1b2659a701c695f8d0c46821aeee6acdbe88d'
++BASE_SHA = '8498804aec03dced1850f22ed4bba760334a89913a3f68f3da2029f45bcab854'
++PRODUCER_UNBOUND_SHA = 'd1c9a45a281075b7b3ae1e502cebe76c56cfc1150cc854df3c515b52bb38c564'
++CONTROL=Path("/build-hwen-ssd-91bf/control-source02-1c9330")
+ SELF=CONTROL/"run_fresh_kernel.py"
+ PRODUCER=CONTROL/"build_fresh_kernel.py"
+ sys.dont_write_bytecode=True
+@@ -40,7 +40,7 @@
+         self.result_stamp=None
+         self.output_claimed=False
+         self.terminal_sealed=False
+-        self.record={"schema":"tb371fc-hwen-fresh-ssd-outer-v1","complete":False,"passed":False,
++        self.record={"schema":"tb371fc-hwen-fresh-ssd-outer-v2","complete":False,"passed":False,
+              "started_utc":utc(),"wrapper_pid":os.getpid(),"child_started":False,
+              "child_reaped":False,"exit_code":None,"construction_budget_seconds":TOTAL_SECONDS,
+              "owned_cleanup_grace_seconds":10,"owned_kill_grace_seconds":5,"owned_final_wait_seconds":2,
+@@ -121,7 +121,7 @@
+         handlers={s:signal.signal(s,latch) for s in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP)}
+         try:
+             self.preflight()
+-            claim={"schema":"tb371fc-hwen-fresh-ssd-launch-v1",
++            claim={"schema":"tb371fc-hwen-fresh-ssd-launch-v2",
+                    "producer":identifier(self.producer_id),"outer":self.record["recipe"],
+                    "binding_sha256":self.args.binding_sha256,"work":str(WORK),
+                    "construction_budget_seconds":TOTAL_SECONDS,"deadline_monotonic_ns":self.deadline_ns,
+--- kernel-source04/kernel_runtime.py
++++ kernel-source05/kernel_runtime.py
+@@ -14,10 +14,10 @@
+ import subprocess
+ import time
+ LARGE=Path("/build-hwen-ssd-91bf")
+-WORK=LARGE/"kernel-build01"
++WORK=LARGE/"kernel-build02-1c9330"
+ SPACE_FLOOR=12*1024**3
+ PHASE_SECONDS=7200
+-SUPPORT=LARGE/"control/hwen_recipe_support.py"
++SUPPORT=LARGE/"control-source02-1c9330/hwen_recipe_support.py"
+ if hashlib.sha256(SUPPORT.read_bytes()).hexdigest()!="9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e":
+     raise ValueError("pinned base support differs")
+ from hwen_recipe_support import Runner, require, identity, stamp, utc
+--- kernel-source04/kernel_outer_runtime.py
++++ kernel-source05/kernel_outer_runtime.py
+@@ -17,8 +17,8 @@
+ public(PATHS["owned_tree"],FIXED["owned_tree"],1024**2)
+ from owned_tree import OwnedTree,process_info,utc
+ LARGE=Path("/build-hwen-ssd-91bf")
+-RESULT=LARGE/"kernel-build01-wrapper-result.json"
+-LOG=LARGE/"kernel-build01-wrapper.log"
++RESULT=LARGE/"kernel-build02-1c9330-wrapper-result.json"
++LOG=LARGE/"kernel-build02-1c9330-wrapper.log"
+ BUDGET=32400
+ TERM_GRACE=10
+ KILL_GRACE=5

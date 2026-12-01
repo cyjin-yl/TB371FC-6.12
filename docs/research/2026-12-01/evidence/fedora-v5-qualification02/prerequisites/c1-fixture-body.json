@@ -1,0 +1,310 @@
+{
+  "D1_accessed": false,
+  "actual_child_count": 3,
+  "budget_seconds": 90,
+  "cases": [
+    {
+      "D1_accessed": false,
+      "actual_child": {
+        "actually_waited_and_reaped": true,
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "/usr/bin/python3",
+          "-u",
+          "-B",
+          "-c",
+          "import os; os.write(1,b'READY\\n'); os.read(0,1)"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "cleanup_signals": [
+          {
+            "result": "sent-via-owned-pidfd",
+            "signal": 15
+          }
+        ],
+        "exit_code": -15,
+        "finished_utc": "2026-11-30T19:15:34.771189+00:00",
+        "forced_cleanup": true,
+        "pid": 416550,
+        "pidfd_closed": true,
+        "pidfd_opened": true,
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "returned_exit_code": -15,
+            "timeout_seconds": 10
+          }
+        ]
+      },
+      "elapsed_seconds": 0.7573039620183408,
+      "event_output": {
+        "bytes": 0,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-selfcheck02/old-race-control.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "events": [
+        {
+          "event": "entered-format-exc",
+          "timer_seconds": 0.049984
+        },
+        {
+          "event": "actual-SIGALRM",
+          "number": 14
+        }
+      ],
+      "fixture_cleanup_errors": [],
+      "fulltar_executed": false,
+      "name": "old-race-control",
+      "old_secondary_exception": "TimeoutError",
+      "passed": true,
+      "phase": "validated",
+      "production_finalizer_return": null
+    },
+    {
+      "D1_accessed": false,
+      "actual_child": {
+        "actually_waited_and_reaped": true,
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "/usr/bin/python3",
+          "-u",
+          "-B",
+          "-c",
+          "import os; os.write(1,b'READY\\n'); os.read(0,1)"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "cleanup_signals": [
+          {
+            "result": "sent-via-owned-pidfd",
+            "signal": 15
+          }
+        ],
+        "exit_code": -15,
+        "finished_utc": "2026-11-30T19:15:35.006211+00:00",
+        "forced_cleanup": true,
+        "identity": {
+          "fixed_container_id": "fixture-c1-owned-process",
+          "pgrp": 416551,
+          "pid": 416551,
+          "pid_namespace": "fixed-docker-container",
+          "ppid": 416543,
+          "session": 416551,
+          "starttime_ticks": 51775950,
+          "stat_bytes": 291,
+          "stat_sha256": "9457ab93ba0fe46b5e409e49ff66474bbd1b5d116cc9d42cb80ac90781543d6d"
+        },
+        "pid": 416551,
+        "pidfd_closed": true,
+        "pidfd_opened": true,
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "returned_exit_code": -15,
+            "timeout_seconds": 10
+          }
+        ]
+      },
+      "elapsed_seconds": 0.2517066969885491,
+      "event_output": {
+        "bytes": 4441,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-selfcheck02/new-disarmed-failure.jsonl",
+        "sha256": "ff2f7a5ea40dcc7869cbbfb6f3a3742a5a336277731603d8475881baeda14502"
+      },
+      "events": [
+        {
+          "event": "entered-format-exc",
+          "timer_seconds": 0.0
+        }
+      ],
+      "fixture_cleanup_errors": [],
+      "fulltar_executed": false,
+      "name": "new-disarmed-failure",
+      "old_secondary_exception": null,
+      "passed": true,
+      "phase": "validated",
+      "production_finalizer_return": false
+    },
+    {
+      "D1_accessed": false,
+      "actual_child": {
+        "actually_waited_and_reaped": true,
+        "already_reaped_ECHILD": true,
+        "argv": [
+          "/usr/bin/python3",
+          "-u",
+          "-B",
+          "-c",
+          "import os; os.write(1,b'READY\\n'); os.read(0,1)"
+        ],
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-30T19:15:35.162781+00:00",
+        "forced_cleanup": false,
+        "identity": {
+          "fixed_container_id": "fixture-c1-owned-process",
+          "pgrp": 416552,
+          "pid": 416552,
+          "pid_namespace": "fixed-docker-container",
+          "ppid": 416543,
+          "session": 416552,
+          "starttime_ticks": 51775975,
+          "stat_bytes": 290,
+          "stat_sha256": "0528258d8511d9344b195612ee3a35fde1529f59195329d2f24cc30be2d0a40b"
+        },
+        "pid": 416552,
+        "pidfd_closed": true,
+        "pidfd_opened": true,
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "returned_exit_code": 0,
+            "timeout_seconds": 1.0
+          }
+        ]
+      },
+      "elapsed_seconds": 0.24907679297029972,
+      "event_output": {
+        "bytes": 3850,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-selfcheck02/new-normal-seal.jsonl",
+        "sha256": "a169c05e35e67c82dc2e72a22543b05ebcebb2ff4f783e47ee3d4ac144665ee7"
+      },
+      "events": [],
+      "fixture_cleanup_errors": [],
+      "fulltar_executed": false,
+      "name": "new-normal-seal",
+      "old_secondary_exception": null,
+      "passed": true,
+      "phase": "validated",
+      "production_finalizer_return": true
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 1.2722605919698253,
+  "fixed_C1_instance_check_required_from_outer": true,
+  "fixture": {
+    "bytes": 14622,
+    "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/test_v5_finalization_c1.py",
+    "sha256": "4849c73d2a88d6e9689013221dc767fb66006137c4eb3197cc64b86fe1ba4285",
+    "stat": {
+      "st_ctime_ns": 1796066131361485345,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 22001871,
+      "st_mode": 33060,
+      "st_mtime_ns": 1796066131076469726,
+      "st_nlink": 1,
+      "st_size": 14622,
+      "st_uid": 0
+    }
+  },
+  "fulltar_executed": false,
+  "initial_SIGALRM_unblocked": true,
+  "negative_control_uses_exact_old_handler_finally_and_tail_AST": true,
+  "original_attempt_cleanup_inferred": false,
+  "passed": true,
+  "schema": "tb371fc-v5-finalization-three-case-selfcheck-v1",
+  "scope": "C1-only: three real direct Python children, no D1/tar/Docker/network/ancestor access",
+  "source_after": {
+    "host": {
+      "bytes": 22380,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/qualify_v5_v2_host.py",
+      "sha256": "efb0c1dd44e74006139dd8bcde73769acc605505e60efa7ada817c3ddd7e19ac",
+      "stat": {
+        "st_ctime_ns": 1796066131075469671,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22003380,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066130759452354,
+        "st_nlink": 1,
+        "st_size": 22380,
+        "st_uid": 0
+      }
+    },
+    "legacy": {
+      "bytes": 14315,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/qualify_v5_v1.py",
+      "sha256": "9d77ed0fcf774ae4a6e01637a29f799bbe6f12d20ccf3673c264744d94f9cde1",
+      "stat": {
+        "st_ctime_ns": 1796066130573442161,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22002873,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066130279426049,
+        "st_nlink": 1,
+        "st_size": 14315,
+        "st_uid": 0
+      }
+    },
+    "worker": {
+      "bytes": 21597,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/qualify_v5_v2.py",
+      "sha256": "d032cfc7dc368a1b9bdc914c12d2c0894381a657cd2c5eba323820f4c7ccf153",
+      "stat": {
+        "st_ctime_ns": 1796066130758452299,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22003379,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066130574442215,
+        "st_nlink": 1,
+        "st_size": 21597,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "host": {
+      "bytes": 22380,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/qualify_v5_v2_host.py",
+      "sha256": "efb0c1dd44e74006139dd8bcde73769acc605505e60efa7ada817c3ddd7e19ac",
+      "stat": {
+        "st_ctime_ns": 1796066131075469671,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22003380,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066130759452354,
+        "st_nlink": 1,
+        "st_size": 22380,
+        "st_uid": 0
+      }
+    },
+    "legacy": {
+      "bytes": 14315,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/qualify_v5_v1.py",
+      "sha256": "9d77ed0fcf774ae4a6e01637a29f799bbe6f12d20ccf3673c264744d94f9cde1",
+      "stat": {
+        "st_ctime_ns": 1796066130573442161,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22002873,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066130279426049,
+        "st_nlink": 1,
+        "st_size": 14315,
+        "st_uid": 0
+      }
+    },
+    "worker": {
+      "bytes": 21597,
+      "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-v5-finalization-preparation02/qualify_v5_v2.py",
+      "sha256": "d032cfc7dc368a1b9bdc914c12d2c0894381a657cd2c5eba323820f4c7ccf153",
+      "stat": {
+        "st_ctime_ns": 1796066130758452299,
+        "st_dev": 113,
+        "st_gid": 0,
+        "st_ino": 22003379,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066130574442215,
+        "st_nlink": 1,
+        "st_size": 21597,
+        "st_uid": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,552 @@
+{
+  "actual_child_expected_exits": [
+    1,
+    1,
+    0,
+    -15,
+    -15
+  ],
+  "actual_owned_children": 5,
+  "all_actual_children_waited_reaped": true,
+  "argv": [
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py"
+  ],
+  "cases": [
+    {
+      "actual_wait_called": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+        "--terminal-case",
+        "cancel",
+        "--case-work",
+        "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/terminal/cancel"
+      ],
+      "case": "cancel",
+      "case_result": {
+        "bytes": 1055,
+        "path": "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/terminal/cancel/case-result.json",
+        "sha256": "b9478a5a73960af81e398389a655ffb01ad15524b0c048abfea6ef018f61a731",
+        "stat": {
+          "st_ctime_ns": 1796039712178750455,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21961551,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796039712178750455,
+          "st_nlink": 1,
+          "st_size": 1055,
+          "st_uid": 0
+        }
+      },
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 4.4979319329722784,
+      "emergency_cleanup": false,
+      "exit_code": 1,
+      "expected_exit": 1,
+      "nature": "real owned Python child",
+      "observation": {
+        "actual_docker_processes": 0,
+        "actual_entrypoint": "export.main with real argument parsing",
+        "actual_remote_workers": 0,
+        "case": "cancel",
+        "caught_error": "ValueError('export did not publish a successful terminal receipt')",
+        "disk": {
+          "bytes": 19331,
+          "cancelled_signal": 15,
+          "complete": false,
+          "passed": false,
+          "sha256": "459d4cb1b0d22e7a453bf33dff78a12619d5d813f5086343ae3317cd8c928521"
+        },
+        "events": {
+          "injected_enospc": false,
+          "real_sigterm_sent": 1,
+          "terminal_atomic_publishes": 1,
+          "terminal_draft_attempts": 2
+        },
+        "expected_process_exit": 1,
+        "nature": "real own-process signal; synthetic transport",
+        "passed": true,
+        "pythonoptimize": "0",
+        "real_media_read_or_exported": false,
+        "runtime": {
+          "cancelled_signal": 15,
+          "complete": false,
+          "error": "export cancelled before terminal receipt seal",
+          "passed": false,
+          "receipt_write_error": null
+        },
+        "scope": "Only finalization/CLI outcome tested; all 9 transport phases are explicit stubs.",
+        "sys_flags_optimize": 0
+      },
+      "passed": true,
+      "pid": 414071,
+      "waitpid_after_wait": "ECHILD"
+    },
+    {
+      "actual_wait_called": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+        "--terminal-case",
+        "cancel-enospc",
+        "--case-work",
+        "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/terminal/cancel-enospc"
+      ],
+      "case": "cancel-enospc",
+      "case_result": {
+        "bytes": 1076,
+        "path": "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/terminal/cancel-enospc/case-result.json",
+        "sha256": "f7ae88bcd993fe36d63f12fc4e89582840471b574f39490bdd4c072f4bfecd32",
+        "stat": {
+          "st_ctime_ns": 1796039715194936105,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21961307,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796039715194936105,
+          "st_nlink": 1,
+          "st_size": 1076,
+          "st_uid": 0
+        }
+      },
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 3.066325018007774,
+      "emergency_cleanup": false,
+      "exit_code": 1,
+      "expected_exit": 1,
+      "nature": "real owned Python child",
+      "observation": {
+        "actual_docker_processes": 0,
+        "actual_entrypoint": "export.main with real argument parsing",
+        "actual_remote_workers": 0,
+        "case": "cancel-enospc",
+        "caught_error": "ValueError('export did not publish a successful terminal receipt')",
+        "disk": {
+          "bytes": 18308,
+          "cancelled_signal": null,
+          "complete": false,
+          "passed": false,
+          "sha256": "15754d5e95561019d01efbd5fd20fe5a9bb5f0e49b5597e710f95b41c8d5ffb7"
+        },
+        "events": {
+          "injected_enospc": true,
+          "real_sigterm_sent": 1,
+          "terminal_atomic_publishes": 0,
+          "terminal_draft_attempts": 1
+        },
+        "expected_process_exit": 1,
+        "nature": "real own-process signal; synthetic transport",
+        "passed": true,
+        "pythonoptimize": "0",
+        "real_media_read_or_exported": false,
+        "runtime": {
+          "cancelled_signal": null,
+          "complete": false,
+          "error": null,
+          "passed": false,
+          "receipt_write_error": "OSError(28, 'fixture: terminal draft storage exhausted')"
+        },
+        "scope": "Only finalization/CLI outcome tested; all 9 transport phases are explicit stubs.",
+        "sys_flags_optimize": 0
+      },
+      "passed": true,
+      "pid": 414072,
+      "waitpid_after_wait": "ECHILD"
+    },
+    {
+      "actual_wait_called": true,
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+        "--terminal-case",
+        "success",
+        "--case-work",
+        "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/terminal/success"
+      ],
+      "case": "success",
+      "case_result": {
+        "bytes": 986,
+        "path": "/build-hwen-91bf/hwen-continuation-export-lifecycle-selfcheck-01/terminal/success/case-result.json",
+        "sha256": "ac7a03b3fd5cd3f6e720ca9e68461775c13c1f61cc53b382321473abafa137ff",
+        "stat": {
+          "st_ctime_ns": 1796039719480199869,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 21962040,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796039719480199869,
+          "st_nlink": 1,
+          "st_size": 986,
+          "st_uid": 0
+        }
+      },
+      "child_reaped": true,
+      "child_started": true,
+      "elapsed_seconds": 4.370777653995901,
+      "emergency_cleanup": false,
+      "exit_code": 0,
+      "expected_exit": 0,
+      "nature": "real owned Python child",
+      "observation": {
+        "actual_docker_processes": 0,
+        "actual_entrypoint": "export.main with real argument parsing",
+        "actual_remote_workers": 0,
+        "case": "success",
+        "caught_error": null,
+        "disk": {
+          "bytes": 19273,
+          "cancelled_signal": null,
+          "complete": true,
+          "passed": true,
+          "sha256": "98c3bfd57bee830592ac71bbb1f85798765d0b090af0806d7567d8157b90e0d7"
+        },
+        "events": {
+          "injected_enospc": false,
+          "real_sigterm_sent": 0,
+          "sealed_callback_ignored": true,
+          "terminal_atomic_publishes": 1,
+          "terminal_draft_attempts": 1
+        },
+        "expected_process_exit": 0,
+        "nature": "real own-process signal; synthetic transport",
+        "passed": true,
+        "pythonoptimize": "0",
+        "real_media_read_or_exported": false,
+        "runtime": {
+          "cancelled_signal": null,
+          "complete": true,
+          "error": null,
+          "passed": true,
+          "receipt_write_error": null
+        },
+        "scope": "Only finalization/CLI outcome tested; all 9 transport phases are explicit stubs.",
+        "sys_flags_optimize": 0
+      },
+      "passed": true,
+      "pid": 414073,
+      "waitpid_after_wait": "ECHILD"
+    },
+    {
+      "case": "real-client-timeout",
+      "elapsed_seconds": 1.2549100799951702,
+      "emergency_cleanup_pids": [],
+      "error": "ValueError('export phase deadline exceeded')",
+      "nature": "real owned Python child; no Docker/worker",
+      "passed": true,
+      "remaining_owned_pids": [],
+      "row": {
+        "argv_sha256": "41b99642ca472463f3fc1935af676fb38a699dabfaf4844f2de12d7e798e9640",
+        "child_reaped": true,
+        "child_started": true,
+        "container": null,
+        "copy_name": null,
+        "error": "ValueError('export phase deadline exceeded')",
+        "exit_code": -15,
+        "name": "real-client-timeout",
+        "pid": 414074,
+        "remote_completion_observed": false,
+        "signal_events": [
+          {
+            "result": "sent",
+            "signal": 15
+          }
+        ],
+        "stderr": "client-ready\n",
+        "stdout_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "termination_requested": true,
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "returned_exit_code": -15,
+            "timeout_seconds": 10
+          }
+        ]
+      },
+      "waitpid_after_wait": "ECHILD"
+    },
+    {
+      "case": "real-client-eof-timeout",
+      "elapsed_seconds": 0.7639459269703366,
+      "emergency_cleanup_pids": [],
+      "error": "ValueError('export phase deadline exceeded')",
+      "nature": "real owned Python child; no Docker/worker",
+      "passed": true,
+      "remaining_owned_pids": [],
+      "row": {
+        "argv_sha256": "fbf79e055da3eaf96d2794080689027536c131f13d825cdf688f68a8c24d8934",
+        "child_reaped": true,
+        "child_started": true,
+        "container": null,
+        "copy_name": null,
+        "error": "ValueError('export phase deadline exceeded')",
+        "exit_code": -15,
+        "name": "real-client-eof-timeout",
+        "pid": 414075,
+        "remote_completion_observed": false,
+        "signal_events": [
+          {
+            "result": "sent",
+            "signal": 15
+          }
+        ],
+        "stderr": "before-EOF\n",
+        "stdout_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "termination_requested": true,
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "returned_exit_code": -15,
+            "timeout_seconds": 10
+          }
+        ]
+      },
+      "waitpid_after_wait": "ECHILD"
+    },
+    {
+      "actual_children_created": 0,
+      "case": "finish-client-never-reaped",
+      "communicate_timeouts": [],
+      "nature": "explicit fake Popen state; no process or signal actually created",
+      "passed": true,
+      "row": {
+        "child_reaped": false,
+        "child_started": true,
+        "cleanup_error": "TimeoutExpired(['explicit-fake-client'], 1)",
+        "exit_code": null,
+        "signal_events": [
+          {
+            "result": "sent",
+            "signal": 15
+          },
+          {
+            "result": "sent",
+            "signal": 9
+          }
+        ],
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "error": "TimeoutExpired(['explicit-fake-client'], 10)",
+            "timeout_seconds": 10
+          },
+          {
+            "called": "Popen.wait",
+            "error": "TimeoutExpired(['explicit-fake-client'], 1)",
+            "timeout_seconds": 1
+          }
+        ]
+      },
+      "simulated_signals": [
+        {
+          "pid": 99999991,
+          "signal": 15
+        },
+        {
+          "pid": 99999991,
+          "signal": 9
+        }
+      ],
+      "wait_timeouts": [
+        10,
+        1
+      ]
+    },
+    {
+      "actual_children_created": 0,
+      "case": "finish-client-already-reaped",
+      "communicate_timeouts": [],
+      "nature": "explicit fake Popen state; no process or signal actually created",
+      "passed": true,
+      "row": {
+        "child_reaped": true,
+        "child_started": true,
+        "exit_code": 0,
+        "signal_events": [
+          {
+            "result": "skipped-already-reaped",
+            "signal": 15
+          }
+        ],
+        "wait_calls": [
+          {
+            "called": "Popen.wait",
+            "returned_exit_code": 0,
+            "timeout_seconds": 1
+          }
+        ]
+      },
+      "simulated_signals": [],
+      "wait_timeouts": [
+        1
+      ]
+    },
+    {
+      "actual_children_created": 0,
+      "case": "remote-stop-never-reaped",
+      "communicate_timeouts": [
+        15
+      ],
+      "nature": "explicit fake Popen state; no process or signal actually created",
+      "passed": true,
+      "row": {
+        "remote_cleanup": {
+          "child_reaped": false,
+          "child_started": true,
+          "cleanup_error": "TimeoutExpired(['explicit-fake-client'], 1)",
+          "exit_code": null,
+          "pid": 99999991,
+          "signal_events": [
+            {
+              "result": "sent",
+              "signal": 9
+            }
+          ],
+          "wait_calls": [
+            {
+              "called": "Popen.wait",
+              "error": "TimeoutExpired(['explicit-fake-client'], 1)",
+              "timeout_seconds": 1
+            }
+          ]
+        },
+        "remote_cleanup_error": "TimeoutExpired(['explicit-fake-client'], 15)"
+      },
+      "simulated_signals": [
+        {
+          "pid": 99999991,
+          "signal": 9
+        }
+      ],
+      "wait_timeouts": [
+        1
+      ]
+    },
+    {
+      "actual_children_created": 0,
+      "case": "remote-stop-already-reaped",
+      "communicate_timeouts": [
+        15
+      ],
+      "nature": "explicit fake Popen state; no process or signal actually created",
+      "passed": true,
+      "row": {
+        "remote_cleanup": {
+          "child_reaped": true,
+          "child_started": true,
+          "exit_code": 0,
+          "pid": 99999991,
+          "signal_events": [
+            {
+              "result": "skipped-already-reaped",
+              "signal": 9
+            }
+          ],
+          "wait_calls": [
+            {
+              "called": "Popen.wait",
+              "returned_exit_code": 0,
+              "timeout_seconds": 1
+            }
+          ]
+        },
+        "remote_cleanup_error": "OSError(5, 'fixture: communication failed after child was reaped')"
+      },
+      "simulated_signals": [],
+      "wait_timeouts": [
+        1
+      ]
+    }
+  ],
+  "checks": 9,
+  "complete": true,
+  "elapsed_seconds": 13.957438311015721,
+  "explicit_fake_cases": 4,
+  "passed": true,
+  "pythonoptimize": "0",
+  "remaining_owned_pids": [],
+  "schema": "tb371fc-hwen-export-lifecycle-selfcheck-v1",
+  "scope": {
+    "docker_executed": false,
+    "full_transport_tested": false,
+    "real_media_read_or_exported": false,
+    "remote_worker_executed": false,
+    "terminal_transport_is_explicit_stub": true
+  },
+  "source_after": {
+    "bytes": 35137,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export_native_hwen_continuation_media.py",
+    "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+    "stat": {
+      "st_ctime_ns": 1796038555113571228,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4763403,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796038555107570891,
+      "st_nlink": 1,
+      "st_size": 35137,
+      "st_uid": 0
+    }
+  },
+  "source_before": {
+    "bytes": 35137,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/export_native_hwen_continuation_media.py",
+    "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+    "stat": {
+      "st_ctime_ns": 1796038555113571228,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4763403,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796038555107570891,
+      "st_nlink": 1,
+      "st_size": 35137,
+      "st_uid": 0
+    }
+  },
+  "sys_flags_optimize": 0,
+  "test_source": {
+    "bytes": 22856,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+    "sha256": "e4007ae3b791c3260463c0d3c27684a503094cd670333e9dd0e7bfc1c8ddfea8",
+    "stat": {
+      "st_ctime_ns": 1796039590374253231,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4758100,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796039590374253231,
+      "st_nlink": 1,
+      "st_size": 22856,
+      "st_uid": 0
+    }
+  },
+  "test_source_after": {
+    "bytes": 22856,
+    "path": "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_export_lifecycle.py",
+    "sha256": "e4007ae3b791c3260463c0d3c27684a503094cd670333e9dd0e7bfc1c8ddfea8",
+    "stat": {
+      "st_ctime_ns": 1796039590374253231,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4758100,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796039590374253231,
+      "st_nlink": 1,
+      "st_size": 22856,
+      "st_uid": 0
+    }
+  }
+}

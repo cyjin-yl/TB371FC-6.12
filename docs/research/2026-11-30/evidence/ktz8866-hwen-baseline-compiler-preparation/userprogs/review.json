@@ -1,0 +1,452 @@
+{
+  "actual_attempts": {
+    "compiler_public_inputs": {
+      "bytes": 402982,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-closure-read01/compiler-public-inputs.json",
+      "sha256": "7381cf5be1f4a310fa7cb11ce79da45cf23180f43efd2147c390cdf7b50e64ab",
+      "stat": {
+        "st_ctime_ns": 1796052754218794689,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205398,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796052754218794689,
+        "st_nlink": 1,
+        "st_size": 402982,
+        "st_uid": 1000
+      }
+    },
+    "complete_stream": {
+      "bytes": 2136347,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02/construction-difference-events.jsonl",
+      "sha256": "f72b1431b73f9a22964b2a171c6dabd1dfc5398361f63bb62e07e2a685625ff3",
+      "stat": {
+        "st_ctime_ns": 1796056774339676641,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207107,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796056774339676641,
+        "st_nlink": 1,
+        "st_size": 2136347,
+        "st_uid": 1000
+      }
+    },
+    "difference_scan02": {
+      "bytes": 32866,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02/host-result.json",
+      "sha256": "05fa842d6cab361c0dda14fff297c4efa05179c66062206d4a6254f8d3f1e524",
+      "stat": {
+        "st_ctime_ns": 1796056775594746520,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207136,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796056775594746520,
+        "st_nlink": 1,
+        "st_size": 32866,
+        "st_uid": 1000
+      }
+    },
+    "failed_scan01": {
+      "bytes": 6339,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01/host-result.json",
+      "sha256": "51735a8ce1ef61d185751b78b08953b63ab3b848e1da646dad0d71aa4cbdb3b2",
+      "stat": {
+        "st_ctime_ns": 1796055086095533456,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205734,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055086095533456,
+        "st_nlink": 1,
+        "st_size": 6339,
+        "st_uid": 1000
+      }
+    },
+    "failed_scan01_partial": {
+      "bytes": 2822526,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read01/kernel-userprogs-public-inputs.json",
+      "sha256": "b56b790121f73faf4781f0f2e7c4ad3ae2e4fc6639df9f19c039da76860faef6",
+      "stat": {
+        "st_ctime_ns": 1796055086085532901,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14205733,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796055086085532901,
+        "st_nlink": 1,
+        "st_size": 2822526,
+        "st_uid": 1000
+      }
+    }
+  },
+  "compiler_queries_still_requiring_actual_tool_evidence": [
+    [
+      "clang",
+      "--sysroot=/work/research5-services/target-sysroot",
+      "-print-file-name=include"
+    ],
+    [
+      "clang",
+      "--sysroot=/work/research5-services/target-sysroot",
+      "--target=arm-linux-gnueabi",
+      "-print-file-name=include"
+    ]
+  ],
+  "complete": true,
+  "conclusions": {
+    "actual_CONFIG_BPF_PRELOAD_n": true,
+    "actual_CONFIG_SAMPLES_n": true,
+    "all_literal_userprogs_definitions_in_selected_construct_files_under_samples": true,
+    "compat_vdso_enabled": true,
+    "compat_vdso_has_independent_compiler_include_query": true,
+    "compat_vdso_links_with_LD_COMPAT_not_CC": true,
+    "hostprogs_are_not_target_userprogs": true,
+    "ordinary_kernel_source_compile_uses_nostdinc_as_separately_observed": true,
+    "root_kbuild_samples_requires_CONFIG_SAMPLES_y": true,
+    "specified_target_userprogs_reachable": false,
+    "target_user_library_link_via_Makefile_userprogs_reachable_for_specified_targets": false
+  },
+  "config": {
+    "bytes": 223595,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-read02/prior-public-originals/candidate.config",
+    "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381",
+    "stat": {
+      "st_ctime_ns": 1796056081923027179,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14205015,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796056081923027179,
+      "st_nlink": 1,
+      "st_size": 223595,
+      "st_uid": 1000
+    }
+  },
+  "config_lines": {
+    "CONFIG_64BIT": [
+      {
+        "line": 291,
+        "text": "CONFIG_64BIT=y"
+      }
+    ],
+    "CONFIG_ARM64": [
+      {
+        "line": 288,
+        "text": "CONFIG_ARM64=y"
+      }
+    ],
+    "CONFIG_BPF_PRELOAD": [
+      {
+        "line": 101,
+        "text": "# CONFIG_BPF_PRELOAD is not set"
+      }
+    ],
+    "CONFIG_BPF_PRELOAD_UMD": [],
+    "CONFIG_CC_IS_CLANG": [
+      {
+        "line": 7,
+        "text": "CONFIG_CC_IS_CLANG=y"
+      }
+    ],
+    "CONFIG_COMPAT": [
+      {
+        "line": 466,
+        "text": "CONFIG_COMPAT=y"
+      }
+    ],
+    "CONFIG_COMPAT_VDSO": [
+      {
+        "line": 468,
+        "text": "CONFIG_COMPAT_VDSO=y"
+      }
+    ],
+    "CONFIG_IKHEADERS": [
+      {
+        "line": 162,
+        "text": "CONFIG_IKHEADERS=y"
+      }
+    ],
+    "CONFIG_LD_IS_LLD": [
+      {
+        "line": 12,
+        "text": "CONFIG_LD_IS_LLD=y"
+      }
+    ],
+    "CONFIG_MODULES": [
+      {
+        "line": 784,
+        "text": "CONFIG_MODULES=y"
+      }
+    ],
+    "CONFIG_SAMPLES": [
+      {
+        "line": 8027,
+        "text": "# CONFIG_SAMPLES is not set"
+      }
+    ],
+    "CONFIG_THUMB2_COMPAT_VDSO": [
+      {
+        "line": 469,
+        "text": "CONFIG_THUMB2_COMPAT_VDSO=y"
+      }
+    ]
+  },
+  "counterexample": "Enabling CONFIG_SAMPLES or explicitly invoking a samples target can activate CC user-library links; this result does not authorize those configurations/targets.",
+  "limitations": {
+    "all_make_targets_covered": false,
+    "compiler_or_make_executed_by_this_review": false,
+    "prior_files_reopened_by_difference_scan": false,
+    "prior_global_final_stat_claimed": false,
+    "prior_scan01_relabelled_success": false,
+    "source_mutation_after_sampling_ruled_out_by_this_report": false,
+    "sysroot_closure_final_qualification": false,
+    "whole_source_tree_payload_reverified": false
+  },
+  "matches": [
+    {
+      "bytes": 76,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += cfag12864b-example"
+        }
+      ],
+      "relative_path": "samples/auxdisplay/Makefile",
+      "sha256": "a439316012ad97f95dcc1db7dea2baf97457ce14a9954145c1b17e33949a73d3"
+    },
+    {
+      "bytes": 110,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += binderfs_example"
+        }
+      ],
+      "relative_path": "samples/binderfs/Makefile",
+      "sha256": "b61d381b2476ed7dc684e5af5926fb4d4fd95b03aa58e344d2084633789182cb"
+    },
+    {
+      "bytes": 132,
+      "matched_lines": [
+        {
+          "line": 3,
+          "text": "userprogs-always-y += cgroup_event_listener memcg_event_listener"
+        }
+      ],
+      "relative_path": "samples/cgroup/Makefile",
+      "sha256": "da63f1a2fe705da224486c85a077349cea163069f874b92c1571962ca37e2b7a"
+    },
+    {
+      "bytes": 158,
+      "matched_lines": [
+        {
+          "line": 4,
+          "text": "userprogs-always-$(CONFIG_CC_CAN_LINK) += ucon"
+        }
+      ],
+      "relative_path": "samples/connector/Makefile",
+      "sha256": "1d13156ca4d0c3ede777475128450bc13a9a5249f102cb630b1f2bf603574760"
+    },
+    {
+      "bytes": 111,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += fs-monitor"
+        }
+      ],
+      "relative_path": "samples/fanotify/Makefile",
+      "sha256": "3b5889ea857a70e4a9f2d482b9c6a670872d523a79d34f85c4510378840545d6"
+    },
+    {
+      "bytes": 100,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += hid-example"
+        }
+      ],
+      "relative_path": "samples/hidraw/Makefile",
+      "sha256": "4ba263b4b8335e29067b2b3f92f0b3ea325098ebc177464d0e5f7ba97a7794e1"
+    },
+    {
+      "bytes": 217,
+      "matched_lines": [
+        {
+          "line": 3,
+          "text": "userprogs-always-y := sandboxer"
+        }
+      ],
+      "relative_path": "samples/landlock/Makefile",
+      "sha256": "05bb5331260cdabb6f45740a1aa99773c1d3bf756cb9135a206eae886ebabe35"
+    },
+    {
+      "bytes": 171,
+      "matched_lines": [
+        {
+          "line": 3,
+          "text": "userprogs-always-y += mei-amt-version"
+        }
+      ],
+      "relative_path": "samples/mei/Makefile",
+      "sha256": "9ddde542ef9e7bb65226ce5ec797c273eb94bf9443c5373c4104758352e258f6"
+    },
+    {
+      "bytes": 100,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += pfsm-wakeup"
+        }
+      ],
+      "relative_path": "samples/pfsm/Makefile",
+      "sha256": "836604406204fee1d18f3828a9f30d453f09e220187b264100de66cf27310131"
+    },
+    {
+      "bytes": 171,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += bpf-fancy dropper bpf-direct user-trap"
+        }
+      ],
+      "relative_path": "samples/seccomp/Makefile",
+      "sha256": "d3adfa3cfd4e4f9d05d31e361d59a82b0bfd6b7342118e4622e02e9a5bfddcb5"
+    },
+    {
+      "bytes": 101,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += hpet_example"
+        }
+      ],
+      "relative_path": "samples/timers/Makefile",
+      "sha256": "fc2b30aa04856bd31e3b363907b0a4bbff0b1834931d26db1f079096b67f1c34"
+    },
+    {
+      "bytes": 106,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += uhid-example"
+        }
+      ],
+      "relative_path": "samples/uhid/Makefile",
+      "sha256": "572d6d828b1bbf0fa9e4723066895ee2fd323480eb4083812833b9e9c98be350"
+    },
+    {
+      "bytes": 117,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += test-fsmount test-statx"
+        }
+      ],
+      "relative_path": "samples/vfs/Makefile",
+      "sha256": "267619fa8fb01f626914293b101acf9d5b2008dd1f2ac486b755a2ec61a9d79a"
+    },
+    {
+      "bytes": 104,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += watch_test"
+        }
+      ],
+      "relative_path": "samples/watch_queue/Makefile",
+      "sha256": "29a5a4596a48a78e2bb4af56503f268460f4f960b78841cba4e1a1ee82f39612"
+    },
+    {
+      "bytes": 73,
+      "matched_lines": [
+        {
+          "line": 2,
+          "text": "userprogs-always-y += watchdog-simple"
+        }
+      ],
+      "relative_path": "samples/watchdog/Makefile",
+      "sha256": "901a100828d0e617fefc5cbbb9050a23541246d5aafdf9f48392bc4ad8b421b7"
+    }
+  ],
+  "passed": true,
+  "primary_exact_source": {
+    "Kbuild": {
+      "actual_inventory_row": {
+        "bytes": 2573,
+        "executable": false,
+        "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd",
+        "type": "file"
+      },
+      "actual_source_path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/Kbuild",
+      "bytes": 2573,
+      "git_blob": "464b34a08f51ef9d2ae12e6902c92690b5dfa03b",
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-review01/primary-public-source/Kbuild",
+      "public_bytes_equal_actual_construct_file_hash": true,
+      "public_source_url": "https://github.com/gregkh/linux/blob/v6.12.114/Kbuild",
+      "sha256": "339b9ec44fce768d901a27e9e697f8bb5c924508cfd2c578c9fe03c50c3c32cd"
+    },
+    "kernel/bpf/Makefile": {
+      "actual_inventory_row": {
+        "bytes": 1999,
+        "executable": false,
+        "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd",
+        "type": "file"
+      },
+      "actual_source_path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux/kernel/bpf/Makefile",
+      "bytes": 1999,
+      "git_blob": "9b9c151b5c826b3115d42595273637aa7cf0bb1e",
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-userprogs-closure-review01/primary-public-source/kernel/bpf/Makefile",
+      "public_bytes_equal_actual_construct_file_hash": true,
+      "public_source_url": "https://github.com/gregkh/linux/blob/v6.12.114/kernel/bpf/Makefile",
+      "sha256": "ae1e87573e14afaf6cf62cbd2c56ed1f2361ad510fae63249c3a6bded873e1fd"
+    }
+  },
+  "schema": "tb371fc-kernel-userprogs-source-review-v1",
+  "scope": "Exact preserved candidate/config and ordinary Makefile/Kbuild inventory; no make, compiler, payload, or guest execution",
+  "source_inventory": {
+    "bytes": 17407395,
+    "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/source-inventory.json",
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105",
+    "stat_after": {
+      "st_ctime_ns": 1796026365790531328,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21879345,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796026365790531328,
+      "st_nlink": 1,
+      "st_size": 17407395,
+      "st_uid": 0
+    },
+    "stat_before": {
+      "st_ctime_ns": 1796026365790531328,
+      "st_dev": 113,
+      "st_gid": 0,
+      "st_ino": 21879345,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796026365790531328,
+      "st_nlink": 1,
+      "st_size": 17407395,
+      "st_uid": 0
+    }
+  },
+  "source_path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-91bf-01/linux",
+  "source_set": {
+    "inventory_entry_count": 92484,
+    "new_read_bytes_including_inventory": 18589144,
+    "new_regular_count": 1464,
+    "ordinary_makefile_kbuild_count": 3165,
+    "prior_regular_count": 1701,
+    "remaining_unread_count": 0,
+    "same_basename_symlinks": []
+  },
+  "targets_under_review": [
+    "Image",
+    "modules",
+    "qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dtb",
+    "modules_install"
+  ]
+}

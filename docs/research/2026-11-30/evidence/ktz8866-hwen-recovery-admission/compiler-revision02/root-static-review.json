@@ -1,0 +1,53 @@
+{
+  "accepted_constraints": {
+    "actual_query_wait_and_pidfd_closure_required": true,
+    "construction_files": 3165,
+    "difference_selected": 1464,
+    "exact_cc_argument_retained": true,
+    "first_partial_scan_remains_failed": true,
+    "fixed_evidence_roles": 11,
+    "formal_source_and_four_None_gates_unchanged_by_review": true,
+    "full_recompilation_claimed": false,
+    "live_admission_full_nine_integer_metadata_only": true,
+    "ordinary_and_compat_actual_queries_required": true,
+    "prior_selected": 1701,
+    "sample_hits": 15,
+    "tool_hashes_are_actual_probe_hashes_not_historical": true
+  },
+  "actual_compiler_validator_executed_by_this_review": false,
+  "actual_preparation_host": {
+    "bytes": 15133,
+    "sha256": "49815f5ed7470f2dbcf928995109ad343bade992d026e0230f03c6f2a1784ad1"
+  },
+  "baseline_requires_completed_producer_outer_pair": true,
+  "focused_source": {
+    "bytes": 38129,
+    "sha256": "6067c035b21b5bb3336cfca4cf4b2ddf69e0fa78046713e91b3e6b6f7585634c"
+  },
+  "full_recovery_qualified": false,
+  "negative_tests_executed_by_this_review": false,
+  "next_actions_require_concrete_review": [
+    "exclusive seven-public-file copy worker and bounded host controller",
+    "independent actual compiler-only harness",
+    "twelve-group metadata test harness"
+  ],
+  "prepared_source_receipt": {
+    "bytes": 8589,
+    "sha256": "c3b4c366d9e1b6a5c9bc2f3abaa3b8b80cce37c7071bf116ac64313ca6bee9fb"
+  },
+  "producer": {
+    "bytes": 138935,
+    "sha256": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c"
+  },
+  "production_build_authorized_by_this_receipt": false,
+  "recorded_at": "2026-11-30T17:23:12.350995+00:00",
+  "reviewed_scope": [
+    "all new compiler pure validators and current metadata checker",
+    "all fixed COMPILER constants and eleven evidence roles",
+    "full exact construction coverage derivation and raw hit checks",
+    "RecoveryResolver integration and recovery projection",
+    "README and evidence-installation and twelve-group admission test plans"
+  ],
+  "schema": "tb371fc-hwen-compiler-revision02-root-static-review-v1",
+  "static_review_accepted": true
+}

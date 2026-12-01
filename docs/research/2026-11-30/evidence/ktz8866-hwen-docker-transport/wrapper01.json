@@ -1,0 +1,124 @@
+{
+  "actual_media_export": false,
+  "actual_transport_fixture": true,
+  "after": {
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-01/transport_fixture.py": {
+      "bytes": 16870,
+      "sha256": "0bfdd6af013773ae4d619b64c7b5336207e2fa4013ad9b0a021dc29ef0cefe6f",
+      "stat": {
+        "st_ctime_ns": 1796026788434969748,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759576,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796026788434969748,
+        "st_nlink": 1,
+        "st_size": 16870,
+        "st_uid": 0
+      }
+    },
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py": {
+      "bytes": 26562,
+      "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29",
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "already_reaped_ECHILD": true,
+  "before": {
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-01/transport_fixture.py": {
+      "bytes": 16870,
+      "sha256": "0bfdd6af013773ae4d619b64c7b5336207e2fa4013ad9b0a021dc29ef0cefe6f",
+      "stat": {
+        "st_ctime_ns": 1796026788434969748,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759576,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796026788434969748,
+        "st_nlink": 1,
+        "st_size": 16870,
+        "st_uid": 0
+      }
+    },
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py": {
+      "bytes": 26562,
+      "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29",
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "child_reaped": true,
+  "child_started": true,
+  "command": [
+    "python3",
+    "-B",
+    "-O",
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-01/transport_fixture.py",
+    "--execute-fixture",
+    "--harness-sha256",
+    "0bfdd6af013773ae4d619b64c7b5336207e2fa4013ad9b0a021dc29ef0cefe6f"
+  ],
+  "complete": false,
+  "elapsed_seconds": 0.4962901669787243,
+  "ended_at_utc": "2026-11-30T08:23:52.628001+00:00",
+  "error": "RuntimeError('fixture child exit/lifecycle failed')",
+  "exit_code": 1,
+  "fixture_complete": false,
+  "fixture_error": "IndexError('list index out of range')",
+  "fixture_passed": false,
+  "fixture_result_identity": {
+    "bytes": 2918,
+    "sha256": "a262b809ad3eaa157fce972fbdd6f16d5b2fb6c3a0366551b19aac4eaf3454d3",
+    "stat": {
+      "st_ctime_ns": 1796027032527618610,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4755868,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796027032527618610,
+      "st_nlink": 1,
+      "st_size": 2918,
+      "st_uid": 0
+    }
+  },
+  "forced_kill": false,
+  "log_identity": {
+    "bytes": 860,
+    "sha256": "5e92ff072b4dc0481fc81c07639425b5fa7d3b02b3132278fa61c061512ab841",
+    "stat": {
+      "st_ctime_ns": 1796027032580620923,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4755866,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796027032580620923,
+      "st_nlink": 1,
+      "st_size": 860,
+      "st_uid": 0
+    }
+  },
+  "passed": false,
+  "pid": 1368431,
+  "schema": "tb371fc-hwen-transport-outer-wrapper-v1",
+  "source_before_after_equal": true,
+  "started_at_utc": "2026-11-30T08:23:52.131233+00:00"
+}

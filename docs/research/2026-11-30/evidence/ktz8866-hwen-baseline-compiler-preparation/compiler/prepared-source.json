@@ -1,0 +1,37 @@
+{
+  "container_sources_created": false,
+  "host_helper_sha256": "3c77d28d4c3c4232b7feb37768ba369f2d5229f591d66152b13e1890d00ade08",
+  "original_publisher_source_sha256": "9bba36d7f58e1ad94b335416206f32ed62b1ec0a4dea40e43c49013861917b3e",
+  "owned_tree_sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+  "passed": true,
+  "queries_executed": false,
+  "schema": "tb371fc-hwen-compiler-tools-probe-static-preparation-v1",
+  "scope": "new host preparation only; five-query execution separately authorized",
+  "sources": {
+    "execute-and-capture.py": {
+      "bytes": 3182,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/execute-and-capture.py",
+      "sha256": "711ba317526b72c483d52423020b09291c1dce56146841ed5ad7c3bc63d5b873"
+    },
+    "host.py": {
+      "bytes": 37381,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/host.py",
+      "sha256": "5dea6028a0e139bb535cd91c0a811862e2308c443fe83994c72708dc2958ce5b"
+    },
+    "plan.json": {
+      "bytes": 1809,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/plan.json",
+      "sha256": "6c49020f4c5379fd329b66acc1abe99a0758ae0c66ceb0163edc2f5b559a2df8"
+    },
+    "probe.py": {
+      "bytes": 18964,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/probe.py",
+      "sha256": "e2bc63242728df5a693dfd077c8153fad9aff03092ce96333fab49116c8e5984"
+    },
+    "stage.py": {
+      "bytes": 21419,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-compiler-tools-closure-read01-preparation/stage.py",
+      "sha256": "6e8f672789fcc074b0dd81fd3304a4b78f6fc68bc107cecbb5e065744a37d707"
+    }
+  }
+}

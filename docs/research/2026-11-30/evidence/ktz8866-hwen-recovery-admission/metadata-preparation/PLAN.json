@@ -1,0 +1,17 @@
+{
+  "schema": "tb371fc-hwen-recovery-v3-metadata-test-preparation-v1",
+  "status": "unexecuted; source review required",
+  "groups": 12,
+  "body_budget_seconds": 180,
+  "one_child_timeout_seconds": 210,
+  "harness_total_seconds": 240,
+  "host_client_requested_seconds": 420,
+  "log_limit_bytes": 1048576,
+  "source_pin": "8227b6566f4c8c56d38aa9657f5b6e70099f30b7c2fef47266643ebfc041c11c",
+  "actual_inputs": "21 pinned public files plus self; no actual 17 MiB inventory",
+  "synthetic": "nonconstruction inventory envelope; origin current descriptors; paired baseline adapter; thirteen phases and 84 signatures/ABI; fake live metadata",
+  "body_processes": 0,
+  "harness_actual_children": 1,
+  "production_gates_bound": false,
+  "actual_recovery_claimed": false
+}

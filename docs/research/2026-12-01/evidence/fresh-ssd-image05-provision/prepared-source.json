@@ -1,0 +1,103 @@
+{
+  "all_top_level_assignments_AST_equal": true,
+  "entrypoint_imported": false,
+  "exact_original_recovered_by_reversing_diff": true,
+  "files": {
+    "PLAN.json": {
+      "bytes": 1588,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/PLAN.json",
+      "sha256": "7a0d761b33d7cca4c65aff1f6d3603ac1fec66cbac71770cccf79b83582854ac",
+      "stat": {
+        "st_ctime_ns": 1796102329415821136,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3524198,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796102329415821136,
+        "st_nlink": 1,
+        "st_size": 1588,
+        "st_uid": 1000
+      }
+    },
+    "README.md": {
+      "bytes": 1242,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/README.md",
+      "sha256": "3d998b8d8030d7c663e6466ce6ae49261ed81560f20e7430331665522c3f8342",
+      "stat": {
+        "st_ctime_ns": 1796102329415821136,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3524199,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796102329415821136,
+        "st_nlink": 1,
+        "st_size": 1242,
+        "st_uid": 1000
+      }
+    },
+    "provision-image05.diff": {
+      "bytes": 2391,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/provision-image05.diff",
+      "sha256": "8a01b3f9ac212bd72b1d5b50e1db2ee813ebf727ecbd263fbe0a2230fb828a62",
+      "stat": {
+        "st_ctime_ns": 1796102329414821082,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3524197,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796102329414821082,
+        "st_nlink": 1,
+        "st_size": 2391,
+        "st_uid": 1000
+      }
+    },
+    "provision_tools_ssd02_image05.py": {
+      "bytes": 29173,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/provision_tools_ssd02_image05.py",
+      "sha256": "9a5a656fa9e3340a66316f1e22a9d7aee770a11a4cb21b967465c1c452fcb7ba",
+      "stat": {
+        "st_ctime_ns": 1796102329414821082,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3524196,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796102329414821082,
+        "st_nlink": 1,
+        "st_size": 29173,
+        "st_uid": 1000
+      }
+    }
+  },
+  "frozen_origin_full9_unchanged": true,
+  "no_new_function": true,
+  "only_changed_existing_function": "main",
+  "origin": {
+    "bytes": 29000,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/provision_tools_ssd02.py",
+    "sha256": "b8fef7ac6f5b8039255dc33b50745ee9e97ae74497cd9bf5a3d1b635cd762fb4",
+    "stat": {
+      "st_ctime_ns": 1796099005651155265,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3458395,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099005651155265,
+      "st_nlink": 1,
+      "st_size": 29000,
+      "st_uid": 1000
+    }
+  },
+  "prepared_utc": "2026-12-01T05:18:49.417689+00:00",
+  "provisioning_executed": false,
+  "schema": "tb371fc-hwen-ssd-provision-image05-prepared-source-v1",
+  "seven_lifecycle_AST_equal": {
+    "Publication": true,
+    "now": true,
+    "proc_identity": true,
+    "require": true,
+    "run_client": true,
+    "stamp": true,
+    "write_new": true
+  },
+  "tools_binding_modified": false
+}

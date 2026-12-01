@@ -1,0 +1,787 @@
+{
+  "all_original_full9_stats_unchanged": true,
+  "complete": true,
+  "evidence_scope": {
+    "all_os_descendants_reaped_claimed": false,
+    "buildkit_record_terminal_canceled": true,
+    "git_modified": false,
+    "image_build_passed": false,
+    "new_build_or_container_started": false
+  },
+  "files": {
+    "README.md": {
+      "bytes": 4591,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/README.md",
+      "sha256": "f397e70304182c19dc9c46b0e9670f2882cd34d2978014c1116eabfa73acacb5",
+      "stat": {
+        "st_ctime_ns": 1796101530286929445,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3525950,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530286929445,
+        "st_nlink": 1,
+        "st_size": 4591,
+        "st_uid": 1000
+      }
+    },
+    "comparison.json": {
+      "bytes": 2302,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/comparison.json",
+      "sha256": "e981f415c57b2b15666d1a7821f8c9a75ba2b9eabd27035f1479c4265f68cc35",
+      "stat": {
+        "st_ctime_ns": 1796101530286929445,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3525949,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530286929445,
+        "st_nlink": 1,
+        "st_size": 2302,
+        "st_uid": 1000
+      }
+    },
+    "extracted/image04-build-stdout.log": {
+      "bytes": 47525,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/extracted/image04-build-stdout.log",
+      "sha256": "9ac803a2cc6b10932f2bd98973fbe768aecf97b17bfc98c9359d46467040f6be",
+      "stat": {
+        "st_ctime_ns": 1796101530284929337,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545541,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530284929337,
+        "st_nlink": 1,
+        "st_size": 47525,
+        "st_uid": 1000
+      }
+    },
+    "extracted/observation02-history-list.jsonl": {
+      "bytes": 225,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/extracted/observation02-history-list.jsonl",
+      "sha256": "b3813c672b73235c2e435f496028ffad9e7d3718ac504003a698a33e118d63fb",
+      "stat": {
+        "st_ctime_ns": 1796101530284929337,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545542,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530284929337,
+        "st_nlink": 1,
+        "st_size": 225,
+        "st_uid": 1000
+      }
+    },
+    "extracted/observation04-history-stderr.log": {
+      "bytes": 47494,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/extracted/observation04-history-stderr.log",
+      "sha256": "5d70fae65fae51e0b980a170513474535217718ee1bea723396c1b7127b95f66",
+      "stat": {
+        "st_ctime_ns": 1796101530285929391,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545543,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530285929391,
+        "st_nlink": 1,
+        "st_size": 47494,
+        "st_uid": 1000
+      }
+    },
+    "raw/Dockerfile": {
+      "bytes": 758,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/Dockerfile",
+      "sha256": "3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c",
+      "stat": {
+        "st_ctime_ns": 1796101530270928584,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3525945,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530270928584,
+        "st_nlink": 1,
+        "st_size": 758,
+        "st_uid": 1000
+      }
+    },
+    "raw/build_tool_image04.py": {
+      "bytes": 15377,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/build_tool_image04.py",
+      "sha256": "517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279",
+      "stat": {
+        "st_ctime_ns": 1796101530271928638,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3525946,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530271928638,
+        "st_nlink": 1,
+        "st_size": 15377,
+        "st_uid": 1000
+      }
+    },
+    "raw/host_runtime.py": {
+      "bytes": 6440,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/host_runtime.py",
+      "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3",
+      "stat": {
+        "st_ctime_ns": 1796101530272928692,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3525947,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530272928692,
+        "st_nlink": 1,
+        "st_size": 6440,
+        "st_uid": 1000
+      }
+    },
+    "raw/image04-host-result.json": {
+      "bytes": 65453,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/image04-host-result.json",
+      "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+      "stat": {
+        "st_ctime_ns": 1796101530273928745,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545524,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530273928745,
+        "st_nlink": 1,
+        "st_size": 65453,
+        "st_uid": 1000
+      }
+    },
+    "raw/image04-launch.json": {
+      "bytes": 1447,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/image04-launch.json",
+      "sha256": "db5d313b06bc83ed49688d99ab292ee345f33fe4e02a3ca66106f3637017f3d4",
+      "stat": {
+        "st_ctime_ns": 1796101530272928692,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3525948,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530272928692,
+        "st_nlink": 1,
+        "st_size": 1447,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation01-host-result.json": {
+      "bytes": 6217,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation01-host-result.json",
+      "sha256": "5efd1e6699db92e630218dcadba17bbf066f4b5b67ceb435542db0f2e475c253",
+      "stat": {
+        "st_ctime_ns": 1796101530275928853,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545527,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530275928853,
+        "st_nlink": 1,
+        "st_size": 6217,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation01-launch.json": {
+      "bytes": 1464,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation01-launch.json",
+      "sha256": "7e40aaa4419b518ea4f5806182545f9b2008f704c14cd5f68df0b840d29fb230",
+      "stat": {
+        "st_ctime_ns": 1796101530274928799,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545526,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530274928799,
+        "st_nlink": 1,
+        "st_size": 1464,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation01.py": {
+      "bytes": 4760,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation01.py",
+      "sha256": "015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5",
+      "stat": {
+        "st_ctime_ns": 1796101530274928799,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545525,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530274928799,
+        "st_nlink": 1,
+        "st_size": 4760,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation02-host-result.json": {
+      "bytes": 3262,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation02-host-result.json",
+      "sha256": "758ddc9cc32578bbd59f3e5361c7db0d9b2a011261f243ec2e88b65909ab3160",
+      "stat": {
+        "st_ctime_ns": 1796101530277928961,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545530,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530277928961,
+        "st_nlink": 1,
+        "st_size": 3262,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation02-launch.json": {
+      "bytes": 1170,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation02-launch.json",
+      "sha256": "71f31fb8de96147abfdde613aae41771d6c96146fc00a84902a7563c7b7ec876",
+      "stat": {
+        "st_ctime_ns": 1796101530276928907,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545529,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530276928907,
+        "st_nlink": 1,
+        "st_size": 1170,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation02.py": {
+      "bytes": 4409,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation02.py",
+      "sha256": "5aa48dcf4b037d91d213f3f6df2cc124f2dc0985ac693ff218ce3ae67b967e8a",
+      "stat": {
+        "st_ctime_ns": 1796101530275928853,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545528,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530275928853,
+        "st_nlink": 1,
+        "st_size": 4409,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-host-result.json": {
+      "bytes": 6577,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-host-result.json",
+      "sha256": "59d7845ef4f6fe4fd154018f1c3514325903d321265d13154699ab900065a454",
+      "stat": {
+        "st_ctime_ns": 1796101530279929068,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545533,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530279929068,
+        "st_nlink": 1,
+        "st_size": 6577,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-inspect-stdout.json": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-inspect-stdout.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796101530281929176,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545537,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530281929176,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-launch.json": {
+      "bytes": 1170,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-launch.json",
+      "sha256": "7229cf6ce28e4c0f72d03ac135a47ebd73a1bde91a8ec34601fbf34707a06032",
+      "stat": {
+        "st_ctime_ns": 1796101530278929014,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545532,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530278929014,
+        "st_nlink": 1,
+        "st_size": 1170,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-logs-stdout.log": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-logs-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796101530282929230,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545538,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530282929230,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03.py": {
+      "bytes": 4851,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03.py",
+      "sha256": "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6",
+      "stat": {
+        "st_ctime_ns": 1796101530277928961,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545531,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530277928961,
+        "st_nlink": 1,
+        "st_size": 4851,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-host-result.json": {
+      "bytes": 55798,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-host-result.json",
+      "sha256": "671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1",
+      "stat": {
+        "st_ctime_ns": 1796101530280929122,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545536,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530280929122,
+        "st_nlink": 1,
+        "st_size": 55798,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-inspect-stdout.json": {
+      "bytes": 2134,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-inspect-stdout.json",
+      "sha256": "46416e45c051eaf50aa64ffb597572b35ee6280671f239a23b398d2f824e7eba",
+      "stat": {
+        "st_ctime_ns": 1796101530282929230,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545539,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530282929230,
+        "st_nlink": 1,
+        "st_size": 2134,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-launch.json": {
+      "bytes": 1170,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-launch.json",
+      "sha256": "7be572c987e2c26a4d479e3e719f6a069772d6272917c92d752016a9fd415735",
+      "stat": {
+        "st_ctime_ns": 1796101530280929122,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545535,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530280929122,
+        "st_nlink": 1,
+        "st_size": 1170,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-logs-stdout.log": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-logs-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796101530283929284,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545540,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530283929284,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04.py": {
+      "bytes": 4907,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04.py",
+      "sha256": "60a8a3a4b835dc6c8337d462a6fed4b9ef3215acd34443af1a7dbf0132636574",
+      "stat": {
+        "st_ctime_ns": 1796101530279929068,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3545534,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101530279929068,
+        "st_nlink": 1,
+        "st_size": 4907,
+        "st_uid": 1000
+      }
+    }
+  },
+  "files_excluding_manifest_count": 26,
+  "original_files": {
+    "raw/Dockerfile": {
+      "bytes": 758,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation01/Dockerfile",
+      "sha256": "3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c",
+      "stat": {
+        "st_ctime_ns": 1796096477963232214,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3434827,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796096477963232214,
+        "st_nlink": 1,
+        "st_size": 758,
+        "st_uid": 1000
+      }
+    },
+    "raw/build_tool_image04.py": {
+      "bytes": 15377,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation01/build_tool_image04.py",
+      "sha256": "517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279",
+      "stat": {
+        "st_ctime_ns": 1796098554100765356,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3488042,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796098554100765356,
+        "st_nlink": 1,
+        "st_size": 15377,
+        "st_uid": 1000
+      }
+    },
+    "raw/host_runtime.py": {
+      "bytes": 6440,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py",
+      "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3",
+      "stat": {
+        "st_ctime_ns": 1796100370820524648,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3474393,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100370820524648,
+        "st_nlink": 1,
+        "st_size": 6440,
+        "st_uid": 1000
+      }
+    },
+    "raw/image04-host-result.json": {
+      "bytes": 65453,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+      "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+      "stat": {
+        "st_ctime_ns": 1796100372059591344,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3474395,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100372057591236,
+        "st_nlink": 1,
+        "st_size": 65453,
+        "st_uid": 1000
+      }
+    },
+    "raw/image04-launch.json": {
+      "bytes": 1447,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-launch.json",
+      "sha256": "db5d313b06bc83ed49688d99ab292ee345f33fe4e02a3ca66106f3637017f3d4",
+      "stat": {
+        "st_ctime_ns": 1796098567630496481,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3461851,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796098567630496481,
+        "st_nlink": 1,
+        "st_size": 1447,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation01-host-result.json": {
+      "bytes": 6217,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01/host-result.json",
+      "sha256": "5efd1e6699db92e630218dcadba17bbf066f4b5b67ceb435542db0f2e475c253",
+      "stat": {
+        "st_ctime_ns": 1796100653529742058,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3470701,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100653524741789,
+        "st_nlink": 1,
+        "st_size": 6217,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation01-launch.json": {
+      "bytes": 1464,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01-launch.json",
+      "sha256": "7e40aaa4419b518ea4f5806182545f9b2008f704c14cd5f68df0b840d29fb230",
+      "stat": {
+        "st_ctime_ns": 1796100650108557906,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3489610,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100650108557906,
+        "st_nlink": 1,
+        "st_size": 1464,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation01.py": {
+      "bytes": 4760,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation01.py",
+      "sha256": "015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5",
+      "stat": {
+        "st_ctime_ns": 1796100650066555645,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3489609,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100650066555645,
+        "st_nlink": 1,
+        "st_size": 4760,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation02-host-result.json": {
+      "bytes": 3262,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation02/host-result.json",
+      "sha256": "758ddc9cc32578bbd59f3e5361c7db0d9b2a011261f243ec2e88b65909ab3160",
+      "stat": {
+        "st_ctime_ns": 1796100798889566352,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3461872,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100798889566352,
+        "st_nlink": 1,
+        "st_size": 3262,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation02-launch.json": {
+      "bytes": 1170,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation02-launch.json",
+      "sha256": "71f31fb8de96147abfdde613aae41771d6c96146fc00a84902a7563c7b7ec876",
+      "stat": {
+        "st_ctime_ns": 1796100796618444104,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3458409,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100796618444104,
+        "st_nlink": 1,
+        "st_size": 1170,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation02.py": {
+      "bytes": 4409,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation02.py",
+      "sha256": "5aa48dcf4b037d91d213f3f6df2cc124f2dc0985ac693ff218ce3ae67b967e8a",
+      "stat": {
+        "st_ctime_ns": 1796100796572441628,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3458408,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100796572441628,
+        "st_nlink": 1,
+        "st_size": 4409,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-host-result.json": {
+      "bytes": 6577,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03/host-result.json",
+      "sha256": "59d7845ef4f6fe4fd154018f1c3514325903d321265d13154699ab900065a454",
+      "stat": {
+        "st_ctime_ns": 1796100935998946548,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3471225,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100935997946495,
+        "st_nlink": 1,
+        "st_size": 6577,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-inspect-stdout.json": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03/history-inspect.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796100935009893311,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3471221,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100935009893311,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-launch.json": {
+      "bytes": 1170,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03-launch.json",
+      "sha256": "7229cf6ce28e4c0f72d03ac135a47ebd73a1bde91a8ec34601fbf34707a06032",
+      "stat": {
+        "st_ctime_ns": 1796100932746771493,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3488287,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100932746771493,
+        "st_nlink": 1,
+        "st_size": 1170,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03-logs-stdout.log": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03/history-logs.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796100935996946441,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3471224,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100935996946441,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation03.py": {
+      "bytes": 4851,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03.py",
+      "sha256": "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6",
+      "stat": {
+        "st_ctime_ns": 1796100932693768640,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472453,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100932693768640,
+        "st_nlink": 1,
+        "st_size": 4851,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-host-result.json": {
+      "bytes": 55798,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04/host-result.json",
+      "sha256": "671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1",
+      "stat": {
+        "st_ctime_ns": 1796101091948340145,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3476787,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101091947340091,
+        "st_nlink": 1,
+        "st_size": 55798,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-inspect-stdout.json": {
+      "bytes": 2134,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04/history-inspect.json",
+      "sha256": "46416e45c051eaf50aa64ffb597572b35ee6280671f239a23b398d2f824e7eba",
+      "stat": {
+        "st_ctime_ns": 1796101089111187463,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3474402,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101089111187463,
+        "st_nlink": 1,
+        "st_size": 2134,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-launch.json": {
+      "bytes": 1170,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04-launch.json",
+      "sha256": "7be572c987e2c26a4d479e3e719f6a069772d6272917c92d752016a9fd415735",
+      "stat": {
+        "st_ctime_ns": 1796101084848958090,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3470704,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101084848958090,
+        "st_nlink": 1,
+        "st_size": 1170,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04-logs-stdout.log": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04/history-logs.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796101091946340037,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3476786,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101091946340037,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "raw/observation04.py": {
+      "bytes": 4907,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04.py",
+      "sha256": "60a8a3a4b835dc6c8337d462a6fed4b9ef3215acd34443af1a7dbf0132636574",
+      "stat": {
+        "st_ctime_ns": 1796101084805955776,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3470703,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796101084805955776,
+        "st_nlink": 1,
+        "st_size": 4907,
+        "st_uid": 1000
+      }
+    }
+  },
+  "original_files_count": 21,
+  "prepared_utc": "2026-12-01T05:05:30.289230+00:00",
+  "schema": "tb371fc-hwen-image04-publication-preparation-v1",
+  "stream_extraction": {
+    "extracted/image04-build-stdout.log": {
+      "field": "stdout",
+      "from": "raw/image04-host-result.json",
+      "label": "public-debian-tool-image-build"
+    },
+    "extracted/observation02-history-list.jsonl": {
+      "field": "commands[0].stdout",
+      "from": "raw/observation02-host-result.json"
+    },
+    "extracted/observation04-history-stderr.log": {
+      "field": "stderr",
+      "from": "raw/observation04-host-result.json",
+      "label": "exact-ref-history-logs"
+    }
+  }
+}

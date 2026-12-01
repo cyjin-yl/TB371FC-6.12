@@ -1,0 +1,43 @@
+{
+  "already_reaped_ECHILD": true,
+  "argv": [
+    "sudo",
+    "-n",
+    "/usr/sbin/pct",
+    "exec",
+    "102",
+    "--",
+    "docker",
+    "exec",
+    "-i",
+    "-e",
+    "PYTHONOPTIMIZE=0",
+    "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "python3",
+    "-B",
+    "-"
+  ],
+  "automatic_retry_permitted": false,
+  "child_reaped": true,
+  "child_started": true,
+  "client_budget_seconds": 420,
+  "elapsed_seconds": 231.3879774279776,
+  "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-owned-tree-fd-selfcheck01.py\", line 21, in <module>\n    if p.returncode!=0:raise ValueError('restricted FD selfcheck failed; no automatic retry')\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: restricted FD selfcheck failed; no automatic retry\n",
+  "exit_code": 1,
+  "forced_cleanup": false,
+  "owned_identity": {
+    "pgid": 2243339,
+    "pid": 2243339,
+    "sid": 2243339,
+    "starttime_ticks": 49889866
+  },
+  "pid": 2243339,
+  "remote_state_requires_inspection": true,
+  "schema": "tb371fc-owned-tree-fd-selfcheck-host-v1",
+  "source_payload_sha256": "0b84ede1f64ab06b107c7138d18f04a4cf99743b7cb0de03c88401c5030d3f90",
+  "stderr": "",
+  "stdout": "{\"passed\": false, \"complete\": false, \"case_count\": 1, \"bytes\": 10025, \"sha256\": \"305d398cb033133132832dcf9201ee4cd383d9056c0366fadef2e285ecddcab8\", \"output\": \"/build-hwen-91bf/hwen-owned-tree-fd-selfcheck-01/result.json\"}\n",
+  "test_body_budget_seconds": 180,
+  "test_log_limit_bytes": 65536,
+  "wait_method": "Popen.communicate"
+}

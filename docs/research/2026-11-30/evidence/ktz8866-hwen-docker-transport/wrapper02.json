@@ -1,0 +1,123 @@
+{
+  "actual_media_export": false,
+  "actual_transport_fixture": true,
+  "after": {
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-02/transport_fixture.py": {
+      "bytes": 18448,
+      "sha256": "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548",
+      "stat": {
+        "st_ctime_ns": 1796027480015534324,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759013,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796027480015534324,
+        "st_nlink": 1,
+        "st_size": 18448,
+        "st_uid": 0
+      }
+    },
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py": {
+      "bytes": 26562,
+      "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29",
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "already_reaped_ECHILD": true,
+  "before": {
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-02/transport_fixture.py": {
+      "bytes": 18448,
+      "sha256": "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548",
+      "stat": {
+        "st_ctime_ns": 1796027480015534324,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4759013,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796027480015534324,
+        "st_nlink": 1,
+        "st_size": 18448,
+        "st_uid": 0
+      }
+    },
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/ktz-sync-repo/scripts/research/system-kernel/research7-rpmh-clock/export_native_hwen_media.py": {
+      "bytes": 26562,
+      "sha256": "2acb93a7bcfadbf65378528323d54ff88ba3773e0f2dd0f9f73a984ac7fdfa29",
+      "stat": {
+        "st_ctime_ns": 1796024472818187714,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4757887,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796024472818187714,
+        "st_nlink": 1,
+        "st_size": 26562,
+        "st_uid": 0
+      }
+    }
+  },
+  "child_reaped": true,
+  "child_started": true,
+  "command": [
+    "python3",
+    "-B",
+    "-O",
+    "/tank/hot/tb371fc-build-20261123/continue-91bf-linux/hwen-export-transport-02/transport_fixture.py",
+    "--execute-fixture",
+    "--harness-sha256",
+    "7b36790e6a36626458244703dda26024279b5607e0d3a5bccaddbb01119b5548"
+  ],
+  "complete": true,
+  "elapsed_seconds": 24.608126437000465,
+  "ended_at_utc": "2026-11-30T08:36:52.438807+00:00",
+  "exit_code": 0,
+  "fixture_complete": true,
+  "fixture_error": null,
+  "fixture_passed": true,
+  "fixture_result_identity": {
+    "bytes": 15637,
+    "sha256": "0acaf2393765df03be20fad19a7fdd6d0a9f84ba8aa95e7f91aaacb8d0894162",
+    "stat": {
+      "st_ctime_ns": 1796027812245258339,
+      "st_dev": 60,
+      "st_gid": 0,
+      "st_ino": 21906309,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796027812245258339,
+      "st_nlink": 1,
+      "st_size": 15637,
+      "st_uid": 0
+    }
+  },
+  "forced_kill": false,
+  "log_identity": {
+    "bytes": 270,
+    "sha256": "1af6e9c61a2c9870946728c2663dbb14f74f9bdf1181402734ba82b529ea8f53",
+    "stat": {
+      "st_ctime_ns": 1796027812375261752,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 4763653,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796027812375261752,
+      "st_nlink": 1,
+      "st_size": 270,
+      "st_uid": 0
+    }
+  },
+  "passed": true,
+  "pid": 1392859,
+  "schema": "tb371fc-hwen-transport-outer-wrapper-v1",
+  "source_before_after_equal": true,
+  "started_at_utc": "2026-11-30T08:36:27.830617+00:00"
+}

@@ -1,0 +1,36 @@
+{
+  "compiler_executed": false,
+  "complete": true,
+  "fixed_C1_same_instance": true,
+  "header_bytes": 65850,
+  "header_count": 7,
+  "header_hash_and_full9_stability_verified": true,
+  "host_per_client_ECHILD_recorded": false,
+  "host_three_clients_actual_wait_reap": true,
+  "inner_zstd_actual_wait_reap_ECHILD_pidfd_open_close": true,
+  "limitations": [
+    "seven public development headers only",
+    "no compilation or installed-package qualification",
+    "no RPM GPG validation",
+    "no D1 access"
+  ],
+  "old_initramfs_read": false,
+  "original_receipts": {
+    "host-result.json": {
+      "bytes": 9242,
+      "sha256": "032fc94f3fc54e8f34843313d4b097acf9142d7f8edc53d00168f8020b3f108d"
+    },
+    "worker-result.json": {
+      "bytes": 12075,
+      "sha256": "538e18318184894df4b8452cf281d6a8a9ca6ea9dac784461eb6cc82317fe426"
+    }
+  },
+  "package_installed": false,
+  "passed": true,
+  "private_key_read": false,
+  "reviewed_utc": "2026-11-30T18:53:09.502905+00:00",
+  "rpm_gpg_signature_verified": false,
+  "rpm_identity_verified": true,
+  "schema": "tb371fc-bootstrap-seven-headers-root-review-v1",
+  "source_before_after_equal": true
+}

@@ -1,0 +1,56 @@
+--- prepared03/kernel_outer_runtime.py
++++ prepared04/kernel_outer_runtime.py
+@@ -2,6 +2,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Reviewed outer lifecycle; only the controller temporary environment is adapted."""
+ import importlib.util
++import hashlib
+ import json
+ import os
+ from pathlib import Path
+--- prepared03/run_fresh_kernel.py
++++ prepared04/run_fresh_kernel.py
+@@ -15,7 +15,7 @@
+ 
+ OWNED_TREE_REVIEW = None
+ PROFILE_SHA = "5cadce1496b6a4b449cd232fbb39e01bf4009c3b27b87973a6e9fdc93c3183e6"
+-BASE_SHA = "1ef923dce0ce4ec5d3e72f6553eede51c03428aebe3998ae2b36646590d863ab"
++BASE_SHA = "9c1ddbc2671baa1282dde992bf3b4b30fddf15de6624a8fe5e97167d03391339"
+ PRODUCER_UNBOUND_SHA = "0ef2db945c1a22e480c317fe987d39c848cb17cba413347df26d7e57cac7bc15"
+ CONTROL=Path("/build-hwen-ssd-91bf/control")
+ SELF=CONTROL/"run_fresh_kernel.py"
+@@ -71,11 +71,13 @@
+                 and self.api.REVIEWED_INPUT_BINDING_SHA==self.args.binding_sha256,
+                 "producer reviewed bindings differ")
+         for name,wanted in self.api.control_sources(self.args.producer_sha256,self.args.outer_sha256).items():
+-            self.read(CONTROL/name,wanted)
++            unused,current=self.read(CONTROL/name,payload(wanted))
++            require(current==wanted,"outer control full descriptor changed")
+         self.inputs=Inputs(self.args.binding_sha256)
+         self.read(BINDING,self.args.binding_sha256)
+         for role,row in self.inputs.rows.items():
+-            self.read(PATHS[role],row,limit=32*1024**2)
++            unused,current=self.read(PATHS[role],payload(row),limit=32*1024**2)
++            require(current==row,"outer dependency full descriptor changed")
+         require(not any(os.path.lexists(p) for p in (WORK,CLAIM,OUTER_RESULT,OUTER_LOG,
+                 OUTER_RESULT.with_name(OUTER_RESULT.name+".writing"))),"fresh exclusive kernel attempt required")
+         require(not any(os.path.lexists(OUTER_RESULT.with_name(OUTER_RESULT.name+".terminal-draft-%02d"%n))
+@@ -136,7 +138,7 @@
+             self.validate_build()
+             after={}
+             for path,before in self.tracked.items():
+-                unused,row=self.read(Path(path),before,track=False,limit=32*1024**2)
++                unused,row=self.read(Path(path),payload(before),track=False,limit=32*1024**2)
+                 require(row==before,"outer tracked public input changed")
+                 after[path]=row
+             self.record.update(public_inputs_after=after,available_inputs_unchanged=True,
+--- prepared03/README.md
++++ prepared04/README.md
+@@ -63,3 +63,7 @@
+ Batch 01 retained its first draft profile. The final source-only subdirectory preserves that original and records the exact full-descriptor API adjustment plus the explicit CT bind-source check. No original source was overwritten. Syntax/AST validation does not execute a qualification API or constitute a new source, tools, kernel, signing, media or guest result.
+ 
+ The final tools/source qualifier pins remain future reviewed inputs. The failed provisional container is not a qualified input. A future external host launcher must still inspect the exact new container ID, PID, StartedAt, immutable image and sole SSD bind before and after the bounded build. The kernel input binding file is not a substitute for that host observation.
++
++## Source revision04: inherited read contract
++
++Three outer call sites now pass only bytes/SHA256 to the reviewed inherited read, and compare its returned full descriptor with the expected path/stat record. The runtime imports hashlib explicitly. The inherited read and all lifecycle method ASTs remain identical. Original source03 remains preserved. No builder entrypoint or actual source/tool/media operation was executed for this revision. All three binding gates remain None.

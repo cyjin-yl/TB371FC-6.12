@@ -1,0 +1,184 @@
+{
+  "actual_guard_error": "ValueError('terminal completed continuation required; checkpoints are not admissible')",
+  "candidate_modified": false,
+  "elapsed_seconds": 1.388231885037385,
+  "full_media_construction_executed": false,
+  "media_outputs_absent_after": {
+    "/build-hwen-91bf/hwen-continuation-media01-launch.json": true,
+    "/build-hwen-91bf/hwen-continuation-media01-wrapper-result.json": true,
+    "/build-hwen-91bf/hwen-continuation-media01.log": true,
+    "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01": true
+  },
+  "media_outputs_absent_before": {
+    "/build-hwen-91bf/hwen-continuation-media01-launch.json": true,
+    "/build-hwen-91bf/hwen-continuation-media01-wrapper-result.json": true,
+    "/build-hwen-91bf/hwen-continuation-media01.log": true,
+    "/build-hwen-91bf/native-display-hwen-continuation-media-91bf-01": true
+  },
+  "observed_build": {
+    "bytes": 20114,
+    "complete": false,
+    "passed": false,
+    "path": "/build-hwen-91bf/r7-rpmh-clock-display-hwen-continuation-91bf-01/build-result.json",
+    "phases": [
+      "toolchain-clang",
+      "toolchain-ld-lld",
+      "toolchain-pahole",
+      "verify-continuation-source"
+    ],
+    "sha256": "cdce423dcf41ee57781dc9f0ce1182c9f033c74a135e02fbc89ee372a9314c7c"
+  },
+  "observed_outer": {
+    "bytes": 22501,
+    "complete": false,
+    "passed": false,
+    "path": "/build-hwen-91bf/hwen-continuation01-wrapper-result.json",
+    "sha256": "db3c166467675bb1f08614855a48dea5924a87d81d71bcad7c081001379acdfd"
+  },
+  "passed": true,
+  "popen_calls_in_admission": 0,
+  "real_pending_receipt_rejected_before_child": true,
+  "schema": "tb371fc-continuation-media-actual-pending-admission-test-v1",
+  "source_after": {
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py": {
+      "identity": {
+        "bytes": 41540,
+        "sha256": "1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d"
+      },
+      "stat": {
+        "st_ctime_ns": 1796036791541760804,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763547,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036791533760370,
+        "st_nlink": 1,
+        "st_size": 41540,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/plan.json": {
+      "identity": {
+        "bytes": 13526,
+        "sha256": "008aab73ab8657cb2a3c75826d72ad5f9d22da30f6b3eb20ad972313acf0a196"
+      },
+      "stat": {
+        "st_ctime_ns": 1796037151150251634,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762599,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796037151150251634,
+        "st_nlink": 1,
+        "st_size": 13526,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/run_media.py": {
+      "identity": {
+        "bytes": 42186,
+        "sha256": "63bde2a6a308fead4749faee9a7ff55a93e9ebb31cc7dea9e277a6566de90c3d"
+      },
+      "stat": {
+        "st_ctime_ns": 1796037151158252068,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762600,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796037151158252068,
+        "st_nlink": 1,
+        "st_size": 42186,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_outer_pending_admission.py": {
+      "identity": {
+        "bytes": 5435,
+        "sha256": "ae192f168601baaf930bf9987322174695a3baa9e4bf0630951087ae83d4e5d4"
+      },
+      "stat": {
+        "st_ctime_ns": 1796037329035893061,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762929,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796037329035893061,
+        "st_nlink": 1,
+        "st_size": 5435,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before": {
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/build_native_display_hwen_continuation_media.py": {
+      "identity": {
+        "bytes": 41540,
+        "sha256": "1fa12bd965446c71de7a94537f2a682f5e2b0fd36dd6dd7a8c1b90ac1941582d"
+      },
+      "stat": {
+        "st_ctime_ns": 1796036791541760804,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4763547,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796036791533760370,
+        "st_nlink": 1,
+        "st_size": 41540,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/plan.json": {
+      "identity": {
+        "bytes": 13526,
+        "sha256": "008aab73ab8657cb2a3c75826d72ad5f9d22da30f6b3eb20ad972313acf0a196"
+      },
+      "stat": {
+        "st_ctime_ns": 1796037151150251634,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762599,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796037151150251634,
+        "st_nlink": 1,
+        "st_size": 13526,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/run_media.py": {
+      "identity": {
+        "bytes": 42186,
+        "sha256": "63bde2a6a308fead4749faee9a7ff55a93e9ebb31cc7dea9e277a6566de90c3d"
+      },
+      "stat": {
+        "st_ctime_ns": 1796037151158252068,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762600,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796037151158252068,
+        "st_nlink": 1,
+        "st_size": 42186,
+        "st_uid": 0
+      }
+    },
+    "/work/continue-91bf-linux/hwen-continuation-media-preparation01/test_outer_pending_admission.py": {
+      "identity": {
+        "bytes": 5435,
+        "sha256": "ae192f168601baaf930bf9987322174695a3baa9e4bf0630951087ae83d4e5d4"
+      },
+      "stat": {
+        "st_ctime_ns": 1796037329035893061,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 4762929,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796037329035893061,
+        "st_nlink": 1,
+        "st_size": 5435,
+        "st_uid": 0
+      }
+    }
+  },
+  "source_before_after_equal": true,
+  "synthetic_candidate_used": false
+}

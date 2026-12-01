@@ -1,0 +1,38 @@
+{"complete": false, "passed": false, "groups": 2, "negative_count": null, "result": "/build-hwen-91bf/hwen-fresh-ssd-builder-selfcheck-01/result.json"}
+Traceback (most recent call last):
+  File "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02/test_fresh_builder.py", line 451, in <module>
+    group("current-source-tools-provision",g3)
+  File "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02/test_fresh_builder.py", line 405, in group
+    start=len(rejects);detail=call() or {}
+  File "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02/test_fresh_builder.py", line 446, in g3
+    read_proof=outer_read_fixture()
+  File "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02/test_fresh_builder.py", line 335, in outer_read_fixture
+    got=launch.preflight()
+  File "<normal-import:run_fresh_kernel.py>", line 85, in preflight
+  File "<normal-import:kernel_outer_runtime.py>", line 40, in check
+  File "/usr/lib/python3.13/shutil.py", line 1377, in disk_usage
+TypeError: statvfs: path should be string, bytes, os.PathLike or integer, not MemoryPath
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02/test_fresh_builder.py", line 533, in <module>
+    record.update(complete=False,passed=False,error=repr(error),traceback=traceback.format_exc(),
+  File "/usr/lib/python3.13/traceback.py", line 212, in format_exc
+  File "/usr/lib/python3.13/traceback.py", line 154, in format_exception
+  File "/usr/lib/python3.13/traceback.py", line 1052, in __init__
+  File "/usr/lib/python3.13/traceback.py", line 500, in _extract_from_extended_frame_gen
+  File "/usr/lib/python3.13/traceback.py", line 373, in line
+  File "/usr/lib/python3.13/traceback.py", line 351, in _set_lines
+  File "/usr/lib/python3.13/linecache.py", line 26, in getline
+  File "/usr/lib/python3.13/linecache.py", line 42, in getlines
+  File "/usr/lib/python3.13/linecache.py", line 113, in updatecache
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 1022, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1118, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1217, in get_data
+  File "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests02/test_fresh_builder.py", line 76, in audit
+    audit_counts["forbidden_open"]+=1;raise AssertionError("body opened unapproved file: "+target)
+AssertionError: body opened unapproved file: /usr/lib/python3.13/__pycache__/tokenize.cpython-313.pyc

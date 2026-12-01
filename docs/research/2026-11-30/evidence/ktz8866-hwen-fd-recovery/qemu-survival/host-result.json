@@ -1,0 +1,548 @@
+{
+  "capture_identity": {
+    "bytes": 159902,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/qemu-public-survival-capture-01/source-capture.json",
+    "sha256": "d63cb2dfec48836daff8fa0050b09e6b595e6c53208068e2fd27c310cafc8f38"
+  },
+  "captured_files": [
+    {
+      "bytes": 35420,
+      "observed_bytes": 35420,
+      "observed_sha256": "22e1491c2eeef43ed410f69d51ce8c99b22c66610e5a186d3deda5d3216a18fd",
+      "passed": true,
+      "path": "/work/continue-91bf/native12/plan.json",
+      "role": "native12-plan",
+      "sha256": "22e1491c2eeef43ed410f69d51ce8c99b22c66610e5a186d3deda5d3216a18fd",
+      "stat_after": {
+        "st_ctime_ns": 1796040924258360655,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21964096,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040924258360655,
+        "st_nlink": 1,
+        "st_size": 35420,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796040924258360655,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21964096,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040924258360655,
+        "st_nlink": 1,
+        "st_size": 35420,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796040924258360655,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21964096,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040924258360655,
+        "st_nlink": 1,
+        "st_size": 35420,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 29331,
+      "observed_bytes": 29331,
+      "observed_sha256": "d8d74ffe1adb9bfacc6427c1a5f6f9552998fa55bf9f2358a20e89b46dd07773",
+      "passed": true,
+      "path": "/work/continue-91bf/native12/preflight.py",
+      "role": "native12-preflight",
+      "sha256": "d8d74ffe1adb9bfacc6427c1a5f6f9552998fa55bf9f2358a20e89b46dd07773",
+      "stat_after": {
+        "st_ctime_ns": 1796040923291298877,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21964091,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040923291298877,
+        "st_nlink": 1,
+        "st_size": 29331,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796040923291298877,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21964091,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040923291298877,
+        "st_nlink": 1,
+        "st_size": 29331,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796040923291298877,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21964091,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040923291298877,
+        "st_nlink": 1,
+        "st_size": 29331,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 1744,
+      "observed_bytes": 1744,
+      "observed_sha256": "af99da4b53d941125a8b6169538dc4300e27745710144bd79fbb7cd0c25548bf",
+      "passed": true,
+      "path": "/work/continue-91bf/native12/docker-argv.json",
+      "role": "native12-docker-argv",
+      "sha256": "af99da4b53d941125a8b6169538dc4300e27745710144bd79fbb7cd0c25548bf",
+      "stat_after": {
+        "st_ctime_ns": 1796040924458373432,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21963253,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040924458373432,
+        "st_nlink": 1,
+        "st_size": 1744,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796040924458373432,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21963253,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040924458373432,
+        "st_nlink": 1,
+        "st_size": 1744,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796040924458373432,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21963253,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796040924458373432,
+        "st_nlink": 1,
+        "st_size": 1744,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 30148,
+      "observed_bytes": 30148,
+      "observed_sha256": "a6d1c0249507eebb4a7b35cca790a0ffb1c9793fc1d1b763ac5a17501f3a7966",
+      "passed": true,
+      "path": "/work/continue-91bf/native11/plan.json",
+      "role": "native11-plan",
+      "sha256": "a6d1c0249507eebb4a7b35cca790a0ffb1c9793fc1d1b763ac5a17501f3a7966",
+      "stat_after": {
+        "st_ctime_ns": 1796031693753600593,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21951519,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796031692906562127,
+        "st_nlink": 1,
+        "st_size": 30148,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796031693753600593,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21951519,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796031692906562127,
+        "st_nlink": 1,
+        "st_size": 30148,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796031693753600593,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21951519,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796031692906562127,
+        "st_nlink": 1,
+        "st_size": 30148,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 35137,
+      "observed_bytes": 35137,
+      "observed_sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+      "passed": true,
+      "path": "/work/continue-91bf/native12-admission-tests01/reviewed-exporter-test-only.py",
+      "role": "reviewed-exporter-public-copy",
+      "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84",
+      "stat_after": {
+        "st_ctime_ns": 1796042440914412199,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968819,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042440914412199,
+        "st_nlink": 1,
+        "st_size": 35137,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796042440914412199,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968819,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042440914412199,
+        "st_nlink": 1,
+        "st_size": 35137,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796042440914412199,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968819,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042440914412199,
+        "st_nlink": 1,
+        "st_size": 35137,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 4104,
+      "observed_bytes": 4104,
+      "observed_sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+      "passed": true,
+      "path": "/work/continue-91bf/native12-admission-tests01/module-paths-reference.json",
+      "role": "module-paths-reference",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+      "stat_after": {
+        "st_ctime_ns": 1796042441205431474,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968820,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042441205431474,
+        "st_nlink": 1,
+        "st_size": 4104,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796042441205431474,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968820,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042441205431474,
+        "st_nlink": 1,
+        "st_size": 4104,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796042441205431474,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968820,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042441205431474,
+        "st_nlink": 1,
+        "st_size": 4104,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 7181,
+      "observed_bytes": 7181,
+      "observed_sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db",
+      "passed": true,
+      "path": "/work/continue-91bf/native12-admission-tests01/runtime-dt-reference.json",
+      "role": "runtime-dt-reference",
+      "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db",
+      "stat_after": {
+        "st_ctime_ns": 1796042441509451610,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968821,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042441509451610,
+        "st_nlink": 1,
+        "st_size": 7181,
+        "st_uid": 0
+      },
+      "stat_before": {
+        "st_ctime_ns": 1796042441509451610,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968821,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042441509451610,
+        "st_nlink": 1,
+        "st_size": 7181,
+        "st_uid": 0
+      },
+      "stat_final": {
+        "st_ctime_ns": 1796042441509451610,
+        "st_dev": 60,
+        "st_gid": 0,
+        "st_ino": 21968821,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796042441509451610,
+        "st_nlink": 1,
+        "st_size": 7181,
+        "st_uid": 0
+      }
+    }
+  ],
+  "command_budget_seconds": 180,
+  "commands": [
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"State\":{\"Running\":{{json .State.Running}},\"Status\":{{json .State.Status}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}},\"Mounts\":{{json .Mounts}}}",
+        "1e2653277b055278e65aefe1ce8080cb200258ecc234cbae9b87f6bce2161fe6"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:10:39.619950+00:00",
+      "name": "qemu-inspect-before",
+      "pid": 2401551,
+      "started_utc": "2026-11-30T15:10:38.416078+00:00",
+      "stdout_bytes": 614,
+      "stdout_sha256": "184295e542d7ed8f681e7fc9f2d958568901f94c25973887bbc3c010ba89f6d5",
+      "timeout_seconds": 180,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "1e2653277b055278e65aefe1ce8080cb200258ecc234cbae9b87f6bce2161fe6",
+        "python3",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:11:08.646685+00:00",
+      "name": "qemu-fixed-public-capture",
+      "pid": 2401590,
+      "started_utc": "2026-11-30T15:10:39.622052+00:00",
+      "stdout_bytes": 159902,
+      "stdout_sha256": "d63cb2dfec48836daff8fa0050b09e6b595e6c53208068e2fd27c310cafc8f38",
+      "timeout_seconds": 180,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Image\":{{json .Image}},\"State\":{\"Running\":{{json .State.Running}},\"Status\":{{json .State.Status}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}}},\"Mounts\":{{json .Mounts}}}",
+        "1e2653277b055278e65aefe1ce8080cb200258ecc234cbae9b87f6bce2161fe6"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T15:11:09.855596+00:00",
+      "name": "qemu-inspect-after",
+      "pid": 2402411,
+      "started_utc": "2026-11-30T15:11:08.650344+00:00",
+      "stdout_bytes": 614,
+      "stdout_sha256": "184295e542d7ed8f681e7fc9f2d958568901f94c25973887bbc3c010ba89f6d5",
+      "timeout_seconds": 180,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "current_vs_historical_instance": {
+    "current_pid": 11421,
+    "current_started_at": "2026-11-24T19:34:56.045654615Z",
+    "pid_equal": true,
+    "started_at_equal": true
+  },
+  "directory_or_process_enumeration_requested": false,
+  "finished_utc": "2026-11-30T15:11:09.856617+00:00",
+  "fixed_container_id": "1e2653277b055278e65aefe1ce8080cb200258ecc234cbae9b87f6bce2161fe6",
+  "fixed_public_files": [
+    {
+      "bytes": 35420,
+      "path": "/work/continue-91bf/native12/plan.json",
+      "role": "native12-plan",
+      "sha256": "22e1491c2eeef43ed410f69d51ce8c99b22c66610e5a186d3deda5d3216a18fd"
+    },
+    {
+      "bytes": 29331,
+      "path": "/work/continue-91bf/native12/preflight.py",
+      "role": "native12-preflight",
+      "sha256": "d8d74ffe1adb9bfacc6427c1a5f6f9552998fa55bf9f2358a20e89b46dd07773"
+    },
+    {
+      "bytes": 1744,
+      "path": "/work/continue-91bf/native12/docker-argv.json",
+      "role": "native12-docker-argv",
+      "sha256": "af99da4b53d941125a8b6169538dc4300e27745710144bd79fbb7cd0c25548bf"
+    },
+    {
+      "bytes": 30148,
+      "path": "/work/continue-91bf/native11/plan.json",
+      "role": "native11-plan",
+      "sha256": "a6d1c0249507eebb4a7b35cca790a0ffb1c9793fc1d1b763ac5a17501f3a7966"
+    },
+    {
+      "bytes": 35137,
+      "path": "/work/continue-91bf/native12-admission-tests01/reviewed-exporter-test-only.py",
+      "role": "reviewed-exporter-public-copy",
+      "sha256": "d3c3d41d092369634fc06ac0c05cb10f3abc510cd77a73e4b8e115649f346a84"
+    },
+    {
+      "bytes": 4104,
+      "path": "/work/continue-91bf/native12-admission-tests01/module-paths-reference.json",
+      "role": "module-paths-reference",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    },
+    {
+      "bytes": 7181,
+      "path": "/work/continue-91bf/native12-admission-tests01/runtime-dt-reference.json",
+      "role": "runtime-dt-reference",
+      "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+    }
+  ],
+  "guest_build_media_or_namespace_worker_started": false,
+  "historical_instance": {
+    "pid": 11421,
+    "scope": "historical reference only; current values are recorded separately",
+    "started_at": "2026-11-24T19:34:56.045654615Z"
+  },
+  "instance_after": {
+    "Id": "1e2653277b055278e65aefe1ce8080cb200258ecc234cbae9b87f6bce2161fe6",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": true,
+        "Source": "/workspaces/qemu-tb371fc",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Driver": "local",
+        "Mode": "z",
+        "Name": "qemu-tb371fc-build",
+        "Propagation": "",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+        "Type": "volume"
+      }
+    ],
+    "Name": "/qemu-tb371fc-dev",
+    "State": {
+      "Pid": 11421,
+      "Running": true,
+      "StartedAt": "2026-11-24T19:34:56.045654615Z",
+      "Status": "running"
+    }
+  },
+  "instance_before": {
+    "Id": "1e2653277b055278e65aefe1ce8080cb200258ecc234cbae9b87f6bce2161fe6",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": true,
+        "Source": "/workspaces/qemu-tb371fc",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Driver": "local",
+        "Mode": "z",
+        "Name": "qemu-tb371fc-build",
+        "Propagation": "",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/qemu-tb371fc-build/_data",
+        "Type": "volume"
+      }
+    ],
+    "Name": "/qemu-tb371fc-dev",
+    "State": {
+      "Pid": 11421,
+      "Running": true,
+      "StartedAt": "2026-11-24T19:34:56.045654615Z",
+      "Status": "running"
+    }
+  },
+  "linux_old_work_path_accessed": false,
+  "maximum_command_count": 3,
+  "native11_result_excluded_reason": "complete absolute result path not found in the inspected local cache",
+  "old_timed_out_actions_replayed": false,
+  "passed": true,
+  "project_entrypoints_executed": false,
+  "read_only": true,
+  "recipe": {
+    "bytes": 16384,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/qemu-public-survival-capture01.py",
+    "sha256": "f50d2e4f94d9e2665a8418faefa7281b9e5dba9be30d4b441c9871f475446eef"
+  },
+  "requested_file_count": 7,
+  "schema": "tb371fc-qemu-public-survival-capture-host-v1",
+  "single_docker_exec_requested": true,
+  "started_utc": "2026-11-30T15:10:38.415346+00:00",
+  "unknown_remote_state_requires_inspection_without_retry": true
+}
