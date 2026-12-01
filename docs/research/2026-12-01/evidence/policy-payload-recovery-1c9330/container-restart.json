@@ -1,0 +1,77 @@
+{
+  "after_state": {
+    "Dead": false,
+    "Error": "",
+    "ExitCode": 0,
+    "FinishedAt": "2026-12-01T09:45:00.731075142Z",
+    "OOMKilled": false,
+    "Paused": false,
+    "Pid": 17830,
+    "Restarting": false,
+    "Running": true,
+    "StartedAt": "2026-12-01T10:05:33.705788317Z",
+    "Status": "running"
+  },
+  "before_state": {
+    "Dead": false,
+    "Error": "",
+    "ExitCode": 255,
+    "FinishedAt": "2026-12-01T09:45:00.731075142Z",
+    "OOMKilled": false,
+    "Paused": false,
+    "Pid": 0,
+    "Restarting": false,
+    "Running": false,
+    "StartedAt": "2026-12-01T09:02:16.71907386Z",
+    "Status": "exited"
+  },
+  "complete": true,
+  "completed_policy_job_replayed": false,
+  "container_id": "62d92dbfe90d4d43ea5a92a8f603f7b5a163f9c64cab7b5e5ef458ea15923b51",
+  "finished_utc": "2026-12-01T10:05:34.224404+00:00",
+  "image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+  "mounts": [
+    {
+      "Destination": "/work",
+      "Mode": "",
+      "Propagation": "rprivate",
+      "RW": true,
+      "Source": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201",
+      "Type": "bind"
+    },
+    {
+      "Destination": "/inputs/fedora-rootfs",
+      "Mode": "",
+      "Propagation": "rslave",
+      "RW": false,
+      "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/fedora-system-integration-v1/rootfs",
+      "Type": "bind"
+    },
+    {
+      "Destination": "/usr/bin/qemu-aarch64",
+      "Mode": "",
+      "Propagation": "rprivate",
+      "RW": false,
+      "Source": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/tools/qemu-aarch64",
+      "Type": "bind"
+    }
+  ],
+  "public_payload_pins": {
+    "selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/candidate/etc/selinux/targeted/policy/policy.35": {
+      "bytes": 3835480,
+      "sha256": "250a1e13c712ac62ec60638fd208062cb1164a809a5e12b3cb6f85206b698f75"
+    },
+    "tools/qemu-aarch64": {
+      "bytes": 16661520,
+      "sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943"
+    }
+  },
+  "reason": "Existing PVE and CT102 restarted; completed policy payload retained",
+  "schema": "tb371fc-policy-container-restart-v1",
+  "start": {
+    "exit": 0,
+    "stderr": "",
+    "stdout": "tb371fc-policy-recovery-1c9330\n"
+  },
+  "started_utc": "2026-12-01T10:05:33.476107+00:00"
+}

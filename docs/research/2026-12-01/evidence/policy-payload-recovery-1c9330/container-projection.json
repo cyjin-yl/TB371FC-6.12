@@ -1,0 +1,100 @@
+{
+  "args": [
+    "infinity"
+  ],
+  "complete_inspect_or_environment_published": false,
+  "create_argv": [
+    "docker",
+    "create",
+    "--name",
+    "tb371fc-policy-recovery-1c9330",
+    "--label",
+    "tb371fc.scope=policy-recovery-1c9330-20261201",
+    "--read-only",
+    "--network=none",
+    "--cpus=1",
+    "--memory=2g",
+    "--memory-swap=2g",
+    "--pids-limit=128",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--tmpfs",
+    "/tmp:rw,nosuid,nodev,size=64m",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-policy-recovery-1c9330-20261201,dst=/work",
+    "--mount",
+    "type=bind,src=/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/fedora-system-integration-v1/rootfs,dst=/inputs/fedora-rootfs,readonly",
+    "--mount",
+    "type=bind,src=/tank/hot/tb371fc-policy-recovery-1c9330-20261201/tools/qemu-aarch64,dst=/usr/bin/qemu-aarch64,readonly",
+    "--entrypoint",
+    "/bin/sleep",
+    "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+    "infinity"
+  ],
+  "created_utc": "2026-12-01T09:02:09.913121525Z",
+  "creation_steps": [
+    {
+      "exit": 0,
+      "name": "create"
+    },
+    {
+      "exit": 0,
+      "name": "start"
+    },
+    {
+      "exit": 0,
+      "name": "inspect"
+    }
+  ],
+  "entrypoint": "/bin/sleep",
+  "host_config": {
+    "AutoRemove": false,
+    "CapDrop": [
+      "ALL"
+    ],
+    "Memory": 2147483648,
+    "MemorySwap": 2147483648,
+    "NanoCpus": 1000000000,
+    "NetworkMode": "none",
+    "PidsLimit": 128,
+    "Privileged": false,
+    "ReadonlyRootfs": true,
+    "SecurityOpt": [
+      "no-new-privileges"
+    ],
+    "Tmpfs": {
+      "/tmp": "rw,nosuid,nodev,size=64m"
+    }
+  },
+  "id": "62d92dbfe90d4d43ea5a92a8f603f7b5a163f9c64cab7b5e5ef458ea15923b51",
+  "image": "sha256:1634de814c5ab5dbcc333384cec85c94632bcf17878f77a45cdfb427a7dfaf20",
+  "mounts": [
+    {
+      "Destination": "/work",
+      "Mode": "",
+      "Propagation": "rprivate",
+      "RW": true,
+      "Source": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201",
+      "Type": "bind"
+    },
+    {
+      "Destination": "/inputs/fedora-rootfs",
+      "Mode": "",
+      "Propagation": "rslave",
+      "RW": false,
+      "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/fedora-system-integration-v1/rootfs",
+      "Type": "bind"
+    },
+    {
+      "Destination": "/usr/bin/qemu-aarch64",
+      "Mode": "",
+      "Propagation": "rprivate",
+      "RW": false,
+      "Source": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/tools/qemu-aarch64",
+      "Type": "bind"
+    }
+  ],
+  "name": "/tb371fc-policy-recovery-1c9330",
+  "schema": "tb371fc-policy-recovery-container-public-projection-v1",
+  "source_record_sha256": "334dd402eba51ac5414abe133e1911e464f6f4543bb6fd4dfc96b055eab38188"
+}

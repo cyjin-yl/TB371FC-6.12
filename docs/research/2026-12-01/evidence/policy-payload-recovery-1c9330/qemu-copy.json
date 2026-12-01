@@ -1,0 +1,46 @@
+{
+  "bytes": 16661520,
+  "destination": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/tools/qemu-aarch64",
+  "destination_stat": {
+    "st_ctime_ns": 1796115694928686253,
+    "st_dev": 53,
+    "st_gid": 100000,
+    "st_ino": 1534364,
+    "st_mode": 33261,
+    "st_mtime_ns": 1796115694927686199,
+    "st_nlink": 1,
+    "st_size": 16661520,
+    "st_uid": 100000
+  },
+  "executed": false,
+  "independent_copy": true,
+  "mounted_source": "rpool/hot zfs /tank/hot",
+  "namespace_owner_from": "/tank/hot/tb371fc-media-profile-1c9330",
+  "observed_utc": "2026-12-01T09:01:34.953682+00:00",
+  "schema": "tb371fc-policy-recovery-tool-copy-v1",
+  "sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943",
+  "source": "/proc/326860/root/usr/bin/qemu-aarch64",
+  "source_stat_after": {
+    "st_ctime_ns": 1795398757671350126,
+    "st_dev": 113,
+    "st_gid": 100000,
+    "st_ino": 15714223,
+    "st_mode": 33261,
+    "st_mtime_ns": 1788026140000000000,
+    "st_nlink": 1,
+    "st_size": 16661520,
+    "st_uid": 100000
+  },
+  "source_stat_before": {
+    "st_ctime_ns": 1795398757671350126,
+    "st_dev": 113,
+    "st_gid": 100000,
+    "st_ino": 15714223,
+    "st_mode": 33261,
+    "st_mtime_ns": 1788026140000000000,
+    "st_nlink": 1,
+    "st_size": 16661520,
+    "st_uid": 100000
+  },
+  "source_unchanged": true
+}

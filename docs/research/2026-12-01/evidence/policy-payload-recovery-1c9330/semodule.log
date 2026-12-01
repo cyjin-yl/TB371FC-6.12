@@ -1,0 +1,6 @@
+Error obtaining file context handle: No such file or directory
+Ok: return value of 0.
+Attempting to install module '/work/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/tb371fc_oomd_journal.cil':
+Ok: return value of 0.
+Committing changes:
+Ok: transaction number 4.

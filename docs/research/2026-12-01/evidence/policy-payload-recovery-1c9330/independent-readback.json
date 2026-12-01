@@ -1,0 +1,122 @@
+{
+  "builder_receipt": {
+    "bytes": 15692,
+    "path": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/result.json",
+    "sha256": "c28172f72c21f9435471c95093fcb91a42dd22d993a278c9e42d94edce583387",
+    "stat": {
+      "st_ctime_ns": 1796116636548769800,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1538482,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796116636548769800,
+      "st_nlink": 1,
+      "st_size": 15692,
+      "st_uid": 0
+    }
+  },
+  "external_tools": [
+    {
+      "accepted": true,
+      "argv": [
+        "-q",
+        "-c",
+        "/work/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/candidate/var/lib/selinux/final/targeted/policy/policy.35",
+        "/work/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/candidate/var/lib/selinux/final/targeted/contexts/files/file_contexts"
+      ],
+      "tool": "setfiles"
+    },
+    {
+      "accepted": true,
+      "argv": [
+        "-r",
+        "/work/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/candidate/var/lib/selinux/final/targeted/contexts/files/file_contexts"
+      ],
+      "tool": "sefcontext_compile"
+    },
+    {
+      "accepted": true,
+      "argv": [
+        "-r",
+        "/work/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/candidate/var/lib/selinux/final/targeted/contexts/files/file_contexts.homedirs"
+      ],
+      "tool": "sefcontext_compile"
+    }
+  ],
+  "guest_executed": false,
+  "original_receipts_rewritten": false,
+  "policy": {
+    "bytes": 3835480,
+    "path": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/candidate/etc/selinux/targeted/policy/policy.35",
+    "sha256": "250a1e13c712ac62ec60638fd208062cb1164a809a5e12b3cb6f85206b698f75",
+    "stat": {
+      "st_ctime_ns": 1796116413278619100,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1535084,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796116413268618500,
+      "st_nlink": 1,
+      "st_size": 3835480,
+      "st_uid": 0
+    }
+  },
+  "rootfs_recovered": false,
+  "runtime_selinux_verified": false,
+  "schema": "tb371fc-policy-recovery-independent-readback-v1",
+  "semodule_exit_code": 0,
+  "semodule_log": {
+    "bytes": 283,
+    "path": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/semodule.log",
+    "sha256": "27643320045ea2ccafc21db5951bbde1764c04fc8166ba28d9458da1293117c4",
+    "stat": {
+      "st_ctime_ns": 1796116413456628700,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1538380,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796116413456628700,
+      "st_nlink": 1,
+      "st_size": 283,
+      "st_uid": 0
+    }
+  },
+  "source_after": {
+    "bytes": 504226,
+    "path": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/source-after.json",
+    "sha256": "b3d487c18731cbe32bdd0815dd5e6807113aa2891294f467a954b61420e4bc30",
+    "stat": {
+      "st_ctime_ns": 1796116636544769500,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1537383,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796116636544769500,
+      "st_nlink": 1,
+      "st_size": 504226,
+      "st_uid": 0
+    }
+  },
+  "source_before": {
+    "bytes": 504226,
+    "path": "/tank/hot/tb371fc-policy-recovery-1c9330-20261201/selinux-oomd-journal-cf805-20261129/recovery-1c9330-20261201-001/source-before.json",
+    "sha256": "b3d487c18731cbe32bdd0815dd5e6807113aa2891294f467a954b61420e4bc30",
+    "stat": {
+      "st_ctime_ns": 1796116225765456400,
+      "st_dev": 53,
+      "st_gid": 0,
+      "st_ino": 1536408,
+      "st_mode": 33188,
+      "st_mtime_ns": 1796116225765456400,
+      "st_nlink": 1,
+      "st_size": 504226,
+      "st_uid": 0
+    }
+  },
+  "source_content_inventory_sha256": "c0070c6fb7f209ed7e391d4707a1058caedbaf1ad96c076a17624661e5558b50",
+  "source_file_bytes": 19728456,
+  "source_inventories_equal": true,
+  "source_node_count": 1766,
+  "target_tool_closure_count": 18,
+  "target_tool_closure_exact": true
+}

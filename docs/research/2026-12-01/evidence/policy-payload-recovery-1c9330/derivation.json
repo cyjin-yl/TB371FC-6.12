@@ -1,0 +1,37 @@
+{
+  "derived_inputs": {
+    "build_policy.py": {
+      "bytes": 14906,
+      "sha256": "0030fdd977f94349f19b032e02346bc5c332941a5be6a24d05e5b817ee0bd8f8"
+    },
+    "compare_policy.py": {
+      "bytes": 11344,
+      "sha256": "c22b6a671e152af195548235ac57f45cab7593bd53354b18fec066f9fe66eca7"
+    },
+    "query_candidate.py": {
+      "bytes": 12183,
+      "sha256": "6e5c14deab4e57f74c4b84416c9a9f27c8900bc99c5fb8b516de487a246a4f52"
+    },
+    "tb371fc_oomd_journal.cil": {
+      "bytes": 406,
+      "sha256": "a3a384175644ae32a514c5b84fb81585a5b6d1417968886fe32dcdba522d1f08"
+    }
+  },
+  "historical_inputs": {
+    "build_policy.py": "5bece11e18eac452206be0fb6ca19a5c4887a05b89b5cd93d65e4172db85a030",
+    "compare_policy.py": "cb52113795010fc56887ca1708dbb064bcbbe349fb39a49c4570d28c0072c723",
+    "query_candidate.py": "34e2b4a250bceca14d30a56b84437a45b9d57bf3ebf5c8d4cba152a0a2206e8d",
+    "tb371fc_socket_probe.cil": "72a3dc94296a5b99b6c6b2cd6fc376f88129c73c211035065e6109f44eaf3cde"
+  },
+  "new_candidate_av_queries": 20,
+  "new_rule": "(allow systemd_oomd_t syslogd_t (unix_dgram_socket (sendto)))",
+  "original_policy": {
+    "bytes": 3835468,
+    "sha256": "ff65a5f262d917891e9c3b85283052e4cb9f6f3cb17e04ab8abf971d2a693798"
+  },
+  "policy_built": false,
+  "prior_av_queries_retained": 19,
+  "runtime_verified": false,
+  "schema": 1,
+  "scope": "one explicit oomd-to-journald datagram sendto addition"
+}
