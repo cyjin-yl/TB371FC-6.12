@@ -1,0 +1,421 @@
+{
+  "authorizes_new_canonical_attempt": false,
+  "cancelled_signal": null,
+  "canonical_tar_started": false,
+  "commands": [
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}},\"Mounts\":{{json .Mounts}}}",
+        "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T19:25:51.677609+00:00",
+      "name": "fixed-instance-before",
+      "pid": 2848905,
+      "started_utc": "2026-11-30T19:25:50.470045+00:00",
+      "stdout_bytes": 603,
+      "stdout_sha256": "2f22f08613be31fb696841557d4a04ab3ecfd43e530f53e805337a56caf1f725",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "-w",
+        "/",
+        "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+        "env",
+        "PYTHONOPTIMIZE=0",
+        "python3",
+        "-u",
+        "-B",
+        "-"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T19:26:03.494196+00:00",
+      "name": "current-process-observation",
+      "pid": 2848949,
+      "started_utc": "2026-11-30T19:25:51.679691+00:00",
+      "stdout_bytes": 3159,
+      "stdout_sha256": "b6ea578d5e3bc9e3d20edf0d75ee5a7f7d8344326ce7f967c6706c8f01f22fb1",
+      "timeout_seconds": 180,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    },
+    {
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "--type",
+        "container",
+        "--format",
+        "{\"Id\":{{json .Id}},\"Name\":{{json .Name}},\"Running\":{{json .State.Running}},\"Pid\":{{json .State.Pid}},\"StartedAt\":{{json .State.StartedAt}},\"Image\":{{json .Image}},\"Mounts\":{{json .Mounts}}}",
+        "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-11-30T19:26:04.503481+00:00",
+      "name": "fixed-instance-after",
+      "pid": 2849320,
+      "started_utc": "2026-11-30T19:26:03.496671+00:00",
+      "stdout_bytes": 603,
+      "stdout_sha256": "2f22f08613be31fb696841557d4a04ab3ecfd43e530f53e805337a56caf1f725",
+      "timeout_seconds": 45,
+      "wait_calls": [
+        {
+          "called": "Popen.wait",
+          "returned_exit_code": 0,
+          "timeout_seconds": 1
+        }
+      ]
+    }
+  ],
+  "commands_retried": false,
+  "complete": true,
+  "current_no_matching_task_observed": true,
+  "elapsed_seconds": 14.03701510099927,
+  "finished_utc": "2026-11-30T19:26:04.505866+00:00",
+  "fixed_container_id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+  "historical_cleanup_status": "unknown: no original tar wait/reap receipt",
+  "historical_remote_child_identity_available": false,
+  "historical_tar_exit_code": null,
+  "historical_wait_reap_verified": false,
+  "host_budget_seconds": 300,
+  "instance_after": {
+    "Id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Driver": "local",
+        "Mode": "z",
+        "Name": "tb371fc-build-20261123",
+        "Propagation": "",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data",
+        "Type": "volume"
+      }
+    ],
+    "Name": "/tb371fc-build-20261123",
+    "Pid": 2053325,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:03:17.129124046Z"
+  },
+  "instance_before": {
+    "Id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Mounts": [
+      {
+        "Destination": "/src",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "/workspaces/tb371fc-linux",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/work",
+        "Driver": "local",
+        "Mode": "z",
+        "Name": "tb371fc-build-20261123",
+        "Propagation": "",
+        "RW": true,
+        "Source": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data",
+        "Type": "volume"
+      }
+    ],
+    "Name": "/tb371fc-build-20261123",
+    "Pid": 2053325,
+    "Running": true,
+    "StartedAt": "2026-11-25T18:03:17.129124046Z"
+  },
+  "launched": true,
+  "measurement_completed": true,
+  "observation": {
+    "candidate_cmdline_reads": 1,
+    "complete": true,
+    "coverage_complete": true,
+    "current_no_matching_task_observed": true,
+    "current_resolution": "no exact original-task process observed in this bounded window",
+    "elapsed_seconds": 0.04016653401777148,
+    "matching_original_task_processes": [],
+    "measurement_passed": true,
+    "metadata_read_count": 7,
+    "new_unobserved_pids": [],
+    "read_bytes": 904,
+    "unclassified_candidates": [],
+    "unread_current_pids": []
+  },
+  "passed": true,
+  "remote_bootstrap": {
+    "bytes": 14934,
+    "sha256": "972980706f2a6376e5170a0db99b174222d904193d3f02693ab92710f769204d"
+  },
+  "rootfs_accessed": false,
+  "schema": "tb371fc-v5-prior-attempt-resolution-v1",
+  "scope": "current bounded process metadata observation; cannot reconstruct historical wait/reap",
+  "source_after": {
+    "failed_host": {
+      "bytes": 8445,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification01-actual-evidence/host-result.json",
+      "sha256": "d92686d21fc7e099ca4e0729b83ab6484796d7f626621db41e393caea739d034",
+      "stat": {
+        "st_ctime_ns": 1796062487906581524,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207906,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062487905581470,
+        "st_nlink": 1,
+        "st_size": 8445,
+        "st_uid": 1000
+      }
+    },
+    "failed_worker_log": {
+      "bytes": 1670,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification01-actual-evidence/worker.log",
+      "sha256": "a29cb07e338615c4dcee4f73b3025f68ac6c3ef8a445735577714ddcf478cd8b",
+      "stat": {
+        "st_ctime_ns": 1796062487906581524,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207907,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062487906581524,
+        "st_nlink": 1,
+        "st_size": 1670,
+        "st_uid": 1000
+      }
+    },
+    "host": {
+      "bytes": 17774,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation-preparation01/observe_current_processes_host.py",
+      "sha256": "3465870b7f287baf2838d9dae5544a789c9d363ba536d6b1cdd81e2e0bc4ed35",
+      "stat": {
+        "st_ctime_ns": 1796066586405421213,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208697,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066586405421213,
+        "st_nlink": 1,
+        "st_size": 17774,
+        "st_uid": 1000
+      }
+    },
+    "original_host": {
+      "bytes": 16922,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification-preparation01/hwen-fedora-ancestor-qualification01-host.py",
+      "sha256": "8acb1685ec004ac6e86c398535909c2416edbd56a1c28a1a0d7fc752428d9c9f",
+      "stat": {
+        "st_ctime_ns": 1796060271124871782,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207752,
+        "st_mode": 33088,
+        "st_mtime_ns": 1796060271124871782,
+        "st_nlink": 1,
+        "st_size": 16922,
+        "st_uid": 1000
+      }
+    },
+    "original_worker": {
+      "bytes": 14315,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification-preparation01/qualify_v5.py",
+      "sha256": "9d77ed0fcf774ae4a6e01637a29f799bbe6f12d20ccf3673c264744d94f9cde1",
+      "stat": {
+        "st_ctime_ns": 1796060271124871782,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207751,
+        "st_mode": 33088,
+        "st_mtime_ns": 1796060271123871726,
+        "st_nlink": 1,
+        "st_size": 14315,
+        "st_uid": 1000
+      }
+    },
+    "worker": {
+      "bytes": 10264,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation-preparation01/observe_current_processes.py",
+      "sha256": "dcd43350dcddf12da828fe693392c508f5716a3a508d579121a9953a78909e02",
+      "stat": {
+        "st_ctime_ns": 1796066586404421158,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208696,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066586404421158,
+        "st_nlink": 1,
+        "st_size": 10264,
+        "st_uid": 1000
+      }
+    }
+  },
+  "source_before": {
+    "failed_host": {
+      "bytes": 8445,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification01-actual-evidence/host-result.json",
+      "sha256": "d92686d21fc7e099ca4e0729b83ab6484796d7f626621db41e393caea739d034",
+      "stat": {
+        "st_ctime_ns": 1796062487906581524,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207906,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062487905581470,
+        "st_nlink": 1,
+        "st_size": 8445,
+        "st_uid": 1000
+      }
+    },
+    "failed_worker_log": {
+      "bytes": 1670,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification01-actual-evidence/worker.log",
+      "sha256": "a29cb07e338615c4dcee4f73b3025f68ac6c3ef8a445735577714ddcf478cd8b",
+      "stat": {
+        "st_ctime_ns": 1796062487906581524,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207907,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796062487906581524,
+        "st_nlink": 1,
+        "st_size": 1670,
+        "st_uid": 1000
+      }
+    },
+    "host": {
+      "bytes": 17774,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation-preparation01/observe_current_processes_host.py",
+      "sha256": "3465870b7f287baf2838d9dae5544a789c9d363ba536d6b1cdd81e2e0bc4ed35",
+      "stat": {
+        "st_ctime_ns": 1796066586405421213,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208697,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066586405421213,
+        "st_nlink": 1,
+        "st_size": 17774,
+        "st_uid": 1000
+      }
+    },
+    "original_host": {
+      "bytes": 16922,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification-preparation01/hwen-fedora-ancestor-qualification01-host.py",
+      "sha256": "8acb1685ec004ac6e86c398535909c2416edbd56a1c28a1a0d7fc752428d9c9f",
+      "stat": {
+        "st_ctime_ns": 1796060271124871782,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207752,
+        "st_mode": 33088,
+        "st_mtime_ns": 1796060271124871782,
+        "st_nlink": 1,
+        "st_size": 16922,
+        "st_uid": 1000
+      }
+    },
+    "original_worker": {
+      "bytes": 14315,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification-preparation01/qualify_v5.py",
+      "sha256": "9d77ed0fcf774ae4a6e01637a29f799bbe6f12d20ccf3673c264744d94f9cde1",
+      "stat": {
+        "st_ctime_ns": 1796060271124871782,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207751,
+        "st_mode": 33088,
+        "st_mtime_ns": 1796060271123871726,
+        "st_nlink": 1,
+        "st_size": 14315,
+        "st_uid": 1000
+      }
+    },
+    "worker": {
+      "bytes": 10264,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation-preparation01/observe_current_processes.py",
+      "sha256": "dcd43350dcddf12da828fe693392c508f5716a3a508d579121a9953a78909e02",
+      "stat": {
+        "st_ctime_ns": 1796066586404421158,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14208696,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066586404421158,
+        "st_nlink": 1,
+        "st_size": 10264,
+        "st_uid": 1000
+      }
+    }
+  },
+  "started_utc": "2026-11-30T19:25:50.468862+00:00",
+  "terminal_sealed": true,
+  "work_alarm_pending_at_close": false,
+  "worker_result": {
+    "bytes": 3159,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/worker-result.json",
+    "sha256": "b6ea578d5e3bc9e3d20edf0d75ee5a7f7d8344326ce7f967c6706c8f01f22fb1",
+    "stat": {
+      "st_ctime_ns": 1796066763495125519,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14206319,
+      "st_mode": 33204,
+      "st_mtime_ns": 1796066763495125519,
+      "st_nlink": 1,
+      "st_size": 3159,
+      "st_uid": 1000
+    }
+  }
+}

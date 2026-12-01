@@ -1,0 +1,314 @@
+{
+  "base_commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+  "complete": true,
+  "copy_contract": {
+    "original_files_modified": false,
+    "preserve_JSON_integer_nanoseconds": true,
+    "preserve_original_raw_bytes": true,
+    "rewrite_original_paths_or_stat_fields": false,
+    "source_files_executed": false,
+    "stage_commit_push_performed": false
+  },
+  "created_utc": "2026-12-01T04:23:55.998948+00:00",
+  "destination_root": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/",
+  "excluded": [
+    "rootfs",
+    "tar stream/archive",
+    "old initramfs",
+    "private keys",
+    "pr50-progress.md draft",
+    "duplicate historical source/receipts"
+  ],
+  "existing_public_references": [
+    {
+      "bytes": 8445,
+      "commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+      "copy_required": false,
+      "git_blob": "8ca3f76fbbed233a922d5b054f35e919f14fc927",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-terminal-dependencies/fedora-failure/host-result.json",
+      "sha256": "d92686d21fc7e099ca4e0729b83ab6484796d7f626621db41e393caea739d034"
+    },
+    {
+      "bytes": 1670,
+      "commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+      "copy_required": false,
+      "git_blob": "634d5e1044119af1e7d7beb3a90e6ec69ce945b6",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-terminal-dependencies/fedora-failure/worker.log",
+      "sha256": "a29cb07e338615c4dcee4f73b3025f68ac6c3ef8a445735577714ddcf478cd8b"
+    },
+    {
+      "bytes": 14315,
+      "commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+      "copy_required": false,
+      "git_blob": "615fa694ba4db8937ca0615cf41bd066be6a83f8",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-terminal-dependencies/fedora-failure/reviewed-worker.py",
+      "sha256": "9d77ed0fcf774ae4a6e01637a29f799bbe6f12d20ccf3673c264744d94f9cde1"
+    },
+    {
+      "bytes": 16922,
+      "commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+      "copy_required": false,
+      "git_blob": "a384e31859a974b0eef43f22cecfdcb39187cc70",
+      "repo_path": "docs/research/2026-11-30/evidence/ktz8866-hwen-terminal-dependencies/fedora-failure/host.py",
+      "sha256": "8acb1685ec004ac6e86c398535909c2416edbd56a1c28a1a0d7fc752428d9c9f"
+    },
+    {
+      "bytes": 1881,
+      "commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+      "copy_required": false,
+      "git_blob": "710e4822121fd0c25b967de1af720bf6bb2c37e8",
+      "repo_path": "docs/research/2026-11-23/evidence/fedora-source-copy-quiescent.json",
+      "sha256": "c385dc8b5cab3a068ba18d4cb385f31beb401f8e51e83d8adfd9e2008955d75f"
+    },
+    {
+      "bytes": 14845,
+      "commit": "45c84478610bd791e0caaa8782bd4aff0cd60995",
+      "copy_required": false,
+      "git_blob": "03856cbe40d1dfb39c3e88dd356987777b25345e",
+      "repo_path": "scripts/research/rootfs/stage_r5_fedora.py",
+      "sha256": "4a4f8ea16a154b6ef2cfcb49766412c99df5d3ca3945cfc691841f3a8060fbfb"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 22328,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/source/qualify_v5_v2.py",
+      "role": "worker_source",
+      "sha256": "805208186d80243e5aacad3ef7b00db7b4f7896e3e12797d578a3416b1435614",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2.py",
+      "source_stat": {
+        "st_ctime_ns": 1796096387578488120,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3431577,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796096387577488068,
+        "st_nlink": 1,
+        "st_size": 22328,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 31129,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/source/qualify_v5_v2_host.py",
+      "role": "host_source",
+      "sha256": "518de2565340d4200907b34cf364cef2d3d2d246e45a1cc766f8a38f792db4d2",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-bound-preparation01/qualify_v5_v2_host.py",
+      "source_stat": {
+        "st_ctime_ns": 1796096387579488172,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3431578,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796096387578488120,
+        "st_nlink": 1,
+        "st_size": 31129,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 43517,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/actual/host-result.json",
+      "role": "original_host_terminal",
+      "sha256": "347af809a8cb6cf9c99c6dc60f9ea6082b4e07c46429e2b3871ef81a4adfa9b3",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/host-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796098302728181600,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3474374,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796098302728181600,
+        "st_nlink": 1,
+        "st_size": 43517,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 6788,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/actual/qualification-result.json",
+      "role": "original_worker_terminal_event",
+      "sha256": "25b8bc5dfa2ad0d9de25c0c4a4b3a2d0e07436853fd41c1f23b4580fbc9db755",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/qualification-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796098302726181492,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3474373,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796098302726181492,
+        "st_nlink": 1,
+        "st_size": 6788,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 27415,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/actual/v5-canonical-qualification.jsonl",
+      "role": "original_event_stream",
+      "sha256": "bb6130325d77aea207c9918d2a7c544f19236b0d41cbde50793a00d082f9d2c7",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02/v5-canonical-qualification.log",
+      "source_stat": {
+        "st_ctime_ns": 1796098300612067248,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3434824,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796098300612067248,
+        "st_nlink": 1,
+        "st_size": 27415,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 13556,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/prerequisites/current-observation-host.json",
+      "role": "current_observation_host",
+      "sha256": "d5f20ce1a955705265b55e66138903960b3e2ad16094a6ddee7531198ae076a0",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/host-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796066764506180923,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206324,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066764505180868,
+        "st_nlink": 1,
+        "st_size": 13556,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 3159,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/prerequisites/current-observation-worker.json",
+      "role": "current_observation_worker",
+      "sha256": "b6ea578d5e3bc9e3d20edf0d75ee5a7f7d8344326ce7f967c6706c8f01f22fb1",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-current-process-observation01/worker-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796066763495125519,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14206319,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066763495125519,
+        "st_nlink": 1,
+        "st_size": 3159,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 20525,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/prerequisites/c1-fixture-host.json",
+      "role": "fixture_host",
+      "sha256": "b18272624af3b2cb08b10276a0c406fbf5857f52f0d95a9cd1d63392419f43ec",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/host-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796066137188804675,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207536,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796066137187804620,
+        "st_nlink": 1,
+        "st_size": 20525,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 39027,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/prerequisites/c1-fixture-execution.json",
+      "role": "fixture_execution",
+      "sha256": "7d3dc446915ed603d706a8041a631eb2c72045154dddcbd5225bbb986ca1a1f6",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/execution-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796066136174749106,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207524,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066136173749051,
+        "st_nlink": 1,
+        "st_size": 39027,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 9566,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/prerequisites/c1-fixture-body.json",
+      "role": "fixture_body",
+      "sha256": "9e8843666cedd53d4add9262502e9d778d14b187cd111b5d5c9f767f145f1c0f",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-v5-finalization-c1-selfcheck02/actual-evidence/fixture-result.json",
+      "source_stat": {
+        "st_ctime_ns": 1796066136175749161,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 14207526,
+        "st_mode": 33060,
+        "st_mtime_ns": 1796066136174749106,
+        "st_nlink": 1,
+        "st_size": 9566,
+        "st_uid": 1000
+      }
+    },
+    {
+      "bytes": 6318,
+      "copy": "original-bytes-no-JSON-reencoding",
+      "git_mode": "100644",
+      "identical_blob_already_at_base": [],
+      "repo_path": "docs/research/2026-12-01/evidence/fedora-v5-qualification02/review.json",
+      "role": "offline_review",
+      "sha256": "45409e724419daeb23948d8f26cc89782ca2e6c6885c642fbc9039a6fbc8c067",
+      "source_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fedora-ancestor-qualification02-offline-review01/review.json",
+      "source_stat": {
+        "st_ctime_ns": 1796098868535756901,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3486821,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796098868535756901,
+        "st_nlink": 1,
+        "st_size": 6318,
+        "st_uid": 1000
+      }
+    }
+  ],
+  "outcome": {
+    "attempt01_historical_cleanup": "unknown",
+    "content_qualification": "failed-working-deadline",
+    "this_attempt_tar_reap": "proven"
+  },
+  "schema": "tb371fc-fedora-v5-qualification02-publication-manifest-v1",
+  "scope": "Exact public source and raw small evidence only; no archive, rootfs, initramfs payload, container action or git mutation.",
+  "source_file_count": 11,
+  "source_total_bytes": 223328
+}
