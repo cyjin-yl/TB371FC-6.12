@@ -1,0 +1,332 @@
+{
+  "schema": "tb371fc-fedora-canonical-review-plan-v1",
+  "publication_base": "ea7c09db50f199425b01ad499c92f9a0e8518929",
+  "status": "prepared-not-executed-priority-revision",
+  "scope": "One canonical tar identity observation only; no full root/media/kernel/policy-load/guest qualification.",
+  "predecessor": {
+    "observer_result": {
+      "path": "preflight001/result.json",
+      "bytes": 226073,
+      "sha256": "cd823632c188b8135161ce36993f04e23c976a025db5bb71e0ce13a9960533b0"
+    },
+    "controller_result": {
+      "path": "controller001/result.json",
+      "bytes": 29533,
+      "sha256": "3f48227c9224dff529dcebd2ad55bf6a07d7c5aa5377acfaea3d4f136a11746e"
+    }
+  },
+  "scripts": {
+    "canonical002.py": {
+      "bytes": 25755,
+      "sha256": "f99eac2e0dd9a9ea1bbadd4f5be5339e887d5bfc62381255685f7a630e7d2821"
+    },
+    "canonical-controller002.py": {
+      "bytes": 10732,
+      "sha256": "7e99328ad7445d965bd21e236c75af167920d0a72908abb263afa583fb1b5daa"
+    }
+  },
+  "source_host": "/tank/docker/doescontainer/docker/volumes/tb371fc-build-20261123/_data/fedora-system-integration-v1",
+  "source_view": "/inputs/fedora-base/rootfs",
+  "expected_canonical_stream": {
+    "bytes": 1323141120,
+    "sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96"
+  },
+  "canonical_argv": [
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+    "--inhibit-cache",
+    "--glibc-hwcaps-mask",
+    "",
+    "--library-path",
+    "/usr/lib/x86_64-linux-gnu",
+    "/usr/bin/tar",
+    "--sort=name",
+    "--format=posix",
+    "--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime",
+    "--numeric-owner",
+    "--acls",
+    "--selinux",
+    "--xattrs",
+    "--xattrs-include=*",
+    "-cf",
+    "-",
+    "-C",
+    "/inputs/fedora-base/rootfs",
+    "."
+  ],
+  "canonical_environment": {
+    "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+    "LC_ALL": "C",
+    "LANG": "C",
+    "TZ": "UTC"
+  },
+  "launch_after_review": "/home/ezra/.omp/agent/bin/agent-heavy --wait 20 -- /usr/bin/nice -n 10 /usr/bin/ionice -c 2 -n 7 /usr/bin/timeout --signal=TERM --kill-after=30s 2100s /usr/bin/python3 /tank/hot/tb371fc-ct102-ssd-20261130-91bf/qemu-mrt-20261201-1c9330/fedora-canonical-admission-20261201-001/canonical-controller002.py",
+  "resources": {
+    "cpus": 1,
+    "memory_bytes": 1073741824,
+    "pids": 64,
+    "capabilities_added": [],
+    "network": "none",
+    "root_read_only": true
+  },
+  "bounds": {
+    "canonical_seconds": 1800,
+    "accepted_stdout_bytes": 1323141120,
+    "overflow_detection_bytes": 1,
+    "stderr_observation_bytes": 65537,
+    "small_command_seconds": 20,
+    "controller_attached_seconds": 1900,
+    "metadata_tool_read_budget": 100663296
+  },
+  "actual_small_admission_tools": {
+    "seeds": [
+      "/usr/bin/python3.13",
+      "/usr/bin/tar",
+      "/usr/lib/python3.13/lib-dynload/_ctypes.cpython-313-x86_64-linux-gnu.so",
+      "/usr/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-gnu.so",
+      "/usr/lib/python3.13/lib-dynload/resource.cpython-313-x86_64-linux-gnu.so",
+      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+      "/usr/lib/x86_64-linux-gnu/libexpat.so.1.13.0",
+      "/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4",
+      "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+      "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7"
+    ],
+    "nodes": {
+      "/usr/bin/python3.13": {
+        "kind": "ELF",
+        "bytes": 6832784,
+        "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+        "elf": {
+          "interpreter": "/lib64/ld-linux-x86-64.so.2",
+          "needed": [
+            "libm.so.6",
+            "libz.so.1",
+            "libexpat.so.1",
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/bin/tar": {
+        "kind": "ELF",
+        "bytes": 458280,
+        "sha256": "38adf50825f773d353d6bda1a7cd70c22f8877823e44821c1d2bd0a52ddc3871",
+        "elf": {
+          "interpreter": "/lib64/ld-linux-x86-64.so.2",
+          "needed": [
+            "libacl.so.1",
+            "libselinux.so.1",
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/python3.13/lib-dynload/_ctypes.cpython-313-x86_64-linux-gnu.so": {
+        "kind": "ELF",
+        "bytes": 150448,
+        "sha256": "3e676dae0a658c6c94d82f4e49d2f4ed8a15687bb8806fcc6adfe70b2cd883e9",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libffi.so.8",
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-gnu.so": {
+        "kind": "ELF",
+        "bytes": 68272,
+        "sha256": "fe5ccb577d81444ca5f592e7484cd43088dcc7c555736a26c9aa9f95f8e052ed",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libcrypto.so.3",
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/python3.13/lib-dynload/resource.cpython-313-x86_64-linux-gnu.so": {
+        "kind": "ELF",
+        "bytes": 19304,
+        "sha256": "b66dd7ff3800a4b9cd8af06bacde81201e33ce4e074082bd02b3d483fbf7ead3",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": {
+        "kind": "ELF",
+        "bytes": 225672,
+        "sha256": "8642358c60bdf4579911381070c69cc7b1a447809b73d483ce799c4421609d21",
+        "elf": {
+          "interpreter": null,
+          "needed": [],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libacl.so.1.1.2302": {
+        "kind": "ELF",
+        "bytes": 38832,
+        "sha256": "3c03774961231d8485a4dba36ec359a95939a84719799c58cd26173e44bbde90",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libc.so.6": {
+        "kind": "ELF",
+        "bytes": 1995216,
+        "sha256": "cc7377e8816cefadbb4ee083f5387f67a4a883d90bc273160842a6ac075af662",
+        "elf": {
+          "interpreter": "/lib64/ld-linux-x86-64.so.2",
+          "needed": [
+            "ld-linux-x86-64.so.2"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+        "kind": "ELF",
+        "bytes": 6525504,
+        "sha256": "a4e00ad0bb09d820ba5c41672567e965d4ca03153f7842751ef243355a569805",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libz.so.1",
+            "libzstd.so.1",
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libexpat.so.1.13.0": {
+        "kind": "ELF",
+        "bytes": 186528,
+        "sha256": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4": {
+        "kind": "ELF",
+        "bytes": 47576,
+        "sha256": "922024ec5a23f7de1095b1cff2f6cbfb377b5d58cd51fd0ec2e8fe35427653e2",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libm.so.6": {
+        "kind": "ELF",
+        "bytes": 977112,
+        "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.14.0": {
+        "kind": "ELF",
+        "bytes": 711216,
+        "sha256": "8dde125b341abfdf4a596d2974cd3048e350cbc8d2d77acd54ea044f7815ca77",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libselinux.so.1": {
+        "kind": "ELF",
+        "bytes": 202984,
+        "sha256": "5cb5293b4e7590463b94f7b23152d54807a6a2ccaf8cac9e343908c6692c086c",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libpcre2-8.so.0",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1": {
+        "kind": "ELF",
+        "bytes": 125376,
+        "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      },
+      "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7": {
+        "kind": "ELF",
+        "bytes": 825336,
+        "sha256": "2b6086dc619ad12d716a5a6a6cec162b7ff9a71bd772b1d07b51751c503afefd",
+        "elf": {
+          "interpreter": null,
+          "needed": [
+            "libc.so.6"
+          ],
+          "rpath_runpath": []
+        }
+      }
+    }
+  },
+  "static_closure_nodes": 16,
+  "actual_loader_list_not_yet_executed": true,
+  "future_dlopen_coverage": false,
+  "source_stability_scope": "One exact canonical stream; before/after fixed source-directory and receipt metadata/bytes plus execution tool bytes/full-stat/closure. No claim that unobserved subtree history is immutable.",
+  "no_tar_payload_file_written": true,
+  "no_other_root_copy": true,
+  "no_old_receipts_rewritten": true,
+  "policy_scope": "No policy load. Root's sealed kernel02 supports policy version 33; standard libselinux can downgrade when necessary, so version 35 at rest alone is not a conclusive blocker. A fresh root needs exact target libselinux/libsepol runtime closure and actual loaded-policy version/bytes/hash/Enforcing evidence, separate from 250a payload identity.",
+  "prior_prepared_but_unexecuted": {
+    "scripts": {
+      "canonical001.py": {
+        "bytes": 22054,
+        "sha256": "60354f3b5712eb70b946f1a1f0d87ba0b781043545db1c4cc31e4a3cda7c1ef5"
+      },
+      "canonical-controller001.py": {
+        "bytes": 10732,
+        "sha256": "b2d942dd160fe5dc1fc591783ab0d3883941d46965409a47cf6c713395b70109"
+      }
+    },
+    "plan": "canonical-plan001.json"
+  },
+  "priority": {
+    "nice": 10,
+    "ioprio_class": 2,
+    "ioprio_level": 7,
+    "ioprio_raw": 16391,
+    "mechanism": "Python os.setpriority and existing ctypes libc.syscall; no additional executable/capability.",
+    "parent_readback": true,
+    "actual_live_tar_pid_required": true,
+    "short_probes": "inheritance only; no short-lived PID sampling gate"
+  }
+}

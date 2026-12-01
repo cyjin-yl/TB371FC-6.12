@@ -1,0 +1,383 @@
+{
+  "canonical001": {
+    "executed": false,
+    "output_directories_absent_at_packaging": {
+      "canonical-controller001": true,
+      "canonical001": true
+    },
+    "prepared_sources": {
+      "canonical-controller001.py": {
+        "bytes": 10732,
+        "sha256": "b2d942dd160fe5dc1fc591783ab0d3883941d46965409a47cf6c713395b70109"
+      },
+      "canonical001.py": {
+        "bytes": 22054,
+        "sha256": "60354f3b5712eb70b946f1a1f0d87ba0b781043545db1c4cc31e4a3cda7c1ef5"
+      }
+    },
+    "reason_not_executed": "Outer nice/ionice alone did not establish the daemon-created helper priority; the original prepared files were retained and 002 explicitly set/read back helper and live tar priority."
+  },
+  "canonical002": {
+    "canonical_command": {
+      "adopted_reaps": [],
+      "all_children_echild": true,
+      "argv": [
+        "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+        "--inhibit-cache",
+        "--glibc-hwcaps-mask",
+        "",
+        "--library-path",
+        "/usr/lib/x86_64-linux-gnu",
+        "/usr/bin/tar",
+        "--sort=name",
+        "--format=posix",
+        "--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime",
+        "--numeric-owner",
+        "--acls",
+        "--selinux",
+        "--xattrs",
+        "--xattrs-include=*",
+        "-cf",
+        "-",
+        "-C",
+        "/inputs/fedora-base/rootfs",
+        "."
+      ],
+      "environment": {
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+        "TZ": "UTC"
+      },
+      "execution_error": {
+        "message": "canonical tar emitted stderr",
+        "type": "ValueError"
+      },
+      "exit_code": -15,
+      "finished_monotonic": 12388.527218765,
+      "finished_utc": "2026-12-01T13:09:03.872280+00:00",
+      "forced_signals": [
+        "SIGTERM"
+      ],
+      "group_wait_echild": true,
+      "label": "canonical-stream",
+      "limit_probe_bytes": 1,
+      "observed_streams_may_be_prefixes": true,
+      "other_adopted_reaps": [],
+      "owned_pgid": 8,
+      "parent_priority_before": {
+        "ioprio_raw": 16391,
+        "nice": 10,
+        "pid": 1
+      },
+      "pid": 8,
+      "pidfd_exited": true,
+      "priority_scope": "Canonical tar requires its own live owned PID priority sample.",
+      "process_group_empty": true,
+      "reaped": true,
+      "started_monotonic": 12381.797718408,
+      "started_utc": "2026-12-01T13:08:57.142764+00:00",
+      "stdout_limit": 1323141120,
+      "stdout_saved": false,
+      "stream_eof": {
+        "stderr": false,
+        "stdout": false
+      },
+      "streams": {
+        "stderr": {
+          "bytes": 121,
+          "sha256": "62d8a59afe782b03300836ce45940c935e85f91187726a43f3c055ff30023e2d"
+        },
+        "stdout": {
+          "bytes": 61030400,
+          "sha256": "f9ad4edb61b34d0396357ecbc2fa9eafa19000fd5edf60f1c66df80eba5424c0"
+        }
+      },
+      "tar_live_priority": {
+        "after": {
+          "pgrp": 8,
+          "ppid": 1,
+          "raw_stat": "8 (ld-linux-x86-64) S 1 8 8 0 -1 4194304 101 0 34 0 0 0 0 0 30 10 1 0 1238179 4042752 262 18446744073709551615 134860796239872 134860796400657 140728552248608 0 0 0 0 0 0 1 0 0 17 30 0 0 0 0 0 134860796449344 134860796459852 93825985601536 140728552255043 140728552255375 140728552255375 140728552255433 0\n",
+          "session": 8,
+          "start_ticks": 1238179,
+          "state": "S"
+        },
+        "before": {
+          "pgrp": 8,
+          "ppid": 1,
+          "raw_stat": "8 (ld-linux-x86-64) S 1 8 8 0 -1 4194304 101 0 34 0 0 0 0 0 30 10 1 0 1238179 4042752 262 18446744073709551615 134860796239872 134860796400657 140728552248608 0 0 0 0 0 0 1 0 0 17 30 0 0 0 0 0 134860796449344 134860796459852 93825985601536 140728552255043 140728552255375 140728552255375 140728552255433 0\n",
+          "session": 8,
+          "start_ticks": 1238179,
+          "state": "S"
+        },
+        "live": true,
+        "priority": {
+          "ioprio_raw": 16391,
+          "nice": 10,
+          "pid": 8
+        }
+      },
+      "tar_priority_sample_attempts": 1,
+      "timeout_seconds": 1800,
+      "waitpid_echild": true
+    },
+    "controller": {
+      "bytes": 29540,
+      "sha256": "f9175d66e98fb8cb37c1b54ae8d13f046963314ca694b7fe31047636560f7fb3"
+    },
+    "error": {
+      "message": "canonical tar emitted stderr",
+      "type": "ValueError"
+    },
+    "executed": true,
+    "finished_utc": "2026-12-01T13:09:04.063810+00:00",
+    "helper_final_state": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 1,
+      "FinishedAt": "2026-12-01T13:09:04.128548947Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-12-01T13:08:53.970231442Z",
+      "Status": "exited"
+    },
+    "helper_id": "273d97300f8a80ce873275d830c61c410134160e8f4c53247b84266a70314c47",
+    "observer": {
+      "bytes": 477754,
+      "sha256": "7de7ee4c26a393554daab61edc91cc5ed1f5393ed2e6bddcd30056d50429bad4"
+    },
+    "original_failure_preserved": true,
+    "passed": false,
+    "started_utc": "2026-12-01T13:08:56.234468+00:00"
+  },
+  "canonical003": {
+    "canonical_command": {
+      "adopted_reaps": [],
+      "all_children_echild": true,
+      "argv": [
+        "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+        "--inhibit-cache",
+        "--glibc-hwcaps-mask",
+        "",
+        "--library-path",
+        "/usr/lib/x86_64-linux-gnu",
+        "/usr/bin/tar",
+        "--sort=name",
+        "--format=posix",
+        "--pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime",
+        "--numeric-owner",
+        "--acls",
+        "--selinux",
+        "--xattrs",
+        "--xattrs-include=*",
+        "-cf",
+        "-",
+        "-C",
+        "/inputs/fedora-base/rootfs",
+        "."
+      ],
+      "environment": {
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+        "TZ": "UTC"
+      },
+      "exit_code": 0,
+      "finished_monotonic": 14418.888621413,
+      "finished_utc": "2026-12-01T13:42:54.233681+00:00",
+      "forced_signals": [],
+      "group_wait_echild": true,
+      "label": "canonical-stream",
+      "limit_probe_bytes": 1,
+      "observed_streams_may_be_prefixes": false,
+      "other_adopted_reaps": [],
+      "owned_pgid": 9,
+      "parent_priority_before": {
+        "ioprio_raw": 16391,
+        "nice": 10,
+        "pid": 1
+      },
+      "pid": 9,
+      "pidfd_exited": true,
+      "priority_scope": "Canonical tar requires its own live owned PID priority sample.",
+      "process_group_empty": true,
+      "reaped": true,
+      "started_monotonic": 13311.283247619,
+      "started_utc": "2026-12-01T13:24:26.628293+00:00",
+      "stdout_limit": 1323141120,
+      "stdout_saved": false,
+      "stream_eof": {
+        "stderr": true,
+        "stdout": true
+      },
+      "streams": {
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1323141120,
+          "sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96"
+        }
+      },
+      "tar_live_priority": {
+        "after": {
+          "pgrp": 9,
+          "ppid": 1,
+          "raw_stat": "9 (ld-linux-x86-64) S 1 9 9 0 -1 4194304 102 0 33 0 0 0 0 0 30 10 1 0 1331128 4042752 274 18446744073709551615 134320732184576 134320732345361 140731132783200 0 0 0 0 0 0 1 0 0 17 19 0 0 0 0 0 134320732394048 134320732404556 93825664290816 140731132788291 140731132788623 140731132788623 140731132788681 0\n",
+          "session": 9,
+          "start_ticks": 1331128,
+          "state": "S"
+        },
+        "before": {
+          "pgrp": 9,
+          "ppid": 1,
+          "raw_stat": "9 (ld-linux-x86-64) S 1 9 9 0 -1 4194304 102 0 33 0 0 0 0 0 30 10 1 0 1331128 4042752 274 18446744073709551615 134320732184576 134320732345361 140731132783200 0 0 0 0 0 0 1 0 0 17 19 0 0 0 0 0 134320732394048 134320732404556 93825664290816 140731132788291 140731132788623 140731132788623 140731132788681 0\n",
+          "session": 9,
+          "start_ticks": 1331128,
+          "state": "S"
+        },
+        "live": true,
+        "priority": {
+          "ioprio_raw": 16391,
+          "nice": 10,
+          "pid": 9
+        },
+        "process_status": {
+          "CapAmb": "0000000000000000",
+          "CapBnd": "0000000000000004",
+          "CapEff": "0000000000000004",
+          "CapInh": "0000000000000000",
+          "CapPrm": "0000000000000004",
+          "NoNewPrivs": "1"
+        }
+      },
+      "tar_priority_sample_attempts": 1,
+      "timeout_seconds": 1800,
+      "waitpid_echild": true
+    },
+    "controller": {
+      "bytes": 37405,
+      "sha256": "e123dfb4f1b5c535e97f005da1136704f18b2a42f4c29de3101f61b04f08ffbe"
+    },
+    "executed": true,
+    "finished_utc": "2026-12-01T13:42:55.189574+00:00",
+    "fixed_source_before_after_equal": true,
+    "helper_final_state": {
+      "Dead": false,
+      "Error": "",
+      "ExitCode": 0,
+      "FinishedAt": "2026-12-01T13:42:55.239770936Z",
+      "OOMKilled": false,
+      "Paused": false,
+      "Pid": 0,
+      "Restarting": false,
+      "Running": false,
+      "StartedAt": "2026-12-01T13:24:25.125573259Z",
+      "Status": "exited"
+    },
+    "helper_id": "bd71f77bc96cf13f95b33b991964b2d4f9161f0f79fa2d88435d5e05aa81032f",
+    "helper_priority": {
+      "after": {
+        "ioprio_raw": 16391,
+        "nice": 10,
+        "pid": 1
+      },
+      "before": {
+        "ioprio_raw": 0,
+        "nice": 0,
+        "pid": 1
+      },
+      "scope": "Only this helper; children inherit. Canonical tar is separately sampled live."
+    },
+    "helper_priority_after": {
+      "ioprio_raw": 16391,
+      "nice": 10,
+      "pid": 1
+    },
+    "metadata_tool_read_bytes": 59941474,
+    "namespace": {
+      "gid": 0,
+      "gid_map": "         0     100000      65536\n",
+      "input_mountinfo": [
+        "5755 5690 0:59 /docker/volumes/tb371fc-build-20261123/_data/fedora-system-integration-v1 /inputs/fedora-base ro,noatime master:1723 - zfs tank/docker/doescontainer rw,xattr,posixacl,casesensitive"
+      ],
+      "uid": 0,
+      "uid_map": "         0     100000      65536\n",
+      "user_namespace": "user:[4026533400]"
+    },
+    "observer": {
+      "bytes": 492556,
+      "sha256": "d5d5d37d9abb569984f4b240f204a9cd78fc0094f26b57fd7a1515ebb9f97579"
+    },
+    "passed": true,
+    "process_status": {
+      "CapAmb": "0000000000000000",
+      "CapBnd": "0000000000000004",
+      "CapEff": "0000000000000004",
+      "CapInh": "0000000000000000",
+      "CapPrm": "0000000000000004",
+      "NoNewPrivs": "1"
+    },
+    "process_status_after": {
+      "CapAmb": "0000000000000000",
+      "CapBnd": "0000000000000004",
+      "CapEff": "0000000000000004",
+      "CapInh": "0000000000000000",
+      "CapPrm": "0000000000000004",
+      "NoNewPrivs": "1"
+    },
+    "started_utc": "2026-12-01T13:24:26.011169+00:00",
+    "static_edges": 30,
+    "static_elf_nodes": 16,
+    "tool_closure_before_after_equal": true
+  },
+  "docker_inspect_representation": {
+    "HostConfig.OomKillDisable": {
+      "before": false,
+      "final": null
+    },
+    "complete_HostConfig_byte_equality_claimed": false,
+    "other_recorded_configuration_fields_except_State_equal": true
+  },
+  "limits": {
+    "full_tree_mutation_absence_claimed": false,
+    "future_dlopen_verified": false,
+    "guest_executed": false,
+    "media_built": false,
+    "policy_loaded": false,
+    "root_copied": false,
+    "target_fedora_runtime_closure_qualified": false
+  },
+  "qualification": {
+    "canonical_identity_accepted": true,
+    "expected_stream": {
+      "bytes": 1323141120,
+      "sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96"
+    },
+    "observed_stream": {
+      "bytes": 1323141120,
+      "sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96"
+    },
+    "scope": "This exact observed canonical stream; no new root/media/guest qualification."
+  },
+  "schema": "tb371fc-fedora-canonical-history-v1",
+  "small001": {
+    "canonical_tar_executed": false,
+    "controller": {
+      "bytes": 29533,
+      "sha256": "3f48227c9224dff529dcebd2ad55bf6a07d7c5aa5377acfaea3d4f136a11746e"
+    },
+    "executed": true,
+    "finished_utc": "2026-12-01T12:44:02.460474+00:00",
+    "observer": {
+      "bytes": 226073,
+      "sha256": "cd823632c188b8135161ce36993f04e23c976a025db5bb71e0ce13a9960533b0"
+    },
+    "passed": true,
+    "started_utc": "2026-12-01T12:44:01.214695+00:00"
+  }
+}
