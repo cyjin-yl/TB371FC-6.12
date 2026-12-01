@@ -1,0 +1,822 @@
+{
+  "aarch64_sha256_self_tests_passed": 4,
+  "actual_host_tests": {
+    "minimal_producer": 21,
+    "original_guest_ledger": 8,
+    "restart_consumer": 15,
+    "restart_guest_ledger": 8,
+    "total": 52
+  },
+  "archive": {
+    "bytes": 569079,
+    "path": "public-evidence.tar.gz",
+    "sha256": "b60c05abb30f833312d5685cd9b5e47ac8140a2ce8e8bc423c55553c90fb51ae"
+  },
+  "baseline_inventory": {
+    "bytes": 17407164,
+    "sha256": "e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"
+  },
+  "bounded_outer_receipt": {
+    "bytes": 8762897,
+    "sha256": "5fab4ff9de5c61f663d24b3147de73db395fcce9c944b4185b7b6616aa58d194"
+  },
+  "current_restart_consumption_preflight_passed": true,
+  "fedora_qualified": false,
+  "image": {
+    "bytes": 41236488,
+    "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+  },
+  "initrd": {
+    "compressed": {
+      "bytes": 2808624,
+      "sha256": "8f4a2816ca6129095229191af160a3ded9f6e6df81137567fdcdfc55c45fc06c"
+    },
+    "path": "/build-hwen-ssd-91bf/fresh-minimal-initrd-03-1c9330/initramfs.cpio.gz",
+    "uncompressed": {
+      "bytes": 11243008,
+      "sha256": "5fa68a8b8a3227ea9db4b3145afd7369a7014bdf3d7460f21c6d4e3b6a99a0fb"
+    },
+    "verification": {
+      "device_nodes": {
+        "dev/console": [
+          5,
+          1,
+          384
+        ],
+        "dev/null": [
+          1,
+          3,
+          438
+        ]
+      },
+      "entries": 163,
+      "regular_files": {
+        "etc/tb371fc-fresh-minimal.json": {
+          "bytes": 606,
+          "sha256": "7f388746336de4568be8821193a84eace0e799d71fff8c9b219382f20eababb8"
+        },
+        "init": {
+          "bytes": 27008,
+          "sha256": "62b95aad5fb6dd63d6ef01051c839240f4fe27269ef5ab4686160c86afd0fa61"
+        },
+        "negative/autofs4-unsigned.ko": {
+          "bytes": 95992,
+          "sha256": "408a21a1b367af7a11fc841422bb6815f72e4be8b61d11c4cdb98156b440406b"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/crypto/michael_mic.ko": {
+          "bytes": 9569,
+          "sha256": "7d1a66a3727d59b24951854e2aaec8f1bd00133319d5c162c95654d9e9b4fc22"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/base/regmap/regmap-sdw.ko": {
+          "bytes": 14385,
+          "sha256": "64ee7b6f099049145c9d8ea517bfbc1bd2ac687b1bb22064142224ef6ff31e79"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/bluetooth/btqca.ko": {
+          "bytes": 42601,
+          "sha256": "845598f8ec669eef7e816edc4217abef345d40660af6d1ba9260b5073a975ea4"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/bluetooth/hci_uart.ko": {
+          "bytes": 140473,
+          "sha256": "3432358224461aa0c8646059fa078583c8cecf742316bc0bce56ba9a9cb1d61d"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/camcc-sm8250.ko": {
+          "bytes": 75497,
+          "sha256": "aad95b484d8af99a7cff4c6ea584d0a4171e3404cd7a64b8e4a3af7dbcc0afd4"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/dispcc-sm8250.ko": {
+          "bytes": 49585,
+          "sha256": "df71a653ca4efdbd77fcb7da6d203c4fde51077f22007961c57faca0c149e15f"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/clk/qcom/videocc-sm8250.ko": {
+          "bytes": 24441,
+          "sha256": "514ac24cc2ca25b5b6b67426e56fdd6e4d300b4a769bba533b0dc6f3629b334e"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/gpu/drm/panel/panel-novatek-nt36523.ko": {
+          "bytes": 218497,
+          "sha256": "f4b5f3653e2ba9b2fb9472af17139487c81f1bf192975bd432507d123817530a"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/gpu/drm/virtio/virtio-gpu.ko": {
+          "bytes": 160137,
+          "sha256": "f81cc28967cfb7f365613da00f2fb153e7b019f8ab9142565c58e3fe5cb26a11"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/i2c/busses/i2c-qcom-cci.ko": {
+          "bytes": 27017,
+          "sha256": "afdbe4390e85c384ce8c13a0ddfe2c20a51dcff6dd67acfe3a2248cda29d7889"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/misc/pm8941-pwrkey.ko": {
+          "bytes": 21537,
+          "sha256": "c7fe6d64ab23251fc9d9a89177ff101d520c6ecf9cbc290ff5d78520eb7eebdc"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/touchscreen/novatek-nvt-ts.ko": {
+          "bytes": 16801,
+          "sha256": "cb663fdea9f2b5765ecd4ce4fcbc350c3af5bb72c18ba81c271bc5e293caf4aa"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/input/touchscreen/nt36523/nt36523_ts.ko": {
+          "bytes": 103433,
+          "sha256": "cf9a803250f7d721360cfa3c72e079e9d0760952fb2b53d9f7b834019de0760f"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/icc-bcm-voter.ko": {
+          "bytes": 17337,
+          "sha256": "f229688fa3e983d8d7a90061805643b93bcf5769bacf3ddf437252239c4fa8a1"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/icc-rpmh.ko": {
+          "bytes": 17297,
+          "sha256": "ab282d21f15b32c337adb3e4e47bd9722d44680630a96040dbc12a77e2c98850"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/interconnect_qcom.ko": {
+          "bytes": 7209,
+          "sha256": "0f3186f1883372b6fffa184bf849cc859554a260c9bcfbfaaaba7d1b81502277"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/interconnect/qcom/qnoc-sm8250.ko": {
+          "bytes": 96769,
+          "sha256": "e9884fe48eda557357ca7c203cc2c0696ac6fe2a3b0e4b7f7a01cbba451c4c92"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/common/videobuf2/videobuf2-dma-contig.ko": {
+          "bytes": 29369,
+          "sha256": "457e7fc94cacd2de24c85dd77a7915c0a983fd4fc092fb1074355329d98a2095"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/i2c/gc08a3.ko": {
+          "bytes": 37121,
+          "sha256": "7baa1441d9f111d73879e33f0745c34a3fc5217cecf118c49a5762b7f595c64a"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/camss/qcom-camss.ko": {
+          "bytes": 405249,
+          "sha256": "23fa9796eee1be0f0ef396c3a5d5f1df67f641677b3a0af429a6d8818b2957ec"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-core.ko": {
+          "bytes": 252217,
+          "sha256": "fdb6e5245a2dc10f5ad172620d4cb35690911ed2815a9b537ca6cd7bf1cc5635"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-dec.ko": {
+          "bytes": 71609,
+          "sha256": "8cd0b263ffee44a3e50d757a7a123aae9966b7d64f9e42cade18bb92809fce91"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/platform/qcom/venus/venus-enc.ko": {
+          "bytes": 71009,
+          "sha256": "e0dac0ec089115aebf9493cabb7e738558af4ce12ae46a89ff716ba0220eb545"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/v4l2-core/v4l2-cci.ko": {
+          "bytes": 11553,
+          "sha256": "0c2c2a7e9804c5396a6b15de75ae65daa9cad65368cf562a614a595ceaa91606"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko": {
+          "bytes": 69409,
+          "sha256": "e0ab3e089d90983a92ac2bd0f89089335333daef2fb17d3946f997f83764758e"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/usb/r8152.ko": {
+          "bytes": 219857,
+          "sha256": "a3549bd99404c0d0c9bb052844226aa4f5dbf43029d1de870c7504893eeeda38"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/usb/r8153_ecm.ko": {
+          "bytes": 12169,
+          "sha256": "0fc977989a5f95c705b4bb40fa9ae697b680e2e69a7730202ed69615c35237b0"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath.ko": {
+          "bytes": 91961,
+          "sha256": "8de27789a85549b0e41fd3bc5787bed84b9d03f9a283005b9e754495d35f7921"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath11k/ath11k.ko": {
+          "bytes": 1051057,
+          "sha256": "4b55fdb578185d272a6357df402c737719122642eb726a91ae91a06ea05f4665"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/ath11k/ath11k_pci.ko": {
+          "bytes": 108121,
+          "sha256": "781dde00e9ac9bd4f08dc6b19214e14733466fc66bf285cb7244591954982eba"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/net/wireless/ath/wil6210/wil6210.ko": {
+          "bytes": 898793,
+          "sha256": "bfad6024eb040e1fea0e8fda50dec37c1ead7dcd6d76fd5602d8bbb9629f1a2c"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pci/pwrctl/pci-pwrctl-core.ko": {
+          "bytes": 12361,
+          "sha256": "b13d06b98bdb4c6650765b07d0baaec45edd49f6b5ae86c64327af6d0912622a"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pci/pwrctl/pci-pwrctl-pwrseq.ko": {
+          "bytes": 12593,
+          "sha256": "ab9adf3e2922b1c5df721cc9081be6e6742cfeffc11686c982840c7000425fa3"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/phy/qualcomm/phy-qcom-qmp-pcie.ko": {
+          "bytes": 199553,
+          "sha256": "e5506e4ff10c7578e032e36c114e25b13fe9dc7ee04bdd626a569e737b36f9f8"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/phy/qualcomm/phy-qcom-snps-femto-v2.ko": {
+          "bytes": 26257,
+          "sha256": "5294194656bfc057f11224422be60ce02a78e01bb9414b08292280c3f43bc233"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pinctrl/qcom/pinctrl-lpass-lpi.ko": {
+          "bytes": 22265,
+          "sha256": "1cf634a48cbe8831745c53e53078e2f98491b833ebe038be168c416e2d5afad3"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.ko": {
+          "bytes": 15241,
+          "sha256": "286ef8ce2ce58da29c2e777e803caef82dbbed6b8a016ec4c2a1b2479d0ea0d7"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/power/sequencing/pwrseq-core.ko": {
+          "bytes": 35985,
+          "sha256": "c1203731af458cf22963d1786ff1eafbdc76a92460c2bbeaadc3623570c6823d"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/power/sequencing/pwrseq-qcom-wcn.ko": {
+          "bytes": 20625,
+          "sha256": "469ac072839bb2797e4c0947488ceaa62334374d5a064028eebfac4780068ab6"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/regulator/qcom-rpmh-regulator.ko": {
+          "bytes": 106065,
+          "sha256": "b971b974cf9bca13e90505904760ff1145461782ab578f2f4385a3152cdb19e0"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_common.ko": {
+          "bytes": 26257,
+          "sha256": "d7b200937c45b46c49a63d32a28f1e8e1a0c5f5ac01098aa0cea55ffe686eba4"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_pil_info.ko": {
+          "bytes": 10769,
+          "sha256": "fa06a0eae5905bbf2c4ef385762bb9dac376ffbbaee5f8f7947d4928f1c04fba"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_q6v5.ko": {
+          "bytes": 19329,
+          "sha256": "3fd9363645031333dc9a93e7577cb4333ce0141bdc95dd4217e117e18760883a"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_q6v5_pas.ko": {
+          "bytes": 71833,
+          "sha256": "c6cf1c4311584e477bb664c69689acac2ab1dc56236ed47d32e8573c831a14c0"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/remoteproc/qcom_sysmon.ko": {
+          "bytes": 32161,
+          "sha256": "8dfd9f59c8de07d3349f6c1c13eda78c2d0df0bc24a966c9458e4fd602479879"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/apr.ko": {
+          "bytes": 31825,
+          "sha256": "0955b4b6442edfe4a1b08064d7322dedcdb4e2ae0abd8681ea5a40987ed13f27"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/pdr_interface.ko": {
+          "bytes": 29057,
+          "sha256": "d2c5c62d355e633f7cabce8ee111b248a73450dd8688223e9c5fca9062b7b918"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/qcom_pdr_msg.ko": {
+          "bytes": 13097,
+          "sha256": "83264b8516d463ddb84dafb33cf019fa01c7c9a28fd7e1b5d7e09852da9062d9"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soc/qcom/qmi_helpers.ko": {
+          "bytes": 35473,
+          "sha256": "c3cf73849f59c8af70f8d2dd8317476ec8d87b061723027eafb4b52bbe58488e"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soundwire/soundwire-bus.ko": {
+          "bytes": 184801,
+          "sha256": "75ce0b333d88fc13b3a5c8d9921516f2ade28b4d873e53da25ac138e3f74d12c"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/soundwire/soundwire-qcom.ko": {
+          "bytes": 57721,
+          "sha256": "df9669923f0a1907fdb9f69cd7d2b2bcebefb7b46f96eca84b6e3a0d33e864e3"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/usb/dwc3/dwc3-qcom.ko": {
+          "bytes": 31161,
+          "sha256": "1ae0538711573217ec4c9cf639241105adcd56cace4ab33571a00c5af46e5a23"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/video/backlight/tb371fc-ktz8866.ko": {
+          "bytes": 14665,
+          "sha256": "1688b7a41b59126a8abf986ad53d419eae05db6d92f8c34deef3045e8a200e51"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/virtio/virtio_dma_buf.ko": {
+          "bytes": 8561,
+          "sha256": "a8afec316689e2a2fa16f614274fa6aaf49502f5cf529c6de77f2df3f63fe119"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/watchdog/qcom-wdt.ko": {
+          "bytes": 18505,
+          "sha256": "369858931a6184310f6f2e3fd5169b4c3d01648d1da6be18145f3646733b1850"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/drivers/watchdog/watchdog.ko": {
+          "bytes": 61649,
+          "sha256": "046f0bf58ec13b5c0b0fbb4e8ae77d6e207ebfcb172cd560fe5636bc0ab00670"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/fs/autofs/autofs4.ko": {
+          "bytes": 96713,
+          "sha256": "a3577978e82fe553e10fd3f8cbe1fcdb5bb7cb6b754525b50d3ca1af77545a0d"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/net/mac80211/mac80211.ko": {
+          "bytes": 1821577,
+          "sha256": "5d44dbf7c02843822ee76dd3825426d460fd07e546d47c336119d166a9c7c0ab"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/net/wireless/cfg80211.ko": {
+          "bytes": 1842537,
+          "sha256": "9c7f366be6b616eeb8320f1f16a38fd4165583ada0d0d7204bb722515ad6caa3"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-macro-common.ko": {
+          "bytes": 11737,
+          "sha256": "f36fca8d37e6d47b34780858456153bb96dfe9f9206aa0249c5f7f0dc6a38d04"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-rx-macro.ko": {
+          "bytes": 172521,
+          "sha256": "c83b57425662fe839edc8695ed554a3c7e3a79bc1613b9efeb3d41fbbe1bbad7"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-tx-macro.ko": {
+          "bytes": 156313,
+          "sha256": "4b2b56d3a00fcbf021d96126ae943af6d0859e1db33da7ba5804395b21c50c39"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-lpass-va-macro.ko": {
+          "bytes": 82481,
+          "sha256": "9b56ec68bac4702ea9a86ff51e18bedd4620dbef22e7b07f10d87b1e14cf707d"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd-classh.ko": {
+          "bytes": 23193,
+          "sha256": "d7997467592bf58116c3f19394b41ec99ba63c572e10e2e0a4600042b1b96e7d"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd-mbhc.ko": {
+          "bytes": 51561,
+          "sha256": "4d707e032de7489e724582a6d8eff5bdc2ea2ac9d98f524b70e2c733d54ec0f5"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd938x-sdw.ko": {
+          "bytes": 36481,
+          "sha256": "f4002bf83708c98da56c47ccff83f781e6cebc39f1af64b7bc3a664d018cfb91"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/codecs/snd-soc-wcd938x.ko": {
+          "bytes": 163401,
+          "sha256": "95a35a99f3ea0d32879c7d62cfeab0ac77f76d4e3bbd63a3868055b9f202ac69"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6adm.ko": {
+          "bytes": 25713,
+          "sha256": "870cdf22d548f3579f3bb252aae82f53e88aff35bcb25ae9ef81d67f0da9e9cb"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe-clocks.ko": {
+          "bytes": 14225,
+          "sha256": "5b473ae02707d0d090da7c8a4ba118df3ae525f9b1306c26946174b286bd4ae9"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe-dai.ko": {
+          "bytes": 94569,
+          "sha256": "38373af33da3cefb50c0e2323cf97f3b13f6414c6081f983a45dc4ab987d5a13"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6afe.ko": {
+          "bytes": 37665,
+          "sha256": "506fb06fc67d7c3dd2a97df7270a72a7104a82b1fc0575ec6a8cad8f781f948e"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6apm-dai.ko": {
+          "bytes": 42553,
+          "sha256": "b228d4dcb298db8bc5ec7c47160b69b9eb7ec02c5fb9b3c670356c938d20b7a2"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6apm-lpass-dais.ko": {
+          "bytes": 19321,
+          "sha256": "92d64acbbd642ea766787b41f01313e23c9821b877add118f044dec27371962e"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6asm-dai.ko": {
+          "bytes": 55953,
+          "sha256": "8f1f2ede190556bcbbe3b47771cf9ea6838ca3c0bd79a856399b2145bdb3f125"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6asm.ko": {
+          "bytes": 47769,
+          "sha256": "19c086c41b408597f22319cc9dc1950b5bebeaea2d8c135a9bda76120c0ed4e6"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6core.ko": {
+          "bytes": 18249,
+          "sha256": "b103347dcc1db5520f77b82656cd887e901a436a31a612d75b461950f29966d0"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6prm-clocks.ko": {
+          "bytes": 12761,
+          "sha256": "d7f576725e7623ee7a0ef2496166a5a52477412be23b793f8b7902dfa7a6f977"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6prm.ko": {
+          "bytes": 15729,
+          "sha256": "4e31e106a9b813e4c160a576ccddbb5092d94b1aad28f6b827f6ee040b8067aa"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/q6routing.ko": {
+          "bytes": 594353,
+          "sha256": "fdff38ae75ec1b3d19d8fe4b3f8e7727d9c9edad1f654c6af23a6c20e1f0c386"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/snd-q6apm.ko": {
+          "bytes": 80401,
+          "sha256": "b12b77af26f2055133f907e2fa7021569e7bf31b1b24322b9d58bb1a17d6913e"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/qdsp6/snd-q6dsp-common.ko": {
+          "bytes": 55017,
+          "sha256": "7c4509525e23fcf0d76b59f83eb1f05f3a06069026fc157ae06e22efe70fd763"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-qcom-common.ko": {
+          "bytes": 18721,
+          "sha256": "7da15f96757d276a11bef3affe8239513afc3f5c0451745cb69c6852f89291e8"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-qcom-sdw.ko": {
+          "bytes": 11401,
+          "sha256": "60445d97fe6aedd10061b81004fcfe1ad0c0b957e8d0d5af2a8c1760b322aa0b"
+        },
+        "usr/lib/modules/6.12.114-tb371fc-research7-rpmh-clock/kernel/sound/soc/qcom/snd-soc-sm8250.ko": {
+          "bytes": 14409,
+          "sha256": "fd8eeaafabb38ade548d9a622aaa2d51415582f1a8fab901a338079bcfcd2c5a"
+        }
+      }
+    }
+  },
+  "kernel_build_completed": true,
+  "kernel_construction_profile": "#50 development source02/kernel02",
+  "kernel_receipt": {
+    "bytes": 95061,
+    "sha256": "ff6849bfb537b9037d268616b7aabcea254bbd9ca10672068e1e7f1a57a61d68"
+  },
+  "members": [
+    {
+      "bytes": 119410,
+      "path": "copy-provenance/host-copy-result.json",
+      "sha256": "bf666bede7eb5bf8976c907b41150c52cd44c1004f6c173a9a5500a66dbc1751"
+    },
+    {
+      "bytes": 95061,
+      "path": "kernel/build-result.json",
+      "sha256": "ff6849bfb537b9037d268616b7aabcea254bbd9ca10672068e1e7f1a57a61d68"
+    },
+    {
+      "bytes": 257,
+      "path": "kernel/configuration.json",
+      "sha256": "c17729f4597368563630849b2e6895aeb4ed9147c17c4fdb338809985412fb2c"
+    },
+    {
+      "bytes": 400,
+      "path": "kernel/diagnostic-dtb.log",
+      "sha256": "fb5aaf14162d3d27a5f76bb5bed9a19fc8258e4ba1920c1c8f4300aa85b28a61"
+    },
+    {
+      "bytes": 4104,
+      "path": "kernel/expected-module-paths.json",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    },
+    {
+      "bytes": 186413,
+      "path": "kernel/kernel-modules.log",
+      "sha256": "4f99d4019ee17c0b96b1e9262e251f0e59d59ac7ccf272c5951a5ae13a970c8c"
+    },
+    {
+      "bytes": 223595,
+      "path": "kernel/kernel.config",
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+    },
+    {
+      "bytes": 524,
+      "path": "kernel/ktz-regulator-import.log",
+      "sha256": "d6ee946bdd106a2153055e7f3b0892f4c990b3d7f8a47449a3c04a381590e96f"
+    },
+    {
+      "bytes": 50001,
+      "path": "kernel/module-abi.json",
+      "sha256": "cf9579d40a8e42ece2ba409dd736664308432659254943895792c60e6107df7f"
+    },
+    {
+      "bytes": 94565,
+      "path": "kernel/module-signatures.json",
+      "sha256": "4e1718de87ee81b95901d30ee616365f4126bbc6c3300f8b7b003b4383d2a25e"
+    },
+    {
+      "bytes": 39946,
+      "path": "kernel/modules-install.log",
+      "sha256": "9568e796eacf49324c2709e716f941f0066da7d4641e17158b881ea88651dab2"
+    },
+    {
+      "bytes": 824,
+      "path": "kernel/olddefconfig.log",
+      "sha256": "418e6de030a5ae341a5820c14f22c0adf3aee748d2d494bb1cc506bb9725b303"
+    },
+    {
+      "bytes": 8762897,
+      "path": "kernel/outer-result.json",
+      "sha256": "5fab4ff9de5c61f663d24b3147de73db395fcce9c944b4185b7b6616aa58d194"
+    },
+    {
+      "bytes": 1324,
+      "path": "kernel/signing-cert.der",
+      "sha256": "cd8a0190a2bbb8f8ca6a7721d97a97be6650ae1b8875a4571b83ef792cc6a68b"
+    },
+    {
+      "bytes": 118,
+      "path": "kernel/toolchain-clang.log",
+      "sha256": "d55fcb3e9abb393ac95ffffa5fe52c13c79abead018abb911a0f46a324b0f91d"
+    },
+    {
+      "bytes": 48,
+      "path": "kernel/toolchain-ld-lld.log",
+      "sha256": "e3d624696544a4d73ac6c4f364ddf6f6fbcd9b1b959025c7997f02fe2ffa4a13"
+    },
+    {
+      "bytes": 6,
+      "path": "kernel/toolchain-pahole.log",
+      "sha256": "fc151023d2b883ab5535ed5fde59110788a12fa1e6f179a30992d81bee72c311"
+    },
+    {
+      "bytes": 131,
+      "path": "kernel/verify-current-source.log",
+      "sha256": "2ca6f7dd179119ec496c2924f3ad971f67a1a0323d6a63332b17e832bf68be51"
+    },
+    {
+      "bytes": 131,
+      "path": "kernel/verify-final-source.log",
+      "sha256": "2ca6f7dd179119ec496c2924f3ad971f67a1a0323d6a63332b17e832bf68be51"
+    },
+    {
+      "bytes": 131,
+      "path": "kernel/verify-retained-source.log",
+      "sha256": "0e7388f9e7184b8e20cf47fc35446ec78d8cd264cfc7e71f5646bcf86e54b54f"
+    },
+    {
+      "bytes": 22548,
+      "path": "minimal01/build_fresh_minimal_initrd.py",
+      "sha256": "b977e3dfc6a420eef1fde304290955422d246373f1f3a70193fbfbd59c0e5fa0"
+    },
+    {
+      "bytes": 698,
+      "path": "minimal01/minimal-result.json",
+      "sha256": "08af674306a97b5ea086aed5a07637b689293bd0c0bb051e3822dbbe8d33648a"
+    },
+    {
+      "bytes": 23065,
+      "path": "minimal02/build_fresh_minimal_initrd.py",
+      "sha256": "16a2e9a11e20beaa6cd46c1b85755a653b289affd562b34fe899efc79260d0a1"
+    },
+    {
+      "bytes": 55565,
+      "path": "minimal02/minimal-result.json",
+      "sha256": "6bef6875877ed68d8eb51c23948c24ad9d639dba9a4553a29e3e61f2b90d5a1d"
+    },
+    {
+      "bytes": 0,
+      "path": "minimal03/001-compile-static-pid1.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "minimal03/001-compile-static-pid1.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "minimal03/002-self-test-aarch64-sha256.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 78,
+      "path": "minimal03/002-self-test-aarch64-sha256.stdout",
+      "sha256": "9943bd3f276e90467a049b0f6be7990716e87945a220e2aa7900f7dffc328195"
+    },
+    {
+      "bytes": 16557,
+      "path": "minimal03/fresh_minimal_payloads.h",
+      "sha256": "999b5fa8bd907b7fce4cd53043481e754b3044322b3644c2e988bcd79b122fa6"
+    },
+    {
+      "bytes": 27008,
+      "path": "minimal03/init",
+      "sha256": "62b95aad5fb6dd63d6ef01051c839240f4fe27269ef5ab4686160c86afd0fa61"
+    },
+    {
+      "bytes": 145827,
+      "path": "minimal03/minimal-result.json",
+      "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61"
+    },
+    {
+      "bytes": 17493,
+      "path": "restart/qualify-restarted-kernel01.py",
+      "sha256": "0674567f445149b34b121ae733db80e64a79c4cfaecfd8c57c7bc40405684b9e"
+    },
+    {
+      "bytes": 1281,
+      "path": "restart/restart-consumer-helper-transfer01.json",
+      "sha256": "cef54a2abe0efea870bfa589ac026207e8902674ddc53b5160a77a24f741ed7a"
+    },
+    {
+      "bytes": 1281,
+      "path": "restart/restart-consumer-helper-transfer02.json",
+      "sha256": "ff106c765e46296209c7e8ca732e265d27f81e57b479148abd174e3ab141e109"
+    },
+    {
+      "bytes": 213,
+      "path": "restart/restart-consumption-preflight-01-1c9330.json",
+      "sha256": "8efa03beecbc6312a55b3e9218a6fa64cebdb02488ab379526f0a74b1027208e"
+    },
+    {
+      "bytes": 73643,
+      "path": "restart/restart-consumption-preflight-02-1c9330.json",
+      "sha256": "30acc5067e101265bb5fc8861631eba56793590e82285d91d2087a400b969d5c"
+    },
+    {
+      "bytes": 1827,
+      "path": "restart/restart-consumption-preflight01-console.log",
+      "sha256": "538f315d52bfc7a7aac43db108c52dfa1c1e13132cc55a39a2faf05b0d1536cf"
+    },
+    {
+      "bytes": 28,
+      "path": "restart/restart-consumption-preflight02-console.log",
+      "sha256": "120584c1bd59b7c417c779e9e3540bd3fc4f2bf7536532bda6b255902ca06b49"
+    },
+    {
+      "bytes": 1307,
+      "path": "restart/restart-guest-runner-transfer01.json",
+      "sha256": "441a6f268d4bca5f3336524931a0e55770a6ce25a0ba9475bb4c8b5d03a8dbe6"
+    },
+    {
+      "bytes": 1336,
+      "path": "restart/restart-host-snapshot01-1c9330.json",
+      "sha256": "7ee7af02669a9f100256ff266df43e742acdc572ad1abbd4d21a1668d64863d2"
+    },
+    {
+      "bytes": 1448,
+      "path": "restart/restart-host-snapshot02-1c9330.json",
+      "sha256": "64220addad35f678c7f5f1a2a06bcaa5504b2b48fc814f599be4564922c6a862"
+    },
+    {
+      "bytes": 1586,
+      "path": "restart/restart-host-snapshot03-1c9330.json",
+      "sha256": "59799837a3b785da8852e31ff1044b097bbfc7df5435379c1d0cf2b6ed1336bf"
+    },
+    {
+      "bytes": 1888,
+      "path": "restart/restart-live-epoch-observation01.json",
+      "sha256": "78f8b51183d7fbc0bcb23e5a81ad14f6a03aafae9ea9a24eeeb4d553af3ea9b8"
+    },
+    {
+      "bytes": 5387,
+      "path": "restart/restart-tool-observation01-1c9330.json",
+      "sha256": "a9708a13d52d42588a9a9c701d363869bec6cbf6b155da6d5c116ecd70bcddab"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-a77/001-loader-closure.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1275,
+      "path": "runtime-a77/001-loader-closure.stdout",
+      "sha256": "48aec549dd9cc80ffe8b8d38364d648c8444d3fd5b8dd5ad42681d39a89574f0"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-a77/002-qemu-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 101,
+      "path": "runtime-a77/002-qemu-version.stdout",
+      "sha256": "4d3f6aed38d7ef3fdadbf8d5fe081e9ff0e88fd9e7faa3f3d65025103380d84c"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-a77/003-qemu-machines.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1153,
+      "path": "runtime-a77/003-qemu-machines.stdout",
+      "sha256": "1ca361e9f5679e42864a9865064989e1ebbd2774e2ae703b1aad0e9ca9b70532"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-a77/004-qemu-cpus.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 455,
+      "path": "runtime-a77/004-qemu-cpus.stdout",
+      "sha256": "4d2eadeab0d044d3270a9134a7e8f776ebf86c8e8121ac10bb4b74fe55aa2d42"
+    },
+    {
+      "bytes": 6022,
+      "path": "runtime-a77/prepare-runtime.py",
+      "sha256": "f5d6a7b5f5b2ccf28674a9592a6bfd6ac9f425f19eb4b81e6439bcdca96de5db"
+    },
+    {
+      "bytes": 6336,
+      "path": "runtime-a77/runtime-manifest001.json",
+      "sha256": "fca43fc8bd17531d3c411f4549c58e18973250236dea3e730c55773ae8dd7bcd"
+    },
+    {
+      "bytes": 17190,
+      "path": "runtime-a77/runtime-result.json",
+      "sha256": "bdf6c5f67b585d0b5d9263b1da8ea6848a2e161644bacd5f931a0e533bea5171"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-board/001-loader-closure.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1359,
+      "path": "runtime-board/001-loader-closure.stdout",
+      "sha256": "47353abe91731450dff3c8b741d25536f4fb75b880ffdc06f76222620de2ed51"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-board/002-qemu-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 101,
+      "path": "runtime-board/002-qemu-version.stdout",
+      "sha256": "4d3f6aed38d7ef3fdadbf8d5fe081e9ff0e88fd9e7faa3f3d65025103380d84c"
+    },
+    {
+      "bytes": 0,
+      "path": "runtime-board/003-qemu-machines.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 204,
+      "path": "runtime-board/003-qemu-machines.stdout",
+      "sha256": "fe47a0568fd0638626b9d79d3bbb1779ce4904acf06d8c8c1bf265f6f5a0f0e0"
+    },
+    {
+      "bytes": 5762,
+      "path": "runtime-board/prepare-runtime.py",
+      "sha256": "fb80a14c1667152ae1aa5784fcd0645c5a63cc96b8d21a7f08cf3278ef9540d7"
+    },
+    {
+      "bytes": 6818,
+      "path": "runtime-board/runtime-manifest001.json",
+      "sha256": "6e037ba4c46d05952d9dbf0a89f034e0f6726d277afcf3ba94bb8b30521fcc0d"
+    },
+    {
+      "bytes": 17416,
+      "path": "runtime-board/runtime-result.json",
+      "sha256": "98731817b7c4caef20bde58a4cc6bd61ff66b23077c26b7fd8a3aadb43cd5930"
+    },
+    {
+      "bytes": 2509,
+      "path": "tests/minimal-builder-tests04.log",
+      "sha256": "f4856184545e6138980baec19128c880c673cc264d27a770ee0b396abd0e9e9e"
+    },
+    {
+      "bytes": 980,
+      "path": "tests/original-guest-ledger-tests01.log",
+      "sha256": "58c0b0d2f4db8dc02edd102fa2c639cbdf94d42e5462e87286039805db69039b"
+    },
+    {
+      "bytes": 2130,
+      "path": "tests/restart-consumer-tests02.log",
+      "sha256": "5c41a4e7e4eadf6a7d7c3459e117bc6412f2cde8d53032949b14a2cb9547b356"
+    },
+    {
+      "bytes": 980,
+      "path": "tests/restart-guest-ledger-tests02.log",
+      "sha256": "58c0b0d2f4db8dc02edd102fa2c639cbdf94d42e5462e87286039805db69039b"
+    },
+    {
+      "bytes": 2173,
+      "path": "virt01/console.log",
+      "sha256": "b1659581c26ee9351a2f146c75f084c34d1f52b72c9b932fbf8054a3adf8e3b8"
+    },
+    {
+      "bytes": 675,
+      "path": "virt01/guest-result.json",
+      "sha256": "cf3b31cdd2bd70f1424072462f64798c6f5d0739dc0ec8ed559ae968fbc3f849"
+    },
+    {
+      "bytes": 2,
+      "path": "virt01/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 3900,
+      "path": "virt02/console.log",
+      "sha256": "4db56adb1af25195ddf6563c85bdea5ba67ae99a0f90862500af1117ef9b4087"
+    },
+    {
+      "bytes": 78939,
+      "path": "virt02/guest-result.json",
+      "sha256": "8e6a147319073766c7e1e5ab34c980cf05da09e3c984b47f85d56efd98d84a7a"
+    },
+    {
+      "bytes": 2,
+      "path": "virt02/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 231,
+      "path": "virt02/qemu.stderr",
+      "sha256": "ccf15b0e19b631b27e21d1ffb88f208417911d474d117f5c689bcc91caa7812a"
+    },
+    {
+      "bytes": 0,
+      "path": "virt02/serial.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "minimal_initrd_completed": true,
+  "minimal_receipt": {
+    "bytes": 145827,
+    "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61"
+  },
+  "module_count": 84,
+  "native_board_tested": false,
+  "offline_module_abi_verified": true,
+  "offline_module_signatures_verified": true,
+  "physical_device_tested": false,
+  "private_key_read": false,
+  "public_certificate": {
+    "bytes": 1324,
+    "sha256": "cd8a0190a2bbb8f8ca6a7721d97a97be6650ae1b8875a4571b83ef792cc6a68b"
+  },
+  "publication_base_commit": "08279ba731cacbea59d97f0800abd1f40704b26d",
+  "publication_base_tree": "6e776feeb8e6b2b9669c33906433e6508d0ba62c",
+  "restart_preflight": {
+    "bytes": 73643,
+    "sha256": "30acc5067e101265bb5fc8861631eba56793590e82285d91d2087a400b969d5c"
+  },
+  "schema": "tb371fc-fresh-kernel-minimal-public-evidence-v1",
+  "selinux_runtime_qualified": false,
+  "source_inventory": {
+    "bytes": 17407395,
+    "sha256": "7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"
+  },
+  "system_guest_runtime_qualified": false,
+  "virt02_status": "QEMU exited 1 before QMP: global cortex-a77 registration did not admit it to the virt machine allowlist"
+}

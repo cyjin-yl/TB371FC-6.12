@@ -1,0 +1,41 @@
+name: Fresh kernel minimal diagnostic contracts
+on:
+  pull_request:
+    paths:
+      - .github/workflows/fresh-minimal-diagnostic.yml
+      - scripts/research/system-kernel/research7-rpmh-clock/build_fresh_minimal_initrd.py
+      - scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_init.c
+      - scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_initrd.py
+      - scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/qualify_restarted_kernel.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_restarted_kernel.py
+  push:
+    paths:
+      - .github/workflows/fresh-minimal-diagnostic.yml
+      - scripts/research/system-kernel/research7-rpmh-clock/build_fresh_minimal_initrd.py
+      - scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_init.c
+      - scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_initrd.py
+      - scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest*.py
+      - scripts/research/system-kernel/research7-rpmh-clock/qualify_restarted_kernel.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_restarted_kernel.py
+permissions:
+  contents: read
+jobs:
+  minimal-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Exercise archive, dependency, ledger and restart rejection cases
+        shell: bash
+        run: |
+          tb371fc_python=$(command -v python3)
+          sudo -n mkdir -p /work/restart-consumer-fixtures01-1c9330
+          for tb371fc_test in test_fresh_minimal_initrd.py test_fresh_minimal_guest.py test_restarted_kernel.py test_fresh_minimal_guest_after_restart.py; do
+            sudo -n "$tb371fc_python" -B "scripts/research/system-kernel/research7-rpmh-clock/$tb371fc_test" -v
+          done
