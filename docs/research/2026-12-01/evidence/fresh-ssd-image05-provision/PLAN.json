@@ -1,0 +1,41 @@
+{
+  "bind_target": "/build-hwen-ssd-91bf",
+  "ct_bind_source": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02",
+  "entrypoint_executed": false,
+  "fixed_output": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-provision04",
+  "fresh_output_required_by_existing_mkdir": true,
+  "image_input": {
+    "dockerfile_sha256": "03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14",
+    "host_budget_seconds": 7500,
+    "image_build_timeout_seconds": 7200,
+    "image_id": null,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build05/host-result.json",
+    "recipe_sha256": "6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28",
+    "required_external_arguments": [
+      "--image-build-sha256",
+      "--image-id"
+    ],
+    "sha256": null,
+    "tag": "tb371fc-hwen-public-tools:91bf-02"
+  },
+  "new_instance_name": "tb371fc-recovery-ssd-20261130-91bf-02",
+  "no_live_image_or_namespace_claim": true,
+  "preserved_constraints": [
+    "seven lifecycle AST definitions",
+    "all module constants and embedded CT programs",
+    "three old instance exact identities",
+    "same new runtime02 name and bind",
+    "read-only rootfs",
+    "bridge network",
+    "12 GiB new memory limit",
+    "32 GiB precreation disk floor",
+    "12 GiB running disk floor",
+    "single writable SSD bind",
+    "no automatic retry",
+    "six clean image-build clients"
+  ],
+  "provisioning_executed": false,
+  "schema": "tb371fc-hwen-ssd-provision-image05-source-preparation-v1",
+  "source_only": true,
+  "tools_binding_modified": false
+}

@@ -1,0 +1,130 @@
+{
+  "actual_provision_executed_by_this_preparation": false,
+  "complete": true,
+  "files_excluding_manifest": [
+    {
+      "bytes": 29173,
+      "git_blob_sha": "bda2f338d8d000d1a863a20eb7f410174f1ebae2",
+      "mode": "100644",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-image05-provision/provision_tools_ssd02_image05.py",
+      "sha256": "9a5a656fa9e3340a66316f1e22a9d7aee770a11a4cb21b967465c1c452fcb7ba",
+      "source": {
+        "bytes": 29173,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/provision_tools_ssd02_image05.py",
+        "sha256": "9a5a656fa9e3340a66316f1e22a9d7aee770a11a4cb21b967465c1c452fcb7ba",
+        "stat": {
+          "st_ctime_ns": 1796102329414821082,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3524196,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102329414821082,
+          "st_nlink": 1,
+          "st_size": 29173,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2391,
+      "git_blob_sha": "ca92e0308dbd871fdb7b416d43eae9372b607123",
+      "mode": "100644",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-image05-provision/provision-image05.diff",
+      "sha256": "8a01b3f9ac212bd72b1d5b50e1db2ee813ebf727ecbd263fbe0a2230fb828a62",
+      "source": {
+        "bytes": 2391,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/provision-image05.diff",
+        "sha256": "8a01b3f9ac212bd72b1d5b50e1db2ee813ebf727ecbd263fbe0a2230fb828a62",
+        "stat": {
+          "st_ctime_ns": 1796102329414821082,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3524197,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102329414821082,
+          "st_nlink": 1,
+          "st_size": 2391,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3281,
+      "git_blob_sha": "bab70847c4fb97f19005a82e05e08c632c47b09a",
+      "mode": "100644",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-image05-provision/prepared-source.json",
+      "sha256": "2e7844fe4c6ab93ec3cd186d32aeed8e97d122143879bc57ce8f070df8722fe6",
+      "source": {
+        "bytes": 3281,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/prepared-source.json",
+        "sha256": "2e7844fe4c6ab93ec3cd186d32aeed8e97d122143879bc57ce8f070df8722fe6",
+        "stat": {
+          "st_ctime_ns": 1796102329416821189,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3524200,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102329416821189,
+          "st_nlink": 1,
+          "st_size": 3281,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1588,
+      "git_blob_sha": "ea3f4cfc71079d950b3dc651bf7371637926475b",
+      "mode": "100644",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-image05-provision/PLAN.json",
+      "sha256": "7a0d761b33d7cca4c65aff1f6d3603ac1fec66cbac71770cccf79b83582854ac",
+      "source": {
+        "bytes": 1588,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/PLAN.json",
+        "sha256": "7a0d761b33d7cca4c65aff1f6d3603ac1fec66cbac71770cccf79b83582854ac",
+        "stat": {
+          "st_ctime_ns": 1796102329415821136,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3524198,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102329415821136,
+          "st_nlink": 1,
+          "st_size": 1588,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1242,
+      "git_blob_sha": "97f71ba6115d74df46456be0221f03981a874cc7",
+      "mode": "100644",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-image05-provision/README.md",
+      "sha256": "3d998b8d8030d7c663e6466ce6ae49261ed81560f20e7430331665522c3f8342",
+      "source": {
+        "bytes": 1242,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation02/README.md",
+        "sha256": "3d998b8d8030d7c663e6466ce6ae49261ed81560f20e7430331665522c3f8342",
+        "stat": {
+          "st_ctime_ns": 1796102329415821136,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3524199,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102329415821136,
+          "st_nlink": 1,
+          "st_size": 1242,
+          "st_uid": 1000
+        }
+      }
+    }
+  ],
+  "new_instance_remains": "tb371fc-recovery-ssd-20261130-91bf-02",
+  "original_sources_unchanged": true,
+  "parent_repository_commit": "b66eca25d2856537e29581183ed24e95d8356604",
+  "prepared_utc": "2026-12-01T05:26:29.817987+00:00",
+  "production_tool_binding_changed": false,
+  "runtime_output_remains": "hwen-ssd-provision04",
+  "schema": "tb371fc-image05-provision-source-publication-v1",
+  "scope": "reviewed source only; required actual image ID and completed successful image05 receipt remain external inputs",
+  "source_bytes": 37675
+}
