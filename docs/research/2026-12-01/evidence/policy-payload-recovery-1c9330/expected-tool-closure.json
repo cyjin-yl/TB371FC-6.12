@@ -1,0 +1,198 @@
+{
+  "etc/group": {
+    "sha256": "4f26d10b6be334dcc52bd88a90ca36b10901d0f5bbd8426c23836c95fa02522c",
+    "size": 506,
+    "source_payload": "etc/group"
+  },
+  "etc/ld.so.cache": {
+    "sha256": "82a27d912c1958ab916d72b4d9be8ca3dc4261f9c674a1aa24459993f381bdde",
+    "size": 26311,
+    "source_payload": "etc/ld.so.cache"
+  },
+  "etc/nsswitch.conf": {
+    "sha256": "36d4629defe53f0fe01b1578296b3cd411272f888643785716a439370e67166b",
+    "size": 639,
+    "source_payload": "etc/authselect/nsswitch.conf"
+  },
+  "etc/passwd": {
+    "sha256": "2e849193aba3276b14bd939879481c6c1c312d57d4fd8b29d74b3236d59f1417",
+    "size": 1074,
+    "source_payload": "etc/passwd"
+  },
+  "usr/lib/ld-linux-aarch64.so.1": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [],
+    "sha256": "8821728d15728a7046deef6d4183fb343716901e0e8119fff53d6b51e2605547",
+    "size": 928784,
+    "source_payload": "usr/lib/ld-linux-aarch64.so.1"
+  },
+  "usr/lib64/libaudit.so.1": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libcap-ng.so.0",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "88efd5f05e1e0fea194f8195d0c5d3b03bf7b72b58000262ebc368451e73fa1d",
+    "size": 200496,
+    "source_payload": "usr/lib64/libaudit.so.1.0.0"
+  },
+  "usr/lib64/libbz2.so.1": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "38e73d4bc01b1b318c4a0be8b3a89ed59e3d1644fa4354dd84549669ba33680f",
+    "size": 72320,
+    "source_payload": "usr/lib64/libbz2.so.1.0.8"
+  },
+  "usr/lib64/libc.so.6": {
+    "interp": [
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "mode": "0o755",
+    "needed": [
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "620f6221d0cb0a7bc7d0674bcb0682a0b42f7fb593f596f3bf646f02b10cb798",
+    "size": 2303728,
+    "source_payload": "usr/lib64/libc.so.6"
+  },
+  "usr/lib64/libcap-ng.so.0": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "611bce349ac27b2f0e83c69549d2a32f2494652e4761b26a1f5773e35d878b8e",
+    "size": 69152,
+    "source_payload": "usr/lib64/libcap-ng.so.0.0.0"
+  },
+  "usr/lib64/libgcc_s.so.1": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libc.so.6"
+    ],
+    "sha256": "ac02fe32df9084d75ea400befd249bb5de2c26a0bcd4c341a959ef805ca0890e",
+    "size": 137000,
+    "source_payload": "usr/lib64/libgcc_s-16-20260819.so.1"
+  },
+  "usr/lib64/libpcre2-8.so.0": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "7f08df34d1ea74a79d32def854357b6466187acc8e4659beeb427e553bf1c4a3",
+    "size": 662552,
+    "source_payload": "usr/lib64/libpcre2-8.so.0.15.0"
+  },
+  "usr/lib64/libselinux.so.1": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libpcre2-8.so.0",
+      "libgcc_s.so.1",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "c9edfec980b8a05666d24dc3a4e15b502431334e2c7e3adcae189402b5031f6d",
+    "size": 270480,
+    "source_payload": "usr/lib64/libselinux.so.1"
+  },
+  "usr/lib64/libsemanage.so.2": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libsepol.so.2",
+      "libaudit.so.1",
+      "libselinux.so.1",
+      "libbz2.so.1",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "246206662c92e1df56f5f4f0d173bfb1bd6f97827fa189538e0857b6dc6058e8",
+    "size": 336968,
+    "source_payload": "usr/lib64/libsemanage.so.2"
+  },
+  "usr/lib64/libsepol.so.2": {
+    "interp": [],
+    "mode": "0o755",
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "46dbfe1a088868cb3af78d5050dd0cae5b0dcc3a14f9afc583a5ea968d50693b",
+    "size": 802880,
+    "source_payload": "usr/lib64/libsepol.so.2"
+  },
+  "usr/libexec/selinux/hll/pp": {
+    "interp": [
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "mode": "0o755",
+    "needed": [
+      "libsepol.so.2",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "26dc86a640e5224c7f46297e752ec27dd30ca65418acb47025f158b860c6bde6",
+    "size": 69064,
+    "source_payload": "usr/libexec/selinux/hll/pp"
+  },
+  "usr/sbin/sefcontext_compile": {
+    "interp": [
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "mode": "0o755",
+    "needed": [
+      "libselinux.so.1",
+      "libsepol.so.2",
+      "libpcre2-8.so.0",
+      "libgcc_s.so.1",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "4a4f15badf7f975f4a10f14d5706e6f53a3765ead74531110c64da4797767936",
+    "size": 69504,
+    "source_payload": "usr/bin/sefcontext_compile"
+  },
+  "usr/sbin/semodule": {
+    "interp": [
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "mode": "0o755",
+    "needed": [
+      "libsemanage.so.2",
+      "libsepol.so.2",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "1fee7d2141b111197eb4bbcc72f626646af702c45e5f5212347e0e6c5e028029",
+    "size": 69952,
+    "source_payload": "usr/bin/semodule"
+  },
+  "usr/sbin/setfiles": {
+    "interp": [
+      "/lib/ld-linux-aarch64.so.1"
+    ],
+    "mode": "0o755",
+    "needed": [
+      "libselinux.so.1",
+      "libsepol.so.2",
+      "libaudit.so.1",
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "sha256": "75a118afe1060f2a402ac9c25498699b8b8493501bc7bd56099ee47fb0aa435b",
+    "size": 69056,
+    "source_payload": "usr/bin/setfiles"
+  }
+}

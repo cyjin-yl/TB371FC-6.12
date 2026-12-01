@@ -1,0 +1,138 @@
+{
+  "base_commit": "232c0c546c06b81be5151b04a04f677fff8fa901",
+  "base_tree": "9e96c162f56f476bf88232d33eed0768987d0425",
+  "compressed_payloads": [
+    {
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/source-inventory.json.gz",
+      "raw_bytes": 504226,
+      "raw_sha256": "b3d487c18731cbe32bdd0815dd5e6807113aa2891294f467a954b61420e4bc30"
+    },
+    {
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/policy.35.gz",
+      "raw_bytes": 3835480,
+      "raw_sha256": "250a1e13c712ac62ec60638fd208062cb1164a809a5e12b3cb6f85206b698f75"
+    }
+  ],
+  "created_utc": "2026-12-01T10:06:19.823261+00:00",
+  "evidence_only": true,
+  "guest_execution": false,
+  "historical_receipts_recreated": false,
+  "members": [
+    {
+      "bytes": 15692,
+      "git_blob_sha1": "57f4701c9555847be9f683443175bd4805a0e438",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/builder-result.json",
+      "sha256": "c28172f72c21f9435471c95093fcb91a42dd22d993a278c9e42d94edce583387"
+    },
+    {
+      "bytes": 2801,
+      "git_blob_sha1": "cf7d902f48fdbe16ed9fb696b3224d2b0c5d3166",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/container-projection.json",
+      "sha256": "97efd58409f85961ea768a004204db9098115eef25f0e372b6154db9c3049423"
+    },
+    {
+      "bytes": 2348,
+      "git_blob_sha1": "22b62475459f9cced82013303613bc93d3330b3b",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/container-restart.json",
+      "sha256": "fcb240b5c81ecb32436be3629869802c877d884217824f86b55549987dc15d46"
+    },
+    {
+      "bytes": 1413,
+      "git_blob_sha1": "96fe3654b7ec6e3079f72b40b0b2b02477ec655a",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/derivation.json",
+      "sha256": "a9b53cfe12b2e6762278b5ba0fa37132aab628db9b1c004f474709d95a454e59"
+    },
+    {
+      "bytes": 5351,
+      "git_blob_sha1": "49866caa2b2d5ed3d0e93b01968ed49e6aa0db26",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/expected-tool-closure.json",
+      "sha256": "9d4e631cd5bd8061a4d7d16193198deb65ae765527749c04dc5e50e198dee241"
+    },
+    {
+      "bytes": 4138,
+      "git_blob_sha1": "cfea4e24f32c899b52eacf9d20abf7c373d08ad4",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/independent-readback.json",
+      "sha256": "b17d9f71c3bc59db713d8f7a5091eabc6a5b89c21e4133f68793fccaa145b47f"
+    },
+    {
+      "bytes": 2875,
+      "git_blob_sha1": "4d013a1846167b589d76ec277d1755383f69dfe0",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/outer-driver.py",
+      "sha256": "044c575edabb85de2013d2f38bb98f1758d571c53f682e2a5e9d8cc6739d5a93"
+    },
+    {
+      "bytes": 1062,
+      "git_blob_sha1": "4bf1130dc2a938dc38ecbaa03a95af6a03c95a32",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/outer-result.json",
+      "sha256": "d0c938907cac376709406963ed7c48082d6aa3e0c31bc0608c15531e264f6f93"
+    },
+    {
+      "bytes": 709421,
+      "git_blob_sha1": "3d7e9d92ca822d4cdc9257c11236eaa3d9e581d4",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/policy.35.gz",
+      "sha256": "b5acb325eb59431e6e0f22bfbcab0a85015c818236eea19181820a129fad5e4d"
+    },
+    {
+      "bytes": 9797,
+      "git_blob_sha1": "3bc140457df22e8b1df098880bff611028b0b098",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/prepared-inputs.json",
+      "sha256": "e0b3087e794de4261326a3d360220bd0bd8d91d117a30d98710e51569c2af406"
+    },
+    {
+      "bytes": 1329,
+      "git_blob_sha1": "643d301c13b86e6d9364b0c65f50bd1e8d61775c",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/qemu-copy.json",
+      "sha256": "7f6ffb971d7153350705fd486f99211060870bfc545d90fcb030fb9930a8a9b5"
+    },
+    {
+      "bytes": 8407,
+      "git_blob_sha1": "f6dbbe0dee1022111b86e9ac1f4860f5da7bad93",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/recovery-result.json",
+      "sha256": "6481b30ecb975b0b61bab25aca27efd304ba376bdef88c40356e16921afcfbff"
+    },
+    {
+      "bytes": 7779,
+      "git_blob_sha1": "cd86efd757f1558db81a76b9fc16fdf6ac314bbb",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/run-recovery001.py",
+      "sha256": "3654d0bfc58437acc01c1ecfe5248ed6d73ce2b83123429f00ae7cbc975f8d87"
+    },
+    {
+      "bytes": 283,
+      "git_blob_sha1": "17122c674107136e04e04558e8fc668c2ff29b7f",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/semodule.log",
+      "sha256": "27643320045ea2ccafc21db5951bbde1764c04fc8166ba28d9458da1293117c4"
+    },
+    {
+      "bytes": 71193,
+      "git_blob_sha1": "553fd20a4085a19eee89c3dc38cf044fc5f0fb6e",
+      "mode": "100644",
+      "path": "docs/research/2026-12-01/evidence/policy-payload-recovery-1c9330/source-inventory.json.gz",
+      "sha256": "356c0061fc8034312935f3e9bbd7dba05bb803de775bd7b851986fe4deb2525b"
+    },
+    {
+      "bytes": 6408,
+      "git_blob_sha1": "88786501a2ad5c52e68c45ae370e8212c990e3f4",
+      "mode": "100644",
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/README-policy-recovery-20261201.md",
+      "sha256": "060f47fcd8b0a15ec53a93fe9c735bac4118fea1d6d535ddc2b9786779bc325b"
+    }
+  ],
+  "physical_hardware_tested": false,
+  "production_inputs_or_qualifiers_modified": false,
+  "schema": "tb371fc-policy-payload-recovery-publication-v1",
+  "source_recipe_commit": "d46c87844519738eea80080169de460f3eface18"
+}
