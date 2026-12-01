@@ -1,0 +1,154 @@
+{
+  "source_derivation": {
+    "scope": "in-memory public source bytes only; no build, receipt construction, ELF or kernel admission",
+    "files": {
+      "scripts/research/selinux/early_init.c": {
+        "bytes": 12548,
+        "sha256": "6006a0fade3e9e8cc9201b5549cab3339961931feadb842c0f3d5863dc383726"
+      },
+      "scripts/research/selinux/socket-probe-loader/audit_printk_guard.inc": {
+        "bytes": 7393,
+        "sha256": "f715d823ac20181b916afac5c4db9ae9af8226454508e2dff9bb9b8f35e035cc"
+      },
+      "scripts/research/selinux/socket-probe-loader/build_early_init_v4.py": {
+        "bytes": 14964,
+        "sha256": "613675598a4a7c3738cae2b7f49721babfd97cadeb4bfa28ce93a4ef43fd4fef"
+      },
+      "scripts/research/system-kernel/research7-rpmh-clock/build_early_suppliers.py": {
+        "bytes": 21125,
+        "sha256": "33503b8474fb580d7c3148d835351ad5ec72e0b1e6cdbd736b988c554c1333c9"
+      },
+      "scripts/research/system-kernel/research7-rpmh-clock/early_suppliers.inc": {
+        "bytes": 5358,
+        "sha256": "5bacf246a5eee89a0da7a2910b876f96c1734514f730028735f64438f4f00bd3"
+      },
+      "scripts/research/selinux/tmpfs-root-v2/wait_and_exec.c": {
+        "bytes": 7669,
+        "sha256": "59f83f1654d7d4d12f82ba577d3f2c760bcade4d261d9db6aa959dd1f5473143"
+      }
+    },
+    "portable_source_sha256": "50b09c3b369951dbf2dd1460bc6b0ab262e32b799f3f4e4e388fe17b8ea2e3db",
+    "oomd_one_policy_size_candidate_sha256": "3c6361da86b7e1e9be52561d1adb03dc714c467135497682eed46058412eb6ee",
+    "oomd_expected_sha256": "3c6361da86b7e1e9be52561d1adb03dc714c467135497682eed46058412eb6ee",
+    "derived_supplier_source_sha256": "f46059e485644eeca031d51c55ad278f3983641679af14839b6e48e645ccc01d",
+    "expected_derived_supplier_source_sha256": "f46059e485644eeca031d51c55ad278f3983641679af14839b6e48e645ccc01d",
+    "derived_waiter_source_sha256": "c4b6e18e6bd6d8db2ccd59f76701d5a9586d4a61547e8062d5904708888118ab",
+    "expected_derived_waiter_source_sha256": "c4b6e18e6bd6d8db2ccd59f76701d5a9586d4a61547e8062d5904708888118ab"
+  },
+  "header_pins": [
+    {
+      "path": "selinux/avc.h",
+      "sha256": "b8cbacb883bcfd10b5827d24da47d21f1974f4de160b787210d35471a5ebd524",
+      "size": 16786
+    },
+    {
+      "path": "selinux/context.h",
+      "sha256": "bba43da28c95e6018673550318a679e501c9e659851ed3ef106337e99bf44827",
+      "size": 1456
+    },
+    {
+      "path": "selinux/get_context_list.h",
+      "sha256": "e8d9129bf8fc5bb1cb7df250e684b8116f424a743f76e98a63db880243e73c28",
+      "size": 2902
+    },
+    {
+      "path": "selinux/get_default_type.h",
+      "sha256": "b41c8ffe702794f3e481e2b9b199ee407fe12102eb1ecab9256dc08865a7982b",
+      "size": 638
+    },
+    {
+      "path": "selinux/label.h",
+      "sha256": "cc6c7ef62dee069d0206f045551e31e884eee1f707de7ca5af8741973313c2c1",
+      "size": 6421
+    },
+    {
+      "path": "selinux/restorecon.h",
+      "sha256": "452ba2e89e89397a5388acdf4b83954e9b1b7161a11ed69a14a50304a9512bd8",
+      "size": 8351
+    },
+    {
+      "path": "selinux/selinux.h",
+      "sha256": "7e306b900740bacb51f25228cde66cbed277e196ef561cc1feefbd4ddda86ae5",
+      "size": 29296
+    }
+  ],
+  "original_compile_command": [
+    "/usr/bin/aarch64-linux-gnu-gcc",
+    "-std=gnu11",
+    "-O2",
+    "-g0",
+    "-D_FORTIFY_SOURCE=3",
+    "-fPIE",
+    "-fstack-protector-strong",
+    "-fno-ident",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I",
+    "/work/continue-91bf-linux/early-suppliers-display01/headers",
+    "/work/continue-91bf-linux/early-suppliers-display01/early_init.c",
+    "-pie",
+    "-Wl,--build-id=sha1,-z,relro,-z,now,--no-undefined",
+    "-ldl",
+    "-o",
+    "/work/continue-91bf-linux/early-suppliers-display01/early-init"
+  ],
+  "original_waiter_compile_command": [
+    "/usr/bin/aarch64-linux-gnu-gcc",
+    "-std=gnu11",
+    "-O2",
+    "-g0",
+    "-D_FORTIFY_SOURCE=3",
+    "-fPIE",
+    "-fstack-protector-strong",
+    "-fno-ident",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "/work/continue-91bf-linux/early-suppliers-display01/wait_and_exec.c",
+    "-pie",
+    "-Wl,--build-id=sha1,-z,relro,-z,now,--no-undefined",
+    "-o",
+    "/work/continue-91bf-linux/early-suppliers-display01/init.tmpfs-wait"
+  ],
+  "source_required_environment": {
+    "SOURCE_DATE_EPOCH": "1795392000",
+    "LC_ALL": "C"
+  },
+  "expected_artifact": {
+    "bytes": 73176,
+    "interpreter": "/lib/ld-linux-aarch64.so.1",
+    "mode": 493,
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "path": "/work/continue-91bf-linux/early-suppliers-display01/early-init",
+    "sha256": "f47926f16dd2be78d252e43d3cc71d60ad820363e232dbae7f33a1a596073223"
+  },
+  "expected_waiter": {
+    "bytes": 71872,
+    "interpreter": "/lib/ld-linux-aarch64.so.1",
+    "mode": 493,
+    "needed": [
+      "libc.so.6",
+      "ld-linux-aarch64.so.1"
+    ],
+    "only_source_change": "HELPER_SIZE 72528 -> 73176",
+    "original_elf_sha256": "7e593ef9b2c40834b97ad35b1bc21fcd54b00e34dce72381832f88329e28b3ec",
+    "original_source_sha256": "59f83f1654d7d4d12f82ba577d3f2c760bcade4d261d9db6aa959dd1f5473143",
+    "path": "/work/continue-91bf-linux/early-suppliers-display01/init.tmpfs-wait",
+    "sha256": "3fcc8b94529b20814d6cc0a598bd7462a091fa6fe66f471af94f044fa146ee4e",
+    "source_sha256": "c4b6e18e6bd6d8db2ccd59f76701d5a9586d4a61547e8062d5904708888118ab",
+    "target_init": {
+      "bytes": 73176,
+      "sha256": "f47926f16dd2be78d252e43d3cc71d60ad820363e232dbae7f33a1a596073223"
+    }
+  },
+  "original_parent_receipt": {
+    "bytes": 14521,
+    "path": "/work/r7-oomd-native-initramfs-cf805-01/bootstrap-build-01/build-result.json",
+    "sha256": "96745c89f9544413e9d8ada149d06f72f8f5477f4a3041d0722b75e1d2f70a8b"
+  },
+  "original_parent_elf_sha256": "39b88fad04bfe696444dad4a30091402780a5cb68bd14b54e13aa24f4ad01b9b"
+}

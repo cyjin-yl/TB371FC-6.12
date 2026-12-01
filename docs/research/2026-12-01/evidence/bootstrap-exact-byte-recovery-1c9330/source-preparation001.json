@@ -1,0 +1,106 @@
+{
+  "commit": "d46c87844519738eea80080169de460f3eface18",
+  "completed": true,
+  "decompressor": {
+    "path": "/usr/bin/zstd",
+    "sha256": "3db77c98f0ff3f06c6216116c57af09f3e668e0655172f9be983ee0737d2d9b0"
+  },
+  "derivation_scope": "Only public derive_source/derive_waiter and fixed-RPM extraction functions were called. The original guarded build() and old receipt were not synthesized or used as current qualification.",
+  "derived_sources": {
+    "early_init": {
+      "bytes": 26129,
+      "path": "/work/bootstrap-recovery-20261201-001/derived001/early_init.c",
+      "sha256": "f46059e485644eeca031d51c55ad278f3983641679af14839b6e48e645ccc01d"
+    },
+    "parent_candidate": {
+      "bytes": 20141,
+      "path": "/work/bootstrap-recovery-20261201-001/derived001/parent-candidate.c",
+      "sha256": "3c6361da86b7e1e9be52561d1adb03dc714c467135497682eed46058412eb6ee"
+    },
+    "waiter": {
+      "bytes": 7669,
+      "path": "/work/bootstrap-recovery-20261201-001/derived001/wait_and_exec.c",
+      "sha256": "c4b6e18e6bd6d8db2ccd59f76701d5a9586d4a61547e8062d5904708888118ab"
+    }
+  },
+  "finished_utc": "2026-12-01T11:17:29.789213+00:00",
+  "header_rpm": {
+    "bytes": 128120,
+    "sha256": "60383ef415eee73f0f2cad12e81010f6a6c2bf810dfed7b3c61f585ea772e6da",
+    "url": "https://kojipkgs.fedoraproject.org/packages/libselinux/3.11/5.fc45/aarch64/libselinux-devel-3.11-5.fc45.aarch64.rpm"
+  },
+  "headers": [
+    {
+      "path": "selinux/avc.h",
+      "sha256": "b8cbacb883bcfd10b5827d24da47d21f1974f4de160b787210d35471a5ebd524",
+      "size": 16786
+    },
+    {
+      "path": "selinux/context.h",
+      "sha256": "bba43da28c95e6018673550318a679e501c9e659851ed3ef106337e99bf44827",
+      "size": 1456
+    },
+    {
+      "path": "selinux/get_context_list.h",
+      "sha256": "e8d9129bf8fc5bb1cb7df250e684b8116f424a743f76e98a63db880243e73c28",
+      "size": 2902
+    },
+    {
+      "path": "selinux/get_default_type.h",
+      "sha256": "b41c8ffe702794f3e481e2b9b199ee407fe12102eb1ecab9256dc08865a7982b",
+      "size": 638
+    },
+    {
+      "path": "selinux/label.h",
+      "sha256": "cc6c7ef62dee069d0206f045551e31e884eee1f707de7ca5af8741973313c2c1",
+      "size": 6421
+    },
+    {
+      "path": "selinux/restorecon.h",
+      "sha256": "452ba2e89e89397a5388acdf4b83954e9b1b7161a11ed69a14a50304a9512bd8",
+      "size": 8351
+    },
+    {
+      "path": "selinux/selinux.h",
+      "sha256": "7e306b900740bacb51f25228cde66cbed277e196ef561cc1feefbd4ddda86ae5",
+      "size": 29296
+    }
+  ],
+  "kernel_qualification_inherited": false,
+  "original_parent_receipt_recovered": false,
+  "public_sources": {
+    "scripts/research/selinux/early_init.c": {
+      "bytes": 12548,
+      "path": "/work/bootstrap-recovery-20261201-001/public-source/scripts/research/selinux/early_init.c",
+      "sha256": "6006a0fade3e9e8cc9201b5549cab3339961931feadb842c0f3d5863dc383726"
+    },
+    "scripts/research/selinux/socket-probe-loader/audit_printk_guard.inc": {
+      "bytes": 7393,
+      "path": "/work/bootstrap-recovery-20261201-001/public-source/scripts/research/selinux/socket-probe-loader/audit_printk_guard.inc",
+      "sha256": "f715d823ac20181b916afac5c4db9ae9af8226454508e2dff9bb9b8f35e035cc"
+    },
+    "scripts/research/selinux/socket-probe-loader/build_early_init_v4.py": {
+      "bytes": 14964,
+      "path": "/work/bootstrap-recovery-20261201-001/public-source/scripts/research/selinux/socket-probe-loader/build_early_init_v4.py",
+      "sha256": "613675598a4a7c3738cae2b7f49721babfd97cadeb4bfa28ce93a4ef43fd4fef"
+    },
+    "scripts/research/selinux/tmpfs-root-v2/wait_and_exec.c": {
+      "bytes": 7669,
+      "path": "/work/bootstrap-recovery-20261201-001/public-source/scripts/research/selinux/tmpfs-root-v2/wait_and_exec.c",
+      "sha256": "59f83f1654d7d4d12f82ba577d3f2c760bcade4d261d9db6aa959dd1f5473143"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/build_early_suppliers.py": {
+      "bytes": 21125,
+      "path": "/work/bootstrap-recovery-20261201-001/public-source/scripts/research/system-kernel/research7-rpmh-clock/build_early_suppliers.py",
+      "sha256": "33503b8474fb580d7c3148d835351ad5ec72e0b1e6cdbd736b988c554c1333c9"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/early_suppliers.inc": {
+      "bytes": 5358,
+      "path": "/work/bootstrap-recovery-20261201-001/public-source/scripts/research/system-kernel/research7-rpmh-clock/early_suppliers.inc",
+      "sha256": "5bacf246a5eee89a0da7a2910b876f96c1734514f730028735f64438f4f00bd3"
+    }
+  },
+  "repository": "cyjin-yl/TB371FC-6.12",
+  "schema": "tb371fc-bootstrap-independent-source-prepare-v1",
+  "started_utc": "2026-12-01T11:17:26.061409+00:00"
+}

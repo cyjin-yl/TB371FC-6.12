@@ -1,0 +1,124 @@
+{
+  "earlier_preparation": "The stopped C1 export route did not yield the required tool closure. Its source container was left stopped; this qualification instead binds the explicitly identified read-only layers.",
+  "earlier_preparation_is_not_a_qualification_receipt": true,
+  "failed_attempts": [
+    {
+      "boundary": "0 source files selected; no compiler run.",
+      "error": {
+        "message": "unsupported overlay semantic: (0, 'usr/aarch64-linux-gnu', 'user.overlay.opaque', '79')",
+        "type": "RuntimeError"
+      },
+      "explanation": "Opaque-y directory was rejected before selection/copy.",
+      "finished_utc": "2026-12-01T11:06:36.453346+00:00",
+      "receipt_identity": {
+        "bytes": 3548,
+        "git_blob": "2933316a3aab0f29810fe566244ba70ccd6f4938",
+        "sha256": "27b52fc566242d3c9a7ada987a886e5959d9940bc480d43f74e7e5311a258d30"
+      },
+      "receipt_path": "overlay-plan001.json",
+      "source_identity": {
+        "bytes": 11820,
+        "git_blob": "160967575fc905ad0f60a3d46a7fc5fa19108386",
+        "sha256": "c097f19882540fa4daa0c9e714bf8d3991499b063f98e490d5f5931990181a30"
+      },
+      "source_path": "overlay-plan001.py",
+      "started_utc": "2026-12-01T11:06:36.392221+00:00"
+    },
+    {
+      "boundary": "1558 metadata selections; no source-content copy or compiler run.",
+      "error": {
+        "message": "resolved source outside bounded closure /usr/libexec/gcc-cross/aarch64-linux-gnu/14/liblto_plugin.so",
+        "type": "RuntimeError"
+      },
+      "explanation": "The observed liblto_plugin.so canonical path lay outside the then-declared finite closure.",
+      "finished_utc": "2026-12-01T11:10:05.133488+00:00",
+      "receipt_identity": {
+        "bytes": 846696,
+        "git_blob": "379e55abbf79286488f5d3d96d0f3623311470bc",
+        "sha256": "7f56814654bfec85708e83ff128c7e45701707f57201d270288394d764d6bb33"
+      },
+      "receipt_path": "overlay-plan002.json",
+      "source_identity": {
+        "bytes": 12650,
+        "git_blob": "f04cce91c7dd059296dfb754816fb2f98055d8c6",
+        "sha256": "1885e2c96e7763eb921e486ed5114135c3cefaf18b607e38be98c319e7bb241c"
+      },
+      "source_path": "overlay-plan002.py",
+      "started_utc": "2026-12-01T11:10:03.922952+00:00"
+    },
+    {
+      "boundary": "Helper created/PID0; no start command and no copy driver execution.",
+      "error": {
+        "message": "",
+        "type": "AssertionError"
+      },
+      "explanation": "Exact Docker inspect checks rejected CAP_SYS_CHROOT/rslave normalization before start.",
+      "finished_utc": "2026-12-01T11:47:03.188137+00:00",
+      "receipt_identity": {
+        "bytes": 12079,
+        "git_blob": "089530dac49345ee2da7d5d9e7ab236deb3db15b",
+        "sha256": "607d07db24a716fa3a354ae459ddfecff3982ab2d6452f83935baf89495b66d8"
+      },
+      "receipt_path": "helper-controller002/result.json",
+      "source_identity": {
+        "bytes": 11815,
+        "git_blob": "c373184ec467576c47ede410ab9c7d3937e61708",
+        "sha256": "eca304d2abad1848c47b4c84045277a02064356a5251995f81bfcb65149c770f"
+      },
+      "source_path": "helper-controller002.py",
+      "started_utc": "2026-12-01T11:46:57.395783+00:00"
+    }
+  ],
+  "kernel_qualification_inherited": false,
+  "original_failures_overwritten": false,
+  "original_parent_receipt_recovered": false,
+  "schema": "tb371fc-bootstrap-recovery-failure-history-v1",
+  "successful_execution": {
+    "controller": "helper-controller003.py",
+    "copy_driver": "copy-build002.py",
+    "seal_sha256": "c80c1ace3e5285734e3d74c44da9a666901af55de1ce202a1cfe744d65f3aacf",
+    "sealer": "seal-recovery004.py"
+  },
+  "unused_drafts": [
+    {
+      "exclusive_result_directory_absent": "copy-build001",
+      "executed": false,
+      "identity": {
+        "bytes": 14288,
+        "git_blob": "67885ac1dd12b99fb748f3959b3b9a0e8644da58",
+        "sha256": "a11f1d57a13a7adfae4f844e41dcffbab935b7b63de1c2bec808ca66c61066f2"
+      },
+      "path": "copy-build001.py"
+    },
+    {
+      "exclusive_result_directory_absent": "seal002",
+      "executed": false,
+      "identity": {
+        "bytes": 10976,
+        "git_blob": "e8f6fe2a111506f475dc1c7078c56f5d90cfd50e",
+        "sha256": "01c0738cd141b630df325ca07d5cb37c59ec585c041b764ab4843fe4712dfec0"
+      },
+      "path": "seal-recovery002.py"
+    },
+    {
+      "exclusive_result_directory_absent": "seal003",
+      "executed": false,
+      "identity": {
+        "bytes": 12424,
+        "git_blob": "f5a2f41e5b5640b09e69db20e8bf40fb5fd259b4",
+        "sha256": "7a72b2fa89cc2fbef3b0732ec0e4b099db717b7e46a2b3e21967b7dd3790763c"
+      },
+      "path": "seal-recovery003.py"
+    },
+    {
+      "exclusive_result_directory_absent": "cleanup-tests002",
+      "executed": false,
+      "identity": {
+        "bytes": 3582,
+        "git_blob": "8a4a9159d3dcd63c23a67b43a14dd605d4376791",
+        "sha256": "dc23e4e59f973d5593009b8e6f1984ec01d08bb6f0ed36acc0ce88a5ea48fe77"
+      },
+      "path": "test-cleanup002.py"
+    }
+  ]
+}
