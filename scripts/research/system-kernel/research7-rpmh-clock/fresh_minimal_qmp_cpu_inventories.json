@@ -1,0 +1,158 @@
+{
+  "schema": "tb371fc-actual-qmp-cpu-inventories-v1",
+  "native01": {
+    "receipt": {
+      "bytes": 82861,
+      "sha256": "20b48512c35edc3ab3d2d0f90b0e8e35e9fa3d592b2a79493bd64e18668a6dd2"
+    },
+    "machine": "tb371fc",
+    "source_runner_sha256": "3d76bb672eec83f4d865976ef9016f82768a922ace1f99f61c4828ae745b0455",
+    "qemu_sha256": "e73aa529d263c5e6e243679a74c0d994d110fcd4e7f115cb6bb14b7ebd68e1d8",
+    "error": "ValueError('QMP vCPU count differs')",
+    "guest_cont_requested": false,
+    "cpus": [
+      {
+        "cpu-index": 0,
+        "props": {
+          "core-id": 0,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu0",
+        "qom-type": "cortex-a55-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 86
+      },
+      {
+        "cpu-index": 1,
+        "props": {
+          "core-id": 1,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu1",
+        "qom-type": "cortex-a55-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 87
+      },
+      {
+        "cpu-index": 2,
+        "props": {
+          "core-id": 2,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu2",
+        "qom-type": "cortex-a55-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 88
+      },
+      {
+        "cpu-index": 3,
+        "props": {
+          "core-id": 3,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu3",
+        "qom-type": "cortex-a55-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 89
+      },
+      {
+        "cpu-index": 4,
+        "props": {
+          "core-id": 4,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu4",
+        "qom-type": "cortex-a77-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 90
+      },
+      {
+        "cpu-index": 5,
+        "props": {
+          "core-id": 5,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu5",
+        "qom-type": "cortex-a77-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 91
+      },
+      {
+        "cpu-index": 6,
+        "props": {
+          "core-id": 6,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu6",
+        "qom-type": "cortex-a77-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 92
+      },
+      {
+        "cpu-index": 7,
+        "props": {
+          "core-id": 7,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/cpu7",
+        "qom-type": "cortex-a77-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 93
+      },
+      {
+        "cpu-index": 8,
+        "props": {},
+        "qom-path": "/machine/gmu/armv7m/cpu",
+        "qom-type": "cortex-m3-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 94
+      }
+    ]
+  },
+  "virt03": {
+    "receipt": {
+      "bytes": 103166,
+      "sha256": "834a7eda462c53e0503b71fdc02fe9ccd132e0109a06774659cce9d02296abf9"
+    },
+    "machine": "virt",
+    "source_runner_sha256": "f00bb96301a0b80442fd60b1158d27f2809c252f318e07e0814f1b203dc28e29",
+    "qemu_sha256": "c57704914d6188472d099f9340a6771e0542df7d80b81abd105968b87d2918f3",
+    "passed": true,
+    "cpus": [
+      {
+        "cpu-index": 0,
+        "props": {
+          "cluster-id": 0,
+          "core-id": 0,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/unattached/device[0]",
+        "qom-type": "cortex-a77-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 75
+      },
+      {
+        "cpu-index": 1,
+        "props": {
+          "cluster-id": 0,
+          "core-id": 1,
+          "socket-id": 0,
+          "thread-id": 0
+        },
+        "qom-path": "/machine/unattached/device[1]",
+        "qom-type": "cortex-a77-arm-cpu",
+        "target": "aarch64",
+        "thread-id": 76
+      }
+    ]
+  }
+}
