@@ -1,0 +1,169 @@
+{
+  "archive": {
+    "bytes": 52440,
+    "path": "public-evidence.tar.gz",
+    "sha256": "fec951a5d85b956dc5b67ec08088ad090a102b782da6698ef250676f183389e6"
+  },
+  "board_supplier_module_loading_verified": false,
+  "cache_coherence_verified": false,
+  "default_board_profile_qualified": false,
+  "diagnostic_profile": "tb371fc-pdc-llcc-reference",
+  "emulated_pdc_reference_version": 131072,
+  "existing_cpu_fixture": {
+    "bytes": 3985,
+    "path": "scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json",
+    "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3"
+  },
+  "fedora_qualified": false,
+  "image": {
+    "bytes": 41236488,
+    "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+  },
+  "initrd_compressed": {
+    "bytes": 2808624,
+    "sha256": "8f4a2816ca6129095229191af160a3ded9f6e6df81137567fdcdfc55c45fc06c"
+  },
+  "kernel_construction_profile": "#50 development source02/kernel02; unchanged sealed cohort",
+  "llcc_hardware_version_observed": false,
+  "llcc_reference_enabled": true,
+  "members": [
+    {
+      "bytes": 11576,
+      "path": "copy-provenance/host-copy-result01.json",
+      "sha256": "e3436d1efa1bdfebcd25b88a8380fd9e6e3846b24c981b527e497b31f678d25d"
+    },
+    {
+      "bytes": 51817,
+      "path": "kernel-source/spmi-pmic-arb.c",
+      "sha256": "00627b9e861efcd6e9e5d2e99066910add9ab0edc8cadffdfe7f501f461a6efb"
+    },
+    {
+      "bytes": 6830,
+      "path": "read-only/spmi-driver-dt.json",
+      "sha256": "96a589e4ffa72105f87f0c897d4f7f4920fb1b8f3c76c77a0d3ccd8d0ff6d038"
+    },
+    {
+      "bytes": 3891,
+      "path": "run/console.log",
+      "sha256": "35bf32076b3d89415a5425916358e203c7cd3ce99db2cf2fe1cd22fcbaf1827a"
+    },
+    {
+      "bytes": 89298,
+      "path": "run/guest-result.json",
+      "sha256": "3705e00cf309ed94f51e362d9d7ae1cd6eb7ede18088047a41cfa28fd379c4da"
+    },
+    {
+      "bytes": 2,
+      "path": "run/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 43732,
+      "path": "run/serial.log",
+      "sha256": "7f497a7f4e8a6a3cb4c2de79a776e32057a1338fb79b8fa9ed6dcc2b2d7de533"
+    },
+    {
+      "bytes": 0,
+      "path": "run/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 21505,
+      "path": "runtime-source/actual-runner.py",
+      "sha256": "b37a24fc5aafe8e08b551b10564e631050dce6ccad7e8c8e63c0746913fbd6c0"
+    },
+    {
+      "bytes": 2204,
+      "path": "runtime-source/copy-receipt.json",
+      "sha256": "fd1790dbcc9f282762bd4970fad13de65ace2e13d4b3e4c9d5e3227d5897bf0a"
+    },
+    {
+      "bytes": 4092,
+      "path": "source-revision/reference-profile-only.diff",
+      "sha256": "3e9a1d120da1a8572e291e29efed2efe0d62feb7a04ce267dad0b30fc2088e20"
+    },
+    {
+      "bytes": 792,
+      "path": "source-revision/source-summary.json",
+      "sha256": "f64a139c5596d3f97e0fc18a6d9c9fba5cb5dc1893c1083fdbf0d36493dc4864"
+    },
+    {
+      "bytes": 3167,
+      "path": "source-revision/tests01.log",
+      "sha256": "8292134d0245f1e80cfe062291a2f74e8b51c73e2af461ebaaf2f73ee0134694"
+    }
+  ],
+  "minimal_receipt": {
+    "bytes": 145827,
+    "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61"
+  },
+  "module_count": 84,
+  "module_signature_runtime_verified_in_this_run": false,
+  "native_clock_power_verified": false,
+  "native_display_verified": false,
+  "native_platform_probe_verified": false,
+  "pdc_version_observed_on_physical_device": false,
+  "physical_device_tested": false,
+  "prior_runtime_manifest": {
+    "bytes": 18253,
+    "path": "docs/research/2026-12-01/evidence/fresh-minimal-runtime/manifest.json",
+    "sha256": "7663429e293ea07fe7991cbb4eeb70e4c977c7b9c9b2813c4076a6d2d74b5434"
+  },
+  "private_key_read_by_these_consumers": false,
+  "public_certificate": {
+    "bytes": 1324,
+    "sha256": "cd8a0190a2bbb8f8ca6a7721d97a97be6650ae1b8875a4571b83ef792cc6a68b"
+  },
+  "public_sources": {
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_pdc_llcc_reference.py": {
+      "bytes": 21505,
+      "sha256": "b37a24fc5aafe8e08b551b10564e631050dce6ccad7e8c8e63c0746913fbd6c0"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_pdc_llcc_reference.py": {
+      "bytes": 7152,
+      "sha256": "89f2c945576602d5e607e95671bc01d5f4b725ce893daaf51ebe70b3abd9d650"
+    }
+  },
+  "publication_base_commit": "922471cc3645bb6e5cae3e79a19b9b86e81b3ff1",
+  "publication_base_tree": "3b6584cade3b72b44752b50994656d671d036830",
+  "qemu_binary": {
+    "bytes": 68988816,
+    "sha256": "e73aa529d263c5e6e243679a74c0d994d110fcd4e7f115cb6bb14b7ebd68e1d8"
+  },
+  "result": {
+    "guest_markers": 0,
+    "outer_exit_code": 1,
+    "owned_group_empty": true,
+    "passed": false,
+    "qemu_exit_code": 0,
+    "qemu_reaped": true,
+    "reason": "Default-off SPMI model not instantiated; first PMIC_ARB_VERSION read at 0x0c440000 external abort",
+    "receipt": {
+      "bytes": 89298,
+      "sha256": "3705e00cf309ed94f51e362d9d7ae1cd6eb7ede18088047a41cfa28fd379c4da"
+    },
+    "serial": {
+      "bytes": 43732,
+      "sha256": "7f497a7f4e8a6a3cb4c2de79a776e32057a1338fb79b8fa9ed6dcc2b2d7de533"
+    },
+    "success_post_guest_qualification_reached": false,
+    "success_qmp_quit_reached": false,
+    "userspace_reached": false
+  },
+  "runtime_dt": {
+    "bytes": 127416,
+    "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+  },
+  "schema": "tb371fc-pdc-llcc-reference-public-evidence-v1",
+  "selinux_runtime_qualified": false,
+  "spmi_profile": "default off; no SPMI property was supplied",
+  "tests": {
+    "count": 24,
+    "elapsed_seconds": 0.006,
+    "exit_code": 0,
+    "original_log": {
+      "bytes": 3167,
+      "sha256": "8292134d0245f1e80cfe062291a2f74e8b51c73e2af461ebaaf2f73ee0134694"
+    }
+  }
+}

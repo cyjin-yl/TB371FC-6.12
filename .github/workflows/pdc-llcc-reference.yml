@@ -1,0 +1,68 @@
+name: PDC and LLCC reference diagnostic contracts
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pdc-llcc-reference.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_pdc_llcc_reference.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_pdc_llcc_reference.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/README-pdc-llcc-reference.md'
+      - 'docs/research/2026-12-01/evidence/pdc-llcc-reference/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Reject changed ledgers, CPU inventories and prior output namespaces
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_pdc_llcc_reference.py -v
+      - name: Verify the retained failure and exact public evidence
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, io, json, tarfile
+          root = Path("docs/research/2026-12-01/evidence/pdc-llcc-reference")
+          manifest = json.loads((root / "manifest.json").read_bytes())
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          archive = (root / "public-evidence.tar.gz").read_bytes()
+          assert identity(archive) == {k: manifest["archive"][k] for k in ("bytes", "sha256")}
+          expected = {r["path"]: {k: r[k] for k in ("bytes", "sha256")} for r in manifest["members"]}
+          assert len(expected) == len(manifest["members"]) == 13
+          with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+              rows = tar.getmembers()
+              assert len(rows) == len(expected)
+              assert sorted(r.name for r in rows) == sorted(expected)
+              contents = {}
+              for row in rows:
+                  path = PurePosixPath(row.name)
+                  assert not path.is_absolute() and ".." not in path.parts and str(path) == row.name
+                  assert row.isfile() and row.uid == row.gid == row.mtime == 0 and row.mode == 0o600
+                  raw = tar.extractfile(row).read()
+                  assert identity(raw) == expected[row.name]
+                  contents[row.name] = raw
+          for name, wanted in manifest["public_sources"].items():
+              assert identity(Path(name).read_bytes()) == wanted
+          for row in (manifest["existing_cpu_fixture"], manifest["prior_runtime_manifest"]):
+              assert identity(Path(row["path"]).read_bytes()) == {k: row[k] for k in ("bytes", "sha256")}
+          result = json.loads(contents["run/guest-result.json"])
+          assert result["passed"] is False and result["markers"] == []
+          assert result["diagnostic_profile"] == "tb371fc-pdc-llcc-reference"
+          assert result["llcc_reference_enabled"] is True
+          assert result["llcc_hardware_version_observed"] is False
+          assert result["cache_coherence_verified"] is False
+          assert result["default_board_profile_qualified"] is False
+          assert result["guest"]["reaped"] is True and result["guest"]["owned_group_empty"] is True
+          assert b"spmi_pmic_arb_probe" in contents["run/serial.log"]
+          assert b"QMP magic doesn't match" in contents["run/serial.log"]
+          assert contents["run/outer.exit"] == b"1\n"
+          print("24-test source cohort and 13 retained evidence members verified")
+          PY
