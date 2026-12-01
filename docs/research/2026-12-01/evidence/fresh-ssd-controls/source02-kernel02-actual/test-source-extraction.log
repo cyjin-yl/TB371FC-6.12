@@ -1,0 +1,8 @@
+test_data_filter_rejects_path_escape (__main__.SourceExtractionTests.test_data_filter_rejects_path_escape) ... ok
+test_existing_source_generation_is_preserved (__main__.SourceExtractionTests.test_existing_source_generation_is_preserved) ... ok
+test_real_noncanonical_link_difference_is_reproduced_and_fixed (__main__.SourceExtractionTests.test_real_noncanonical_link_difference_is_reproduced_and_fixed) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.819s
+
+OK

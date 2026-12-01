@@ -1,0 +1,71 @@
+{
+  "bound": false,
+  "control_root": "/build-hwen-ssd-91bf/control-source02-1c9330",
+  "diff": {
+    "bytes": 9719,
+    "sha256": "0377202bb1c3aa23f686f1aacfd5f7b1d698f4924e0f309a11e83f7e31a04d36"
+  },
+  "files": {
+    "build_fresh_kernel.py": {
+      "bytes": 20912,
+      "sha256": "d1c9a45a281075b7b3ae1e502cebe76c56cfc1150cc854df3c515b52bb38c564"
+    },
+    "fresh_profile.py": {
+      "bytes": 30039,
+      "sha256": "21a96f1e5addd6c68616a10ad0c1b2659a701c695f8d0c46821aeee6acdbe88d"
+    },
+    "hwen_recipe_support.py": {
+      "bytes": 9459,
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"
+    },
+    "kernel_outer_runtime.py": {
+      "bytes": 13986,
+      "sha256": "8498804aec03dced1850f22ed4bba760334a89913a3f68f3da2029f45bcab854"
+    },
+    "kernel_runtime.py": {
+      "bytes": 13213,
+      "sha256": "a9d5daac0f682ec463d2d61ebb371dbf16ad277824f9c9f19c209ae73a6a1d42"
+    },
+    "owned_tree.py": {
+      "bytes": 13904,
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6"
+    },
+    "run_fresh_kernel.py": {
+      "bytes": 10220,
+      "sha256": "44ecaf035ebfa6de8fe89667c4d2c672073b4213dd26c83f563e23f97fe1ae33"
+    }
+  },
+  "gate_functions_and_classes_ast_unchanged_except_schema_version": true,
+  "kernel_started": false,
+  "kernel_work": "/build-hwen-ssd-91bf/kernel-build02-1c9330",
+  "original_public_package": {
+    "bytes": 458219,
+    "sha256": "67238fb2bb1e08a529c6f8850947e74b2086f3f15f877fe61a338ded49a9c102"
+  },
+  "original_source04_preserved": true,
+  "outer_owned_tree_review_remains_none": true,
+  "producer_binding_literals_remain_none": true,
+  "runtime_functions_and_classes_ast_unchanged": true,
+  "schema": "tb371fc-source02-kernel-template-preparation-v1",
+  "source_inventory_pins_config_release_84_modules_and_dtb_pins_unchanged": true,
+  "source_only": true,
+  "supplemental_public_files": {
+    "public-inputs/kernel.config": {
+      "bytes": 223595,
+      "sha256": "db7c3c966f87f03a21664282ec2dd284ec53a2d8c5612df97b3e3090e1109381"
+    },
+    "public-inputs/module-paths.json": {
+      "bytes": 4104,
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97"
+    },
+    "verify_module_abi.py": {
+      "bytes": 8756,
+      "sha256": "3006bbbe427c512cf118f9fd7ffc9c08ae2957f9f629cab19b6c00a9f0bc7bbb"
+    },
+    "verify_module_signatures.py": {
+      "bytes": 13706,
+      "sha256": "8e7fb179b500bf13cfadd3843fdb3104a5740005f1cd394f2be8112732ee0082"
+    }
+  },
+  "template_root": "/build-hwen-ssd-91bf/kernel-source05-1c9330"
+}
