@@ -1,0 +1,283 @@
+name: Minimal record logging contracts and evidence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/minimal-record-logging.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_pdc_llcc_spmi_reference.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_pdc_llcc_spmi_reference.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_record_init.c'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_transport.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/build_fresh_minimal_record_initrd.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_reference.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_record_contract.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/README-minimal-record-logging.md'
+      - 'docs/research/2026-12-01/evidence/minimal-record-logging/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  record-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run the 46 pure contract methods
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_record_contract.py -v
+      - name: Verify exact public records and bounded diagnostic conclusions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, io, json, re, stat, tarfile
+
+          def validate_record_publication(repo, fixture_bytes, old_source_bytes, baseline_bytes=None):
+              def identity(raw):
+                  return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+              def short(row):
+                  return {k: row[k] for k in ("bytes", "sha256")}
+              r7 = "scripts/research/system-kernel/research7-rpmh-clock"
+              root = repo / "docs/research/2026-12-01/evidence/minimal-record-logging"
+              manifest = json.loads((root / "manifest.json").read_bytes())
+              assert manifest["schema"] == "tb371fc-minimal-record-logging-public-evidence-v1"
+              assert manifest["publication_base_commit"] == "ea7c09db50f199425b01ad499c92f9a0e8518929"
+              assert manifest["publication_base_tree"] == "89b21a151a090936812949b2bdd40aa6b94d9fbe"
+              assert manifest["original_text_files"] == 91 and manifest["original_text_bytes"] == 1365791
+              archive = (root / "public-evidence.tar.gz").read_bytes()
+              assert identity(archive) == short(manifest["archive"])
+              entries = {row["path"]: row for row in manifest["members"]}
+              assert len(entries) == len(manifest["members"]) == 92
+              contents = {}
+              with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+                  rows = tar.getmembers()
+                  assert len(rows) == 92 and [r.name for r in rows] == sorted(entries)
+                  for row in rows:
+                      path = PurePosixPath(row.name)
+                      assert not path.is_absolute() and ".." not in path.parts and str(path) == row.name
+                      assert row.isfile() and row.uid == row.gid == row.mtime == 0 and row.mode == 0o600
+                      assert row.linkname == "" and row.uname == row.gname == "" and not row.pax_headers
+                      raw = tar.extractfile(row).read()
+                      assert row.size == len(raw) and identity(raw) == short(entries[row.name])
+                      assert not raw.startswith(b"\x7fELF")
+                      assert re.search(br"-----BEGIN [A-Z ]*PRIVATE KEY-----", raw) is None
+                      raw.decode("utf-8")
+                      origin = entries[row.name]["source"]
+                      assert PurePosixPath(origin["path"]).is_absolute() and short(origin) == identity(raw)
+                      contents[row.name] = raw
+              pinned = json.loads("{\"failed-reference/guest-result.json\":{\"bytes\":90262,\"sha256\":\"ed311675a14bbcdeacb8c3492de98de61fe8d25b67ba4ad226f877996b58f395\"},\"failed-reference/serial.log\":{\"bytes\":55010,\"sha256\":\"c2464021d38a694b3f5bd70da86a407db231ac850eabc06945d45f02b91c8aa5\"},\"source/contracts46.log\":{\"bytes\":6873,\"sha256\":\"f3891102fc7e9664d2be7fae3cd62874ad782017a9971434d6c098a0bc864dd0\"},\"transport/transport-result.json\":{\"bytes\":95829,\"sha256\":\"b627ed1b4e27db7d2dac577af8dedeb8ac2ce373faa3e4db8a23f607c666f6f9\"},\"build/minimal-result.json\":{\"bytes\":249371,\"sha256\":\"0e7f1edc4d793b532c8eb336b5df9beb0e084b228ebdf78721e8210c51c9d82b\"},\"historical/minimal03-result.json\":{\"bytes\":145827,\"sha256\":\"de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61\"},\"reference/guest-result.json\":{\"bytes\":170509,\"sha256\":\"b4fabed23eef8fbd74d650d93ce33365a210e7b9b1d60083c2cc26488bed3fe6\"},\"reference/serial.log\":{\"bytes\":50054,\"sha256\":\"04dfde3dc33c2c5d1c34c4bcceb5d37262bf9fd060cc7afdfbbf57792571bd07\"}}")
+              for name, wanted in pinned.items():
+                  assert identity(contents[name]) == wanted, name
+
+              copy = json.loads(contents["publication/host-copy-result01.json"])
+              assert copy["schema"] == "tb371fc-minimal-record-public-input-copy-v1"
+              assert copy["complete"] is True and copy["passed"] is True
+              assert copy["original_receipts_rewritten"] is False and copy["guest_executed"] is False
+              assert len(copy["rows"]) == 91 and len(copy["base_rows"]) == 21
+              assert len({r["member"] for r in copy["rows"]}) == 91
+              assert {r["member"] for r in copy["rows"]} == set(contents) - {"publication/host-copy-result01.json"}
+              keys = {"st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns"}
+              for row in copy["rows"] + copy["base_rows"]:
+                  before, after, target = row["source_before"], row["source_after"], row["target_after"]
+                  assert set(before) == set(after) == set(target) == keys
+                  assert all(type(v) is int for s in (before, after, target) for v in s.values())
+                  assert before == after
+                  assert all(stat.S_ISREG(s["st_mode"]) and s["st_nlink"] == 1 for s in (before, target))
+                  assert (before["st_dev"], before["st_ino"]) != (target["st_dev"], target["st_ino"])
+                  assert target["st_mode"] == stat.S_IFREG | 0o600 and target["st_uid"] == target["st_gid"] == 100000
+                  assert before["st_size"] == target["st_size"] == row["identity"]["bytes"]
+                  if row in copy["rows"]:
+                      name = row["member"]
+                      assert identity(contents[name]) == row["identity"]
+                      assert entries[name]["copy_kind"] == "exact-original-text-copy"
+                      assert entries[name]["source"] == {"path": row["source"], **row["identity"]}
+                  elif row["member"] != "readback001.json":
+                      base = baseline_bytes[row["member"]] if baseline_bytes is not None else (repo / row["member"]).read_bytes()
+                      assert identity(base) == row["identity"]
+                      assert hashlib.sha1(b"blob " + str(len(base)).encode() + b"\0" + base).hexdigest() == row["git_blob"]
+                  else:
+                      assert row["identity"] == {"bytes": 29430, "sha256": "463749059edb855aab3b4a15329ecd26b1c87346793848e019a5d320b7ade522"}
+              assert sum(r["identity"]["bytes"] for r in copy["rows"]) == 1365791
+              assert entries["publication/host-copy-result01.json"]["copy_kind"] == "new-publication-copy-receipt"
+
+              sources = json.loads("{\"run_fresh_minimal_guest_pdc_llcc_spmi_reference.py\":{\"bytes\":22108,\"sha256\":\"07a3f340705317fa5cc93e8cadb3b01b2c8906c3b14e299b9e3cdcf0f958394f\"},\"test_fresh_minimal_guest_pdc_llcc_spmi_reference.py\":{\"bytes\":7464,\"sha256\":\"9745d5c9286ef3d955f2f2d3c8c7027696e0f4de109c76b6b9f65abe8971e6a9\"},\"fresh_minimal_record_init.c\":{\"bytes\":13368,\"sha256\":\"ae116c57adc524b9af6e2a0ccc40a3b6993f970085698a96b5e3527ffc2e3781\"},\"run_fresh_minimal_record_transport.py\":{\"bytes\":22378,\"sha256\":\"f82b1114d5290cbe92efc55aea6a79ce8dc1d29ba4be4cc6edcc30a922b4955e\"},\"build_fresh_minimal_record_initrd.py\":{\"bytes\":22463,\"sha256\":\"96fa3aaeff39681da11672e228fba6329112a248f0d5e28f1b5754b9ca595111\"},\"run_fresh_minimal_record_reference.py\":{\"bytes\":22497,\"sha256\":\"e8ff89fc7dc2759b8a41c9a240f6280fdadc637b215fa2da98de2aa4ac273e55\"},\"test_fresh_minimal_record_contract.py\":{\"bytes\":18070,\"sha256\":\"a6cba3687a3a4e5eaff4089a362f16675841fefc0d276afd1298f2438a4cdcde\"}}")
+              pairs = json.loads("[[\"run_fresh_minimal_guest_pdc_llcc_spmi_reference.py\",\"source/failed-reference-runner.py\"],[\"test_fresh_minimal_guest_pdc_llcc_spmi_reference.py\",\"source/failed-reference-tests.py\"],[\"fresh_minimal_record_init.c\",\"source/new-init.c\"],[\"run_fresh_minimal_record_transport.py\",\"source/transport-runner.py\"],[\"build_fresh_minimal_record_initrd.py\",\"source/record-initrd-producer.py\"],[\"run_fresh_minimal_record_reference.py\",\"source/record-reference-runner.py\"],[\"test_fresh_minimal_record_contract.py\",\"source/record-contract-tests.py\"]]")
+              assert manifest["public_sources"] == {r7 + "/" + k: v for k, v in sources.items()}
+              for filename, member in pairs:
+                  raw = (repo / r7 / filename).read_bytes()
+                  assert identity(raw) == sources[filename] and raw == contents[member]
+              for member, raw in old_source_bytes.items():
+                  assert contents[member] == raw
+              assert fixture_bytes == contents["source/qmp-inventory-fixture.json"]
+              assert identity(fixture_bytes) == {"bytes": 3985, "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3"}
+              for row in (manifest["documentation"], manifest["workflow"]):
+                  assert identity((repo / row["path"]).read_bytes()) == short(row)
+              assert b"Ran 46 tests" in contents["source/contracts46.log"] and contents["source/contracts46.log"].rstrip().endswith(b"OK")
+
+              old = json.loads(contents["failed-reference/guest-result.json"])
+              new = json.loads(contents["reference/guest-result.json"])
+              build = json.loads(contents["build/minimal-result.json"])
+              anchor = json.loads(contents["historical/minimal03-result.json"])
+              transport = json.loads(contents["transport/transport-result.json"])
+              phases = [("pid1",1),("kernel-identity",1),("machine-tb371fc",1),("signature-enforcement",1),
+                        ("module-sha256",84),("early-suppliers",6),("unsigned-module-rejection",-129),
+                        ("signed-module-live",1),("passed-tb371fc",84)]
+              expected = [{"phase": p, "passed": True, "value": v} for p, v in phases]
+              def markers(raw):
+                  out = []
+                  for line in raw.decode("utf-8").splitlines():
+                      if "TB371FC_FRESH_MINIMAL_V1 " in line:
+                          row = json.loads(line.split("TB371FC_FRESH_MINIMAL_V1 ", 1)[1])
+                          assert set(row) == {"phase","passed","value"} and row["passed"] is True and type(row["value"]) is int
+                          out.append(row)
+                  return out
+              assert old["schema"] == "tb371fc-fresh-minimal-pdc-llcc-spmi-reference-guest-v1"
+              assert old["complete"] is old["passed"] is False and "guest deadline reached" in old["error"]
+              assert old["markers"] == markers(contents["failed-reference/serial.log"]) == expected[:5]
+              assert old["duplicate_markers"] == 0 and old["guest"]["guest_deadline_seconds"] == 600
+              assert "public_inputs_unchanged" not in old and old["qmp"].get("quit_requested", False) is False
+              assert contents["failed-reference/outer.exit"] == b"1\n"
+              assert new["schema"] == "tb371fc-fresh-minimal-record-pdc-llcc-spmi-reference-guest-v1"
+              assert new["complete"] is new["passed"] is new["guest_executed"] is True and "error" not in new
+              assert new["markers"] == markers(contents["reference/serial.log"]) == expected
+              assert new["duplicate_markers"] == 0 and new["guest"]["guest_deadline_seconds"] == 600
+              assert new["module_signature_runtime_verified"] is True and new["signed_autofs_live"] is True
+              assert new["early_supplier_modules_loaded"] is True and new["unsigned_module_errno"] == 129
+              assert new["public_inputs_unchanged"] is new["record_initrd_public_inputs_rechecked"] is True
+              assert len(new["public_inputs"]) == 142
+              assert contents["reference/outer.exit"] == b"0\n" and contents["reference/stderr.log"] == b""
+              false_flags = ("cache_coherence_verified","default_board_profile_qualified","fedora_qualified",
+                  "historical_live_qualification_passed","historical_process_continuity","llcc_hardware_version_observed",
+                  "native_clock_power_verified","native_display_verified","native_platform_probe_verified",
+                  "pdc_version_observed_on_physical_device","physical_device_tested","pmic_analog_behavior_verified",
+                  "pmic_children_verified","pmic_revision_observed_on_physical_device","private_key_read","selinux_qualified",
+                  "spmi_apid_map_observed_on_physical_device","spmi_io_reference_requested","spmi_owners_observed_on_physical_device",
+                  "spmi_test_peripheral_requested","spmi_usb_reference_requested","spmi_version_observed_on_physical_device")
+              for result, prefix in ((old, "failed-reference"), (new, "reference")):
+                  assert all(result[k] is False for k in false_flags)
+                  assert result["diagnostic_profile"] == "tb371fc-pdc-llcc-spmi-reference"
+                  assert result["emulated_pdc_reference_version"] == 131072
+                  assert result["llcc_reference_enabled"] is True and result["spmi_profile"] == "reference"
+                  assert result["emulated_spmi_reference_version"] == 1342177280
+                  guest = result["guest"]
+                  assert guest["started"] is guest["reaped"] is guest["owned_group_empty"] is True and guest["exit_code"] == 0
+                  assert guest["disk_attached"] is guest["ufs_enabled"] is False
+                  assert len(result["commands"]) == 1
+                  cmd = result["commands"][0]
+                  assert cmd["argv"] == guest["argv"] and cmd["exit_code"] == 0 and cmd["child_reaped"] is True
+                  assert identity(contents[prefix + "/serial.log"]) == short(cmd["stdout"]) == short(result["serial"])
+                  assert identity(contents[prefix + "/stderr.log"]) == short(cmd["stderr"]) == short(result["stderr"])
+              assert len(old["guest"]["argv"]) == len(new["guest"]["argv"]) == 37
+              assert [i for i,(a,b) in enumerate(zip(old["guest"]["argv"], new["guest"]["argv"])) if a != b] == [29,34]
+              argv = new["guest"]["argv"]
+              assert argv[6] == "tb371fc,ufs-enabled=off,hyp-timer-ppi=10,spmi-profile=reference"
+              assert argv[8] == "qcom-pdc.reference-version=0x20000" and argv[10] == "qcom-sm8250-llcc.enabled-reference=on"
+              assert argv[11:17] == ["-accel","tcg,thread=multi","-m","8192","-smp","8"]
+              assert "module.sig_enforce=1" in argv[31] and argv[29] == build["archive"]["path"]
+              assert [x["execute"] for x in old["qmp"]["requests"]] == ["qmp_capabilities","query-status","query-cpus-fast","cont"]
+              qmp = new["qmp"]
+              assert [x["execute"] for x in qmp["requests"]] == ["qmp_capabilities","query-status","query-cpus-fast","cont","query-status","quit"]
+              assert qmp["initial_status"] == {"running":False,"status":"prelaunch"}
+              assert qmp["terminal_status"] == {"running":True,"status":"running"}
+              assert qmp["quit_requested"] is True and qmp["quit_response"] == {}
+              assert any(x.get("event") == "SHUTDOWN" and x.get("data") == {"guest":False,"reason":"host-qmp-quit"} for x in qmp["messages"])
+              cpus = qmp["cpus"]
+              assert len(cpus) == 9 and {r["cpu-index"] for r in cpus} == set(range(9))
+              assert len({r["thread-id"] for r in cpus}) == 9
+              for cpu in cpus:
+                  n = cpu["cpu-index"]
+                  assert type(cpu["thread-id"]) is int and cpu["thread-id"] > 0
+                  assert cpu["qom-type"] == ("cortex-a55-arm-cpu" if n < 4 else "cortex-a77-arm-cpu" if n < 8 else "cortex-m3-arm-cpu")
+                  assert cpu["qom-path"] == ("/machine/cpu" + str(n) if n < 8 else "/machine/gmu/armv7m/cpu")
+                  assert cpu["props"] == ({"core-id":n,"socket-id":0,"thread-id":0} if n < 8 else {})
+              assert b"QMP magic doesn't match" in contents["reference/serial.log"]
+              assert b"unable to open an initial console" in contents["reference/serial.log"]
+
+              assert transport["schema"] == "tb371fc-minimal-record-actual-c-transport-regression-v1"
+              assert transport["complete"] is transport["passed"] is True and transport["test_count"] == 17
+              assert transport["full_system_guest_executed"] is transport["initrd_built"] is False
+              assert transport["prior_guest_internal_fd_or_ratelimit_counter_observed"] is False
+              assert transport["public_inputs_unchanged"] is transport["current_epoch_unchanged"] is transport["current_python_mapped_elfs_unchanged"] is True
+              assert len(transport["tests"]) == 17 and all(t["passed"] is True for t in transport["tests"])
+              for kind in ("old", "new"):
+                  assert identity(contents["transport/" + kind + "-actual-emitter.c"]) == transport["extraction"][kind]["generated_harness"]
+                  assert transport["extraction"][kind]["binary"]["machine"] == "AArch64"
+                  assert transport["extraction"][kind]["binary"]["static_without_interpreter"] is True
+              cases = {t["name"]: t for t in transport["tests"]}
+              assert len(cases) == 17
+              assert len(cases["old-burst-fd0"]["ledger"]["markers"]) == 5 and cases["old-burst-fd0"]["ledger"]["complete"] is False
+              assert cases["old-burst-fd0"]["actual_syscalls"]["kmsg_calls"] == 18
+              for name in ("new-burst-fd0","new-burst-fd1","new-burst-fd2","new-burst-fd7"):
+                  assert cases[name]["ledger"]["markers"] == expected and cases[name]["ledger"]["complete"] is True
+                  assert cases[name]["actual_syscalls"]["kmsg_calls"] == 9
+              assert cases["new-two-eintr-budget-exhausted"]["ledger"]["complete"] is False
+              assert len(cases["new-two-eintr-budget-exhausted"]["ledger"]["markers"]) == 8
+              for name in ("new-short","new-zero","new-error"):
+                  assert cases[name]["actual_syscalls"]["kmsg_calls"] == 1 and cases[name]["ledger"]["complete"] is False
+              for name in ("new-dup-failure-fd0","new-dup-failure-fd1","new-dup-failure-fd2"):
+                  assert cases[name]["actual_syscalls"]["active_fd"] == -1 and cases[name]["actual_syscalls"]["kmsg_calls"] == 0
+              for receipt, prefix, count in ((transport,"transport",19),(build,"build",2)):
+                  assert len(receipt["commands"]) == count
+                  for cmd in receipt["commands"]:
+                      assert cmd["child_started"] is cmd["child_reaped"] is True and cmd["exit_code"] == 0
+                      for stream in ("stdout","stderr"):
+                          member = prefix + "/raw/" + PurePosixPath(cmd[stream]["path"]).name
+                          assert identity(contents[member]) == short(cmd[stream])
+                  assert contents[prefix + "/outer.exit"] == b"0\n"
+              for test, cmd in zip(transport["tests"], transport["commands"][2:]):
+                  assert test["name"] == cmd["name"]
+                  raw = contents["transport/raw/" + PurePosixPath(cmd["stdout"]["path"]).name]
+                  lines = raw.decode("ascii").splitlines()
+                  fields = ("mode","opened_fd","kmsg","active_fd","fcntl_calls","close_calls","last_closed",
+                            "kmsg_calls","rate_count","stored_count","dropped","interrupted","stdout_calls","stdout_used","violations")
+                  assert lines[0].startswith("META ")
+                  nums = [int(x) for x in lines[0][5:].split()]
+                  assert len(nums) == len(fields)
+                  capture = dict(zip(fields,nums));capture.update(attempts=[],records=[])
+                  for line in lines[1:]:
+                      kind, sep, encoded = line.partition(" ")
+                      assert sep and re.fullmatch("(?:[0-9a-f]{2})*",encoded)
+                      if kind == "ATTEMPT":capture["attempts"].append(encoded)
+                      elif kind == "RECORD":capture["records"].append(encoded)
+                      else:
+                          assert kind == "STDOUT" and "stdout" not in capture
+                          capture["stdout"] = encoded
+                  assert capture == test["actual_syscalls"]
+
+              assert build["schema"] == "tb371fc-fresh-minimal-record-initrd-v1"
+              assert build["complete"] is build["passed"] is build["sealed_kernel_requalified"] is True
+              assert build["public_inputs_unchanged"] is build["current_binding_unchanged"] is True and len(build["public_inputs"]) == 116
+              for key in ("guest_executed","module_signature_runtime_verified","fedora_media_built","selinux_runtime_qualified",
+                          "physical_device_modified","old_boot_acceptance_inherited","private_key_read","historical_live_qualification_passed",
+                          "historical_process_continuity","original_kernel_producer_reexecuted","kernel_recompiled","kernel_resigned"):
+                  assert build[key] is False
+              assert build["module_count"] == 84 and len(build["dependency_contract"]["load_order"]) == 6
+              for key in ("dependency_contract","negative_sample","compiled_payload_header","kernel_image","runtime_dtb","runtime_dt_check"):
+                  assert build[key] == anchor[key]
+              assert contents["build/compiled-payloads.h"] == contents["historical/compiled-payloads.h"]
+              assert identity(contents["build/compiled-payloads.h"]) == build["compiled_payload_header"]
+              assert build["init"]["machine"] == "AArch64" and build["init"]["static_without_interpreter"] is True
+              assert build["archive"]["compressed"] == {"bytes":2808927,"sha256":"55d9dee967569a8ba376b16114d1b5507f7ff2c016fa489a045ef5aab22f5692"}
+              assert build["archive"]["uncompressed"] == {"bytes":11243520,"sha256":"6ad18e97413b4393dac6c1dfd92e018bc765de9f16d20d15c427aa90b80952f4"}
+              assert build["sealed_kernel_qualification_before"] == build["sealed_kernel_qualification_after"] == new["sealed_kernel_qualification"]
+              assert build["sealed_kernel_qualification_before"]["historical_qualification"] == anchor["fresh_kernel_qualification"]
+              for name, row in build["public_inputs"].items():
+                  assert new["public_inputs"][name] == row
+              assert new["minimal03_anchor"] == build["anchor_minimal03"]
+              assert new["minimal_result"]["sha256"] == identity(contents["build/minimal-result.json"])["sha256"]
+              assert build["transport_regression"]["identity"] == identity(contents["transport/transport-result.json"])
+              assert manifest["result"]["failed_reference"]["passed"] is False and manifest["result"]["record_reference"]["passed"] is True
+              assert manifest["result"]["failed_reference"]["markers"] == 5 and manifest["result"]["record_reference"]["markers"] == 9
+              assert all(v is False for v in manifest["unqualified_scopes"].values())
+              print("Verified 92 exact public members, 46-method source cohort, retained five-marker failure, actual transport/build and nine-marker reference PASS.")
+
+          r7 = Path("scripts/research/system-kernel/research7-rpmh-clock")
+          old = {
+              "source/original-minimal03-init.c": (r7 / "fresh_minimal_init.c").read_bytes(),
+              "source/original-minimal03-producer.py": (r7 / "build_fresh_minimal_initrd.py").read_bytes(),
+              "source/restart-kernel-helper.py": (r7 / "qualify_restarted_kernel.py").read_bytes(),
+          }
+          validate_record_publication(Path("."), (r7 / "fresh_minimal_qmp_cpu_inventories.json").read_bytes(), old)
+          PY
