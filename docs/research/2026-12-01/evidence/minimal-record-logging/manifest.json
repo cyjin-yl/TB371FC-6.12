@@ -1,0 +1,1228 @@
+{
+  "archive": {
+    "bytes": 287053,
+    "path": "public-evidence.tar.gz",
+    "sha256": "d3745e437948f214805b53ca5fbe9a6bee469616f0142d41fe98e43c1a69c7ec"
+  },
+  "contracts": {
+    "actual_log": {
+      "bytes": 6873,
+      "sha256": "f3891102fc7e9664d2be7fae3cd62874ad782017a9971434d6c098a0bc864dd0"
+    },
+    "fixture_runtime_qualification": false,
+    "methods": 46,
+    "new_methods": 21,
+    "new_positive_or_identity_methods": 2,
+    "new_rejection_methods": 19,
+    "retained_methods": 25
+  },
+  "diagnostic_profile": "tb371fc-pdc-llcc-spmi-reference",
+  "documentation": {
+    "bytes": 11652,
+    "path": "scripts/research/system-kernel/research7-rpmh-clock/README-minimal-record-logging.md",
+    "sha256": "19bf7e7f09364873ba072afeda5f198eef33a3e87670431447767f626b0e2d5f"
+  },
+  "executables_or_kernel_or_initrd_payloads_published": false,
+  "existing_cpu_fixture": {
+    "bytes": 3985,
+    "path": "scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json",
+    "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3"
+  },
+  "fixed_kernel": {
+    "image": {
+      "bytes": 41236488,
+      "path": "/build-hwen-ssd-91bf/kernel-build02-1c9330/artifacts/Image",
+      "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+    },
+    "kernel_build_receipt_sha256": "ff6849bfb537b9037d268616b7aabcea254bbd9ca10672068e1e7f1a57a61d68",
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "module_count": 84,
+    "runtime_dtb": {
+      "bytes": 127416,
+      "path": "/build-hwen-ssd-91bf/minimal-inputs03-1c9330/runtime-dt/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    }
+  },
+  "kernel_construction_profile": "#50 development source02/kernel02; unchanged sealed cohort, not rebuilt from the publication base",
+  "members": [
+    {
+      "bytes": 16557,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/compiled-payloads.h",
+      "sha256": "999b5fa8bd907b7fce4cd53043481e754b3044322b3644c2e988bcd79b122fa6",
+      "source": {
+        "bytes": 16557,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-record-initrd-01-1c9330/fresh_minimal_payloads.h",
+        "sha256": "999b5fa8bd907b7fce4cd53043481e754b3044322b3644c2e988bcd79b122fa6"
+      }
+    },
+    {
+      "bytes": 2125,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/console.log",
+      "sha256": "15342a54e505616bd82ccbbd3d9e344ec2d48c3fb6ba735f69912b7580caee29",
+      "source": {
+        "bytes": 2125,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-initrd01-console.log",
+        "sha256": "15342a54e505616bd82ccbbd3d9e344ec2d48c3fb6ba735f69912b7580caee29"
+      }
+    },
+    {
+      "bytes": 249371,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/minimal-result.json",
+      "sha256": "0e7f1edc4d793b532c8eb336b5df9beb0e084b228ebdf78721e8210c51c9d82b",
+      "source": {
+        "bytes": 249371,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-record-initrd-01-1c9330/minimal-result.json",
+        "sha256": "0e7f1edc4d793b532c8eb336b5df9beb0e084b228ebdf78721e8210c51c9d82b"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-initrd01-outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/raw/001-compile-static-record-pid1.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-record-initrd-01-1c9330/001-compile-static-record-pid1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/raw/001-compile-static-record-pid1.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-record-initrd-01-1c9330/001-compile-static-record-pid1.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/raw/002-self-test-aarch64-sha256.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-record-initrd-01-1c9330/002-self-test-aarch64-sha256.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 78,
+      "copy_kind": "exact-original-text-copy",
+      "path": "build/raw/002-self-test-aarch64-sha256.stdout",
+      "sha256": "9943bd3f276e90467a049b0f6be7990716e87945a220e2aa7900f7dffc328195",
+      "source": {
+        "bytes": 78,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-record-initrd-01-1c9330/002-self-test-aarch64-sha256.stdout",
+        "sha256": "9943bd3f276e90467a049b0f6be7990716e87945a220e2aa7900f7dffc328195"
+      }
+    },
+    {
+      "bytes": 4058,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/console.log",
+      "sha256": "f645af67b3dddbd2585e61c6d0857cf2611afcabfa6fb77b7ac94ee597308242",
+      "source": {
+        "bytes": 4058,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-pdc-llcc-spmi-reference01-console.log",
+        "sha256": "f645af67b3dddbd2585e61c6d0857cf2611afcabfa6fb77b7ac94ee597308242"
+      }
+    },
+    {
+      "bytes": 90262,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/guest-result.json",
+      "sha256": "ed311675a14bbcdeacb8c3492de98de61fe8d25b67ba4ad226f877996b58f395",
+      "source": {
+        "bytes": 90262,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-tb371fc-pdc-llcc-spmi-reference-01-1c9330/guest-result.json",
+        "sha256": "ed311675a14bbcdeacb8c3492de98de61fe8d25b67ba4ad226f877996b58f395"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "source": {
+        "bytes": 2,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-pdc-llcc-spmi-reference01-outer.exit",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "bytes": 2224,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/runtime-source-copy.json",
+      "sha256": "7ddee9e6eb758b1af398d49507e6624c88515f007864d26067e524742b2bf97c",
+      "source": {
+        "bytes": 2224,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/pdc-llcc-spmi-reference-source-copy01.json",
+        "sha256": "7ddee9e6eb758b1af398d49507e6624c88515f007864d26067e524742b2bf97c"
+      }
+    },
+    {
+      "bytes": 55010,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/serial.log",
+      "sha256": "c2464021d38a694b3f5bd70da86a407db231ac850eabc06945d45f02b91c8aa5",
+      "source": {
+        "bytes": 55010,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-tb371fc-pdc-llcc-spmi-reference-01-1c9330/serial.log",
+        "sha256": "c2464021d38a694b3f5bd70da86a407db231ac850eabc06945d45f02b91c8aa5"
+      }
+    },
+    {
+      "bytes": 807,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/source-summary.json",
+      "sha256": "610e40570eb087771ddf85153db7f39f58d2ac2542f21915e244fdad99fb6cdf",
+      "source": {
+        "bytes": 807,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/pdc-llcc-spmi-reference-1c9330/source-summary.json",
+        "sha256": "610e40570eb087771ddf85153db7f39f58d2ac2542f21915e244fdad99fb6cdf"
+      }
+    },
+    {
+      "bytes": 4718,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/source.diff",
+      "sha256": "4c9eadfb48a72e4fe6fdbd7675476ae9a5a47093cce78cd3d1344e1a40d5b1cf",
+      "source": {
+        "bytes": 4718,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/pdc-llcc-spmi-reference-1c9330/reference-profile-only.diff",
+        "sha256": "4c9eadfb48a72e4fe6fdbd7675476ae9a5a47093cce78cd3d1344e1a40d5b1cf"
+      }
+    },
+    {
+      "bytes": 69,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/stderr.log",
+      "sha256": "987f8e9265dc49ea19dd773a1ab878b0293135138c57440ca7ca24628a97e49e",
+      "source": {
+        "bytes": 69,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-tb371fc-pdc-llcc-spmi-reference-01-1c9330/001-guest-qemu.stderr",
+        "sha256": "987f8e9265dc49ea19dd773a1ab878b0293135138c57440ca7ca24628a97e49e"
+      }
+    },
+    {
+      "bytes": 3333,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-reference/tests25.log",
+      "sha256": "c56bbf9abd7308f10072cb1e484558691ddf04cdfffe0dbf39fc25015bdc9ceb",
+      "source": {
+        "bytes": 3333,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/pdc-llcc-spmi-reference-1c9330/tests01.log",
+        "sha256": "c56bbf9abd7308f10072cb1e484558691ddf04cdfffe0dbf39fc25015bdc9ceb"
+      }
+    },
+    {
+      "bytes": 16557,
+      "copy_kind": "exact-original-text-copy",
+      "path": "historical/compiled-payloads.h",
+      "sha256": "999b5fa8bd907b7fce4cd53043481e754b3044322b3644c2e988bcd79b122fa6",
+      "source": {
+        "bytes": 16557,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-initrd-03-1c9330/fresh_minimal_payloads.h",
+        "sha256": "999b5fa8bd907b7fce4cd53043481e754b3044322b3644c2e988bcd79b122fa6"
+      }
+    },
+    {
+      "bytes": 145827,
+      "copy_kind": "exact-original-text-copy",
+      "path": "historical/minimal03-result.json",
+      "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61",
+      "source": {
+        "bytes": 145827,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-initrd-03-1c9330/minimal-result.json",
+        "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61"
+      }
+    },
+    {
+      "bytes": 1761,
+      "copy_kind": "exact-original-text-copy",
+      "path": "kernel-source/include/linux/ratelimit.h",
+      "sha256": "5ae053b31e2925090f16138d2fa5722a974d8cfe1fbf00839de6c97a4601c340",
+      "source": {
+        "bytes": 1761,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/reconstructed-hwen02-1c9330/linux/include/linux/ratelimit.h",
+        "sha256": "5ae053b31e2925090f16138d2fa5722a974d8cfe1fbf00839de6c97a4601c340"
+      }
+    },
+    {
+      "bytes": 1360,
+      "copy_kind": "exact-original-text-copy",
+      "path": "kernel-source/include/linux/ratelimit_types.h",
+      "sha256": "7e146f60954a64cfe30bc83be3944f95969ba35a7871a4c801f966beaf719fe5",
+      "source": {
+        "bytes": 1360,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/reconstructed-hwen02-1c9330/linux/include/linux/ratelimit_types.h",
+        "sha256": "7e146f60954a64cfe30bc83be3944f95969ba35a7871a4c801f966beaf719fe5"
+      }
+    },
+    {
+      "bytes": 5594,
+      "copy_kind": "exact-original-text-copy",
+      "path": "kernel-source/include/uapi/asm-generic/fcntl.h",
+      "sha256": "0908276bc4c3da9314d4986bd07c19f9ce8f403f602d40a8be0599249db95515",
+      "source": {
+        "bytes": 5594,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/reconstructed-hwen02-1c9330/linux/include/uapi/asm-generic/fcntl.h",
+        "sha256": "0908276bc4c3da9314d4986bd07c19f9ce8f403f602d40a8be0599249db95515"
+      }
+    },
+    {
+      "bytes": 31240,
+      "copy_kind": "exact-original-text-copy",
+      "path": "kernel-source/include/uapi/asm-generic/unistd.h",
+      "sha256": "aec51e459e2b113bcf8e16c99be09d5384fe3f4fa4a16100dfe0e71dbc0e172a",
+      "source": {
+        "bytes": 31240,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/reconstructed-hwen02-1c9330/linux/include/uapi/asm-generic/unistd.h",
+        "sha256": "aec51e459e2b113bcf8e16c99be09d5384fe3f4fa4a16100dfe0e71dbc0e172a"
+      }
+    },
+    {
+      "bytes": 5848,
+      "copy_kind": "exact-original-text-copy",
+      "path": "kernel-source/include/uapi/linux/fcntl.h",
+      "sha256": "7986f796768373c01ae19564fa4c1c7fec1dc239eff53d42577384d6a2ea0016",
+      "source": {
+        "bytes": 5848,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/reconstructed-hwen02-1c9330/linux/include/uapi/linux/fcntl.h",
+        "sha256": "7986f796768373c01ae19564fa4c1c7fec1dc239eff53d42577384d6a2ea0016"
+      }
+    },
+    {
+      "bytes": 134170,
+      "copy_kind": "exact-original-text-copy",
+      "path": "kernel-source/kernel/printk/printk.c",
+      "sha256": "282ff1280e0e1a38fac54d8784400c460a2c44710a99026c9acb6977327c2467",
+      "source": {
+        "bytes": 134170,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/reconstructed-hwen02-1c9330/linux/kernel/printk/printk.c",
+        "sha256": "282ff1280e0e1a38fac54d8784400c460a2c44710a99026c9acb6977327c2467"
+      }
+    },
+    {
+      "bytes": 161837,
+      "copy_kind": "new-publication-copy-receipt",
+      "path": "publication/host-copy-result01.json",
+      "sha256": "117dc5c543eff53c9c1baab20ab50bb31df971797762e3c10bb552928379fbd5",
+      "source": {
+        "bytes": 161837,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-publication01-1c9330/host-copy-result01.json",
+        "sha256": "117dc5c543eff53c9c1baab20ab50bb31df971797762e3c10bb552928379fbd5"
+      }
+    },
+    {
+      "bytes": 1955,
+      "copy_kind": "exact-original-text-copy",
+      "path": "reference/console.log",
+      "sha256": "d89d7cc0da5e4ae87c37d6a1f8819bb737f8c88915dea681771b37f73f8f96e1",
+      "source": {
+        "bytes": 1955,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-record-reference01-console.log",
+        "sha256": "d89d7cc0da5e4ae87c37d6a1f8819bb737f8c88915dea681771b37f73f8f96e1"
+      }
+    },
+    {
+      "bytes": 170509,
+      "copy_kind": "exact-original-text-copy",
+      "path": "reference/guest-result.json",
+      "sha256": "b4fabed23eef8fbd74d650d93ce33365a210e7b9b1d60083c2cc26488bed3fe6",
+      "source": {
+        "bytes": 170509,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-record-tb371fc-pdc-llcc-spmi-reference-01-1c9330/guest-result.json",
+        "sha256": "b4fabed23eef8fbd74d650d93ce33365a210e7b9b1d60083c2cc26488bed3fe6"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "reference/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-record-reference01-outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 50054,
+      "copy_kind": "exact-original-text-copy",
+      "path": "reference/serial.log",
+      "sha256": "04dfde3dc33c2c5d1c34c4bcceb5d37262bf9fd060cc7afdfbbf57792571bd07",
+      "source": {
+        "bytes": 50054,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-record-tb371fc-pdc-llcc-spmi-reference-01-1c9330/serial.log",
+        "sha256": "04dfde3dc33c2c5d1c34c4bcceb5d37262bf9fd060cc7afdfbbf57792571bd07"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "reference/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/fresh-minimal-qemu-record-tb371fc-pdc-llcc-spmi-reference-01-1c9330/001-guest-qemu.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 7397,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/consumer-generation.diff",
+      "sha256": "046c93c759cae462d28ab82a6b87daa93ef6b89ba5eeb9f7f9a68fb7c533263b",
+      "source": {
+        "bytes": 7397,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-generation-1c9330/consumer-generation.diff",
+        "sha256": "046c93c759cae462d28ab82a6b87daa93ef6b89ba5eeb9f7f9a68fb7c533263b"
+      }
+    },
+    {
+      "bytes": 6873,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/contracts46.log",
+      "sha256": "f3891102fc7e9664d2be7fae3cd62874ad782017a9971434d6c098a0bc864dd0",
+      "source": {
+        "bytes": 6873,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-generation-1c9330/tests01.log",
+        "sha256": "f3891102fc7e9664d2be7fae3cd62874ad782017a9971434d6c098a0bc864dd0"
+      }
+    },
+    {
+      "bytes": 22108,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/failed-reference-runner.py",
+      "sha256": "07a3f340705317fa5cc93e8cadb3b01b2c8906c3b14e299b9e3cdcf0f958394f",
+      "source": {
+        "bytes": 22108,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/run-fresh-minimal-guest-pdc-llcc-spmi-reference01.py",
+        "sha256": "07a3f340705317fa5cc93e8cadb3b01b2c8906c3b14e299b9e3cdcf0f958394f"
+      }
+    },
+    {
+      "bytes": 7464,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/failed-reference-tests.py",
+      "sha256": "9745d5c9286ef3d955f2f2d3c8c7027696e0f4de109c76b6b9f65abe8971e6a9",
+      "source": {
+        "bytes": 7464,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/pdc-llcc-spmi-reference-1c9330/test_fresh_minimal_guest_pdc_llcc_spmi_reference.py",
+        "sha256": "9745d5c9286ef3d955f2f2d3c8c7027696e0f4de109c76b6b9f65abe8971e6a9"
+      }
+    },
+    {
+      "bytes": 3556,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/generation-input-copy.json",
+      "sha256": "1ce1c6f96b5ff810b2309a7de5e70e47fc8db072a6f083ce91097adc7f01cc45",
+      "source": {
+        "bytes": 3556,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-generation-source-copy01.json",
+        "sha256": "1ce1c6f96b5ff810b2309a7de5e70e47fc8db072a6f083ce91097adc7f01cc45"
+      }
+    },
+    {
+      "bytes": 1065,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/generation-staging-summary.json",
+      "sha256": "730f7e70a63103bec71a1a0b4f23351c69d65dffeea5f1ef813505f202d40278",
+      "source": {
+        "bytes": 1065,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-generation-1c9330/source-summary.json",
+        "sha256": "730f7e70a63103bec71a1a0b4f23351c69d65dffeea5f1ef813505f202d40278"
+      }
+    },
+    {
+      "bytes": 2155,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/logging.diff",
+      "sha256": "157660a3e4bdb96022d7134cc49e3a06fa36b59b3254aa1c44dc49bccdc07128",
+      "source": {
+        "bytes": 2155,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-inputs-1c9330/record-transport.diff",
+        "sha256": "157660a3e4bdb96022d7134cc49e3a06fa36b59b3254aa1c44dc49bccdc07128"
+      }
+    },
+    {
+      "bytes": 13368,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/new-init.c",
+      "sha256": "ae116c57adc524b9af6e2a0ccc40a3b6993f970085698a96b5e3527ffc2e3781",
+      "source": {
+        "bytes": 13368,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-inputs01-1c9330/fresh_minimal_record_init.c",
+        "sha256": "ae116c57adc524b9af6e2a0ccc40a3b6993f970085698a96b5e3527ffc2e3781"
+      }
+    },
+    {
+      "bytes": 12573,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/original-minimal03-init.c",
+      "sha256": "c4ca75d47bc3dbff2f4365e73ad4d2f6b80977eae1f27596a63928caca03a83d",
+      "source": {
+        "bytes": 12573,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-inputs03-1c9330/repo/scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_init.c",
+        "sha256": "c4ca75d47bc3dbff2f4365e73ad4d2f6b80977eae1f27596a63928caca03a83d"
+      }
+    },
+    {
+      "bytes": 23330,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/original-minimal03-producer.py",
+      "sha256": "97951a5fee353e3803bc1349de70062fa2712732e056fd39bc0a2f9e455562f4",
+      "source": {
+        "bytes": 23330,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-inputs03-1c9330/repo/scripts/research/system-kernel/research7-rpmh-clock/build_fresh_minimal_initrd.py",
+        "sha256": "97951a5fee353e3803bc1349de70062fa2712732e056fd39bc0a2f9e455562f4"
+      }
+    },
+    {
+      "bytes": 3985,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/qmp-inventory-fixture.json",
+      "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3",
+      "source": {
+        "bytes": 3985,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-generation-1c9330/fresh_minimal_qmp_cpu_inventories.json",
+        "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3"
+      }
+    },
+    {
+      "bytes": 18070,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/record-contract-tests.py",
+      "sha256": "a6cba3687a3a4e5eaff4089a362f16675841fefc0d276afd1298f2438a4cdcde",
+      "source": {
+        "bytes": 18070,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-generation-1c9330/test_fresh_minimal_record_contract.py",
+        "sha256": "a6cba3687a3a4e5eaff4089a362f16675841fefc0d276afd1298f2438a4cdcde"
+      }
+    },
+    {
+      "bytes": 22463,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/record-initrd-producer.py",
+      "sha256": "96fa3aaeff39681da11672e228fba6329112a248f0d5e28f1b5754b9ca595111",
+      "source": {
+        "bytes": 22463,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-inputs01-1c9330/build_fresh_minimal_record_initrd.py",
+        "sha256": "96fa3aaeff39681da11672e228fba6329112a248f0d5e28f1b5754b9ca595111"
+      }
+    },
+    {
+      "bytes": 22497,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/record-reference-runner.py",
+      "sha256": "e8ff89fc7dc2759b8a41c9a240f6280fdadc637b215fa2da98de2aa4ac273e55",
+      "source": {
+        "bytes": 22497,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-inputs01-1c9330/run_fresh_minimal_record_reference.py",
+        "sha256": "e8ff89fc7dc2759b8a41c9a240f6280fdadc637b215fa2da98de2aa4ac273e55"
+      }
+    },
+    {
+      "bytes": 18062,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/restart-kernel-helper.py",
+      "sha256": "4116ca0db386c5f6da4b5ce091e77fd9e5945249b667e11f09b5862b11ce6d88",
+      "source": {
+        "bytes": 18062,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/qualify-restarted-kernel02.py",
+        "sha256": "4116ca0db386c5f6da4b5ce091e77fd9e5945249b667e11f09b5862b11ce6d88"
+      }
+    },
+    {
+      "bytes": 3526,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/transport-input-copy.json",
+      "sha256": "8eb5d5f41ab259789f212101b1f03230bf886fe4ab3ccd5c8a9ed4783995b385",
+      "source": {
+        "bytes": 3526,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-inputs-source-copy01.json",
+        "sha256": "8eb5d5f41ab259789f212101b1f03230bf886fe4ab3ccd5c8a9ed4783995b385"
+      }
+    },
+    {
+      "bytes": 22378,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/transport-runner.py",
+      "sha256": "f82b1114d5290cbe92efc55aea6a79ce8dc1d29ba4be4cc6edcc30a922b4955e",
+      "source": {
+        "bytes": 22378,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-inputs01-1c9330/run_fresh_minimal_record_transport.py",
+        "sha256": "f82b1114d5290cbe92efc55aea6a79ce8dc1d29ba4be4cc6edcc30a922b4955e"
+      }
+    },
+    {
+      "bytes": 667,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/transport-staging-summary.json",
+      "sha256": "6cd5a8bad621b769d6f31152accc84d6c8820b036b5f062eed9879f68a108980",
+      "source": {
+        "bytes": 667,
+        "path": "/tank/hot/tb371fc-media-profile-1c9330/minimal-record-inputs-1c9330/source-summary.json",
+        "sha256": "6cd5a8bad621b769d6f31152accc84d6c8820b036b5f062eed9879f68a108980"
+      }
+    },
+    {
+      "bytes": 16684,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/console.log",
+      "sha256": "49d9da8313a39d40c2e6ccf1cadaae298dc237f7bfde237cb39b10424ca25d67",
+      "source": {
+        "bytes": 16684,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport01-console.log",
+        "sha256": "49d9da8313a39d40c2e6ccf1cadaae298dc237f7bfde237cb39b10424ca25d67"
+      }
+    },
+    {
+      "bytes": 7971,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/new-actual-emitter.c",
+      "sha256": "bf806d8572f37425c040d786d959e2ae4fc6f2f11dd61adbfe74b07778429f8b",
+      "source": {
+        "bytes": 7971,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/new-actual-emitter.c",
+        "sha256": "bf806d8572f37425c040d786d959e2ae4fc6f2f11dd61adbfe74b07778429f8b"
+      }
+    },
+    {
+      "bytes": 7176,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/old-actual-emitter.c",
+      "sha256": "98ce6c22f9ce9741d72e348260ae8616273f4b7fc1591cf1fc9d6d20a7aef09e",
+      "source": {
+        "bytes": 7176,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/old-actual-emitter.c",
+        "sha256": "98ce6c22f9ce9741d72e348260ae8616273f4b7fc1591cf1fc9d6d20a7aef09e"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport01-outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/001-compile-old.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/001-compile-old.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/001-compile-old.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/001-compile-old.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/002-compile-new.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/002-compile-new.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/002-compile-new.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/002-compile-new.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/003-old-burst-fd0.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/003-old-burst-fd0.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 2537,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/003-old-burst-fd0.stdout",
+      "sha256": "8b58d17fac5ee3fdc7fe12d102ce4a0e42ddf7cdf61a808873f413d91761e850",
+      "source": {
+        "bytes": 2537,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/003-old-burst-fd0.stdout",
+        "sha256": "8b58d17fac5ee3fdc7fe12d102ce4a0e42ddf7cdf61a808873f413d91761e850"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/004-new-burst-fd0.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/004-new-burst-fd0.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3116,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/004-new-burst-fd0.stdout",
+      "sha256": "516be001dedb39513f7d76c41e49dd59e86ac431e98d2df6131d2bae08bf712b",
+      "source": {
+        "bytes": 3116,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/004-new-burst-fd0.stdout",
+        "sha256": "516be001dedb39513f7d76c41e49dd59e86ac431e98d2df6131d2bae08bf712b"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/005-new-burst-fd1.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/005-new-burst-fd1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3116,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/005-new-burst-fd1.stdout",
+      "sha256": "ca70e6a5899865e3a548f604bb287786dd82308be7cbd82d1c6bdcf8bebcd6b4",
+      "source": {
+        "bytes": 3116,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/005-new-burst-fd1.stdout",
+        "sha256": "ca70e6a5899865e3a548f604bb287786dd82308be7cbd82d1c6bdcf8bebcd6b4"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/006-new-burst-fd2.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/006-new-burst-fd2.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3116,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/006-new-burst-fd2.stdout",
+      "sha256": "b109c36ed29358736e1c7f08f7977d1efa94d74e3c68d6e34c970f260121e44a",
+      "source": {
+        "bytes": 3116,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/006-new-burst-fd2.stdout",
+        "sha256": "b109c36ed29358736e1c7f08f7977d1efa94d74e3c68d6e34c970f260121e44a"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/007-new-burst-fd7.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/007-new-burst-fd7.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3117,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/007-new-burst-fd7.stdout",
+      "sha256": "01da9e8fe281ae27ae5bf7757eb5f61b13c4687b92fa4329bb56220921991364",
+      "source": {
+        "bytes": 3117,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/007-new-burst-fd7.stdout",
+        "sha256": "01da9e8fe281ae27ae5bf7757eb5f61b13c4687b92fa4329bb56220921991364"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/008-new-eintr-after-admission.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/008-new-eintr-after-admission.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3265,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/008-new-eintr-after-admission.stdout",
+      "sha256": "5be12ef1e013ba8b47f45a9dec48fcf08bf79643efe09151755b6860eb0dbabe",
+      "source": {
+        "bytes": 3265,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/008-new-eintr-after-admission.stdout",
+        "sha256": "5be12ef1e013ba8b47f45a9dec48fcf08bf79643efe09151755b6860eb0dbabe"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/009-new-two-eintr-budget-exhausted.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/009-new-two-eintr-budget-exhausted.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3244,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/009-new-two-eintr-budget-exhausted.stdout",
+      "sha256": "755361d4ba6553ad51ad8bf30ef2a87e8f2df56ac67a9f75b19ddda5ff43035b",
+      "source": {
+        "bytes": 3244,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/009-new-two-eintr-budget-exhausted.stdout",
+        "sha256": "755361d4ba6553ad51ad8bf30ef2a87e8f2df56ac67a9f75b19ddda5ff43035b"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/010-new-short.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/010-new-short.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 266,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/010-new-short.stdout",
+      "sha256": "ff2100f01cf049bac10bf88b208b7ee72f63d7539695f65167198eb05b376d71",
+      "source": {
+        "bytes": 266,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/010-new-short.stdout",
+        "sha256": "ff2100f01cf049bac10bf88b208b7ee72f63d7539695f65167198eb05b376d71"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/011-new-zero.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/011-new-zero.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 190,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/011-new-zero.stdout",
+      "sha256": "7fb09f731dfe0cd6f18990312098ae53c8f1c2f532d22565ebc43fc70a6e7b05",
+      "source": {
+        "bytes": 190,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/011-new-zero.stdout",
+        "sha256": "7fb09f731dfe0cd6f18990312098ae53c8f1c2f532d22565ebc43fc70a6e7b05"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/012-new-error.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/012-new-error.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 190,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/012-new-error.stdout",
+      "sha256": "f7dc564d78795c2472d14950004d0101b9a97e973315259c297e9824b93388fb",
+      "source": {
+        "bytes": 190,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/012-new-error.stdout",
+        "sha256": "f7dc564d78795c2472d14950004d0101b9a97e973315259c297e9824b93388fb"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/013-new-dup-failure-fd0.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/013-new-dup-failure-fd0.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 45,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/013-new-dup-failure-fd0.stdout",
+      "sha256": "61548a2f0529c2514858945cd0903c2d1b3299ac46e531ef2b199636868ef58b",
+      "source": {
+        "bytes": 45,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/013-new-dup-failure-fd0.stdout",
+        "sha256": "61548a2f0529c2514858945cd0903c2d1b3299ac46e531ef2b199636868ef58b"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/014-new-dup-failure-fd1.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/014-new-dup-failure-fd1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 45,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/014-new-dup-failure-fd1.stdout",
+      "sha256": "1b3c5cd438553fa0b5223384ebd87dda4522de3bf513df845746abace63e8d2b",
+      "source": {
+        "bytes": 45,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/014-new-dup-failure-fd1.stdout",
+        "sha256": "1b3c5cd438553fa0b5223384ebd87dda4522de3bf513df845746abace63e8d2b"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/015-new-dup-failure-fd2.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/015-new-dup-failure-fd2.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 45,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/015-new-dup-failure-fd2.stdout",
+      "sha256": "eab5318d3f00b351c69fd78a5bcc9774f07cce9c41d30338b8d8ed7e688fec3d",
+      "source": {
+        "bytes": 45,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/015-new-dup-failure-fd2.stdout",
+        "sha256": "eab5318d3f00b351c69fd78a5bcc9774f07cce9c41d30338b8d8ed7e688fec3d"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/016-new-open-failure.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/016-new-open-failure.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 49,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/016-new-open-failure.stdout",
+      "sha256": "e06ba5af40fcbc1383c07825f2dbd7e03a6378cc2de11745c612ea4836cbe930",
+      "source": {
+        "bytes": 49,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/016-new-open-failure.stdout",
+        "sha256": "e06ba5af40fcbc1383c07825f2dbd7e03a6378cc2de11745c612ea4836cbe930"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/017-new-dup-eintr.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/017-new-dup-eintr.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3116,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/017-new-dup-eintr.stdout",
+      "sha256": "01486397f35f22803c5dd4bda99d1b5e840e0d24eb704d65c1cc66dbab13790f",
+      "source": {
+        "bytes": 3116,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/017-new-dup-eintr.stdout",
+        "sha256": "01486397f35f22803c5dd4bda99d1b5e840e0d24eb704d65c1cc66dbab13790f"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/018-new-close-eintr.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/018-new-close-eintr.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 3116,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/018-new-close-eintr.stdout",
+      "sha256": "525035c3488b4ad53b32d2714051194b3a5985799704423bcee39a321262f289",
+      "source": {
+        "bytes": 3116,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/018-new-close-eintr.stdout",
+        "sha256": "525035c3488b4ad53b32d2714051194b3a5985799704423bcee39a321262f289"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/019-new-stdout-partial.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/019-new-stdout-partial.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 4526,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/raw/019-new-stdout-partial.stdout",
+      "sha256": "a3740e740bea5f51459c0e7adf2b6265b9f9f01945727cd133cdd7bfa517dd8c",
+      "source": {
+        "bytes": 4526,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/019-new-stdout-partial.stdout",
+        "sha256": "a3740e740bea5f51459c0e7adf2b6265b9f9f01945727cd133cdd7bfa517dd8c"
+      }
+    },
+    {
+      "bytes": 95829,
+      "copy_kind": "exact-original-text-copy",
+      "path": "transport/transport-result.json",
+      "sha256": "b627ed1b4e27db7d2dac577af8dedeb8ac2ce373faa3e4db8a23f607c666f6f9",
+      "source": {
+        "bytes": 95829,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/minimal-record-transport-01-1c9330/transport-result.json",
+        "sha256": "b627ed1b4e27db7d2dac577af8dedeb8ac2ce373faa3e4db8a23f607c666f6f9"
+      }
+    }
+  ],
+  "minimal03_anchor": {
+    "identity": {
+      "bytes": 145827,
+      "sha256": "de7b6850084c5643be192823ce587751e80dcaffe456f5221134bd4724d3fb61"
+    },
+    "path": "/build-hwen-ssd-91bf/fresh-minimal-initrd-03-1c9330/minimal-result.json"
+  },
+  "original_text_bytes": 1365791,
+  "original_text_files": 91,
+  "private_key_read_by_these_consumers": false,
+  "public_sources": {
+    "scripts/research/system-kernel/research7-rpmh-clock/build_fresh_minimal_record_initrd.py": {
+      "bytes": 22463,
+      "sha256": "96fa3aaeff39681da11672e228fba6329112a248f0d5e28f1b5754b9ca595111"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_record_init.c": {
+      "bytes": 13368,
+      "sha256": "ae116c57adc524b9af6e2a0ccc40a3b6993f970085698a96b5e3527ffc2e3781"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_guest_pdc_llcc_spmi_reference.py": {
+      "bytes": 22108,
+      "sha256": "07a3f340705317fa5cc93e8cadb3b01b2c8906c3b14e299b9e3cdcf0f958394f"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_reference.py": {
+      "bytes": 22497,
+      "sha256": "e8ff89fc7dc2759b8a41c9a240f6280fdadc637b215fa2da98de2aa4ac273e55"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_transport.py": {
+      "bytes": 22378,
+      "sha256": "f82b1114d5290cbe92efc55aea6a79ce8dc1d29ba4be4cc6edcc30a922b4955e"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_guest_pdc_llcc_spmi_reference.py": {
+      "bytes": 7464,
+      "sha256": "9745d5c9286ef3d955f2f2d3c8c7027696e0f4de109c76b6b9f65abe8971e6a9"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_record_contract.py": {
+      "bytes": 18070,
+      "sha256": "a6cba3687a3a4e5eaff4089a362f16675841fefc0d276afd1298f2438a4cdcde"
+    }
+  },
+  "publication_base_commit": "ea7c09db50f199425b01ad499c92f9a0e8518929",
+  "publication_base_tree": "89b21a151a090936812949b2bdd40aa6b94d9fbe",
+  "qemu_binary": {
+    "bytes": 68988816,
+    "sha256": "e73aa529d263c5e6e243679a74c0d994d110fcd4e7f115cb6bb14b7ebd68e1d8",
+    "source_commit": "3afcce0759c13ce3147e24e47b701d9059a3c365"
+  },
+  "raw_receipts_reserialized": false,
+  "record_initrd": {
+    "compressed": {
+      "bytes": 2808927,
+      "sha256": "55d9dee967569a8ba376b16114d1b5507f7ff2c016fa489a045ef5aab22f5692"
+    },
+    "init": {
+      "bytes": 27024,
+      "machine": "AArch64",
+      "sha256": "10643e103ec14deea1966a22a5e5713169739f7ad2db4bbf552c7775984f36e2",
+      "static_without_interpreter": true
+    },
+    "input_count": 116,
+    "producer": {
+      "bytes": 22463,
+      "sha256": "96fa3aaeff39681da11672e228fba6329112a248f0d5e28f1b5754b9ca595111"
+    },
+    "receipt": {
+      "bytes": 249371,
+      "sha256": "0e7f1edc4d793b532c8eb336b5df9beb0e084b228ebdf78721e8210c51c9d82b"
+    },
+    "runtime_acceptance_inherited": false,
+    "uncompressed": {
+      "bytes": 11243520,
+      "sha256": "6ad18e97413b4393dac6c1dfd92e018bc765de9f16d20d15c427aa90b80952f4"
+    }
+  },
+  "reference_settings": {
+    "llcc_reference_enabled": true,
+    "pdc_version": 131072,
+    "spmi_io_reference_requested": false,
+    "spmi_profile": "reference",
+    "spmi_test_peripheral_requested": false,
+    "spmi_usb_reference_requested": false,
+    "spmi_version": 1342177280
+  },
+  "restart_helper": {
+    "path": "/build-hwen-ssd-91bf/qualify-restarted-kernel02.py",
+    "sha256": "4116ca0db386c5f6da4b5ce091e77fd9e5945249b667e11f09b5862b11ce6d88"
+  },
+  "result": {
+    "failed_reference": {
+      "markers": 5,
+      "outer_exit_code": 1,
+      "owned_group_empty": true,
+      "passed": false,
+      "qemu_exit_code": 0,
+      "qemu_reaped": true,
+      "reason": "600-second deadline with an incomplete ledger; retained unchanged",
+      "receipt": {
+        "bytes": 90262,
+        "sha256": "ed311675a14bbcdeacb8c3492de98de61fe8d25b67ba4ad226f877996b58f395"
+      },
+      "serial": {
+        "bytes": 55010,
+        "sha256": "c2464021d38a694b3f5bd70da86a407db231ac850eabc06945d45f02b91c8aa5"
+      }
+    },
+    "record_reference": {
+      "input_count": 142,
+      "markers": 9,
+      "outer_exit_code": 0,
+      "owned_group_empty": true,
+      "passed": true,
+      "payloads_hashed": 84,
+      "qemu_exit_code": 0,
+      "qemu_reaped": true,
+      "qmp_quit_response_received": true,
+      "receipt": {
+        "bytes": 170509,
+        "sha256": "b4fabed23eef8fbd74d650d93ce33365a210e7b9b1d60083c2cc26488bed3fe6"
+      },
+      "serial": {
+        "bytes": 50054,
+        "sha256": "04dfde3dc33c2c5d1c34c4bcceb5d37262bf9fd060cc7afdfbbf57792571bd07"
+      },
+      "signed_autofs_live": true,
+      "supplier_modules_inserted": 6,
+      "unsigned_finit_module_return": -129
+    }
+  },
+  "schema": "tb371fc-minimal-record-logging-public-evidence-v1",
+  "transport": {
+    "actual_cases": 17,
+    "actual_children": 19,
+    "full_system_guest_executed": false,
+    "old_guest_internal_fd_or_ratelimit_counter_observed": false,
+    "passed": true,
+    "receipt": {
+      "bytes": 95829,
+      "sha256": "b627ed1b4e27db7d2dac577af8dedeb8ac2ce373faa3e4db8a23f607c666f6f9"
+    },
+    "scope": "Actual extracted C in an explicit syscall/ten-record-burst model; not a trace of old guest internals"
+  },
+  "unqualified_scopes": {
+    "cache_coherence_verified": false,
+    "default_board_profile_qualified": false,
+    "fedora_qualified": false,
+    "historical_live_qualification_passed": false,
+    "historical_process_continuity": false,
+    "llcc_hardware_version_observed": false,
+    "native_clock_power_verified": false,
+    "native_display_verified": false,
+    "native_platform_probe_verified": false,
+    "pdc_version_observed_on_physical_device": false,
+    "physical_device_tested": false,
+    "pmic_analog_behavior_verified": false,
+    "pmic_children_verified": false,
+    "pmic_revision_observed_on_physical_device": false,
+    "selinux_qualified": false,
+    "spmi_apid_map_observed_on_physical_device": false,
+    "spmi_owners_observed_on_physical_device": false,
+    "spmi_version_observed_on_physical_device": false
+  },
+  "workflow": {
+    "bytes": 25198,
+    "path": ".github/workflows/minimal-record-logging.yml",
+    "sha256": "789bb3ca13aa1dbe19f708f5608dbdb8b4afacbc6539955b318b755ce6917c2e"
+  }
+}
