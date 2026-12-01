@@ -1,0 +1,104 @@
+{
+  "automatic_retry_permitted": false,
+  "build_prune_remove_kill_or_provision_called": false,
+  "cancelled_signal": null,
+  "commands": [
+    {
+      "actual_timeout_seconds": 45,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "buildx",
+        "history",
+        "ls",
+        "--builder",
+        "default",
+        "--no-trunc",
+        "--format",
+        "json",
+        "--filter",
+        "startedAt>2026-12-01T04:15:00Z",
+        "--filter",
+        "startedAt<2026-12-01T04:18:00Z"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "finished_utc": "2026-12-01T04:53:18.888018+00:00",
+      "forced_cleanup": false,
+      "label": "same-window-build-history",
+      "owned_identity": {
+        "pgid": 3835335,
+        "pid": 3835335,
+        "sid": 3835335,
+        "starttime_ticks": 55242133
+      },
+      "pid": 3835335,
+      "started_utc": "2026-12-01T04:53:16.672591+00:00",
+      "stderr": "",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "{\"cached_steps\":1,\"completed_at\":\"2026-12-01T04:46:22.85844424Z\",\"completed_steps\":5,\"created_at\":\"2026-12-01T04:16:15.855010603Z\",\"name\":\"\",\"ref\":\"default/default/3r3fzil49tmk685vh4fzxbrop\",\"status\":\"Error\",\"total_steps\":6}\n",
+      "stdout_bytes": 225,
+      "stdout_sha256": "b3813c672b73235c2e435f496028ffad9e7d3718ac504003a698a33e118d63fb",
+      "wait_method": "Popen.communicate"
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 2.219820225960575,
+  "ended_utc": "2026-12-01T04:53:18.890326+00:00",
+  "history_window": {
+    "builder": "default",
+    "local_filter_applied": false,
+    "started_after": "2026-12-01T04:15:00Z",
+    "started_before": "2026-12-01T04:18:00Z",
+    "status_filter_applied": false
+  },
+  "host_budget_seconds": 90,
+  "image_qualified": false,
+  "original_failed_receipt": {
+    "bytes": 65453,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+    "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+    "stat": {
+      "st_ctime_ns": 1796100372059591344,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3474395,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796100372057591236,
+      "st_nlink": 1,
+      "st_size": 65453,
+      "st_uid": 1000
+    }
+  },
+  "original_failure_unchanged": true,
+  "passed": true,
+  "per_client_seconds": 45,
+  "read_only": true,
+  "recipe": {
+    "bytes": 4409,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation02.py",
+    "sha256": "5aa48dcf4b037d91d213f3f6df2cc124f2dc0985ac693ff218ce3ae67b967e8a",
+    "stat": {
+      "st_ctime_ns": 1796100796572441628,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3458408,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796100796572441628,
+      "st_nlink": 1,
+      "st_size": 4409,
+      "st_uid": 1000
+    }
+  },
+  "remote_build_stopped_proven": false,
+  "schema": "tb371fc-hwen-tool-image-readonly-observation-v1",
+  "started_utc": "2026-12-01T04:53:16.670525+00:00"
+}

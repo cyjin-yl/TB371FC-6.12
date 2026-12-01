@@ -1,0 +1,12 @@
+{
+  "kernel_build_started": false,
+  "one_actual_attempt_in_this_namespace": true,
+  "prior_failed_attempt_preserved": true,
+  "schema": "tb371fc-hwen-fresh-ssd-tests-launch-v1",
+  "script": {
+    "bytes": 6778,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/batch02-run.py",
+    "sha256": "60d63e88a56dd06a7ef3da6ef65862c8b4cce340056acf0edd0a740329b9b1f7"
+  },
+  "started_utc": "2026-12-01T04:56:56Z"
+}

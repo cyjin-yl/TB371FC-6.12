@@ -1,0 +1,87 @@
+{
+  "automatic_retry_permitted": false,
+  "base_config_image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+  "base_repository_digest": "debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a",
+  "bootstrap_packages": [
+    "ca-certificates",
+    "python3",
+    "python3-pyelftools",
+    "build-essential"
+  ],
+  "build_client_seconds": 7200,
+  "build_executed": false,
+  "cache_claim": "Only a completed new RUN may become reusable cache; no duration improvement is guaranteed.",
+  "future_provision_inputs": {
+    "derive_new_source_from_frozen_b8fe": true,
+    "explicit_image05_terminal_receipt_sha256": null,
+    "frozen_b8fe_modified": false,
+    "new_bind_source": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02",
+    "new_container_name": "tb371fc-recovery-ssd-20261130-91bf-02",
+    "new_container_provision_executed": false,
+    "new_image_config_id": null,
+    "required_all_six_exit0_wait_reap_ECHILD_no_force": true,
+    "required_complete_passed_uncancelled_terminal": true,
+    "required_current_new_image_id_differs_from_base": true,
+    "required_exact_image05_recipe_and_dockerfile_pins": true,
+    "required_preserved_C1_D1_failed01_before_after_equal": true,
+    "required_six_client_labels": [
+      "preserved-instances-before",
+      "base-image-admission",
+      "new-image-tag-absence",
+      "public-debian-tool-image-build",
+      "new-image-identity",
+      "preserved-instances-after"
+    ],
+    "required_source_identities_unchanged": true,
+    "tool_qualification_required_in_new_instance": true
+  },
+  "host_seconds": 7500,
+  "network_build": "default",
+  "new_output": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build05",
+  "new_tag": "tb371fc-hwen-public-tools:91bf-02",
+  "old_instances_changed": false,
+  "original_complete_install_block_unchanged": true,
+  "original_complete_packages": [
+    "ca-certificates",
+    "python3",
+    "python3-pyelftools",
+    "git",
+    "patch",
+    "tar",
+    "xz-utils",
+    "build-essential",
+    "bc",
+    "bison",
+    "flex",
+    "libssl-dev",
+    "libelf-dev",
+    "libdw-dev",
+    "pkg-config",
+    "clang-19",
+    "lld-19",
+    "llvm-19",
+    "llvm-19-tools",
+    "pahole",
+    "cpio",
+    "kmod",
+    "rsync",
+    "openssl",
+    "binutils",
+    "zstd",
+    "qemu-user"
+  ],
+  "previous_attempt_unfinished_run_reused": false,
+  "previous_evidence": [
+    {
+      "bytes": 65453,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+      "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686"
+    },
+    {
+      "bytes": 55798,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation04/host-result.json",
+      "sha256": "671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1"
+    }
+  ],
+  "schema": "tb371fc-hwen-public-tool-image05-source-preparation-v1"
+}

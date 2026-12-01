@@ -1,0 +1,68 @@
+{
+  "already_reaped_ECHILD": true,
+  "argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/build_tool_image05.py",
+    "--recipe-sha256",
+    "6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28",
+    "--dockerfile-sha256",
+    "03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14"
+  ],
+  "automatic_retry_permitted": false,
+  "build_budget_seconds": 7200,
+  "child_reaped": true,
+  "dockerfile": {
+    "bytes": 888,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/Dockerfile",
+    "sha256": "03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14",
+    "stat": {
+      "st_ctime_ns": 1796101954869778476,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3546958,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796101954869778476,
+      "st_nlink": 1,
+      "st_size": 888,
+      "st_uid": 1000
+    }
+  },
+  "ended_utc": "2026-12-01T05:15:17.076109+00:00",
+  "exit_code": 0,
+  "forced_cleanup": false,
+  "host_budget_seconds": 7500,
+  "output": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build05",
+  "pid": 3875303,
+  "schema": "tb371fc-public-tool-image-durable-launch-v1",
+  "source": {
+    "bytes": 18769,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/build_tool_image05.py",
+    "sha256": "6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28",
+    "stat": {
+      "st_ctime_ns": 1796101954870778530,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3546959,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796101954870778530,
+      "st_nlink": 1,
+      "st_size": 18769,
+      "st_uid": 1000
+    }
+  },
+  "sources_unchanged": true,
+  "started_utc": "2026-12-01T05:15:17.021027+00:00",
+  "stderr": "",
+  "stdout": "",
+  "target_tag": "tb371fc-hwen-public-tools:91bf-02",
+  "tmux_argv": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "tb371fc-hwen-tool-image05",
+    "exec python3 -u -B /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/build_tool_image05.py --recipe-sha256 6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28 --dockerfile-sha256 03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14 > /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build05-launcher.log 2>&1"
+  ]
+}

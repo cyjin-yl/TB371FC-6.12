@@ -1,0 +1,33 @@
+{
+  "already_reaped_ECHILD": true,
+  "argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03.py",
+    "--recipe-sha256",
+    "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6"
+  ],
+  "child_reaped": true,
+  "ended_utc": "2026-12-01T04:55:32.747689+00:00",
+  "exit_code": 0,
+  "forced_cleanup": false,
+  "pid": 3838911,
+  "schema": "tb371fc-readonly-observation-durable-launch-v1",
+  "source": {
+    "bytes": 4851,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03.py",
+    "sha256": "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6"
+  },
+  "started_utc": "2026-12-01T04:55:32.695349+00:00",
+  "stderr": "",
+  "stdout": "",
+  "tmux_argv": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "tb371fc-hwen-image04-observation03",
+    "exec python3 -u -B /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03.py --recipe-sha256 9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6 > /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03-launcher.log 2>&1"
+  ]
+}

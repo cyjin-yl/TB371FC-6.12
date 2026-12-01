@@ -1,0 +1,543 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile:
+#1 transferring dockerfile: 797B 0.1s done
+#1 DONE 4.3s
+
+#2 [internal] load metadata for docker.io/library/debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 2B done
+#3 DONE 3.2s
+
+#4 [1/3] FROM docker.io/library/debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+#4 CACHED
+
+#5 [2/3] RUN apt-get update && apt-get install -y --no-install-recommends     ca-certificates python3 python3-pyelftools git patch tar xz-utils     build-essential bc bison flex libssl-dev libelf-dev libdw-dev pkg-config     clang-19 lld-19 llvm-19 llvm-19-tools pahole cpio kmod rsync     openssl binutils zstd qemu-user
+#5 38.74 Get:1 http://deb.debian.org/debian trixie InRelease [140 kB]
+#5 39.32 Get:2 http://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+#5 39.32 Get:3 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+#5 43.07 Get:4 http://deb.debian.org/debian trixie/main amd64 Packages [9679 kB]
+#5 45.26 Get:5 http://deb.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+#5 45.26 Get:6 http://deb.debian.org/debian-security trixie-security/main amd64 Packages [313 kB]
+#5 47.00 Fetched 10.2 MB in 13s (816 kB/s)
+#5 47.00 Reading package lists...
+#5 56.62 Reading package lists...
+#5 57.36 Building dependency tree...
+#5 57.79 Reading state information...
+#5 58.45 tar is already the newest version (1.35+dfsg-3.1).
+#5 58.45 tar set to manually installed.
+#5 58.45 The following additional packages will be installed:
+#5 58.45   binutils-common binutils-x86-64-linux-gnu bzip2 cpp cpp-14
+#5 58.45   cpp-14-x86-64-linux-gnu cpp-x86-64-linux-gnu dpkg-dev g++ g++-14
+#5 58.45   g++-14-x86-64-linux-gnu g++-x86-64-linux-gnu gcc gcc-14
+#5 58.45   gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu git-man libasan8 libatomic1
+#5 58.45   libbinutils libbpf1 libbrotli1 libc-bin libc-dev-bin libc6 libc6-dev
+#5 58.45   libcc1-0 libclang-common-19-dev libclang-cpp19 libclang1-19 libcom-err2
+#5 58.45   libcrypt-dev libctf-nobfd0 libctf0 libcurl3t64-gnutls libcurl4t64
+#5 58.45   libdpkg-perl libdw1t64 libedit2 libelf1t64 liberror-perl libexpat1 libffi8
+#5 58.45   libgc1 libgcc-14-dev libgdbm-compat4t64 libgdbm6t64 libgnutls30t64 libgomp1
+#5 58.45   libgprofng0 libgssapi-krb5-2 libhwasan0 libidn2-0 libisl23 libitm1
+#5 58.45   libjansson4 libk5crypto3 libkeyutils1 libkmod2 libkrb5-3 libkrb5support0
+#5 58.45   libldap2 libllvm19 liblsan0 liblzma-dev liblzma5 libmpc3 libmpfr6
+#5 58.45   libncursesw6 libnghttp2-14 libnghttp3-9 libngtcp2-16
+#5 58.45   libngtcp2-crypto-gnutls8 libobjc-14-dev libobjc4 libp11-kit0 libperl5.40
+#5 58.45   libpfm4 libpkgconf3 libpopt0 libpsl5t64 libpython3-stdlib
+#5 58.45   libpython3.13-minimal libpython3.13-stdlib libquadmath0 libreadline8t64
+#5 58.45   librtmp1 libsasl2-2 libsasl2-modules-db libsframe1 libssh2-1t64 libssl3t64
+#5 58.45   libstdc++-14-dev libtasn1-6 libtsan2 libubsan1 libunistring5 libxml2
+#5 58.45   libyaml-0-2 libz3-4 libzstd-dev libzstd1 linux-libc-dev llvm-19-linker-tools
+#5 58.45   llvm-19-runtime m4 make media-types netbase openssl-provider-legacy perl
+#5 58.45   perl-modules-5.40 pkgconf pkgconf-bin python3-minimal python3-pygments
+#5 58.45   python3-yaml python3.13 python3.13-minimal readline-common rpcsvc-proto
+#5 58.45   zlib1g zlib1g-dev
+#5 58.46 Suggested packages:
+#5 58.46   binutils-doc gprofng-gui binutils-gold bison-doc bzip2-doc clang-19-doc
+#5 58.46   wasi-libc libarchive-dev cpp-doc gcc-14-locales cpp-14-doc debian-keyring
+#5 58.46   debian-tag2upload-keyring flex-doc g++-multilib g++-14-multilib gcc-14-doc
+#5 58.46   gcc-multilib manpages-dev autoconf automake libtool gdb gcc-doc
+#5 58.46   gcc-14-multilib gdb-x86-64-linux-gnu gettext-base git-doc git-email git-gui
+#5 58.46   gitk gitweb git-cvs git-mediawiki git-svn libc-devtools glibc-doc sq | sqop
+#5 58.46   | rsop | gosop | pgpainless-cli | gpg-sq | gnupg sensible-utils bzr
+#5 58.46   gdbm-l10n gnutls-bin krb5-doc krb5-user liblzma-doc libssl-doc
+#5 58.46   libstdc++-14-doc llvm-19-doc m4-doc make-doc ed diffutils-doc perl-doc
+#5 58.46   libterm-readline-gnu-perl | libterm-readline-perl-perl
+#5 58.46   libtap-harness-archive-perl python3-doc python3-tk python3-venv
+#5 58.46   python-pygments-doc ttf-bitstream-vera python3.13-venv python3.13-doc
+#5 58.46   binfmt-support readline-doc openssh-client openssh-server
+#5 58.46   python3-braceexpand
+#5 58.46 Recommended packages:
+#5 58.46   llvm-19-dev clang-tools-19 fakeroot sq | sqop | rsop | gosop
+#5 58.46   | pgpainless-cli | gpg-sq | gnupg libalgorithm-merge-perl libfl-dev less
+#5 58.46   ssh-client manpages manpages-dev libclang-rt-19-dev libfile-fcntllock-perl
+#5 58.46   liblocale-gettext-perl krb5-locales libldap-common libgpm2 publicsuffix
+#5 58.46   libsasl2-modules binfmt-support | systemd qemu-user-binfmt
+#5 59.41 The following NEW packages will be installed:
+#5 59.41   bc binutils binutils-common binutils-x86-64-linux-gnu bison build-essential
+#5 59.41   bzip2 ca-certificates clang-19 cpio cpp cpp-14 cpp-14-x86-64-linux-gnu
+#5 59.41   cpp-x86-64-linux-gnu dpkg-dev flex g++ g++-14 g++-14-x86-64-linux-gnu
+#5 59.41   g++-x86-64-linux-gnu gcc gcc-14 gcc-14-x86-64-linux-gnu gcc-x86-64-linux-gnu
+#5 59.41   git git-man kmod libasan8 libatomic1 libbinutils libbpf1 libbrotli1
+#5 59.41   libc-dev-bin libc6-dev libcc1-0 libclang-common-19-dev libclang-cpp19
+#5 59.41   libclang1-19 libcom-err2 libcrypt-dev libctf-nobfd0 libctf0
+#5 59.41   libcurl3t64-gnutls libcurl4t64 libdpkg-perl libdw-dev libdw1t64 libedit2
+#5 59.41   libelf-dev libelf1t64 liberror-perl libexpat1 libffi8 libgc1 libgcc-14-dev
+#5 59.41   libgdbm-compat4t64 libgdbm6t64 libgnutls30t64 libgomp1 libgprofng0
+#5 59.41   libgssapi-krb5-2 libhwasan0 libidn2-0 libisl23 libitm1 libjansson4
+#5 59.41   libk5crypto3 libkeyutils1 libkmod2 libkrb5-3 libkrb5support0 libldap2
+#5 59.41   libllvm19 liblsan0 liblzma-dev libmpc3 libmpfr6 libncursesw6 libnghttp2-14
+#5 59.41   libnghttp3-9 libngtcp2-16 libngtcp2-crypto-gnutls8 libobjc-14-dev libobjc4
+#5 59.41   libp11-kit0 libperl5.40 libpfm4 libpkgconf3 libpopt0 libpsl5t64
+#5 59.41   libpython3-stdlib libpython3.13-minimal libpython3.13-stdlib libquadmath0
+#5 59.41   libreadline8t64 librtmp1 libsasl2-2 libsasl2-modules-db libsframe1
+#5 59.41   libssh2-1t64 libssl-dev libstdc++-14-dev libtasn1-6 libtsan2 libubsan1
+#5 59.41   libunistring5 libxml2 libyaml-0-2 libz3-4 libzstd-dev linux-libc-dev lld-19
+#5 59.41   llvm-19 llvm-19-linker-tools llvm-19-runtime llvm-19-tools m4 make
+#5 59.41   media-types netbase openssl pahole patch perl perl-modules-5.40 pkg-config
+#5 59.41   pkgconf pkgconf-bin python3 python3-minimal python3-pyelftools
+#5 59.41   python3-pygments python3-yaml python3.13 python3.13-minimal qemu-user
+#5 59.41   readline-common rpcsvc-proto rsync xz-utils zlib1g-dev zstd
+#5 59.41 The following packages will be upgraded:
+#5 59.41   libc-bin libc6 liblzma5 libssl3t64 libzstd1 openssl-provider-legacy zlib1g
+#5 60.63 7 upgraded, 142 newly installed, 0 to remove and 7 not upgraded.
+#5 60.63 Need to get 274 MB of archives.
+#5 60.63 After this operation, 1331 MB of additional disk space will be used.
+#5 60.63 Get:1 http://deb.debian.org/debian trixie/main amd64 libc6 amd64 2.41-12+deb13u5 [2850 kB]
+#5 61.32 Get:2 http://deb.debian.org/debian trixie/main amd64 libc-bin amd64 2.41-12+deb13u5 [639 kB]
+#5 61.42 Get:3 http://deb.debian.org/debian trixie/main amd64 m4 amd64 1.4.19-8 [294 kB]
+#5 61.47 Get:4 http://deb.debian.org/debian trixie/main amd64 flex amd64 2.6.4-8.2+b4 [423 kB]
+#5 61.54 Get:5 http://deb.debian.org/debian trixie/main amd64 libexpat1 amd64 2.9.0-1~deb13u1 [126 kB]
+#5 61.56 Get:6 http://deb.debian.org/debian trixie/main amd64 openssl-provider-legacy amd64 3.5.9-1~deb13u1 [322 kB]
+#5 61.61 Get:7 http://deb.debian.org/debian-security trixie-security/main amd64 libzstd1 amd64 1.5.7+dfsg-1+deb13u1 [304 kB]
+#5 61.67 Get:8 http://deb.debian.org/debian trixie/main amd64 zlib1g amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [88.7 kB]
+#5 61.69 Get:9 http://deb.debian.org/debian trixie/main amd64 libssl3t64 amd64 3.5.9-1~deb13u1 [2465 kB]
+#5 62.08 Get:10 http://deb.debian.org/debian trixie/main amd64 libpython3.13-minimal amd64 3.13.5-2+deb13u5 [863 kB]
+#5 62.23 Get:11 http://deb.debian.org/debian trixie/main amd64 python3.13-minimal amd64 3.13.5-2+deb13u5 [2225 kB]
+#5 62.59 Get:12 http://deb.debian.org/debian trixie/main amd64 python3-minimal amd64 3.13.5-1 [27.2 kB]
+#5 62.59 Get:13 http://deb.debian.org/debian trixie/main amd64 media-types all 13.0.0 [29.3 kB]
+#5 62.59 Get:14 http://deb.debian.org/debian trixie/main amd64 netbase all 6.5 [12.4 kB]
+#5 62.60 Get:15 http://deb.debian.org/debian trixie/main amd64 libffi8 amd64 3.4.8-2 [24.1 kB]
+#5 62.60 Get:16 http://deb.debian.org/debian trixie/main amd64 liblzma5 amd64 5.8.1-1+deb13u2 [310 kB]
+#5 62.65 Get:17 http://deb.debian.org/debian trixie/main amd64 libncursesw6 amd64 6.5+20250216-2 [135 kB]
+#5 62.68 Get:18 http://deb.debian.org/debian trixie/main amd64 readline-common all 8.2-6 [69.4 kB]
+#5 62.69 Get:19 http://deb.debian.org/debian trixie/main amd64 libreadline8t64 amd64 8.2-6 [169 kB]
+#5 62.72 Get:20 http://deb.debian.org/debian trixie/main amd64 libpython3.13-stdlib amd64 3.13.5-2+deb13u5 [1959 kB]
+#5 63.21 Get:21 http://deb.debian.org/debian trixie/main amd64 python3.13 amd64 3.13.5-2+deb13u5 [757 kB]
+#5 63.21 Get:22 http://deb.debian.org/debian trixie/main amd64 libpython3-stdlib amd64 3.13.5-1 [10.2 kB]
+#5 63.21 Get:23 http://deb.debian.org/debian trixie/main amd64 python3 amd64 3.13.5-1 [28.2 kB]
+#5 63.21 Get:24 http://deb.debian.org/debian trixie/main amd64 libpopt0 amd64 1.19+dfsg-2 [43.8 kB]
+#5 63.21 Get:25 http://deb.debian.org/debian trixie/main amd64 rsync amd64 3.5.0+ds1-0+deb13u2 [502 kB]
+#5 63.27 Get:26 http://deb.debian.org/debian trixie/main amd64 cpio amd64 2.15+dfsg-2 [252 kB]
+#5 63.31 Get:27 http://deb.debian.org/debian trixie/main amd64 libkmod2 amd64 34.2-2 [63.2 kB]
+#5 63.32 Get:28 http://deb.debian.org/debian trixie/main amd64 kmod amd64 34.2-2 [95.7 kB]
+#5 63.33 Get:29 http://deb.debian.org/debian trixie/main amd64 bzip2 amd64 1.0.8-6 [40.5 kB]
+#5 63.43 Get:30 http://deb.debian.org/debian trixie/main amd64 openssl amd64 3.5.9-1~deb13u1 [1518 kB]
+#5 63.92 Get:31 http://deb.debian.org/debian trixie/main amd64 ca-certificates all 20250419+deb13u1 [161 kB]
+#5 63.94 Get:32 http://deb.debian.org/debian trixie/main amd64 perl-modules-5.40 all 5.40.1-6+deb13u1 [3014 kB]
+#5 64.23 Get:33 http://deb.debian.org/debian trixie/main amd64 libgdbm6t64 amd64 1.24-2 [75.2 kB]
+#5 64.24 Get:34 http://deb.debian.org/debian trixie/main amd64 libgdbm-compat4t64 amd64 1.24-2 [50.3 kB]
+#5 64.25 Get:35 http://deb.debian.org/debian trixie/main amd64 libperl5.40 amd64 5.40.1-6+deb13u1 [4326 kB]
+#5 64.96 Get:36 http://deb.debian.org/debian trixie/main amd64 perl amd64 5.40.1-6+deb13u1 [268 kB]
+#5 65.01 Get:37 http://deb.debian.org/debian trixie/main amd64 xz-utils amd64 5.8.1-1+deb13u2 [660 kB]
+#5 65.11 Get:38 http://deb.debian.org/debian trixie/main amd64 bc amd64 1.07.1-4 [103 kB]
+#5 65.13 Get:39 http://deb.debian.org/debian trixie/main amd64 libsframe1 amd64 2.44-3 [78.4 kB]
+#5 65.14 Get:40 http://deb.debian.org/debian trixie/main amd64 binutils-common amd64 2.44-3 [2509 kB]
+#5 65.55 Get:41 http://deb.debian.org/debian trixie/main amd64 libbinutils amd64 2.44-3 [534 kB]
+#5 65.64 Get:42 http://deb.debian.org/debian trixie/main amd64 libgprofng0 amd64 2.44-3 [808 kB]
+#5 65.77 Get:43 http://deb.debian.org/debian trixie/main amd64 libctf-nobfd0 amd64 2.44-3 [156 kB]
+#5 65.79 Get:44 http://deb.debian.org/debian trixie/main amd64 libctf0 amd64 2.44-3 [88.6 kB]
+#5 65.81 Get:45 http://deb.debian.org/debian trixie/main amd64 libjansson4 amd64 2.14-2+b3 [39.8 kB]
+#5 65.81 Get:46 http://deb.debian.org/debian trixie/main amd64 binutils-x86-64-linux-gnu amd64 2.44-3 [1014 kB]
+#5 65.99 Get:47 http://deb.debian.org/debian trixie/main amd64 binutils amd64 2.44-3 [265 kB]
+#5 66.03 Get:48 http://deb.debian.org/debian trixie/main amd64 bison amd64 2:3.8.2+dfsg-1+b2 [1170 kB]
+#5 66.22 Get:49 http://deb.debian.org/debian trixie/main amd64 libc-dev-bin amd64 2.41-12+deb13u5 [60.5 kB]
+#5 66.23 Get:50 http://deb.debian.org/debian-security trixie-security/main amd64 linux-libc-dev all 6.12.118-1 [3102 kB]
+#5 66.74 Get:51 http://deb.debian.org/debian trixie/main amd64 libcrypt-dev amd64 1:4.4.38-1 [119 kB]
+#5 66.76 Get:52 http://deb.debian.org/debian trixie/main amd64 rpcsvc-proto amd64 1.4.3-1 [63.3 kB]
+#5 66.77 Get:53 http://deb.debian.org/debian trixie/main amd64 libc6-dev amd64 2.41-12+deb13u5 [1991 kB]
+#5 67.09 Get:54 http://deb.debian.org/debian trixie/main amd64 libisl23 amd64 0.27-1 [659 kB]
+#5 67.20 Get:55 http://deb.debian.org/debian trixie/main amd64 libmpfr6 amd64 4.2.2-1 [729 kB]
+#5 67.42 Get:56 http://deb.debian.org/debian trixie/main amd64 libmpc3 amd64 1.3.1-1+b3 [52.2 kB]
+#5 67.42 Get:57 http://deb.debian.org/debian trixie/main amd64 cpp-14-x86-64-linux-gnu amd64 14.2.0-19 [11.0 MB]
+#5 69.14 Get:58 http://deb.debian.org/debian trixie/main amd64 cpp-14 amd64 14.2.0-19 [1280 B]
+#5 69.14 Get:59 http://deb.debian.org/debian trixie/main amd64 cpp-x86-64-linux-gnu amd64 4:14.2.0-1 [4840 B]
+#5 69.14 Get:60 http://deb.debian.org/debian trixie/main amd64 cpp amd64 4:14.2.0-1 [1568 B]
+#5 69.14 Get:61 http://deb.debian.org/debian trixie/main amd64 libcc1-0 amd64 14.2.0-19 [42.8 kB]
+#5 69.14 Get:62 http://deb.debian.org/debian trixie/main amd64 libgomp1 amd64 14.2.0-19 [137 kB]
+#5 69.17 Get:63 http://deb.debian.org/debian trixie/main amd64 libitm1 amd64 14.2.0-19 [26.0 kB]
+#5 69.17 Get:64 http://deb.debian.org/debian trixie/main amd64 libatomic1 amd64 14.2.0-19 [9308 B]
+#5 69.17 Get:65 http://deb.debian.org/debian trixie/main amd64 libasan8 amd64 14.2.0-19 [2725 kB]
+#5 69.62 Get:66 http://deb.debian.org/debian trixie/main amd64 liblsan0 amd64 14.2.0-19 [1204 kB]
+#5 69.82 Get:67 http://deb.debian.org/debian trixie/main amd64 libtsan2 amd64 14.2.0-19 [2460 kB]
+#5 70.22 Get:68 http://deb.debian.org/debian trixie/main amd64 libubsan1 amd64 14.2.0-19 [1074 kB]
+#5 70.39 Get:69 http://deb.debian.org/debian trixie/main amd64 libhwasan0 amd64 14.2.0-19 [1488 kB]
+#5 70.65 Get:70 http://deb.debian.org/debian trixie/main amd64 libquadmath0 amd64 14.2.0-19 [145 kB]
+#5 70.67 Get:71 http://deb.debian.org/debian trixie/main amd64 libgcc-14-dev amd64 14.2.0-19 [2672 kB]
+#5 71.10 Get:72 http://deb.debian.org/debian trixie/main amd64 gcc-14-x86-64-linux-gnu amd64 14.2.0-19 [21.4 MB]
+#5 74.81 Get:73 http://deb.debian.org/debian trixie/main amd64 gcc-14 amd64 14.2.0-19 [540 kB]
+#5 74.87 Get:74 http://deb.debian.org/debian trixie/main amd64 gcc-x86-64-linux-gnu amd64 4:14.2.0-1 [1436 B]
+#5 74.88 Get:75 http://deb.debian.org/debian trixie/main amd64 gcc amd64 4:14.2.0-1 [5136 B]
+#5 74.88 Get:76 http://deb.debian.org/debian trixie/main amd64 libstdc++-14-dev amd64 14.2.0-19 [2376 kB]
+#5 75.27 Get:77 http://deb.debian.org/debian trixie/main amd64 g++-14-x86-64-linux-gnu amd64 14.2.0-19 [12.1 MB]
+#5 77.22 Get:78 http://deb.debian.org/debian trixie/main amd64 g++-14 amd64 14.2.0-19 [22.5 kB]
+#5 77.22 Get:79 http://deb.debian.org/debian trixie/main amd64 g++-x86-64-linux-gnu amd64 4:14.2.0-1 [1200 B]
+#5 77.22 Get:80 http://deb.debian.org/debian trixie/main amd64 g++ amd64 4:14.2.0-1 [1344 B]
+#5 77.22 Get:81 http://deb.debian.org/debian trixie/main amd64 make amd64 4.4.1-2 [463 kB]
+#5 77.49 Get:82 http://deb.debian.org/debian trixie/main amd64 libdpkg-perl all 1.22.22 [651 kB]
+#5 77.50 Get:83 http://deb.debian.org/debian trixie/main amd64 patch amd64 2.8-2+deb13u1 [134 kB]
+#5 77.50 Get:84 http://deb.debian.org/debian trixie/main amd64 dpkg-dev all 1.22.22 [1337 kB]
+#5 77.64 Get:85 http://deb.debian.org/debian trixie/main amd64 build-essential amd64 12.12 [4624 B]
+#5 77.65 Get:86 http://deb.debian.org/debian trixie/main amd64 libedit2 amd64 3.1-20250104-1 [93.8 kB]
+#5 77.66 Get:87 http://deb.debian.org/debian trixie/main amd64 libxml2 amd64 2.12.7+dfsg+really2.9.14-2.1+deb13u3 [700 kB]
+#5 78.08 Get:88 http://deb.debian.org/debian trixie/main amd64 libz3-4 amd64 4.13.3-1 [8560 kB]
+#5 79.18 Get:89 http://deb.debian.org/debian trixie/main amd64 libllvm19 amd64 1:19.1.7-3+b1 [26.0 MB]
+#5 83.45 Get:90 http://deb.debian.org/debian trixie/main amd64 libclang-cpp19 amd64 1:19.1.7-3+b1 [13.2 MB]
+#5 85.78 Get:91 http://deb.debian.org/debian trixie/main amd64 libgc1 amd64 1:8.2.8-1 [247 kB]
+#5 85.78 Get:92 http://deb.debian.org/debian trixie/main amd64 libobjc4 amd64 14.2.0-19 [43.3 kB]
+#5 85.78 Get:93 http://deb.debian.org/debian trixie/main amd64 libobjc-14-dev amd64 14.2.0-19 [173 kB]
+#5 85.78 Get:94 http://deb.debian.org/debian trixie/main amd64 libclang-common-19-dev amd64 1:19.1.7-3+b1 [740 kB]
+#5 85.80 Get:95 http://deb.debian.org/debian trixie/main amd64 llvm-19-linker-tools amd64 1:19.1.7-3+b1 [1263 kB]
+#5 86.08 Get:96 http://deb.debian.org/debian trixie/main amd64 libclang1-19 amd64 1:19.1.7-3+b1 [7623 kB]
+#5 87.39 Get:97 http://deb.debian.org/debian trixie/main amd64 clang-19 amd64 1:19.1.7-3+b1 [117 kB]
+#5 87.39 Get:98 http://deb.debian.org/debian trixie/main amd64 libbrotli1 amd64 1.1.0-2+deb13u1 [304 kB]
+#5 87.39 Get:99 http://deb.debian.org/debian trixie/main amd64 libunistring5 amd64 1.3-2 [477 kB]
+#5 87.40 Get:100 http://deb.debian.org/debian trixie/main amd64 libidn2-0 amd64 2.3.8-2 [109 kB]
+#5 87.42 Get:101 http://deb.debian.org/debian trixie/main amd64 libp11-kit0 amd64 0.25.5-3 [425 kB]
+#5 87.49 Get:102 http://deb.debian.org/debian trixie/main amd64 libtasn1-6 amd64 4.20.0-2+deb13u1 [50.1 kB]
+#5 87.50 Get:103 http://deb.debian.org/debian trixie/main amd64 libgnutls30t64 amd64 3.8.9-3+deb13u4 [1469 kB]
+#5 87.82 Get:104 http://deb.debian.org/debian-security trixie-security/main amd64 libkrb5support0 amd64 1.21.3-5+deb13u2 [34.0 kB]
+#5 87.82 Get:105 http://deb.debian.org/debian trixie/main amd64 libcom-err2 amd64 1.47.2-3+b12 [25.0 kB]
+#5 87.82 Get:106 http://deb.debian.org/debian-security trixie-security/main amd64 libk5crypto3 amd64 1.21.3-5+deb13u2 [82.0 kB]
+#5 87.82 Get:107 http://deb.debian.org/debian trixie/main amd64 libkeyutils1 amd64 1.6.3-6 [9456 B]
+#5 87.82 Get:108 http://deb.debian.org/debian-security trixie-security/main amd64 libkrb5-3 amd64 1.21.3-5+deb13u2 [328 kB]
+#5 87.83 Get:109 http://deb.debian.org/debian-security trixie-security/main amd64 libgssapi-krb5-2 amd64 1.21.3-5+deb13u2 [139 kB]
+#5 87.84 Get:110 http://deb.debian.org/debian trixie/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg1-9 [19.8 kB]
+#5 87.84 Get:111 http://deb.debian.org/debian trixie/main amd64 libsasl2-2 amd64 2.1.28+dfsg1-9 [57.5 kB]
+#5 87.85 Get:112 http://deb.debian.org/debian trixie/main amd64 libldap2 amd64 2.6.10+dfsg-1 [194 kB]
+#5 88.05 Get:113 http://deb.debian.org/debian trixie/main amd64 libnghttp2-14 amd64 1.64.0-1.1+deb13u2 [75.4 kB]
+#5 88.06 Get:114 http://deb.debian.org/debian trixie/main amd64 libnghttp3-9 amd64 1.8.0-1 [67.7 kB]
+#5 88.07 Get:115 http://deb.debian.org/debian trixie/main amd64 libngtcp2-16 amd64 1.11.0-1+deb13u1 [132 kB]
+#5 88.09 Get:116 http://deb.debian.org/debian trixie/main amd64 libngtcp2-crypto-gnutls8 amd64 1.11.0-1+deb13u1 [29.5 kB]
+#5 88.09 Get:117 http://deb.debian.org/debian trixie/main amd64 libpsl5t64 amd64 0.21.2-1.1+b1 [57.2 kB]
+#5 88.10 Get:118 http://deb.debian.org/debian trixie/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b5 [58.8 kB]
+#5 88.12 Get:119 http://deb.debian.org/debian trixie/main amd64 libssh2-1t64 amd64 1.11.1-1+deb13u2 [245 kB]
+#5 88.16 Get:120 http://deb.debian.org/debian trixie/main amd64 libcurl3t64-gnutls amd64 8.14.1-2+deb13u7 [385 kB]
+#5 88.22 Get:121 http://deb.debian.org/debian trixie/main amd64 liberror-perl all 0.17030-1 [26.9 kB]
+#5 88.23 Get:122 http://deb.debian.org/debian trixie/main amd64 git-man all 1:2.47.3-0+deb13u1 [2205 kB]
+#5 88.59 Get:123 http://deb.debian.org/debian trixie/main amd64 git amd64 1:2.47.3-0+deb13u1 [8862 kB]
+#5 90.02 Get:124 http://deb.debian.org/debian trixie/main amd64 libelf1t64 amd64 0.192-4 [189 kB]
+#5 90.05 Get:125 http://deb.debian.org/debian trixie/main amd64 libbpf1 amd64 1:1.5.0-3 [169 kB]
+#5 90.09 Get:126 http://deb.debian.org/debian trixie/main amd64 libcurl4t64 amd64 8.14.1-2+deb13u7 [392 kB]
+#5 90.14 Get:127 http://deb.debian.org/debian trixie/main amd64 zlib1g-dev amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [920 kB]
+#5 90.31 Get:128 http://deb.debian.org/debian-security trixie-security/main amd64 libzstd-dev amd64 1.5.7+dfsg-1+deb13u1 [372 kB]
+#5 90.36 Get:129 http://deb.debian.org/debian trixie/main amd64 libelf-dev amd64 0.192-4 [93.2 kB]
+#5 90.37 Get:130 http://deb.debian.org/debian trixie/main amd64 libdw1t64 amd64 0.192-4 [255 kB]
+#5 90.42 Get:131 http://deb.debian.org/debian trixie/main amd64 liblzma-dev amd64 5.8.1-1+deb13u2 [348 kB]
+#5 90.48 Get:132 http://deb.debian.org/debian trixie/main amd64 libdw-dev amd64 0.192-4 [335 kB]
+#5 90.52 Get:133 http://deb.debian.org/debian trixie/main amd64 libpfm4 amd64 4.13.0+git99-gc5587f9-1 [371 kB]
+#5 90.59 Get:134 http://deb.debian.org/debian trixie/main amd64 libpkgconf3 amd64 1.8.1-4 [36.4 kB]
+#5 90.59 Get:135 http://deb.debian.org/debian trixie/main amd64 libssl-dev amd64 3.5.9-1~deb13u1 [2976 kB]
+#5 91.08 Get:136 http://deb.debian.org/debian trixie/main amd64 libyaml-0-2 amd64 0.2.5-2 [52.5 kB]
+#5 91.09 Get:137 http://deb.debian.org/debian trixie/main amd64 lld-19 amd64 1:19.1.7-3+b1 [1375 kB]
+#5 91.32 Get:138 http://deb.debian.org/debian trixie/main amd64 llvm-19-runtime amd64 1:19.1.7-3+b1 [551 kB]
+#5 91.41 Get:139 http://deb.debian.org/debian trixie/main amd64 llvm-19 amd64 1:19.1.7-3+b1 [16.4 MB]
+#5 94.09 Get:140 http://deb.debian.org/debian trixie/main amd64 python3-pygments all 2.18.0+dfsg-2+deb13u1 [836 kB]
+#5 94.22 Get:141 http://deb.debian.org/debian trixie/main amd64 python3-yaml amd64 6.0.2-1+b2 [136 kB]
+#5 94.25 Get:142 http://deb.debian.org/debian trixie/main amd64 llvm-19-tools amd64 1:19.1.7-3+b1 [511 kB]
+#5 94.35 Get:143 http://deb.debian.org/debian trixie/main amd64 pahole amd64 1.30-1 [259 kB]
+#5 94.38 Get:144 http://deb.debian.org/debian trixie/main amd64 pkgconf-bin amd64 1.8.1-4 [30.2 kB]
+#5 94.38 Get:145 http://deb.debian.org/debian trixie/main amd64 pkgconf amd64 1.8.1-4 [26.2 kB]
+#5 94.38 Get:146 http://deb.debian.org/debian trixie/main amd64 pkg-config amd64 1.8.1-4 [14.0 kB]
+#5 94.39 Get:147 http://deb.debian.org/debian trixie/main amd64 python3-pyelftools all 0.32-1 [123 kB]
+#5 94.40 Get:148 http://deb.debian.org/debian trixie/main amd64 qemu-user amd64 1:10.0.13+ds-0+deb13u1 [71.1 MB]
+#5 106.0 Get:149 http://deb.debian.org/debian-security trixie-security/main amd64 zstd amd64 1.5.7+dfsg-1+deb13u1 [757 kB]
+#5 148.3 Preconfiguring packages ...
+#5 150.4 Fetched 274 MB in 46s (5951 kB/s)
+#5 153.6 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4951 files and directories currently installed.)
+#5 174.9 Preparing to unpack .../libc6_2.41-12+deb13u5_amd64.deb ...
+#5 192.8 Unpacking libc6:amd64 (2.41-12+deb13u5) over (2.41-12+deb13u4) ...
+#5 772.0 Setting up libc6:amd64 (2.41-12+deb13u5) ...
+#5 817.5 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4951 files and directories currently installed.)
+#5 831.5 Preparing to unpack .../libc-bin_2.41-12+deb13u5_amd64.deb ...
+#5 833.0 Unpacking libc-bin (2.41-12+deb13u5) over (2.41-12+deb13u4) ...
+#5 904.1 Setting up libc-bin (2.41-12+deb13u5) ...
+#5 966.6 Selecting previously unselected package m4.
+#5 966.6 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4951 files and directories currently installed.)
+#5 977.0 Preparing to unpack .../archives/m4_1.4.19-8_amd64.deb ...
+#5 977.4 Unpacking m4 (1.4.19-8) ...
+#5 980.3 Selecting previously unselected package flex.
+#5 980.3 Preparing to unpack .../flex_2.6.4-8.2+b4_amd64.deb ...
+#5 980.8 Unpacking flex (2.6.4-8.2+b4) ...
+#5 983.4 Selecting previously unselected package libexpat1:amd64.
+#5 983.4 Preparing to unpack .../libexpat1_2.9.0-1~deb13u1_amd64.deb ...
+#5 984.2 Unpacking libexpat1:amd64 (2.9.0-1~deb13u1) ...
+#5 986.1 Preparing to unpack .../openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb ...
+#5 987.0 Unpacking openssl-provider-legacy (3.5.9-1~deb13u1) over (3.5.7-1~deb13u2) ...
+#5 993.0 Setting up openssl-provider-legacy (3.5.9-1~deb13u1) ...
+#5 995.5 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5143 files and directories currently installed.)
+#5 995.5 Preparing to unpack .../libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb ...
+#5 996.8 Unpacking libzstd1:amd64 (1.5.7+dfsg-1+deb13u1) over (1.5.7+dfsg-1) ...
+#5 1004.6 Setting up libzstd1:amd64 (1.5.7+dfsg-1+deb13u1) ...
+#5 1009.1 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5143 files and directories currently installed.)
+#5 1009.1 Preparing to unpack .../zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb ...
+#5 1010.4 Unpacking zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) over (1:1.3.dfsg+really1.3.1-1+b1) ...
+#5 1021.6 Setting up zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) ...
+#5 1026.0 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5142 files and directories currently installed.)
+#5 1026.0 Preparing to unpack .../libssl3t64_3.5.9-1~deb13u1_amd64.deb ...
+#5 1034.0 Unpacking libssl3t64:amd64 (3.5.9-1~deb13u1) over (3.5.7-1~deb13u2) ...
+#5 1054.3 Setting up libssl3t64:amd64 (3.5.9-1~deb13u1) ...
+#5 1059.3 Selecting previously unselected package libpython3.13-minimal:amd64.
+#5 1059.3 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5142 files and directories currently installed.)
+#5 1059.3 Preparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+#5 1059.8 Unpacking libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+#5 1065.3 Selecting previously unselected package python3.13-minimal.
+#5 1065.3 Preparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_amd64.deb ...
+#5 1067.6 Unpacking python3.13-minimal (3.13.5-2+deb13u5) ...
+#5 1071.7 Setting up libpython3.13-minimal:amd64 (3.13.5-2+deb13u5) ...
+#5 1073.1 Setting up libexpat1:amd64 (2.9.0-1~deb13u1) ...
+#5 1074.3 Setting up python3.13-minimal (3.13.5-2+deb13u5) ...
+#5 1215.8 Selecting previously unselected package python3-minimal.
+#5 1215.8 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5467 files and directories currently installed.)
+#5 1244.9 Preparing to unpack .../python3-minimal_3.13.5-1_amd64.deb ...
+#5 1246.1 Unpacking python3-minimal (3.13.5-1) ...
+#5 1253.0 Selecting previously unselected package media-types.
+#5 1253.0 Preparing to unpack .../media-types_13.0.0_all.deb ...
+#5 1253.5 Unpacking media-types (13.0.0) ...
+#5 1256.7 Selecting previously unselected package netbase.
+#5 1256.7 Preparing to unpack .../archives/netbase_6.5_all.deb ...
+#5 1257.3 Unpacking netbase (6.5) ...
+#5 1260.2 Selecting previously unselected package libffi8:amd64.
+#5 1260.2 Preparing to unpack .../libffi8_3.4.8-2_amd64.deb ...
+#5 1260.7 Unpacking libffi8:amd64 (3.4.8-2) ...
+#5 1264.7 Preparing to unpack .../liblzma5_5.8.1-1+deb13u2_amd64.deb ...
+#5 1266.1 Unpacking liblzma5:amd64 (5.8.1-1+deb13u2) over (5.8.1-1+deb13u1) ...
+#5 1276.8 Setting up liblzma5:amd64 (5.8.1-1+deb13u2) ...
+#5 1281.2 Selecting previously unselected package libncursesw6:amd64.
+#5 1281.2 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5506 files and directories currently installed.)
+#5 1309.4 Preparing to unpack .../0-libncursesw6_6.5+20250216-2_amd64.deb ...
+#5 1309.8 Unpacking libncursesw6:amd64 (6.5+20250216-2) ...
+#5 1314.2 Selecting previously unselected package readline-common.
+#5 1314.2 Preparing to unpack .../1-readline-common_8.2-6_all.deb ...
+#5 1314.6 Unpacking readline-common (8.2-6) ...
+#5 1318.9 Selecting previously unselected package libreadline8t64:amd64.
+#5 1318.9 Preparing to unpack .../2-libreadline8t64_8.2-6_amd64.deb ...
+#5 1319.9 Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8 to /lib/x86_64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'
+#5 1322.7 Adding 'diversion of /lib/x86_64-linux-gnu/libhistory.so.8.2 to /lib/x86_64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'
+#5 1322.8 Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8 to /lib/x86_64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'
+#5 1323.0 Adding 'diversion of /lib/x86_64-linux-gnu/libreadline.so.8.2 to /lib/x86_64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'
+#5 1323.2 Unpacking libreadline8t64:amd64 (8.2-6) ...
+#5 1326.1 Selecting previously unselected package libpython3.13-stdlib:amd64.
+#5 1326.1 Preparing to unpack .../3-libpython3.13-stdlib_3.13.5-2+deb13u5_amd64.deb ...
+#5 1326.6 Unpacking libpython3.13-stdlib:amd64 (3.13.5-2+deb13u5) ...
+#5 1329.9 Selecting previously unselected package python3.13.
+#5 1329.9 Preparing to unpack .../4-python3.13_3.13.5-2+deb13u5_amd64.deb ...
+#5 1330.6 Unpacking python3.13 (3.13.5-2+deb13u5) ...
+#5 1333.7 Selecting previously unselected package libpython3-stdlib:amd64.
+#5 1333.7 Preparing to unpack .../5-libpython3-stdlib_3.13.5-1_amd64.deb ...
+#5 1334.1 Unpacking libpython3-stdlib:amd64 (3.13.5-1) ...
+#5 1336.6 Setting up python3-minimal (3.13.5-1) ...
+#5 1375.3 Selecting previously unselected package python3.
+#5 1375.3 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5975 files and directories currently installed.)
+#5 1403.6 Preparing to unpack .../000-python3_3.13.5-1_amd64.deb ...
+#5 1406.7 Unpacking python3 (3.13.5-1) ...
+#5 1419.0 Selecting previously unselected package libpopt0:amd64.
+#5 1419.0 Preparing to unpack .../001-libpopt0_1.19+dfsg-2_amd64.deb ...
+#5 1419.8 Unpacking libpopt0:amd64 (1.19+dfsg-2) ...
+#5 1425.0 Selecting previously unselected package rsync.
+#5 1425.0 Preparing to unpack .../002-rsync_3.5.0+ds1-0+deb13u2_amd64.deb ...
+#5 1425.5 Unpacking rsync (3.5.0+ds1-0+deb13u2) ...
+#5 1432.1 Selecting previously unselected package cpio.
+#5 1432.1 Preparing to unpack .../003-cpio_2.15+dfsg-2_amd64.deb ...
+#5 1432.4 Unpacking cpio (2.15+dfsg-2) ...
+#5 1436.1 Selecting previously unselected package libkmod2:amd64.
+#5 1436.1 Preparing to unpack .../004-libkmod2_34.2-2_amd64.deb ...
+#5 1436.5 Unpacking libkmod2:amd64 (34.2-2) ...
+#5 1441.2 Selecting previously unselected package kmod.
+#5 1441.2 Preparing to unpack .../005-kmod_34.2-2_amd64.deb ...
+#5 1446.4 Unpacking kmod (34.2-2) ...
+#5 1466.2 Selecting previously unselected package bzip2.
+#5 1466.2 Preparing to unpack .../006-bzip2_1.0.8-6_amd64.deb ...
+#5 1467.1 Unpacking bzip2 (1.0.8-6) ...
+#5 1471.8 Selecting previously unselected package openssl.
+#5 1471.8 Preparing to unpack .../007-openssl_3.5.9-1~deb13u1_amd64.deb ...
+#5 1472.4 Unpacking openssl (3.5.9-1~deb13u1) ...
+#5 1480.8 Selecting previously unselected package ca-certificates.
+#5 1480.8 Preparing to unpack .../008-ca-certificates_20250419+deb13u1_all.deb ...
+#5 1481.2 Unpacking ca-certificates (20250419+deb13u1) ...
+#5 1487.1 Selecting previously unselected package perl-modules-5.40.
+#5 1487.1 Preparing to unpack .../009-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+#5 1487.8 Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+#5 1494.2 Selecting previously unselected package libgdbm6t64:amd64.
+#5 1494.2 Preparing to unpack .../010-libgdbm6t64_1.24-2_amd64.deb ...
+#5 1495.4 Unpacking libgdbm6t64:amd64 (1.24-2) ...
+#5 1497.6 Selecting previously unselected package libgdbm-compat4t64:amd64.
+#5 1497.6 Preparing to unpack .../011-libgdbm-compat4t64_1.24-2_amd64.deb ...
+#5 1497.9 Unpacking libgdbm-compat4t64:amd64 (1.24-2) ...
+#5 1502.2 Selecting previously unselected package libperl5.40:amd64.
+#5 1502.2 Preparing to unpack .../012-libperl5.40_5.40.1-6+deb13u1_amd64.deb ...
+#5 1502.7 Unpacking libperl5.40:amd64 (5.40.1-6+deb13u1) ...
+#5 1533.5 Selecting previously unselected package perl.
+#5 1533.8 Preparing to unpack .../013-perl_5.40.1-6+deb13u1_amd64.deb ...
+#5 1534.0 Unpacking perl (5.40.1-6+deb13u1) ...
+#5 1539.5 Selecting previously unselected package xz-utils.
+#5 1539.6 Preparing to unpack .../014-xz-utils_5.8.1-1+deb13u2_amd64.deb ...
+#5 1539.8 Unpacking xz-utils (5.8.1-1+deb13u2) ...
+#5 1543.3 Selecting previously unselected package bc.
+#5 1543.8 Preparing to unpack .../015-bc_1.07.1-4_amd64.deb ...
+#5 1544.3 Unpacking bc (1.07.1-4) ...
+#5 1548.9 Selecting previously unselected package libsframe1:amd64.
+#5 1548.9 Preparing to unpack .../016-libsframe1_2.44-3_amd64.deb ...
+#5 1549.5 Unpacking libsframe1:amd64 (2.44-3) ...
+#5 1553.1 Selecting previously unselected package binutils-common:amd64.
+#5 1553.1 Preparing to unpack .../017-binutils-common_2.44-3_amd64.deb ...
+#5 1553.6 Unpacking binutils-common:amd64 (2.44-3) ...
+#5 1557.5 Selecting previously unselected package libbinutils:amd64.
+#5 1557.5 Preparing to unpack .../018-libbinutils_2.44-3_amd64.deb ...
+#5 1558.0 Unpacking libbinutils:amd64 (2.44-3) ...
+#5 1561.5 Selecting previously unselected package libgprofng0:amd64.
+#5 1561.5 Preparing to unpack .../019-libgprofng0_2.44-3_amd64.deb ...
+#5 1562.1 Unpacking libgprofng0:amd64 (2.44-3) ...
+#5 1567.1 Selecting previously unselected package libctf-nobfd0:amd64.
+#5 1567.1 Preparing to unpack .../020-libctf-nobfd0_2.44-3_amd64.deb ...
+#5 1568.1 Unpacking libctf-nobfd0:amd64 (2.44-3) ...
+#5 1572.7 Selecting previously unselected package libctf0:amd64.
+#5 1572.7 Preparing to unpack .../021-libctf0_2.44-3_amd64.deb ...
+#5 1573.6 Unpacking libctf0:amd64 (2.44-3) ...
+#5 1578.3 Selecting previously unselected package libjansson4:amd64.
+#5 1578.3 Preparing to unpack .../022-libjansson4_2.14-2+b3_amd64.deb ...
+#5 1578.9 Unpacking libjansson4:amd64 (2.14-2+b3) ...
+#5 1582.3 Selecting previously unselected package binutils-x86-64-linux-gnu.
+#5 1582.3 Preparing to unpack .../023-binutils-x86-64-linux-gnu_2.44-3_amd64.deb ...
+#5 1583.3 Unpacking binutils-x86-64-linux-gnu (2.44-3) ...
+#5 1586.8 Selecting previously unselected package binutils.
+#5 1586.8 Preparing to unpack .../024-binutils_2.44-3_amd64.deb ...
+#5 1587.4 Unpacking binutils (2.44-3) ...
+#5 1592.1 Selecting previously unselected package bison.
+#5 1592.1 Preparing to unpack .../025-bison_2%3a3.8.2+dfsg-1+b2_amd64.deb ...
+#5 1592.5 Unpacking bison (2:3.8.2+dfsg-1+b2) ...
+#5 1596.5 Selecting previously unselected package libc-dev-bin.
+#5 1596.5 Preparing to unpack .../026-libc-dev-bin_2.41-12+deb13u5_amd64.deb ...
+#5 1597.3 Unpacking libc-dev-bin (2.41-12+deb13u5) ...
+#5 1601.1 Selecting previously unselected package linux-libc-dev.
+#5 1601.1 Preparing to unpack .../027-linux-libc-dev_6.12.118-1_all.deb ...
+#5 1602.0 Unpacking linux-libc-dev (6.12.118-1) ...
+#5 1607.3 Selecting previously unselected package libcrypt-dev:amd64.
+#5 1607.3 Preparing to unpack .../028-libcrypt-dev_1%3a4.4.38-1_amd64.deb ...
+#5 1609.4 Unpacking libcrypt-dev:amd64 (1:4.4.38-1) ...
+#5 1612.3 Selecting previously unselected package rpcsvc-proto.
+#5 1612.3 Preparing to unpack .../029-rpcsvc-proto_1.4.3-1_amd64.deb ...
+#5 1612.9 Unpacking rpcsvc-proto (1.4.3-1) ...
+#5 1619.4 Selecting previously unselected package libc6-dev:amd64.
+#5 1619.4 Preparing to unpack .../030-libc6-dev_2.41-12+deb13u5_amd64.deb ...
+#5 1619.9 Unpacking libc6-dev:amd64 (2.41-12+deb13u5) ...
+#5 1625.2 Selecting previously unselected package libisl23:amd64.
+#5 1625.2 Preparing to unpack .../031-libisl23_0.27-1_amd64.deb ...
+#5 1625.9 Unpacking libisl23:amd64 (0.27-1) ...
+#5 1637.0 Selecting previously unselected package libmpfr6:amd64.
+#5 1637.0 Preparing to unpack .../032-libmpfr6_4.2.2-1_amd64.deb ...
+#5 1637.4 Unpacking libmpfr6:amd64 (4.2.2-1) ...
+#5 1640.4 Selecting previously unselected package libmpc3:amd64.
+#5 1640.4 Preparing to unpack .../033-libmpc3_1.3.1-1+b3_amd64.deb ...
+#5 1641.0 Unpacking libmpc3:amd64 (1.3.1-1+b3) ...
+#5 1642.9 Selecting previously unselected package cpp-14-x86-64-linux-gnu.
+#5 1642.9 Preparing to unpack .../034-cpp-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+#5 1643.3 Unpacking cpp-14-x86-64-linux-gnu (14.2.0-19) ...
+#5 1649.3 Selecting previously unselected package cpp-14.
+#5 1649.3 Preparing to unpack .../035-cpp-14_14.2.0-19_amd64.deb ...
+#5 1649.6 Unpacking cpp-14 (14.2.0-19) ...
+#5 1652.2 Selecting previously unselected package cpp-x86-64-linux-gnu.
+#5 1652.2 Preparing to unpack .../036-cpp-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+#5 1652.6 Unpacking cpp-x86-64-linux-gnu (4:14.2.0-1) ...
+#5 1655.6 Selecting previously unselected package cpp.
+#5 1655.6 Preparing to unpack .../037-cpp_4%3a14.2.0-1_amd64.deb ...
+#5 1656.6 Unpacking cpp (4:14.2.0-1) ...
+#5 1660.7 Selecting previously unselected package libcc1-0:amd64.
+#5 1660.7 Preparing to unpack .../038-libcc1-0_14.2.0-19_amd64.deb ...
+#5 1661.2 Unpacking libcc1-0:amd64 (14.2.0-19) ...
+#5 1664.6 Selecting previously unselected package libgomp1:amd64.
+#5 1664.6 Preparing to unpack .../039-libgomp1_14.2.0-19_amd64.deb ...
+#5 1665.3 Unpacking libgomp1:amd64 (14.2.0-19) ...
+#5 1668.3 Selecting previously unselected package libitm1:amd64.
+#5 1668.3 Preparing to unpack .../040-libitm1_14.2.0-19_amd64.deb ...
+#5 1669.0 Unpacking libitm1:amd64 (14.2.0-19) ...
+#5 1672.6 Selecting previously unselected package libatomic1:amd64.
+#5 1672.6 Preparing to unpack .../041-libatomic1_14.2.0-19_amd64.deb ...
+#5 1672.9 Unpacking libatomic1:amd64 (14.2.0-19) ...
+#5 1675.9 Selecting previously unselected package libasan8:amd64.
+#5 1675.9 Preparing to unpack .../042-libasan8_14.2.0-19_amd64.deb ...
+#5 1676.5 Unpacking libasan8:amd64 (14.2.0-19) ...
+#5 1679.4 Selecting previously unselected package liblsan0:amd64.
+#5 1679.4 Preparing to unpack .../043-liblsan0_14.2.0-19_amd64.deb ...
+#5 1679.7 Unpacking liblsan0:amd64 (14.2.0-19) ...
+#5 1683.7 Selecting previously unselected package libtsan2:amd64.
+#5 1683.7 Preparing to unpack .../044-libtsan2_14.2.0-19_amd64.deb ...
+#5 1684.2 Unpacking libtsan2:amd64 (14.2.0-19) ...
+#5 1689.1 Selecting previously unselected package libubsan1:amd64.
+#5 1689.1 Preparing to unpack .../045-libubsan1_14.2.0-19_amd64.deb ...
+#5 1689.7 Unpacking libubsan1:amd64 (14.2.0-19) ...
+#5 1693.9 Selecting previously unselected package libhwasan0:amd64.
+#5 1693.9 Preparing to unpack .../046-libhwasan0_14.2.0-19_amd64.deb ...
+#5 1694.3 Unpacking libhwasan0:amd64 (14.2.0-19) ...
+#5 1697.8 Selecting previously unselected package libquadmath0:amd64.
+#5 1697.8 Preparing to unpack .../047-libquadmath0_14.2.0-19_amd64.deb ...
+#5 1698.3 Unpacking libquadmath0:amd64 (14.2.0-19) ...
+#5 1700.9 Selecting previously unselected package libgcc-14-dev:amd64.
+#5 1700.9 Preparing to unpack .../048-libgcc-14-dev_14.2.0-19_amd64.deb ...
+#5 1701.4 Unpacking libgcc-14-dev:amd64 (14.2.0-19) ...
+#5 1704.8 Selecting previously unselected package gcc-14-x86-64-linux-gnu.
+#5 1704.8 Preparing to unpack .../049-gcc-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+#5 1705.6 Unpacking gcc-14-x86-64-linux-gnu (14.2.0-19) ...
+#5 1710.6 Selecting previously unselected package gcc-14.
+#5 1710.6 Preparing to unpack .../050-gcc-14_14.2.0-19_amd64.deb ...
+#5 1711.0 Unpacking gcc-14 (14.2.0-19) ...
+#5 1713.4 Selecting previously unselected package gcc-x86-64-linux-gnu.
+#5 1713.4 Preparing to unpack .../051-gcc-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+#5 1713.7 Unpacking gcc-x86-64-linux-gnu (4:14.2.0-1) ...
+#5 1717.0 Selecting previously unselected package gcc.
+#5 1717.0 Preparing to unpack .../052-gcc_4%3a14.2.0-1_amd64.deb ...
+#5 1717.5 Unpacking gcc (4:14.2.0-1) ...
+#5 1720.7 Selecting previously unselected package libstdc++-14-dev:amd64.
+#5 1720.7 Preparing to unpack .../053-libstdc++-14-dev_14.2.0-19_amd64.deb ...
+#5 1721.4 Unpacking libstdc++-14-dev:amd64 (14.2.0-19) ...
+#5 1727.4 Selecting previously unselected package g++-14-x86-64-linux-gnu.
+#5 1727.4 Preparing to unpack .../054-g++-14-x86-64-linux-gnu_14.2.0-19_amd64.deb ...
+#5 1727.7 Unpacking g++-14-x86-64-linux-gnu (14.2.0-19) ...
+#5 1732.4 Selecting previously unselected package g++-14.
+#5 1732.4 Preparing to unpack .../055-g++-14_14.2.0-19_amd64.deb ...
+#5 1732.7 Unpacking g++-14 (14.2.0-19) ...
+#5 1734.6 Selecting previously unselected package g++-x86-64-linux-gnu.
+#5 1734.6 Preparing to unpack .../056-g++-x86-64-linux-gnu_4%3a14.2.0-1_amd64.deb ...
+#5 1735.0 Unpacking g++-x86-64-linux-gnu (4:14.2.0-1) ...
+#5 1737.9 Selecting previously unselected package g++.
+#5 1737.9 Preparing to unpack .../057-g++_4%3a14.2.0-1_amd64.deb ...
+#5 1738.4 Unpacking g++ (4:14.2.0-1) ...
+#5 1740.5 Selecting previously unselected package make.
+#5 1740.5 Preparing to unpack .../058-make_4.4.1-2_amd64.deb ...
+#5 1740.9 Unpacking make (4.4.1-2) ...
+#5 1742.9 Selecting previously unselected package libdpkg-perl.
+#5 1742.9 Preparing to unpack .../059-libdpkg-perl_1.22.22_all.deb ...
+#5 1743.2 Unpacking libdpkg-perl (1.22.22) ...
+#5 1745.4 Selecting previously unselected package patch.
+#5 1745.4 Preparing to unpack .../060-patch_2.8-2+deb13u1_amd64.deb ...
+#5 1745.7 Unpacking patch (2.8-2+deb13u1) ...
+#5 1748.7 Selecting previously unselected package dpkg-dev.
+#5 1748.7 Preparing to unpack .../061-dpkg-dev_1.22.22_all.deb ...
+#5 1749.3 Unpacking dpkg-dev (1.22.22) ...
+#5 1752.4 Selecting previously unselected package build-essential.
+#5 1752.4 Preparing to unpack .../062-build-essential_12.12_amd64.deb ...
+#5 1753.1 Unpacking build-essential (12.12) ...
+#5 1756.5 Selecting previously unselected package libedit2:amd64.
+#5 1756.5 Preparing to unpack .../063-libedit2_3.1-20250104-1_amd64.deb ...
+#5 1757.8 Unpacking libedit2:amd64 (3.1-20250104-1) ...
+#5 1764.5 Selecting previously unselected package libxml2:amd64.
+#5 1764.5 Preparing to unpack .../064-libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_amd64.deb ...
+#5 1764.7 Unpacking libxml2:amd64 (2.12.7+dfsg+really2.9.14-2.1+deb13u3) ...
+#5 1766.6 Selecting previously unselected package libz3-4:amd64.
+#5 1766.6 Preparing to unpack .../065-libz3-4_4.13.3-1_amd64.deb ...
+#5 1766.8 Unpacking libz3-4:amd64 (4.13.3-1) ...
+#5 1770.0 Selecting previously unselected package libllvm19:amd64.
+#5 1770.0 Preparing to unpack .../066-libllvm19_1%3a19.1.7-3+b1_amd64.deb ...
+#5 1770.2 Unpacking libllvm19:amd64 (1:19.1.7-3+b1) ...

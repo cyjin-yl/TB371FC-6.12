@@ -1,0 +1,28 @@
+--- revision02/qualify_tools.py
++++ revision03/qualify_tools.py
+@@ -338,6 +338,8 @@
+  require(type(t) in (int,float) and math.isfinite(t) and 0<=t<budget,
+          "finite actual completion inside its budget required")
+ 
++PRESERVED_PROVISION_INSTANCES = {'tb371fc-build-ssd-20261123': {'Id': 'c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9', 'Name': '/tb371fc-build-ssd-20261123', 'Running': True, 'StartedAt': '2026-11-25T18:00:08.385204118Z', 'Pid': 2043602, 'Image': 'sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b'}, 'tb371fc-build-20261123': {'Id': '1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1', 'Name': '/tb371fc-build-20261123', 'Running': True, 'StartedAt': '2026-11-25T18:03:17.129124046Z', 'Pid': 2053325, 'Image': 'sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b'}, 'tb371fc-recovery-ssd-20261130-91bf-01': {'Id': '0b35623e1138a8a2f50cd3e26d652e0a93e9a5f22854167fc048c4f84bc2a6f0', 'Name': '/tb371fc-recovery-ssd-20261130-91bf-01', 'Running': True, 'StartedAt': '2026-11-30T19:23:50.164161393Z', 'Pid': 1861213, 'Image': 'sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b'}}
++
+ def validate_provision(record,descriptor):
+  """Pure metadata; does not inspect Docker, read tools or create anything."""
+  binding=require_bound()
+@@ -352,8 +354,15 @@
+          and record.get("container_work_paths_confined_to_new_ssd_bind") is True
+          and record.get("old_instance_metadata_unchanged") is True
+          and record.get("old_instances_before")==record.get("old_instances_after")
+-         and type(record.get("old_instances_before")) is dict and len(record["old_instances_before"])==2,
++         and type(record.get("old_instances_before")) is dict
++         and set(record["old_instances_before"])==set(PRESERVED_PROVISION_INSTANCES),
+          "reviewed provisioning policy or prior-instance preservation differs")
++ for name,wanted in PRESERVED_PROVISION_INSTANCES.items():
++  actual=record["old_instances_before"][name]
++  require(type(actual) is dict and actual.get("Running") is True
++          and type(actual.get("Pid")) is int
++          and {k:actual.get(k) for k in wanted}==wanted,
++          "exact preserved C1/D1/failed-01 instance differs: "+name)
+  for key in ("source_construction_started","download_started","build_started","old_instances_modified","automatic_retry_permitted"):
+   require(record.get(key) is False,"provisioning scope differs: "+key)
+  require(record.get("full_tool_qualification_pending") is True,"provision must not preclaim live tool qualification")

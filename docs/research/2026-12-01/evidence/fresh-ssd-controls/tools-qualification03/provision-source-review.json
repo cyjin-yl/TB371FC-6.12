@@ -1,0 +1,119 @@
+{
+  "actual_image_receipt_review_pending": true,
+  "actual_provision_not_run_by_this_review": true,
+  "complete": true,
+  "consumer_revision": {
+    "BINDING_is_None": true,
+    "all_existing_API_return_shapes_unchanged": true,
+    "changed_definition": "validate_provision",
+    "diff": {
+      "bytes": 2613,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/revision03/provision-three-instance.diff",
+      "sha256": "41fcda677b4a43b5628e18dda2058ee7f9191427b43af1e4b674c815d8ebe575"
+    },
+    "exact_three_identities_not_arbitrary_length": true,
+    "new_queries_or_tests_executed": false,
+    "origin": {
+      "bytes": 52209,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/revision02/qualify_tools.py",
+      "sha256": "b89d2838fc89d227c75248b0bf17a80cd4ac5e88e5ba07bb0dee6bc0877e8648",
+      "stat": {
+        "st_ctime_ns": 1796098174099230705,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3462827,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796098174099230705,
+        "st_nlink": 1,
+        "st_size": 52209,
+        "st_uid": 1000
+      }
+    },
+    "source": {
+      "bytes": 53567,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/revision03/qualify_tools.py",
+      "sha256": "1d638e258eb17b5264eaef8b0a0aee7eb56220f93757ea2088a3866ea3033b7b"
+    },
+    "unchanged_definition_count": 29
+  },
+  "created_utc": "2026-12-01T04:27:00.082466+00:00",
+  "execution_permission": "Static source acceptance only; root-delegated unique provision requires separately accepted actual image-build04 receipt and image ID.",
+  "focus": {
+    "creation_gate": "Fresh name/root, exact mapped-parent receipt and current metadata, 32 GiB and inode floor, exclusive root/claim; no automatic deletion or retry.",
+    "image_gate": "Explicit hash-bound successful image-build04 receipt, exact reviewed builder/Dockerfile/base lineage and six expected actually reaped clients; image ID must differ from the Debian base.",
+    "new_container_mount": "/build-hwen-ssd-91bf",
+    "new_ct_root": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02",
+    "new_name": "tb371fc-recovery-ssd-20261130-91bf-02",
+    "prior_instances": {
+      "tb371fc-build-20261123": {
+        "Id": "1b1381050decaa1cb54724e4cdd719b9bb5740898c374b5092b645c3e7b6c1a1",
+        "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+        "Name": "/tb371fc-build-20261123",
+        "Pid": 2053325,
+        "Running": true,
+        "StartedAt": "2026-11-25T18:03:17.129124046Z"
+      },
+      "tb371fc-build-ssd-20261123": {
+        "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+        "Name": "/tb371fc-build-ssd-20261123",
+        "Pid": 2043602,
+        "Running": true,
+        "StartedAt": "2026-11-25T18:00:08.385204118Z"
+      },
+      "tb371fc-recovery-ssd-20261130-91bf-01": {
+        "Id": "0b35623e1138a8a2f50cd3e26d652e0a93e9a5f22854167fc048c4f84bc2a6f0",
+        "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+        "Name": "/tb371fc-recovery-ssd-20261130-91bf-01",
+        "Pid": 1861213,
+        "Running": true,
+        "StartedAt": "2026-11-30T19:23:50.164161393Z"
+      }
+    },
+    "runtime_policy": "Readonly root, one writable SSD bind, 12 GiB memory and memory-swap, bridge network, nonprivileged idle sleep, package-version manifest and tool presence only.",
+    "scope": "No source/output/key copy, kernel construction, tool qualification, guest boot, or D1 task launched by this review."
+  },
+  "lifecycle_origin": {
+    "bytes": 24190,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-provision-preparation01/provision_ssd03.py",
+    "sha256": "65fdd6615c49515b5a18f58104ea163a81372465bb475184c3d3d0020b25cfe9",
+    "stat": {
+      "st_ctime_ns": 1796066612880872036,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 14207292,
+      "st_mode": 33204,
+      "st_mtime_ns": 1796066612880872036,
+      "st_nlink": 1,
+      "st_size": 24190,
+      "st_uid": 1000
+    }
+  },
+  "retained_seven_lifecycle_AST": [
+    "require",
+    "now",
+    "proc_identity",
+    "run_client",
+    "stamp",
+    "write_new",
+    "Publication"
+  ],
+  "reviewed_source": {
+    "bytes": 29000,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/provision_tools_ssd02.py",
+    "sha256": "b8fef7ac6f5b8039255dc33b50745ee9e97ae74497cd9bf5a3d1b635cd762fb4",
+    "stat": {
+      "st_ctime_ns": 1796099005651155265,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3458395,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796099005651155265,
+      "st_nlink": 1,
+      "st_size": 29000,
+      "st_uid": 1000
+    }
+  },
+  "schema": "tb371fc-new-ssd-provision02-source-review-v1",
+  "static_review_passed": true
+}

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Fixed public source-only reconstruction profile; no construction on import."""
+from pathlib import Path
+B=Path("/build-hwen-ssd-91bf")
+CONTROL=B/"control"
+WORK=B/"source-reconstruction01"
+BASELINE=B/"reconstructed-baseline01/linux"
+CANDIDATE=B/"reconstructed-hwen01/linux"
+DOWNLOAD=B/"public-download01"
+ARCHIVE=DOWNLOAD/"linux-6.12.114.tar.xz"
+SELF=CONTROL/"reconstruct_source.py"
+OUTER=CONTROL/"run_source_reconstruction.py"
+CLAIM=B/"source-reconstruction01-launch.json"
+OUTER_RESULT=B/"source-reconstruction01-wrapper-result.json"
+LOG=B/"source-reconstruction01.log"
+BINDING=CONTROL/"source-binding.json"
+CHAIN=CONTROL/"public-inputs/source-chain-static.json"
+PUBLIC=CONTROL/"public-source-inputs"
+TOOLS=CONTROL/"qualify_tools.py"
+TOOLS_RESULT=B/"tool-qualification01/result.json"
+TOOLS_HOST=CONTROL/"public-inputs/tools-host-result.json"
+PROVISION=CONTROL/"public-inputs/provision-result.json"
+FD_SOURCE=CONTROL/"owned_tree.py"
+FD_PROOF=CONTROL/"public-inputs/owned-tree-fd02-result.json"
+SCHEMA="tb371fc-hwen-ssd-source-reconstruction-v1"
+OUTER_SCHEMA="tb371fc-hwen-ssd-source-reconstruction-outer-v1"
+CLAIM_SCHEMA="tb371fc-hwen-ssd-source-reconstruction-launch-v1"
+BINDING_SCHEMA="tb371fc-hwen-ssd-source-binding-v1"
+DOWNLOAD_SCHEMA="tb371fc-hwen-public-linux-download-v1"
+SOURCE_ID={"bytes":17407395,"sha256":"7a6c83e1e86291a0377a0cf6d5d9725a97fa0221d4c96c957bb4d6c8a50a6105"}
+BASELINE_ID={"bytes":17407164,"sha256":"e53f5933bb470b3388da103dd3e4af25ed50d0389425dcda4c7f12e27e3dea31"}
+SUPPORT_ID={"bytes":9459,"sha256":"9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e"}
+LEGACY_ID={"bytes":33925,"sha256":"de6d56c3db0c8b2c3a31d2ca72de9a0524ebc815a15841918e862aa81202482a"}
+CHAIN_ID={"bytes":30322,"sha256":"7f0904938557f6ed80dd48a7f09b543b8e24524508a8c6e6318d01c5aaf7b258"}
+FD_SOURCE_ID={"bytes":13904,"sha256":"5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6"}
+FD_PROOF_ID={"bytes":138884,"sha256":"c4702b3e1fe10745ffbcda2739458bd03d48062e5ea37a4b8bb49974a4387afe"}
+ARCHIVE_URL="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz"
+ARCHIVE_SHA="7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
+ARCHIVE_LIMIT=256*1024**2
+TAR_CONTENT_LIMIT=8*1024**3
+TOTAL_SECONDS=21600
+PHASE_SECONDS=7200
+PATCH_SECONDS=60
+DOWNLOAD_SECONDS=600
+SPACE_FLOOR=12*1024**3
+LOG_LIMIT=64*1024**2
+TMP=B/"tmp"
+TASK_PATH="/usr/lib/llvm-19/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ENV={"PATH":TASK_PATH,"LC_ALL":"C","TZ":"UTC","PYTHONDONTWRITEBYTECODE":"1",
+     "TMPDIR":str(TMP),"TMP":str(TMP),"TEMP":str(TMP)}
+NEW_MODULES=("source_profile.py","source_runtime.py","source_outer_runtime.py","source_contract.py",
+             "reconstruct_source.py","run_source_reconstruction.py","fetch_public_seed.py")
+DTS_REL="arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts"
+DELTA={
+ "drivers/video/backlight/tb371fc-ktz8866.c":{"bytes":6172,"sha256":"eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99"},
+ "drivers/video/backlight/Kconfig":{"bytes":14544,"sha256":"c293ee45e23f5d117f457d06d2b99a60772202fbc1d71c98105ec150ecec7f4c"},
+ DTS_REL:{"bytes":1492,"sha256":"a713934b7ba75861b7bac6a262a5d1d623eb10bae6e16627d10b52e7ed4ea8a2"}}

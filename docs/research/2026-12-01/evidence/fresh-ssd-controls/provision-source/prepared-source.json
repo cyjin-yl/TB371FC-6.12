@@ -1,0 +1,39 @@
+{
+  "actual_image_receipt_required": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+  "ast_unchanged": [
+    "require",
+    "now",
+    "proc_identity",
+    "run_client",
+    "stamp",
+    "write_new",
+    "Publication"
+  ],
+  "compiled_only": true,
+  "new_ct_bind_source": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02",
+  "new_name": "tb371fc-recovery-ssd-20261130-91bf-02",
+  "previous_source": {
+    "bytes": 24190,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-provision-preparation01/provision_ssd03.py",
+    "sha256": "65fdd6615c49515b5a18f58104ea163a81372465bb475184c3d3d0020b25cfe9"
+  },
+  "provisioning_executed": false,
+  "required_arguments": [
+    "--reviewed-source-sha256",
+    "--image-build-sha256",
+    "--image-id"
+  ],
+  "schema": "tb371fc-hwen-ssd-tools-provision-source-v1",
+  "sources": {
+    "provision-tools02.diff": {
+      "bytes": 24851,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/provision-tools02.diff",
+      "sha256": "8557ee8906844f0463bd95c79378d03336f09036f6b68a410c73c7e14c84e98f"
+    },
+    "provision_tools_ssd02.py": {
+      "bytes": 29000,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/provision_tools_ssd02.py",
+      "sha256": "b8fef7ac6f5b8039255dc33b50745ee9e97ae74497cd9bf5a3d1b635cd762fb4"
+    }
+  }
+}

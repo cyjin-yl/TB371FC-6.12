@@ -1,0 +1,494 @@
+{
+  "batch": 2,
+  "body_result": {
+    "complete": true,
+    "passed": true,
+    "preparation": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03"
+  },
+  "builder_started": false,
+  "capture": {
+    "README.md": {
+      "current_copy": {
+        "bytes": 2149,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/README.md",
+        "sha256": "d65ec968be69cf358c280a484d4252fec22897b4e3effeca3a921c5dd4895812",
+        "stat": {
+          "st_ctime_ns": 1796100932528759758,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476954,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932528759758,
+          "st_nlink": 1,
+          "st_size": 2149,
+          "st_uid": 1000
+        }
+      },
+      "source_identity": {
+        "bytes": 2149,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03/README.md",
+        "sha256": "d65ec968be69cf358c280a484d4252fec22897b4e3effeca3a921c5dd4895812",
+        "stat": {
+          "st_ctime_ns": 1796100931876724661,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 22058034,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796100931876724661,
+          "st_nlink": 1,
+          "st_size": 2149,
+          "st_uid": 0
+        }
+      }
+    },
+    "fixture-change.diff": {
+      "current_copy": {
+        "bytes": 7520,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/fixture-change.diff",
+        "sha256": "b0aa5a5c40d23a45b49ead0c03262e4080415628c2dcc92a6ba29550f6459032",
+        "stat": {
+          "st_ctime_ns": 1796100932529759812,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476955,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932529759812,
+          "st_nlink": 1,
+          "st_size": 7520,
+          "st_uid": 1000
+        }
+      },
+      "source_identity": {
+        "bytes": 7520,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03/fixture-change.diff",
+        "sha256": "b0aa5a5c40d23a45b49ead0c03262e4080415628c2dcc92a6ba29550f6459032",
+        "stat": {
+          "st_ctime_ns": 1796100932254745009,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 22058036,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796100932254745009,
+          "st_nlink": 1,
+          "st_size": 7520,
+          "st_uid": 0
+        }
+      }
+    },
+    "module-paths-reference.json": {
+      "current_copy": {
+        "bytes": 4104,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/module-paths-reference.json",
+        "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+        "stat": {
+          "st_ctime_ns": 1796100932529759812,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476956,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932529759812,
+          "st_nlink": 1,
+          "st_size": 4104,
+          "st_uid": 1000
+        }
+      },
+      "source_identity": {
+        "bytes": 4104,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03/module-paths-reference.json",
+        "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+        "stat": {
+          "st_ctime_ns": 1796100932097736558,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 22058035,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796100932097736558,
+          "st_nlink": 1,
+          "st_size": 4104,
+          "st_uid": 0
+        }
+      }
+    },
+    "prepared-tests.json": {
+      "current_copy": {
+        "bytes": 15854,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/prepared-tests.json",
+        "sha256": "0b33a82345cc43570f1b87455f3bb9ac948f8722bcba2083257c91fc7bf763ae",
+        "stat": {
+          "st_ctime_ns": 1796100932530759866,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458410,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932530759866,
+          "st_nlink": 1,
+          "st_size": 15854,
+          "st_uid": 1000
+        }
+      },
+      "source_identity": {
+        "bytes": 15854,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03/prepared-tests.json",
+        "sha256": "0b33a82345cc43570f1b87455f3bb9ac948f8722bcba2083257c91fc7bf763ae",
+        "stat": {
+          "st_ctime_ns": 1796100932358750607,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 22058037,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796100932358750607,
+          "st_nlink": 1,
+          "st_size": 15854,
+          "st_uid": 0
+        }
+      }
+    },
+    "run_tests.py": {
+      "current_copy": {
+        "bytes": 7882,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/run_tests.py",
+        "sha256": "222ea9ca9ca660d489b71c3a7adbed6ff00129dbed36d779e4ec61dad379b55a",
+        "stat": {
+          "st_ctime_ns": 1796100932531759920,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458411,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932531759920,
+          "st_nlink": 1,
+          "st_size": 7882,
+          "st_uid": 1000
+        }
+      },
+      "source_identity": {
+        "bytes": 7882,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03/run_tests.py",
+        "sha256": "222ea9ca9ca660d489b71c3a7adbed6ff00129dbed36d779e4ec61dad379b55a",
+        "stat": {
+          "st_ctime_ns": 1796100931640711957,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 22058033,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796100931640711957,
+          "st_nlink": 1,
+          "st_size": 7882,
+          "st_uid": 0
+        }
+      }
+    },
+    "test_fresh_builder.py": {
+      "current_copy": {
+        "bytes": 36643,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/test_fresh_builder.py",
+        "sha256": "3fe6efc71680e22ddf43f9431aa0ac45ddf4e9af08791074d65d3e15ea2328da",
+        "stat": {
+          "st_ctime_ns": 1796100932531759920,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458412,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932531759920,
+          "st_nlink": 1,
+          "st_size": 36643,
+          "st_uid": 1000
+        }
+      },
+      "source_identity": {
+        "bytes": 36643,
+        "path": "/build-hwen-91bf/hwen-control-recovery-01/hwen-fresh-ssd-builder-tests03/test_fresh_builder.py",
+        "sha256": "3fe6efc71680e22ddf43f9431aa0ac45ddf4e9af08791074d65d3e15ea2328da",
+        "stat": {
+          "st_ctime_ns": 1796100931509704906,
+          "st_dev": 113,
+          "st_gid": 0,
+          "st_ino": 22058032,
+          "st_mode": 33188,
+          "st_mtime_ns": 1796100931509704906,
+          "st_nlink": 1,
+          "st_size": 36643,
+          "st_uid": 0
+        }
+      }
+    }
+  },
+  "commands": [
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "forced_cleanup": false,
+      "label": "batch02-inspect-before",
+      "pid": 3837872,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-inspect-before.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "st_ctime_ns": 1796100897952898641,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476950,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100897952898641,
+          "st_nlink": 1,
+          "st_size": 0,
+          "st_uid": 1000
+        }
+      },
+      "stdout": {
+        "bytes": 9708,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-inspect-before.stdout",
+        "sha256": "e00c94892ac02cfeb119d4da3971ddfb0df9d61f95761322724e121fabde968e",
+        "stat": {
+          "st_ctime_ns": 1796100897952898641,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476949,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100897952898641,
+          "st_nlink": 1,
+          "st_size": 9708,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "exec",
+        "-i",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+        "python3",
+        "-B",
+        "-c",
+        "import ast,difflib,hashlib,json,os,stat,sys\nfrom pathlib import Path\nC=Path(\"/build-hwen-91bf/hwen-control-recovery-01\")\nOLD=C/\"hwen-fresh-ssd-builder-tests02\";NEW=C/\"hwen-fresh-ssd-builder-tests03\"\nSOURCE=C/\"hwen-fresh-ssd-kernel-preparation04\"\nK=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_uid\",\"st_gid\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\ndef require(v,m):\n if not v:raise ValueError(m)\ndef read(p):\n st={k:getattr(p.lstat(),k) for k in K};raw=p.read_bytes()\n require(stat.S_ISREG(st[\"st_mode\"]) and st[\"st_nlink\"]==1 and {k:getattr(p.lstat(),k) for k in K}==st,\"ordinary stable input\")\n return raw,{\"path\":str(p),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"stat\":st}\ndef write(p,raw):\n with p.open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\ndef change(text,old,new):\n require(text.count(old)==1,\"exact reviewed fixture replacement missing\");return text.replace(old,new)\nrequire(C.resolve(strict=True)==C and not os.path.lexists(NEW),\"new source-only fixture directory\")\nnames=(\"test_fresh_builder.py\",\"run_tests.py\",\"README.md\",\"module-paths-reference.json\",\"prepared-tests.json\")\noriginal={};before={}\nfor name in names:original[name],before[name]=read(OLD/name)\nrequire(before[\"test_fresh_builder.py\"][\"sha256\"]==\"dce9f1db8198c2a4b314618029f182ead1dabefdf4f680c3f4b8cbadee6ba48d\"\n        and before[\"run_tests.py\"][\"sha256\"]==\"f4fc57eacef4d2a68318c2323888c05c8d863fdcd5913636ae178cd2eb6818f5\",\"fixed fixture02 originals\")\nproduction={name:read(SOURCE/name)[1] for name in (\"fresh_profile.py\",\"build_fresh_kernel.py\",\"run_fresh_kernel.py\",\n \"kernel_runtime.py\",\"kernel_outer_runtime.py\",\"owned_tree.py\",\"hwen_recipe_support.py\")}\nbody=original[\"test_fresh_builder.py\"].decode()\nbody=change(body,' fake_os_module=types.ModuleType(\"os\");',\n''' def virtual_disk_usage(path):\n  check(str(path)==str(profile[\"B\"]),\"virtual disk usage accepts only exact SSD B\")\n  counts[\"disk_usage_calls\"]=counts.get(\"disk_usage_calls\",0)+1\n  return types.SimpleNamespace(total=32*1024**3,used=12*1024**3,free=20*1024**3)\n fake_shutil=types.ModuleType(\"shutil\");fake_shutil.__dict__.update(vars(shutil));fake_shutil.disk_usage=virtual_disk_usage\n fake_os_module=types.ModuleType(\"os\");''')\nbody=change(body,'(*names,\"os\",\"pathlib\",\"owned_tree\")','(*names,\"os\",\"pathlib\",\"owned_tree\",\"shutil\")')\nbody=change(body,'sys.modules.update(os=fake_os_module,pathlib=fake_pathlib,owned_tree=fake_owned)',\n'sys.modules.update(os=fake_os_module,pathlib=fake_pathlib,owned_tree=fake_owned,shutil=fake_shutil)')\nbody=change(body,'  preflight_reads=counts[\"read_calls\"]-before_preflight',\n'''  check(counts.get(\"disk_usage_calls\")==1,\"real preflight called the exact virtual disk floor\")\n  preflight_reads=counts[\"read_calls\"]-before_preflight''')\nbody=change(body,'          \"virtual_opened\":counts[\"opened\"],\"virtual_closed\":counts[\"closed\"],',\n'''          \"virtual_opened\":counts[\"opened\"],\"virtual_closed\":counts[\"closed\"],\n          \"virtual_disk_usage_calls\":counts[\"disk_usage_calls\"],''')\nbody=change(body,'def group(name,call):',\n'''def exception_metadata(error):\n frames=[];tb=error.__traceback__\n while tb is not None:\n  frames.append({\"file\":tb.tb_frame.f_code.co_filename,\"line\":tb.tb_lineno,\"function\":tb.tb_frame.f_code.co_name})\n  tb=tb.tb_next\n return {\"type\":type(error).__name__,\"message\":str(error),\"frames\":frames,\"source_lines_read\":False}\n\ndef group(name,call):''')\nbody=change(body,'traceback=traceback.format_exc(),','traceback=exception_metadata(error),')\nbody=body.replace(\"hwen-fresh-ssd-builder-tests02\",\"hwen-fresh-ssd-builder-tests03\").replace(\"hwen-fresh-ssd-builder-selfcheck-01\",\"hwen-fresh-ssd-builder-selfcheck-02\")\nharness=original[\"run_tests.py\"].decode().replace(\"hwen-fresh-ssd-builder-tests02\",\"hwen-fresh-ssd-builder-tests03\").replace(\"hwen-fresh-ssd-builder-selfcheck-01\",\"hwen-fresh-ssd-builder-selfcheck-02\")\nreadme=original[\"README.md\"]+b\"\\n## Fixture revision03\\n\\nActual selfcheck01 failed after two groups: the normal-import fixture omitted the virtual disk-usage provider, and lazy traceback source loading was blocked by its own read audit. That failed result and source02 remain unchanged. This revision only virtualizes shutil.disk_usage for the exact B root and records exception type/message/frame metadata without reading source files. A new selfcheck02 path preserves attempt01. The seven groups, 60/75/90-second budgets, production source04, and three unbound gates remain unchanged. This preparation does not execute the tests.\\n\"\nNEW.mkdir(mode=0o700)\nnew={\"test_fresh_builder.py\":body.encode(),\"run_tests.py\":harness.encode(),\"README.md\":readme,\n     \"module-paths-reference.json\":original[\"module-paths-reference.json\"]}\nfor name,raw in new.items():\n if name.endswith(\".py\"):compile(raw,str(NEW/name),\"exec\")\n write(NEW/name,raw)\ndiff=\"\"\nfor name in (\"test_fresh_builder.py\",\"run_tests.py\",\"README.md\"):\n diff+=\"\".join(difflib.unified_diff(original[name].decode().splitlines(True),new[name].decode().splitlines(True),fromfile=\"fixture02/\"+name,tofile=\"fixture03/\"+name))\nwrite(NEW/\"fixture-change.diff\",diff.encode())\nresult={\"schema\":\"tb371fc-hwen-fresh-ssd-fixture-correction-v1\",\"complete\":True,\"passed\":True,\"source_only\":True,\n \"tests_executed\":False,\"production_before\":production,\"original_before\":before,\n \"source02_failure_retained\":True,\"new_work\":\"/build-hwen-91bf/hwen-fresh-ssd-builder-selfcheck-02\",\n \"source04_unchanged\":True,\"three_production_gates_unbound\":True,\n \"sources\":{name:read(NEW/name)[1] for name in (*new,\"fixture-change.diff\")},\n \"original_after\":{name:read(OLD/name)[1] for name in names},\n \"production_after\":{name:read(SOURCE/name)[1] for name in production}}\nrequire(result[\"original_after\"]==before and result[\"production_after\"]==production,\"frozen source changed\")\nwrite(NEW/\"prepared-tests.json\",(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode())\ncapture={}\nfor p in NEW.iterdir():\n if p.is_file():\n  raw,row=read(p);capture[p.name]={\"identity\":row,\"raw_utf8\":raw.decode()}\nprint(json.dumps({\"complete\":True,\"passed\":True,\"preparation\":str(NEW),\"capture\":capture},sort_keys=True))\n"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "forced_cleanup": false,
+      "label": "batch02-c1-source-only",
+      "pid": 3838023,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-c1-source-only.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "st_ctime_ns": 1796100932527759705,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476952,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932527759705,
+          "st_nlink": 1,
+          "st_size": 0,
+          "st_uid": 1000
+        }
+      },
+      "stdout": {
+        "bytes": 81861,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-c1-source-only.stdout",
+        "sha256": "f327e9b5a7db03b2592f72baceb0af458b6d2bf1edb70e625e248dd843dafba0",
+        "stat": {
+          "st_ctime_ns": 1796100932526759651,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476951,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932526759651,
+          "st_nlink": 1,
+          "st_size": 81861,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "inspect",
+        "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "exit_code": 0,
+      "forced_cleanup": false,
+      "label": "batch02-inspect-after",
+      "pid": 3838908,
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-inspect-after.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "st_ctime_ns": 1796100934404860743,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476782,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100934404860743,
+          "st_nlink": 1,
+          "st_size": 0,
+          "st_uid": 1000
+        }
+      },
+      "stdout": {
+        "bytes": 9708,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-inspect-after.stdout",
+        "sha256": "e00c94892ac02cfeb119d4da3971ddfb0df9d61f95761322724e121fabde968e",
+        "stat": {
+          "st_ctime_ns": 1796100934404860743,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476781,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100934404860743,
+          "st_nlink": 1,
+          "st_size": 9708,
+          "st_uid": 1000
+        }
+      }
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 38.45562770101242,
+  "instance_after": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Pid": 2043602,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "instance_before": {
+    "Id": "c1b39497c162b3d43f2dad1f85ccc8627f88f91df7a4d76def482143178176d9",
+    "Image": "sha256:ec92d6b34c6a7e6372d87dc9ef2fd6e8ca8125353fe7d033c676f51cf923a13b",
+    "Pid": 2043602,
+    "StartedAt": "2026-11-25T18:00:08.385204118Z"
+  },
+  "passed": true,
+  "schema": "tb371fc-hwen-fresh-ssd-source-host-v1",
+  "sources_after": {
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-payload.json": {
+      "bytes": 3,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-payload.json",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "stat": {
+        "st_ctime_ns": 1796100895843785114,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472452,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796100895843785114,
+        "st_nlink": 1,
+        "st_size": 3,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-run.py": {
+      "bytes": 6611,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-run.py",
+      "sha256": "f4877d4b2a402d7b28f19571e087b79f61c9c9eacb7fd32a88388752da8869ce",
+      "stat": {
+        "st_ctime_ns": 1796100895842785060,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472451,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796100895842785060,
+        "st_nlink": 1,
+        "st_size": 6611,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-writer.py": {
+      "bytes": 6090,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-writer.py",
+      "sha256": "d9deaff872efc6f44f983277a542a6fe5281e07a96d27a99ccc30474c94c0c2f",
+      "stat": {
+        "st_ctime_ns": 1796100895825784145,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472450,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796100895825784145,
+        "st_nlink": 1,
+        "st_size": 6090,
+        "st_uid": 1000
+      }
+    }
+  },
+  "sources_before": {
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-payload.json": {
+      "bytes": 3,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-payload.json",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "stat": {
+        "st_ctime_ns": 1796100895843785114,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472452,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796100895843785114,
+        "st_nlink": 1,
+        "st_size": 3,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-run.py": {
+      "bytes": 6611,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-run.py",
+      "sha256": "f4877d4b2a402d7b28f19571e087b79f61c9c9eacb7fd32a88388752da8869ce",
+      "stat": {
+        "st_ctime_ns": 1796100895842785060,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472451,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796100895842785060,
+        "st_nlink": 1,
+        "st_size": 6611,
+        "st_uid": 1000
+      }
+    },
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-writer.py": {
+      "bytes": 6090,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-writer.py",
+      "sha256": "d9deaff872efc6f44f983277a542a6fe5281e07a96d27a99ccc30474c94c0c2f",
+      "stat": {
+        "st_ctime_ns": 1796100895825784145,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3472450,
+        "st_mode": 33204,
+        "st_mtime_ns": 1796100895825784145,
+        "st_nlink": 1,
+        "st_size": 6090,
+        "st_uid": 1000
+      }
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "automatic_retry_permitted": false,
+  "build_prune_remove_kill_or_provision_called": false,
+  "cancelled_signal": null,
+  "commands": [
+    {
+      "actual_timeout_seconds": 45,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "buildx",
+        "history",
+        "inspect",
+        "--builder",
+        "default",
+        "--format",
+        "json",
+        "default/default/3r3fzil49tmk685vh4fzxbrop"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py\", line 31, in run_client\n    require(p.returncode==0,'single authorized client returned failure; no automatic retry')\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py\", line 8, in require\n    if not ok:raise ValueError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: single authorized client returned failure; no automatic retry\n",
+      "exit_code": 1,
+      "finished_utc": "2026-12-01T04:55:35.009131+00:00",
+      "forced_cleanup": false,
+      "label": "exact-ref-history-inspect",
+      "owned_identity": {
+        "pgid": 3838920,
+        "pid": 3838920,
+        "sid": 3838920,
+        "starttime_ticks": 55255746
+      },
+      "pid": 3838920,
+      "remote_state_requires_inspection": true,
+      "started_utc": "2026-12-01T04:55:32.801479+00:00",
+      "stderr": "ERROR: no record found for ref \"default/default/3r3fzil49tmk685vh4fzxbrop\"\n",
+      "stderr_bytes": 75,
+      "stderr_sha256": "bde93e46671c6217c50de69196df119eb1bcf1b2bfb3bf8037bac0b3268ba3f7",
+      "stdout": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wait_method": "Popen.communicate"
+    },
+    {
+      "actual_timeout_seconds": 45,
+      "already_reaped_ECHILD": true,
+      "argv": [
+        "sudo",
+        "-n",
+        "/usr/sbin/pct",
+        "exec",
+        "102",
+        "--",
+        "docker",
+        "buildx",
+        "history",
+        "logs",
+        "--builder",
+        "default",
+        "--progress",
+        "plain",
+        "default/default/3r3fzil49tmk685vh4fzxbrop"
+      ],
+      "child_reaped": true,
+      "child_started": true,
+      "error": "Traceback (most recent call last):\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py\", line 31, in run_client\n    require(p.returncode==0,'single authorized client returned failure; no automatic retry')\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py\", line 8, in require\n    if not ok:raise ValueError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: single authorized client returned failure; no automatic retry\n",
+      "exit_code": 1,
+      "finished_utc": "2026-12-01T04:55:35.996648+00:00",
+      "forced_cleanup": false,
+      "label": "exact-ref-history-logs",
+      "owned_identity": {
+        "pgid": 3839067,
+        "pid": 3839067,
+        "sid": 3839067,
+        "starttime_ticks": 55255967
+      },
+      "pid": 3839067,
+      "remote_state_requires_inspection": true,
+      "started_utc": "2026-12-01T04:55:35.011974+00:00",
+      "stderr": "ERROR: no record found for ref \"default/default/3r3fzil49tmk685vh4fzxbrop\"\n",
+      "stderr_bytes": 75,
+      "stderr_sha256": "bde93e46671c6217c50de69196df119eb1bcf1b2bfb3bf8037bac0b3268ba3f7",
+      "stdout": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wait_method": "Popen.communicate"
+    }
+  ],
+  "complete": true,
+  "elapsed_seconds": 3.1992668739985675,
+  "ended_utc": "2026-12-01T04:55:35.998959+00:00",
+  "exact_build_ref": "default/default/3r3fzil49tmk685vh4fzxbrop",
+  "host_budget_seconds": 150,
+  "image_qualified": false,
+  "original_failed_receipt": {
+    "bytes": 65453,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+    "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+    "stat": {
+      "st_ctime_ns": 1796100372059591344,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3474395,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796100372057591236,
+      "st_nlink": 1,
+      "st_size": 65453,
+      "st_uid": 1000
+    }
+  },
+  "original_failure_unchanged": true,
+  "passed": true,
+  "per_client_seconds": 45,
+  "raw_outputs": {
+    "history-inspect.json": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03/history-inspect.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796100935009893311,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3471221,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100935009893311,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    },
+    "history-logs.log": {
+      "bytes": 0,
+      "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03/history-logs.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796100935996946441,
+        "st_dev": 29,
+        "st_gid": 1000,
+        "st_ino": 3471224,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796100935996946441,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 1000
+      }
+    }
+  },
+  "read_only": true,
+  "recipe": {
+    "bytes": 4851,
+    "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-observation03.py",
+    "sha256": "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6",
+    "stat": {
+      "st_ctime_ns": 1796100932693768640,
+      "st_dev": 29,
+      "st_gid": 1000,
+      "st_ino": 3472453,
+      "st_mode": 33152,
+      "st_mtime_ns": 1796100932693768640,
+      "st_nlink": 1,
+      "st_size": 4851,
+      "st_uid": 1000
+    }
+  },
+  "remote_build_stopped_proven": false,
+  "schema": "tb371fc-hwen-tool-image-readonly-observation-v1",
+  "started_utc": "2026-12-01T04:55:32.799707+00:00"
+}

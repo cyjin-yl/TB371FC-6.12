@@ -1,0 +1,2501 @@
+{
+  "actual_result_limits": {
+    "image04_buildkit_record_canceled": true,
+    "image04_failed": true,
+    "image05_controller_launched": true,
+    "image05_terminal_included": false,
+    "kernel_consumer_tests_groups": 7,
+    "kernel_consumer_tests_rejections": 29,
+    "kernel_or_source_construction_executed": false,
+    "new_namespace_qualified": false,
+    "private_key_or_large_payload_included": false,
+    "test01_failed_preserved": true,
+    "test02_passed": true,
+    "test_filesystem_and_qualification_synthetic": true
+  },
+  "bytes_excluding_manifest": 1207601,
+  "complete": true,
+  "files": [
+    {
+      "bytes": 29901,
+      "git_blob_sha": "6ad49a1342047e995695976d1787b4a91c84f824",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/fresh_profile.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/fresh_profile.py",
+      "sha256": "5cadce1496b6a4b449cd232fbb39e01bf4009c3b27b87973a6e9fdc93c3183e6",
+      "source": {
+        "bytes": 29901,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/fresh_profile.py",
+        "sha256": "5cadce1496b6a4b449cd232fbb39e01bf4009c3b27b87973a6e9fdc93c3183e6",
+        "stat": {
+          "st_ctime_ns": 1796100087165256316,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489704,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087165256316,
+          "st_nlink": 1,
+          "st_size": 29901,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 20896,
+      "git_blob_sha": "1eccb755476e9b7b4cca961f02edc2b9d042bc8d",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/build_fresh_kernel.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/build_fresh_kernel.py",
+      "sha256": "0ef2db945c1a22e480c317fe987d39c848cb17cba413347df26d7e57cac7bc15",
+      "source": {
+        "bytes": 20896,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/build_fresh_kernel.py",
+        "sha256": "0ef2db945c1a22e480c317fe987d39c848cb17cba413347df26d7e57cac7bc15",
+        "stat": {
+          "st_ctime_ns": 1796100087164256262,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489703,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087164256262,
+          "st_nlink": 1,
+          "st_size": 20896,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 10204,
+      "git_blob_sha": "6f0c5d4929a5190256e88c84917120645c7d005d",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/run_fresh_kernel.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/run_fresh_kernel.py",
+      "sha256": "51a5e0e32058921b6e09e756d3b100088a3fc3bb0f8f92b954f7bcceecbb9199",
+      "source": {
+        "bytes": 10204,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/run_fresh_kernel.py",
+        "sha256": "51a5e0e32058921b6e09e756d3b100088a3fc3bb0f8f92b954f7bcceecbb9199",
+        "stat": {
+          "st_ctime_ns": 1796100087168256477,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489711,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087168256477,
+          "st_nlink": 1,
+          "st_size": 10204,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13190,
+      "git_blob_sha": "b8568b474131a82d8e8faa88148f533f39287270",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/kernel_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/kernel_runtime.py",
+      "sha256": "674b5e1f783da765498cb080a2f2fd49ea78f8912e299cae832672eccf76ac41",
+      "source": {
+        "bytes": 13190,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/kernel_runtime.py",
+        "sha256": "674b5e1f783da765498cb080a2f2fd49ea78f8912e299cae832672eccf76ac41",
+        "stat": {
+          "st_ctime_ns": 1796100087166256370,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489707,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087166256370,
+          "st_nlink": 1,
+          "st_size": 13190,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13972,
+      "git_blob_sha": "793703fc99e1c3c0d72c83389485a502e953e125",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/kernel_outer_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/kernel_outer_runtime.py",
+      "sha256": "9c1ddbc2671baa1282dde992bf3b4b30fddf15de6624a8fe5e97167d03391339",
+      "source": {
+        "bytes": 13972,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/kernel_outer_runtime.py",
+        "sha256": "9c1ddbc2671baa1282dde992bf3b4b30fddf15de6624a8fe5e97167d03391339",
+        "stat": {
+          "st_ctime_ns": 1796100087166256370,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489706,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087166256370,
+          "st_nlink": 1,
+          "st_size": 13972,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13904,
+      "git_blob_sha": "19f0dc66361166ba0fa5003bbf03e30c583cb8c7",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/owned_tree.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "source": {
+        "bytes": 13904,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/owned_tree.py",
+        "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "stat": {
+          "st_ctime_ns": 1796100087167256423,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489708,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087167256423,
+          "st_nlink": 1,
+          "st_size": 13904,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 9459,
+      "git_blob_sha": "3f06871443303a7785efbe50e712f72440ab8441",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/hwen_recipe_support.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/hwen_recipe_support.py",
+      "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+      "source": {
+        "bytes": 9459,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/hwen_recipe_support.py",
+        "sha256": "9a030900a6cfa5903c2801b7465ea716b6032e5880b9f2fc434b607e8fc2a81e",
+        "stat": {
+          "st_ctime_ns": 1796100087165256316,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489705,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087165256316,
+          "st_nlink": 1,
+          "st_size": 9459,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 9411,
+      "git_blob_sha": "924af8e49bc6d7cf0032b41fe54ec74fe7a1ad4b",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/README.md",
+      "sha256": "5d43e719633cf41a31f8a65e5eda2a3e1071199dadf9101c85ee0a16cc1e81bd",
+      "source": {
+        "bytes": 9411,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/README.md",
+        "sha256": "5d43e719633cf41a31f8a65e5eda2a3e1071199dadf9101c85ee0a16cc1e81bd",
+        "stat": {
+          "st_ctime_ns": 1796100087164256262,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489702,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087164256262,
+          "st_nlink": 1,
+          "st_size": 9411,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1667,
+      "git_blob_sha": "9af0f00fe9269083e7f7e667962252554f3878ee",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/test-plan.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/test-plan.json",
+      "sha256": "a266a03f24c088f18b3886a7473fb710caa9e9dc6169202527e65c1e6a1a33db",
+      "source": {
+        "bytes": 1667,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/test-plan.json",
+        "sha256": "a266a03f24c088f18b3886a7473fb710caa9e9dc6169202527e65c1e6a1a33db",
+        "stat": {
+          "st_ctime_ns": 1796100087169256531,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489712,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087169256531,
+          "st_nlink": 1,
+          "st_size": 1667,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 15363,
+      "git_blob_sha": "36893ea2e34009fcf13efb82f5ad76932069beb1",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/prepared-source.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/prepared-source.json",
+      "sha256": "b1844b810af65dd8f29acf11c7919ce3540adba7fc884754f0c2c8bd11a23b1c",
+      "source": {
+        "bytes": 15363,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/prepared-source.json",
+        "sha256": "b1844b810af65dd8f29acf11c7919ce3540adba7fc884754f0c2c8bd11a23b1c",
+        "stat": {
+          "st_ctime_ns": 1796100087167256423,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489709,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087167256423,
+          "st_nlink": 1,
+          "st_size": 15363,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3789,
+      "git_blob_sha": "ad3d79061285b4e7fb1caff9194deeea1a0f4cc3",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/read-interface-change.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/read-interface-change.diff",
+      "sha256": "c74046c638ee0a50603cdddeaf06272aafdcbf0c8bf9466a2248c2c919b9f289",
+      "source": {
+        "bytes": 3789,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/public-sources/read-interface-change.diff",
+        "sha256": "c74046c638ee0a50603cdddeaf06272aafdcbf0c8bf9466a2248c2c919b9f289",
+        "stat": {
+          "st_ctime_ns": 1796100087168256477,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489710,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100087168256477,
+          "st_nlink": 1,
+          "st_size": 3789,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 29547,
+      "git_blob_sha": "8289dc932425542af84dd0a4498a4cb711e51f90",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/source-only-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/source-only-host-result.json",
+      "sha256": "d984669ee3d88ae7be67b564110e1ff6cb882221370ebca00c2b6395d75a5a45",
+      "source": {
+        "bytes": 29547,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source04/batch04-host-result.json",
+        "sha256": "d984669ee3d88ae7be67b564110e1ff6cb882221370ebca00c2b6395d75a5a45",
+        "stat": {
+          "st_ctime_ns": 1796100089385375818,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489209,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100089385375818,
+          "st_nlink": 1,
+          "st_size": 29547,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2501,
+      "git_blob_sha": "0e6375da5000e3171aad662b0e076e83eee7a6b2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/source-interface-review.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/source-interface-review.json",
+      "sha256": "66f1afaced85ea15d240adb4c64309b6bbbd8abd449707dceee123c9aa422893",
+      "source": {
+        "bytes": 2501,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source03/source-interface-review.json",
+        "sha256": "66f1afaced85ea15d240adb4c64309b6bbbd8abd449707dceee123c9aa422893",
+        "stat": {
+          "st_ctime_ns": 1796099501617795058,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3488050,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796099501617795058,
+          "st_nlink": 1,
+          "st_size": 2501,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 36643,
+      "git_blob_sha": "3b05f0d6c600af40c35ae2d65d00227b32bd1731",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/test_fresh_builder.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/test_fresh_builder.py",
+      "sha256": "3fe6efc71680e22ddf43f9431aa0ac45ddf4e9af08791074d65d3e15ea2328da",
+      "source": {
+        "bytes": 36643,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/test_fresh_builder.py",
+        "sha256": "3fe6efc71680e22ddf43f9431aa0ac45ddf4e9af08791074d65d3e15ea2328da",
+        "stat": {
+          "st_ctime_ns": 1796100932531759920,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458412,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932531759920,
+          "st_nlink": 1,
+          "st_size": 36643,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 7882,
+      "git_blob_sha": "0366d4a1a802dcb389f0cd255415576e749fb3bb",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/run_tests.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/run_tests.py",
+      "sha256": "222ea9ca9ca660d489b71c3a7adbed6ff00129dbed36d779e4ec61dad379b55a",
+      "source": {
+        "bytes": 7882,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/run_tests.py",
+        "sha256": "222ea9ca9ca660d489b71c3a7adbed6ff00129dbed36d779e4ec61dad379b55a",
+        "stat": {
+          "st_ctime_ns": 1796100932531759920,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458411,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932531759920,
+          "st_nlink": 1,
+          "st_size": 7882,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2149,
+      "git_blob_sha": "8a60e0e6afefc135bc072d63d739ad2904180110",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/README.md",
+      "sha256": "d65ec968be69cf358c280a484d4252fec22897b4e3effeca3a921c5dd4895812",
+      "source": {
+        "bytes": 2149,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/README.md",
+        "sha256": "d65ec968be69cf358c280a484d4252fec22897b4e3effeca3a921c5dd4895812",
+        "stat": {
+          "st_ctime_ns": 1796100932528759758,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476954,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932528759758,
+          "st_nlink": 1,
+          "st_size": 2149,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4104,
+      "git_blob_sha": "2e3b6dab01e5f452be6f96f75ef2207a200acdea",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/module-paths-reference.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/module-paths-reference.json",
+      "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+      "source": {
+        "bytes": 4104,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/module-paths-reference.json",
+        "sha256": "475a7e0e910618d540c7690eea60c7085e4c725d2c099a3eeda64ec65758eb97",
+        "stat": {
+          "st_ctime_ns": 1796100932529759812,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476956,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932529759812,
+          "st_nlink": 1,
+          "st_size": 4104,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 15854,
+      "git_blob_sha": "c5acb7b9e752d3c97cd1f58bf03cdaa8d9aeecb1",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/prepared-tests.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/prepared-tests.json",
+      "sha256": "0b33a82345cc43570f1b87455f3bb9ac948f8722bcba2083257c91fc7bf763ae",
+      "source": {
+        "bytes": 15854,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/prepared-tests.json",
+        "sha256": "0b33a82345cc43570f1b87455f3bb9ac948f8722bcba2083257c91fc7bf763ae",
+        "stat": {
+          "st_ctime_ns": 1796100932530759866,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458410,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932530759866,
+          "st_nlink": 1,
+          "st_size": 15854,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 7520,
+      "git_blob_sha": "b4083891cae0d91c887d8053beaf6b03898e25f2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/fixture-change.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/fixture-change.diff",
+      "sha256": "b0aa5a5c40d23a45b49ead0c03262e4080415628c2dcc92a6ba29550f6459032",
+      "source": {
+        "bytes": 7520,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/public-sources/fixture-change.diff",
+        "sha256": "b0aa5a5c40d23a45b49ead0c03262e4080415628c2dcc92a6ba29550f6459032",
+        "stat": {
+          "st_ctime_ns": 1796100932529759812,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476955,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100932529759812,
+          "st_nlink": 1,
+          "st_size": 7520,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 22911,
+      "git_blob_sha": "35bbde51d31635715e650be397ee55b979477bd2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/source-only-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/tests03/source-only-host-result.json",
+      "sha256": "f071a6302da1eff2091335207427b30fad4035a961d4665ecc8b5da26a6b48c9",
+      "source": {
+        "bytes": 22911,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation03/batch02-host-result.json",
+        "sha256": "f071a6302da1eff2091335207427b30fad4035a961d4665ecc8b5da26a6b48c9",
+        "stat": {
+          "st_ctime_ns": 1796100934406860851,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3474400,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100934406860851,
+          "st_nlink": 1,
+          "st_size": 22911,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 35746,
+      "git_blob_sha": "696812ebd1d13d69849db30d769e6ac20e65fe9a",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-tests02/test_fresh_builder.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-tests02/test_fresh_builder.py",
+      "sha256": "dce9f1db8198c2a4b314618029f182ead1dabefdf4f680c3f4b8cbadee6ba48d",
+      "source": {
+        "bytes": 35746,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation02/public-sources/test_fresh_builder.py",
+        "sha256": "dce9f1db8198c2a4b314618029f182ead1dabefdf4f680c3f4b8cbadee6ba48d",
+        "stat": {
+          "st_ctime_ns": 1796100481542484488,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3488064,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100481542484488,
+          "st_nlink": 1,
+          "st_size": 35746,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 7882,
+      "git_blob_sha": "59c59753aa483f79140b9a49f2256c4729062ef9",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-tests02/run_tests.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-tests02/run_tests.py",
+      "sha256": "f4fc57eacef4d2a68318c2323888c05c8d863fdcd5913636ae178cd2eb6818f5",
+      "source": {
+        "bytes": 7882,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-preparation02/public-sources/run_tests.py",
+        "sha256": "f4fc57eacef4d2a68318c2323888c05c8d863fdcd5913636ae178cd2eb6818f5",
+        "stat": {
+          "st_ctime_ns": 1796100481540484380,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3488063,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100481540484380,
+          "st_nlink": 1,
+          "st_size": 7882,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13957,
+      "git_blob_sha": "a44c4d2f9332a76504ffd5ad0c5ecae492fee25b",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-source03/kernel_outer_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-source03/kernel_outer_runtime.py",
+      "sha256": "1ef923dce0ce4ec5d3e72f6553eede51c03428aebe3998ae2b36646590d863ab",
+      "source": {
+        "bytes": 13957,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source03/public-sources/kernel_outer_runtime.py",
+        "sha256": "1ef923dce0ce4ec5d3e72f6553eede51c03428aebe3998ae2b36646590d863ab",
+        "stat": {
+          "st_ctime_ns": 1796098886858747045,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3472427,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098886858747045,
+          "st_nlink": 1,
+          "st_size": 13957,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 9993,
+      "git_blob_sha": "ef96d0dffccf7f16eb8cce27c82267ac051d844e",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-source03/run_fresh_kernel.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/retained-source03/run_fresh_kernel.py",
+      "sha256": "129d4a2c172e7e70696a34c479fb634cfd065f0c6920fc780d2df11c0a12df81",
+      "source": {
+        "bytes": 9993,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-kernel-source03/public-sources/run_fresh_kernel.py",
+        "sha256": "129d4a2c172e7e70696a34c479fb634cfd065f0c6920fc780d2df11c0a12df81",
+        "stat": {
+          "st_ctime_ns": 1796098886865747423,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3472432,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098886865747423,
+          "st_nlink": 1,
+          "st_size": 9993,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6778,
+      "git_blob_sha": "fa2f1d06f626313800c340343a0fd0e75be11224",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/batch02-run.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/batch02-run.py",
+      "sha256": "74632ffbf8d52ea9887bdaff26b6717813924ba23b32214992cdfe73ce2524e2",
+      "source": {
+        "bytes": 6778,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/batch02-run.py",
+        "sha256": "74632ffbf8d52ea9887bdaff26b6717813924ba23b32214992cdfe73ce2524e2",
+        "stat": {
+          "st_ctime_ns": 1796100571845345226,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476943,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100571845345226,
+          "st_nlink": 1,
+          "st_size": 6778,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2796,
+      "git_blob_sha": "916990efbdd11af5608221a2a648527b2c802f31",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/batch02-writer.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/batch02-writer.py",
+      "sha256": "acb3a8d6603a5f4b8167ca7b0790743874c46b7c618514c09992c5a49bb3a1e1",
+      "source": {
+        "bytes": 2796,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/batch02-writer.py",
+        "sha256": "acb3a8d6603a5f4b8167ca7b0790743874c46b7c618514c09992c5a49bb3a1e1",
+        "stat": {
+          "st_ctime_ns": 1796100571843345118,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476942,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100571843345118,
+          "st_nlink": 1,
+          "st_size": 2796,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 170,
+      "git_blob_sha": "bcd9a847b1f4e2afbb73af4c40090a8d1011dce0",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/batch02-payload.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/batch02-payload.json",
+      "sha256": "5526be70a19703e9d59b2de1fcd72842451f2ce37fea11a595cac21c1e6b2db7",
+      "source": {
+        "bytes": 170,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/batch02-payload.json",
+        "sha256": "5526be70a19703e9d59b2de1fcd72842451f2ce37fea11a595cac21c1e6b2db7",
+        "stat": {
+          "st_ctime_ns": 1796100571846345280,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476944,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100571846345280,
+          "st_nlink": 1,
+          "st_size": 170,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 387,
+      "git_blob_sha": "3343e10618ea820fc6cb1afb6d3b9e9f22754018",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/launch.json",
+      "sha256": "35a022f3829efcdf77250d25c9bcba964a0e2b9a288f192e99a3c57250d2d668",
+      "source": {
+        "bytes": 387,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/launch.json",
+        "sha256": "35a022f3829efcdf77250d25c9bcba964a0e2b9a288f192e99a3c57250d2d668",
+        "stat": {
+          "st_ctime_ns": 1796100631137536751,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3488395,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100631137536751,
+          "st_nlink": 1,
+          "st_size": 387,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 19216,
+      "git_blob_sha": "c81c8621dcc873d0127bd62620805b3af8347a48",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/host-result.json",
+      "sha256": "dbb182fd95e5b8c441b45291fad8411c411895254f8e6fbbac339c6e8a2698d9",
+      "source": {
+        "bytes": 19216,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/batch02-host-result.json",
+        "sha256": "dbb182fd95e5b8c441b45291fad8411c411895254f8e6fbbac339c6e8a2698d9",
+        "stat": {
+          "st_ctime_ns": 1796100760529501542,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3476778,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100760529501542,
+          "st_nlink": 1,
+          "st_size": 19216,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 12050,
+      "git_blob_sha": "66bbe24493f046bbdea7ce8e2c05d59d3222cefa",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/result.json",
+      "sha256": "fab2432aa804b6b7d8c58f4b5f9e3948e8ddafa413979aa4fc0bf54fd496b8a1",
+      "source": {
+        "bytes": 12050,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/actual-evidence/result.json",
+        "sha256": "fab2432aa804b6b7d8c58f4b5f9e3948e8ddafa413979aa4fc0bf54fd496b8a1",
+        "stat": {
+          "st_ctime_ns": 1796100758925415198,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489312,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100758925415198,
+          "st_nlink": 1,
+          "st_size": 12050,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 14417,
+      "git_blob_sha": "299f639d3c55199558c3d81bd73d18097ebcbf81",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/build-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/build-result.json",
+      "sha256": "5d1e5b3bf9b9c48a925b48b8e0cdc29ccdf76532419885afa8b26e1f4ab9b310",
+      "source": {
+        "bytes": 14417,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/actual-evidence/build-result.json",
+        "sha256": "5d1e5b3bf9b9c48a925b48b8e0cdc29ccdf76532419885afa8b26e1f4ab9b310",
+        "stat": {
+          "st_ctime_ns": 1796100758925415198,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489311,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100758925415198,
+          "st_nlink": 1,
+          "st_size": 14417,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2845,
+      "git_blob_sha": "32e4d7de6b02ce81512422d8dd9bb0a78fcd513b",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/tests.log",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual01/tests.log",
+      "sha256": "b3a41311c1d7bc9474eca601779c4a8a5eb479599ac1e0fc75c700f0f4cb2944",
+      "source": {
+        "bytes": 2845,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution01/actual-evidence/tests.log",
+        "sha256": "b3a41311c1d7bc9474eca601779c4a8a5eb479599ac1e0fc75c700f0f4cb2944",
+        "stat": {
+          "st_ctime_ns": 1796100758926415253,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489313,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100758926415253,
+          "st_nlink": 1,
+          "st_size": 2845,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6778,
+      "git_blob_sha": "1967ff7d5d92b32263a252bcccb9ec0d43a584da",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/batch02-run.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/batch02-run.py",
+      "sha256": "60d63e88a56dd06a7ef3da6ef65862c8b4cce340056acf0edd0a740329b9b1f7",
+      "source": {
+        "bytes": 6778,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/batch02-run.py",
+        "sha256": "60d63e88a56dd06a7ef3da6ef65862c8b4cce340056acf0edd0a740329b9b1f7",
+        "stat": {
+          "st_ctime_ns": 1796100985221596059,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3486835,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100985221596059,
+          "st_nlink": 1,
+          "st_size": 6778,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2796,
+      "git_blob_sha": "e88b6d2136ddf67cb07a5d3d3de138e1a6fb7c2b",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/batch02-writer.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/batch02-writer.py",
+      "sha256": "81906190440448f16dbc9e697814f96b73a62f05609694f7d7720c6728d7d48d",
+      "source": {
+        "bytes": 2796,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/batch02-writer.py",
+        "sha256": "81906190440448f16dbc9e697814f96b73a62f05609694f7d7720c6728d7d48d",
+        "stat": {
+          "st_ctime_ns": 1796100985219595952,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3486834,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100985219595952,
+          "st_nlink": 1,
+          "st_size": 2796,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 170,
+      "git_blob_sha": "d3fa2bf3d18f0651952c889163e181626f43a77c",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/batch02-payload.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/batch02-payload.json",
+      "sha256": "92d1e76205f16135f797f762a7a2f16b2286999200457f51a06dd8d820ab5d3d",
+      "source": {
+        "bytes": 170,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/batch02-payload.json",
+        "sha256": "92d1e76205f16135f797f762a7a2f16b2286999200457f51a06dd8d820ab5d3d",
+        "stat": {
+          "st_ctime_ns": 1796100985222596113,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3486836,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796100985222596113,
+          "st_nlink": 1,
+          "st_size": 170,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 447,
+      "git_blob_sha": "87fac4c264345e3d080ad062ad402c4791773fd3",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/launch.json",
+      "sha256": "aefd436b94dc21cdec0c9eb426a4315e91f0abf528c652f2c7ec90b71503cf80",
+      "source": {
+        "bytes": 447,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/launch.json",
+        "sha256": "aefd436b94dc21cdec0c9eb426a4315e91f0abf528c652f2c7ec90b71503cf80",
+        "stat": {
+          "st_ctime_ns": 1796101016126259567,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489429,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101016126259567,
+          "st_nlink": 1,
+          "st_size": 447,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 18545,
+      "git_blob_sha": "64a796965a0cf4cc7f958de7eab23000233b1c24",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/host-result.json",
+      "sha256": "5a6ef8f3ccf5a7865cc8b584216dd7df7959c776456e9602a88c1efb1241c948",
+      "source": {
+        "bytes": 18545,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/batch02-host-result.json",
+        "sha256": "5a6ef8f3ccf5a7865cc8b584216dd7df7959c776456e9602a88c1efb1241c948",
+        "stat": {
+          "st_ctime_ns": 1796101045146821510,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489088,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101045146821510,
+          "st_nlink": 1,
+          "st_size": 18545,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 18283,
+      "git_blob_sha": "adc8b099d8b5274f6985d1a371ebdfa2abbfc804",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/result.json",
+      "sha256": "3144ef71f6e07689cdff9ab5e4714f078079ab6f23a9c5018f3a022532c34543",
+      "source": {
+        "bytes": 18283,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/actual-evidence/result.json",
+        "sha256": "3144ef71f6e07689cdff9ab5e4714f078079ab6f23a9c5018f3a022532c34543",
+        "stat": {
+          "st_ctime_ns": 1796101044082764247,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3471230,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101044082764247,
+          "st_nlink": 1,
+          "st_size": 18283,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 14245,
+      "git_blob_sha": "22df57791098a9439a475c97ed9e38ccac5f15d2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/build-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/build-result.json",
+      "sha256": "ad7a7c8a2044e9083af7a66b641a33b7d4d5fd6b6956092bd7dc4d389ad8acb9",
+      "source": {
+        "bytes": 14245,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/actual-evidence/build-result.json",
+        "sha256": "ad7a7c8a2044e9083af7a66b641a33b7d4d5fd6b6956092bd7dc4d389ad8acb9",
+        "stat": {
+          "st_ctime_ns": 1796101044078764032,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3471229,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101044078764032,
+          "st_nlink": 1,
+          "st_size": 14245,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 148,
+      "git_blob_sha": "6abc8ce5b7d0b9de9cd7fd865c7b20867605937a",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/tests.log",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/actual02/tests.log",
+      "sha256": "a53837473975879bdcaab0d6fcb9ab17199479cbb8a537bdb103eccd001bfbb3",
+      "source": {
+        "bytes": 148,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-tests-execution02/actual-evidence/tests.log",
+        "sha256": "a53837473975879bdcaab0d6fcb9ab17199479cbb8a537bdb103eccd001bfbb3",
+        "stat": {
+          "st_ctime_ns": 1796101044086764463,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3471231,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101044086764463,
+          "st_nlink": 1,
+          "st_size": 148,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4167,
+      "git_blob_sha": "efdb3fb8dab535fe27932ac9fea017688317a97b",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/README.md",
+      "sha256": "9edc14d41c59cb107a3ee572f9fc967d9d505ff00b08b8ae23edb8cb50c3ccd0",
+      "source": {
+        "bytes": 4167,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-publication-preparation01/README.md",
+        "sha256": "9edc14d41c59cb107a3ee572f9fc967d9d505ff00b08b8ae23edb8cb50c3ccd0",
+        "stat": {
+          "st_ctime_ns": 1796101282568598422,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3470707,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101282568598422,
+          "st_nlink": 1,
+          "st_size": 4167,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 32167,
+      "git_blob_sha": "c76b6e87a42ada7232031a0db7d69ec170ed822e",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/publication-list.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/publication-list.json",
+      "sha256": "ac11645bc1cd687f0b85cdbe11d5a090bb891164edd7d0531f5561a0ce4f93b0",
+      "source": {
+        "bytes": 32167,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-builder-publication-preparation01/publication-list.json",
+        "sha256": "ac11645bc1cd687f0b85cdbe11d5a090bb891164edd7d0531f5561a0ce4f93b0",
+        "stat": {
+          "st_ctime_ns": 1796101282567598368,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3470706,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796101282567598368,
+          "st_nlink": 1,
+          "st_size": 32167,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4591,
+      "git_blob_sha": "29c2d564e7ec3ba1e082a2d98fa69dccb59dffdf",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/README.md",
+      "sha256": "f397e70304182c19dc9c46b0e9670f2882cd34d2978014c1116eabfa73acacb5",
+      "source": {
+        "bytes": 4591,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/README.md",
+        "sha256": "f397e70304182c19dc9c46b0e9670f2882cd34d2978014c1116eabfa73acacb5",
+        "stat": {
+          "st_ctime_ns": 1796101530286929445,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525950,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530286929445,
+          "st_nlink": 1,
+          "st_size": 4591,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2302,
+      "git_blob_sha": "5daca91e42a92a955d9ee755528448af7bb6cde1",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/comparison.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/comparison.json",
+      "sha256": "e981f415c57b2b15666d1a7821f8c9a75ba2b9eabd27035f1479c4265f68cc35",
+      "source": {
+        "bytes": 2302,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/comparison.json",
+        "sha256": "e981f415c57b2b15666d1a7821f8c9a75ba2b9eabd27035f1479c4265f68cc35",
+        "stat": {
+          "st_ctime_ns": 1796101530286929445,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525949,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530286929445,
+          "st_nlink": 1,
+          "st_size": 2302,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 47525,
+      "git_blob_sha": "44a8169b8136aae8deb185e858ecdf65ae83811c",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/extracted/image04-build-stdout.log",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/extracted/image04-build-stdout.log",
+      "sha256": "9ac803a2cc6b10932f2bd98973fbe768aecf97b17bfc98c9359d46467040f6be",
+      "source": {
+        "bytes": 47525,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/extracted/image04-build-stdout.log",
+        "sha256": "9ac803a2cc6b10932f2bd98973fbe768aecf97b17bfc98c9359d46467040f6be",
+        "stat": {
+          "st_ctime_ns": 1796101530284929337,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545541,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530284929337,
+          "st_nlink": 1,
+          "st_size": 47525,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 225,
+      "git_blob_sha": "9a93991a95702bd250ba01429c594a11a87c4e2d",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/extracted/observation02-history-list.jsonl",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/extracted/observation02-history-list.jsonl",
+      "sha256": "b3813c672b73235c2e435f496028ffad9e7d3718ac504003a698a33e118d63fb",
+      "source": {
+        "bytes": 225,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/extracted/observation02-history-list.jsonl",
+        "sha256": "b3813c672b73235c2e435f496028ffad9e7d3718ac504003a698a33e118d63fb",
+        "stat": {
+          "st_ctime_ns": 1796101530284929337,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545542,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530284929337,
+          "st_nlink": 1,
+          "st_size": 225,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 47494,
+      "git_blob_sha": "bf4a64bac56c3bc9101cd503f00b05437e739a4a",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/extracted/observation04-history-stderr.log",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/extracted/observation04-history-stderr.log",
+      "sha256": "5d70fae65fae51e0b980a170513474535217718ee1bea723396c1b7127b95f66",
+      "source": {
+        "bytes": 47494,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/extracted/observation04-history-stderr.log",
+        "sha256": "5d70fae65fae51e0b980a170513474535217718ee1bea723396c1b7127b95f66",
+        "stat": {
+          "st_ctime_ns": 1796101530285929391,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545543,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530285929391,
+          "st_nlink": 1,
+          "st_size": 47494,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 758,
+      "git_blob_sha": "4607b89e07aec507a96137b748a0e6eca311bed3",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/Dockerfile",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/Dockerfile",
+      "sha256": "3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c",
+      "source": {
+        "bytes": 758,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/Dockerfile",
+        "sha256": "3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c",
+        "stat": {
+          "st_ctime_ns": 1796101530270928584,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525945,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530270928584,
+          "st_nlink": 1,
+          "st_size": 758,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 15377,
+      "git_blob_sha": "a337a91482e0b19fd85b9127856c36a79c5e8b52",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/build_tool_image04.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/build_tool_image04.py",
+      "sha256": "517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279",
+      "source": {
+        "bytes": 15377,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/build_tool_image04.py",
+        "sha256": "517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279",
+        "stat": {
+          "st_ctime_ns": 1796101530271928638,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525946,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530271928638,
+          "st_nlink": 1,
+          "st_size": 15377,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6440,
+      "git_blob_sha": "8283bcade8c7c84208ee753b7d6c2c02e4e3e609",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/host_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/host_runtime.py",
+      "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3",
+      "source": {
+        "bytes": 6440,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/host_runtime.py",
+        "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3",
+        "stat": {
+          "st_ctime_ns": 1796101530272928692,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525947,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530272928692,
+          "st_nlink": 1,
+          "st_size": 6440,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 65453,
+      "git_blob_sha": "dbaf1ef13a3a480f82a3e6eb2e8095258d2f2603",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/image04-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/image04-host-result.json",
+      "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+      "source": {
+        "bytes": 65453,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/image04-host-result.json",
+        "sha256": "4da989f494513a10a5db4b0c3c0f3f7fe5e7db5010d5b47eaf7cb4dbe034d686",
+        "stat": {
+          "st_ctime_ns": 1796101530273928745,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545524,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530273928745,
+          "st_nlink": 1,
+          "st_size": 65453,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1447,
+      "git_blob_sha": "78fd5d6081515ae99a9f9981cdedae5c3bbe1f4e",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/image04-launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/image04-launch.json",
+      "sha256": "db5d313b06bc83ed49688d99ab292ee345f33fe4e02a3ca66106f3637017f3d4",
+      "source": {
+        "bytes": 1447,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/image04-launch.json",
+        "sha256": "db5d313b06bc83ed49688d99ab292ee345f33fe4e02a3ca66106f3637017f3d4",
+        "stat": {
+          "st_ctime_ns": 1796101530272928692,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525948,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530272928692,
+          "st_nlink": 1,
+          "st_size": 1447,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6217,
+      "git_blob_sha": "59a610c4f5b3e656f444bcfb58fd4af93d0cc8fa",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation01-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation01-host-result.json",
+      "sha256": "5efd1e6699db92e630218dcadba17bbf066f4b5b67ceb435542db0f2e475c253",
+      "source": {
+        "bytes": 6217,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation01-host-result.json",
+        "sha256": "5efd1e6699db92e630218dcadba17bbf066f4b5b67ceb435542db0f2e475c253",
+        "stat": {
+          "st_ctime_ns": 1796101530275928853,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545527,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530275928853,
+          "st_nlink": 1,
+          "st_size": 6217,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1464,
+      "git_blob_sha": "f5674f4bb0828b5a0c189a710ca15d50a30cbd5a",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation01-launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation01-launch.json",
+      "sha256": "7e40aaa4419b518ea4f5806182545f9b2008f704c14cd5f68df0b840d29fb230",
+      "source": {
+        "bytes": 1464,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation01-launch.json",
+        "sha256": "7e40aaa4419b518ea4f5806182545f9b2008f704c14cd5f68df0b840d29fb230",
+        "stat": {
+          "st_ctime_ns": 1796101530274928799,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545526,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530274928799,
+          "st_nlink": 1,
+          "st_size": 1464,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4760,
+      "git_blob_sha": "43ee1d27927e360032c0c9383dff5b686f81e2a2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation01.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation01.py",
+      "sha256": "015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5",
+      "source": {
+        "bytes": 4760,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation01.py",
+        "sha256": "015252a1f057170db5ac86a4867c891a9b4b6340037fda037185fd6b7d42f8a5",
+        "stat": {
+          "st_ctime_ns": 1796101530274928799,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545525,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530274928799,
+          "st_nlink": 1,
+          "st_size": 4760,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3262,
+      "git_blob_sha": "cd87a56b4232cfcab49cac11fb963c53b6b397d6",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation02-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation02-host-result.json",
+      "sha256": "758ddc9cc32578bbd59f3e5361c7db0d9b2a011261f243ec2e88b65909ab3160",
+      "source": {
+        "bytes": 3262,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation02-host-result.json",
+        "sha256": "758ddc9cc32578bbd59f3e5361c7db0d9b2a011261f243ec2e88b65909ab3160",
+        "stat": {
+          "st_ctime_ns": 1796101530277928961,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545530,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530277928961,
+          "st_nlink": 1,
+          "st_size": 3262,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1170,
+      "git_blob_sha": "76d18327a919eee2e237f637a0805b3fa47b6032",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation02-launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation02-launch.json",
+      "sha256": "71f31fb8de96147abfdde613aae41771d6c96146fc00a84902a7563c7b7ec876",
+      "source": {
+        "bytes": 1170,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation02-launch.json",
+        "sha256": "71f31fb8de96147abfdde613aae41771d6c96146fc00a84902a7563c7b7ec876",
+        "stat": {
+          "st_ctime_ns": 1796101530276928907,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545529,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530276928907,
+          "st_nlink": 1,
+          "st_size": 1170,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4409,
+      "git_blob_sha": "4e18254d4703c2ff573890b36c7744f1e837522e",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation02.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation02.py",
+      "sha256": "5aa48dcf4b037d91d213f3f6df2cc124f2dc0985ac693ff218ce3ae67b967e8a",
+      "source": {
+        "bytes": 4409,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation02.py",
+        "sha256": "5aa48dcf4b037d91d213f3f6df2cc124f2dc0985ac693ff218ce3ae67b967e8a",
+        "stat": {
+          "st_ctime_ns": 1796101530275928853,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545528,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530275928853,
+          "st_nlink": 1,
+          "st_size": 4409,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6577,
+      "git_blob_sha": "4e830c83de5412f16817b7153940c2512759aed3",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-host-result.json",
+      "sha256": "59d7845ef4f6fe4fd154018f1c3514325903d321265d13154699ab900065a454",
+      "source": {
+        "bytes": 6577,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-host-result.json",
+        "sha256": "59d7845ef4f6fe4fd154018f1c3514325903d321265d13154699ab900065a454",
+        "stat": {
+          "st_ctime_ns": 1796101530279929068,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545533,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530279929068,
+          "st_nlink": 1,
+          "st_size": 6577,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-inspect-stdout.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-inspect-stdout.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-inspect-stdout.json",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "st_ctime_ns": 1796101530281929176,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545537,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530281929176,
+          "st_nlink": 1,
+          "st_size": 0,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1170,
+      "git_blob_sha": "5004ec2e723b459023f299fcd7ee3e19409a6fe5",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-launch.json",
+      "sha256": "7229cf6ce28e4c0f72d03ac135a47ebd73a1bde91a8ec34601fbf34707a06032",
+      "source": {
+        "bytes": 1170,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-launch.json",
+        "sha256": "7229cf6ce28e4c0f72d03ac135a47ebd73a1bde91a8ec34601fbf34707a06032",
+        "stat": {
+          "st_ctime_ns": 1796101530278929014,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545532,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530278929014,
+          "st_nlink": 1,
+          "st_size": 1170,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-logs-stdout.log",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03-logs-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03-logs-stdout.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "st_ctime_ns": 1796101530282929230,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545538,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530282929230,
+          "st_nlink": 1,
+          "st_size": 0,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4851,
+      "git_blob_sha": "b90d30d76f2872759b2e37833f7d57256fe67131",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation03.py",
+      "sha256": "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6",
+      "source": {
+        "bytes": 4851,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation03.py",
+        "sha256": "9a2152e6e182b6c8975b569a3a1fc27bc0fb550b13828325d47080bbc9233ad6",
+        "stat": {
+          "st_ctime_ns": 1796101530277928961,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545531,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530277928961,
+          "st_nlink": 1,
+          "st_size": 4851,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 55798,
+      "git_blob_sha": "9ca812f808cb9d7fa403068c07fd3abe417966f3",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-host-result.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-host-result.json",
+      "sha256": "671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1",
+      "source": {
+        "bytes": 55798,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-host-result.json",
+        "sha256": "671762bb29fd9dd126543be495ec88ec37f126e5d5042c992384be480b4d5de1",
+        "stat": {
+          "st_ctime_ns": 1796101530280929122,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545536,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530280929122,
+          "st_nlink": 1,
+          "st_size": 55798,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2134,
+      "git_blob_sha": "6fed8627059142795054ba9f300b5da79f340e5e",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-inspect-stdout.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-inspect-stdout.json",
+      "sha256": "46416e45c051eaf50aa64ffb597572b35ee6280671f239a23b398d2f824e7eba",
+      "source": {
+        "bytes": 2134,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-inspect-stdout.json",
+        "sha256": "46416e45c051eaf50aa64ffb597572b35ee6280671f239a23b398d2f824e7eba",
+        "stat": {
+          "st_ctime_ns": 1796101530282929230,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545539,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530282929230,
+          "st_nlink": 1,
+          "st_size": 2134,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1170,
+      "git_blob_sha": "b118e4f504d1155057f2ed915d14837391ce977e",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-launch.json",
+      "sha256": "7be572c987e2c26a4d479e3e719f6a069772d6272917c92d752016a9fd415735",
+      "source": {
+        "bytes": 1170,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-launch.json",
+        "sha256": "7be572c987e2c26a4d479e3e719f6a069772d6272917c92d752016a9fd415735",
+        "stat": {
+          "st_ctime_ns": 1796101530280929122,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545535,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530280929122,
+          "st_nlink": 1,
+          "st_size": 1170,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-logs-stdout.log",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04-logs-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04-logs-stdout.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stat": {
+          "st_ctime_ns": 1796101530283929284,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545540,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530283929284,
+          "st_nlink": 1,
+          "st_size": 0,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4907,
+      "git_blob_sha": "13f4bcefab76b044d34fa194e26aaa772c7a23da",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/raw/observation04.py",
+      "sha256": "60a8a3a4b835dc6c8337d462a6fed4b9ef3215acd34443af1a7dbf0132636574",
+      "source": {
+        "bytes": 4907,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/raw/observation04.py",
+        "sha256": "60a8a3a4b835dc6c8337d462a6fed4b9ef3215acd34443af1a7dbf0132636574",
+        "stat": {
+          "st_ctime_ns": 1796101530279929068,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3545534,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530279929068,
+          "st_nlink": 1,
+          "st_size": 4907,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 26920,
+      "git_blob_sha": "174942e25c0fb22511ea9a7d632d2cb53ecd56d8",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/manifest.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image04/manifest.json",
+      "sha256": "8edf8da0bf8fd4fecec582879ce1d3fbb1fb28a9e84888b6d945458c56aae613",
+      "source": {
+        "bytes": 26920,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image04-publication-preparation01/manifest.json",
+        "sha256": "8edf8da0bf8fd4fecec582879ce1d3fbb1fb28a9e84888b6d945458c56aae613",
+        "stat": {
+          "st_ctime_ns": 1796101530288929553,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3525951,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101530288929553,
+          "st_nlink": 1,
+          "st_size": 26920,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3265,
+      "git_blob_sha": "862425f96ed5940eac09731cd8b93e667ae5b0b9",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_profile.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_profile.py",
+      "sha256": "72d6e7e590af0604e0ec122173272e1e72c3eb2f46c9ccf5b071fdc5494482f2",
+      "source": {
+        "bytes": 3265,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_profile.py",
+        "sha256": "72d6e7e590af0604e0ec122173272e1e72c3eb2f46c9ccf5b071fdc5494482f2",
+        "stat": {
+          "st_ctime_ns": 1796098645375697702,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3462833,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645375697702,
+          "st_nlink": 1,
+          "st_size": 3265,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 14494,
+      "git_blob_sha": "f8d7ff30a2bcfe966516647bf77b842976870568",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_runtime.py",
+      "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732",
+      "source": {
+        "bytes": 14494,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_runtime.py",
+        "sha256": "9bab5d3e7ba91dcc1384ab9cc01e068b4d7c147e4c1853447c1bf2c3de8ee732",
+        "stat": {
+          "st_ctime_ns": 1796098645376697756,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3462834,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645376697756,
+          "st_nlink": 1,
+          "st_size": 14494,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 15439,
+      "git_blob_sha": "2929ce7fc3907457d27f61f0641ad827a745bee5",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_outer_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_outer_runtime.py",
+      "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3",
+      "source": {
+        "bytes": 15439,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_outer_runtime.py",
+        "sha256": "77111b8f8807eec3021a319b7e01b0125d138f491bf5b92f49d7a0c0ad84d2e3",
+        "stat": {
+          "st_ctime_ns": 1796098645377697810,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3462835,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645377697810,
+          "st_nlink": 1,
+          "st_size": 15439,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 25888,
+      "git_blob_sha": "c433eb2cd5f75907eed061e9e472bdb9a401744f",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_contract.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/source_contract.py",
+      "sha256": "9d5c3b03cbe5fc9f548b23d683a16c8b2c7d80abe9eaf5673963b61ee8b0523e",
+      "source": {
+        "bytes": 25888,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/source_contract.py",
+        "sha256": "9d5c3b03cbe5fc9f548b23d683a16c8b2c7d80abe9eaf5673963b61ee8b0523e",
+        "stat": {
+          "st_ctime_ns": 1796098645378697864,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3462836,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645378697864,
+          "st_nlink": 1,
+          "st_size": 25888,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 7808,
+      "git_blob_sha": "57d8480be9724dbd407d665c50cf2bf7f4a2d059",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/fetch_public_seed.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/fetch_public_seed.py",
+      "sha256": "b657ed59f57cb136ef050440e58d74ccd327aed15fc1170c2faa0743bef2718a",
+      "source": {
+        "bytes": 7808,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/fetch_public_seed.py",
+        "sha256": "b657ed59f57cb136ef050440e58d74ccd327aed15fc1170c2faa0743bef2718a",
+        "stat": {
+          "st_ctime_ns": 1796098645379697918,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3462837,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645379697918,
+          "st_nlink": 1,
+          "st_size": 7808,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 15974,
+      "git_blob_sha": "5ab72e4779bd67b36ebbccc8337e7014a0c8dde5",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/reconstruct_source.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/reconstruct_source.py",
+      "sha256": "1f48b03e758e71ed980105c7a68fc88518940b91e6d67686307fd8936131548f",
+      "source": {
+        "bytes": 15974,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/reconstruct_source.py",
+        "sha256": "1f48b03e758e71ed980105c7a68fc88518940b91e6d67686307fd8936131548f",
+        "stat": {
+          "st_ctime_ns": 1796098645380697972,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489198,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645380697972,
+          "st_nlink": 1,
+          "st_size": 15974,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 11641,
+      "git_blob_sha": "236e3e6b483c22720cf983d792338dd628bec3bf",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/run_source_reconstruction.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/run_source_reconstruction.py",
+      "sha256": "8c4e202e1deb41dfd186e50b1e3c31f4f2a833574df5dce9400abdb84d32122e",
+      "source": {
+        "bytes": 11641,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/run_source_reconstruction.py",
+        "sha256": "8c4e202e1deb41dfd186e50b1e3c31f4f2a833574df5dce9400abdb84d32122e",
+        "stat": {
+          "st_ctime_ns": 1796098645380697972,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489199,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645380697972,
+          "st_nlink": 1,
+          "st_size": 11641,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 11343,
+      "git_blob_sha": "5b4a3424886185dd85785849a5af818cb966e171",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/host-joint03.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/host-joint03.diff",
+      "sha256": "754e392a3aaefafbb91e9fe3d7bbda3c279fcdc1ac467ed7ae1ae458706ad2a2",
+      "source": {
+        "bytes": 11343,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/host-joint03.diff",
+        "sha256": "754e392a3aaefafbb91e9fe3d7bbda3c279fcdc1ac467ed7ae1ae458706ad2a2",
+        "stat": {
+          "st_ctime_ns": 1796098645381698026,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489200,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645381698026,
+          "st_nlink": 1,
+          "st_size": 11343,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2805,
+      "git_blob_sha": "c1f19666c3e441f0aa8c72193ca078b86d5d2ed2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/prepared-source.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-factory03/prepared-source.json",
+      "sha256": "b14fa15092b239ac13eb81438ae18a55183a4210c9d4328dd74adb5b4c49939a",
+      "source": {
+        "bytes": 2805,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-factory-preparation03/prepared-source.json",
+        "sha256": "b14fa15092b239ac13eb81438ae18a55183a4210c9d4328dd74adb5b4c49939a",
+        "stat": {
+          "st_ctime_ns": 1796098645382698080,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489201,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796098645382698080,
+          "st_nlink": 1,
+          "st_size": 2805,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6440,
+      "git_blob_sha": "8283bcade8c7c84208ee753b7d6c2c02e4e3e609",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/host_runtime.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/host_runtime.py",
+      "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3",
+      "source": {
+        "bytes": 6440,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/host_runtime.py",
+        "sha256": "1d6bd91b49f8cc3e0ff14104d468cf63e66328277aa28e37125f1ebeaeaf51a3",
+        "stat": {
+          "st_ctime_ns": 1796100370820524648,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3474393,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370820524648,
+          "st_nlink": 1,
+          "st_size": 6440,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 16105,
+      "git_blob_sha": "c78a10b4181e22d91b3836d583c0694957980b5f",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/install_source_controls.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/install_source_controls.py",
+      "sha256": "9c001a9a41b05ebb33f2614a1af4569eff069ee0713406045fa4d0677881bff8",
+      "source": {
+        "bytes": 16105,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/install_source_controls.py",
+        "sha256": "9c001a9a41b05ebb33f2614a1af4569eff069ee0713406045fa4d0677881bff8",
+        "stat": {
+          "st_ctime_ns": 1796100370821524702,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3474394,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370821524702,
+          "st_nlink": 1,
+          "st_size": 16105,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 11123,
+      "git_blob_sha": "ab75a8db9541b4eb85282a6f70555ac019616a52",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/deploy_source_factory.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/deploy_source_factory.py",
+      "sha256": "b5540e93d8795eacc419e4b228246bdf984d36e9efea15ddaffe15167ed1107c",
+      "source": {
+        "bytes": 11123,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/deploy_source_factory.py",
+        "sha256": "b5540e93d8795eacc419e4b228246bdf984d36e9efea15ddaffe15167ed1107c",
+        "stat": {
+          "st_ctime_ns": 1796100370821524702,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489213,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370821524702,
+          "st_nlink": 1,
+          "st_size": 11123,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13865,
+      "git_blob_sha": "ba156eecd27a9dce9e625f10f687e1e54765a16b",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/run_source_factory.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/run_source_factory.py",
+      "sha256": "c866000e5d0b82300ec6511bde0e148285c5a93fb44427c2ad2612c22a352339",
+      "source": {
+        "bytes": 13865,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/run_source_factory.py",
+        "sha256": "c866000e5d0b82300ec6511bde0e148285c5a93fb44427c2ad2612c22a352339",
+        "stat": {
+          "st_ctime_ns": 1796100370822524756,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489214,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370822524756,
+          "st_nlink": 1,
+          "st_size": 13865,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 3640,
+      "git_blob_sha": "3651f70660b44aa9b62d493afc36ad8e6ed75dc9",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/README.md",
+      "sha256": "ad62c57b1d0fbe7700aea3a33579e9bc3f0fe6f324ef78d31ed2e3c3236cae49",
+      "source": {
+        "bytes": 3640,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/README.md",
+        "sha256": "ad62c57b1d0fbe7700aea3a33579e9bc3f0fe6f324ef78d31ed2e3c3236cae49",
+        "stat": {
+          "st_ctime_ns": 1796100370822524756,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489215,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370822524756,
+          "st_nlink": 1,
+          "st_size": 3640,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 5225,
+      "git_blob_sha": "d6587d6b05ee42e0ddbf5cd06d0b952a48a2fd0f",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/prepared-source.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/prepared-source.json",
+      "sha256": "b3587e0c819de98d8f923d8d23fe2e755ffd047e6f5e212ef7c2e07958dd249b",
+      "source": {
+        "bytes": 5225,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/prepared-source.json",
+        "sha256": "b3587e0c819de98d8f923d8d23fe2e755ffd047e6f5e212ef7c2e07958dd249b",
+        "stat": {
+          "st_ctime_ns": 1796100370824524864,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3488059,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370824524864,
+          "st_nlink": 1,
+          "st_size": 5225,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 10469,
+      "git_blob_sha": "4e6874eede8994d4d86efd3a465deb4496e0a658",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/deployment02.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/source-deployment02/deployment02.diff",
+      "sha256": "c7c6938f4f4adbb870118f508795744b9166bc1d2ba27a4fde3a8a80ce3f0f1c",
+      "source": {
+        "bytes": 10469,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-source-deployment-preparation02/deployment02.diff",
+        "sha256": "c7c6938f4f4adbb870118f508795744b9166bc1d2ba27a4fde3a8a80ce3f0f1c",
+        "stat": {
+          "st_ctime_ns": 1796100370823524810,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3489216,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796100370823524810,
+          "st_nlink": 1,
+          "st_size": 10469,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 53567,
+      "git_blob_sha": "10fb4f59a53a60b52c1562a6cd7b77b771aa1406",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/qualify_tools.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/qualify_tools.py",
+      "sha256": "1d638e258eb17b5264eaef8b0a0aee7eb56220f93757ea2088a3866ea3033b7b",
+      "source": {
+        "bytes": 53567,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/revision03/qualify_tools.py",
+        "sha256": "1d638e258eb17b5264eaef8b0a0aee7eb56220f93757ea2088a3866ea3033b7b",
+        "stat": {
+          "st_ctime_ns": 1796099220079672836,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3470807,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796099220079672836,
+          "st_nlink": 1,
+          "st_size": 53567,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2613,
+      "git_blob_sha": "994044ff148722e0e6d3d98befdd1e66bf82f9c8",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/provision-three-instance.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/provision-three-instance.diff",
+      "sha256": "41fcda677b4a43b5628e18dda2058ee7f9191427b43af1e4b674c815d8ebe575",
+      "source": {
+        "bytes": 2613,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/revision03/provision-three-instance.diff",
+        "sha256": "41fcda677b4a43b5628e18dda2058ee7f9191427b43af1e4b674c815d8ebe575",
+        "stat": {
+          "st_ctime_ns": 1796099220080672890,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3470808,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796099220080672890,
+          "st_nlink": 1,
+          "st_size": 2613,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 5013,
+      "git_blob_sha": "685499721acb5c0ac358a8055799f0d7e97b30e7",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/provision-source-review.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/provision-source-review.json",
+      "sha256": "199d341858663b6642d1843d57eada3f301e6c69991af5a32dadb836079dfd4b",
+      "source": {
+        "bytes": 5013,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/revision03/provision-source-review.json",
+        "sha256": "199d341858663b6642d1843d57eada3f301e6c69991af5a32dadb836079dfd4b",
+        "stat": {
+          "st_ctime_ns": 1796099220081672944,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3470809,
+          "st_mode": 33204,
+          "st_mtime_ns": 1796099220081672944,
+          "st_nlink": 1,
+          "st_size": 5013,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 26308,
+      "git_blob_sha": "dd461675b24d6e83c9a9382a4960d0b8441a3d2a",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/run_qualification.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/run_qualification.py",
+      "sha256": "30b5c41b66dac7fd760f1fa73658c66c3e03998eea40df32a95e42dfffc45da9",
+      "source": {
+        "bytes": 26308,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/run_qualification.py",
+        "sha256": "30b5c41b66dac7fd760f1fa73658c66c3e03998eea40df32a95e42dfffc45da9",
+        "stat": {
+          "st_ctime_ns": 1796097854869061373,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3434928,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796097854869061373,
+          "st_nlink": 1,
+          "st_size": 26308,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 6057,
+      "git_blob_sha": "5155eb016c7a94cdef00f980f2a78feb9ab38b94",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/host-inline.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/host-inline.py",
+      "sha256": "87f9f3be675ad54df7fcef7a5a726f1f72f05c2f034e10a1320550e53103676e",
+      "source": {
+        "bytes": 6057,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/host-inline.py",
+        "sha256": "87f9f3be675ad54df7fcef7a5a726f1f72f05c2f034e10a1320550e53103676e",
+        "stat": {
+          "st_ctime_ns": 1796097854870061426,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3434929,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796097854870061426,
+          "st_nlink": 1,
+          "st_size": 6057,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 13904,
+      "git_blob_sha": "19f0dc66361166ba0fa5003bbf03e30c583cb8c7",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/owned_tree.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tools-qualification03/owned_tree.py",
+      "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+      "source": {
+        "bytes": 13904,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-qualification-preparation01/owned_tree.py",
+        "sha256": "5769e81824199956c3cda9d1f6be15a47e97191fabe124dbc648b5e1b378edd6",
+        "stat": {
+          "st_ctime_ns": 1796097434404744953,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3434605,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796097434404744953,
+          "st_nlink": 1,
+          "st_size": 13904,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 29000,
+      "git_blob_sha": "e277c1b0e9cef661022184ae920c9bbe3591791d",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/provision-source/provision_tools_ssd02.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/provision-source/provision_tools_ssd02.py",
+      "sha256": "b8fef7ac6f5b8039255dc33b50745ee9e97ae74497cd9bf5a3d1b635cd762fb4",
+      "source": {
+        "bytes": 29000,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/provision_tools_ssd02.py",
+        "sha256": "b8fef7ac6f5b8039255dc33b50745ee9e97ae74497cd9bf5a3d1b635cd762fb4",
+        "stat": {
+          "st_ctime_ns": 1796099005651155265,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458395,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796099005651155265,
+          "st_nlink": 1,
+          "st_size": 29000,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 24851,
+      "git_blob_sha": "4fe33874442fb66bb534da5378219904bef1cc86",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/provision-source/provision-tools02.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/provision-source/provision-tools02.diff",
+      "sha256": "8557ee8906844f0463bd95c79378d03336f09036f6b68a410c73c7e14c84e98f",
+      "source": {
+        "bytes": 24851,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/provision-tools02.diff",
+        "sha256": "8557ee8906844f0463bd95c79378d03336f09036f6b68a410c73c7e14c84e98f",
+        "stat": {
+          "st_ctime_ns": 1796099005653155372,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458396,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796099005653155372,
+          "st_nlink": 1,
+          "st_size": 24851,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1421,
+      "git_blob_sha": "e8220a5112c68787a161c4323f3350f25488a5e2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/provision-source/prepared-source.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/provision-source/prepared-source.json",
+      "sha256": "99d9799d03710770fa8c103c67de409670d347e8c2b6741d58a3b0d4483399b7",
+      "source": {
+        "bytes": 1421,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tools-provision-preparation01/prepared-source.json",
+        "sha256": "99d9799d03710770fa8c103c67de409670d347e8c2b6741d58a3b0d4483399b7",
+        "stat": {
+          "st_ctime_ns": 1796099005654155426,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3458397,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796099005654155426,
+          "st_nlink": 1,
+          "st_size": 1421,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 888,
+      "git_blob_sha": "f9e198a05be34b64f5e8911d557b76bd198a6acc",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/Dockerfile",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/Dockerfile",
+      "sha256": "03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14",
+      "source": {
+        "bytes": 888,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/Dockerfile",
+        "sha256": "03b645be546852e415e0f379a2ce5efae6c3eb12149bf9e3610d62cbe2d65a14",
+        "stat": {
+          "st_ctime_ns": 1796101954869778476,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546958,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101954869778476,
+          "st_nlink": 1,
+          "st_size": 888,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 18769,
+      "git_blob_sha": "a014f3592884e60c835cfc089290eeb446b36a81",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/build_tool_image05.py",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/build_tool_image05.py",
+      "sha256": "6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28",
+      "source": {
+        "bytes": 18769,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/build_tool_image05.py",
+        "sha256": "6e2eb1a63aad39a712d8fce9139fc06f39bb5df59ad0c7ec0040695060055f28",
+        "stat": {
+          "st_ctime_ns": 1796101954870778530,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546959,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101954870778530,
+          "st_nlink": 1,
+          "st_size": 18769,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 11649,
+      "git_blob_sha": "98c4c3ef3fe45d39cb293b8778a53dcb400dcaec",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/image05.diff",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/image05.diff",
+      "sha256": "e608cf49a98330444387f382befcb3861ed75a6d97cb4b875d816380221d83ff",
+      "source": {
+        "bytes": 11649,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/image05.diff",
+        "sha256": "e608cf49a98330444387f382befcb3861ed75a6d97cb4b875d816380221d83ff",
+        "stat": {
+          "st_ctime_ns": 1796101954871778584,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546960,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101954871778584,
+          "st_nlink": 1,
+          "st_size": 11649,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2950,
+      "git_blob_sha": "779295881f6b85cb9ae14ff2a89259f6bc1b4cb7",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/PLAN.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/PLAN.json",
+      "sha256": "8230b7b8d187a37050492ec19168b51b89335d545bcbbc84eead988cb9dc3e15",
+      "source": {
+        "bytes": 2950,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/PLAN.json",
+        "sha256": "8230b7b8d187a37050492ec19168b51b89335d545bcbbc84eead988cb9dc3e15",
+        "stat": {
+          "st_ctime_ns": 1796101954872778638,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546961,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101954872778638,
+          "st_nlink": 1,
+          "st_size": 2950,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 1895,
+      "git_blob_sha": "428164f15c1d4aeff2eeec89e32149c35c49e7c7",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/README.md",
+      "sha256": "58a8824c7c4bca359057942b58ef1722da9978a058b34b58281d34e08b80c977",
+      "source": {
+        "bytes": 1895,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/README.md",
+        "sha256": "58a8824c7c4bca359057942b58ef1722da9978a058b34b58281d34e08b80c977",
+        "stat": {
+          "st_ctime_ns": 1796101954872778638,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546962,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101954872778638,
+          "st_nlink": 1,
+          "st_size": 1895,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 4383,
+      "git_blob_sha": "435b7f195acefc98c94418c864b26bf5dea708a1",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/prepared-source.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/prepared-source.json",
+      "sha256": "a693e01b2e004dd9b526c9e758d6b88d75e9cd998994f523335805b8fe929ac7",
+      "source": {
+        "bytes": 4383,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation02/prepared-source.json",
+        "sha256": "a693e01b2e004dd9b526c9e758d6b88d75e9cd998994f523335805b8fe929ac7",
+        "stat": {
+          "st_ctime_ns": 1796101954874778746,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546963,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796101954874778746,
+          "st_nlink": 1,
+          "st_size": 4383,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2364,
+      "git_blob_sha": "6a5b7b228d35e67fbb1f516111cff11e841e476f",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/launch.json",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/tool-image05/launch.json",
+      "sha256": "73321ab12cf7be82803c3dc204c84db192165141b6518c444ad7f147a20ee5eb",
+      "source": {
+        "bytes": 2364,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build05-launch.json",
+        "sha256": "73321ab12cf7be82803c3dc204c84db192165141b6518c444ad7f147a20ee5eb",
+        "stat": {
+          "st_ctime_ns": 1796102117075488218,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3546514,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102117075488218,
+          "st_nlink": 1,
+          "st_size": 2364,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 12926,
+      "git_blob_sha": "a755552c80f85d7b1f85f65fa9e2dd2338a577b2",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/fresh-ssd-controls.md",
+      "repo_path": "docs/research/2026-12-01/fresh-ssd-controls.md",
+      "sha256": "4db6467904d386638fcf2f42d73870096f5dc98313460b2e89db07b222ef1e53",
+      "source": {
+        "bytes": 12926,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/fresh-ssd-controls.md",
+        "sha256": "4db6467904d386638fcf2f42d73870096f5dc98313460b2e89db07b222ef1e53",
+        "stat": {
+          "st_ctime_ns": 1796102342197503313,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3521503,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102342197503313,
+          "st_nlink": 1,
+          "st_size": 12926,
+          "st_uid": 1000
+        }
+      }
+    },
+    {
+      "bytes": 2248,
+      "git_blob_sha": "222c6467a8d795eb0c05413fba73eeb1dfab4f9f",
+      "mode": "100644",
+      "prepared_path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/README.md",
+      "repo_path": "docs/research/2026-12-01/evidence/fresh-ssd-controls/README.md",
+      "sha256": "e25b90e3f00b25e32134d0a0c594b2f48413a4d010c0404250fcad56c24e207b",
+      "source": {
+        "bytes": 2248,
+        "path": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-fresh-ssd-publication-preparation01/files/docs/research/2026-12-01/evidence/fresh-ssd-controls/README.md",
+        "sha256": "e25b90e3f00b25e32134d0a0c594b2f48413a4d010c0404250fcad56c24e207b",
+        "stat": {
+          "st_ctime_ns": 1796102342197503313,
+          "st_dev": 29,
+          "st_gid": 1000,
+          "st_ino": 3521504,
+          "st_mode": 33152,
+          "st_mtime_ns": 1796102342197503313,
+          "st_nlink": 1,
+          "st_size": 2248,
+          "st_uid": 1000
+        }
+      }
+    }
+  ],
+  "files_excluding_manifest": 103,
+  "nanosecond_metadata_python_integers": true,
+  "old_repository_paths_to_be_modified": false,
+  "original_json_bytes_preserved": true,
+  "original_prepared_bytes": 1192427,
+  "original_prepared_sources": 101,
+  "original_sources_unchanged": true,
+  "prepared_utc": "2026-12-01T05:19:02.199430+00:00",
+  "schema": "tb371fc-fresh-ssd-controls-publication-v1"
+}

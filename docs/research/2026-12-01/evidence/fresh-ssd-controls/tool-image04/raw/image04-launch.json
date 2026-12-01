@@ -1,0 +1,36 @@
+{
+  "actual_completion_pending": true,
+  "argv": [
+    "python3",
+    "-u",
+    "-B",
+    "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation01/build_tool_image04.py",
+    "--recipe-sha256",
+    "517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279",
+    "--dockerfile-sha256",
+    "3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c"
+  ],
+  "automatic_retry_permitted": false,
+  "child_reaped": true,
+  "exit_code": 0,
+  "finished_utc": "2026-12-01T04:16:07.631715+00:00",
+  "launcher_argv": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "tb371fc-hwen-tool-image04",
+    "/bin/bash",
+    "-lc",
+    "exec python3 -u -B /home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-preparation01/build_tool_image04.py --recipe-sha256 517b9b6fcfafad2eeb15678a9cad1382ecb4c7eb70f6e70bd39fa81ef3c20279 --dockerfile-sha256 3c0e2d0d9a3326f5f57460df40b985bfec480eb8761a9ef48fcc25437241f80c >/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-launcher.log 2>&1"
+  ],
+  "launcher_pid": 3775382,
+  "log": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04-launcher.log",
+  "result": "/home/ezra/tmp/tb371fc-publish-91bf/hwen-ssd-tool-image-build04/host-result.json",
+  "schema": "tb371fc-ssd-public-tool-image-launch-v1",
+  "started_utc": "2026-12-01T04:16:07.592093+00:00",
+  "stderr": "",
+  "stdout": "",
+  "tmux_session": "tb371fc-hwen-tool-image04",
+  "waitpid_echild": true
+}
