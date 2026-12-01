@@ -1,0 +1,20 @@
+name: Fresh HWEN media profile
+on:
+  pull_request:
+    paths:
+      - 'scripts/research/system-kernel/research7-rpmh-clock/build_native_display_fresh_hwen_media.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_native_display_fresh_hwen_media.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/hwen_recipe_support.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/hwen-module-paths.json'
+      - 'docs/research/2026-12-01/evidence/fresh-ssd-controls/kernel-builder/source04/build_fresh_kernel.py'
+      - '.github/workflows/fresh-hwen-media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media-generation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check fresh generation admission and unchanged signed payloads
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_display_fresh_hwen_media.py -v
