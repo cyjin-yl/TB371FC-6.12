@@ -1,0 +1,1995 @@
+{
+  "actual_result_pins": {
+    "controller": {
+      "bytes": 37405,
+      "sha256": "e123dfb4f1b5c535e97f005da1136704f18b2a42f4c29de3101f61b04f08ffbe"
+    },
+    "observer": {
+      "bytes": 492556,
+      "sha256": "d5d5d37d9abb569984f4b240f204a9cd78fc0094f26b57fd7a1515ebb9f97579"
+    }
+  },
+  "docker_inspect_representation": {
+    "HostConfig.OomKillDisable": {
+      "before": false,
+      "final": null
+    },
+    "complete_HostConfig_byte_equality_claimed": false,
+    "other_recorded_configuration_fields_except_State_equal": true
+  },
+  "excluded_payloads": [
+    "Fedora rootfs tree",
+    "canonical tar stream",
+    "shadow/gshadow contents",
+    "host/target executables and shared libraries",
+    "unrelated host files"
+  ],
+  "file_count_including_manifest": 22,
+  "files": [
+    {
+      "bytes": 11463,
+      "git_blob": "d7e982d2061ee4679d67e3f8456147b0cb8e5fd2",
+      "kind": "new-summary",
+      "origin_paths": [],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/README.md",
+      "sha256": "80bcc634a8f9276cb7fb48c6625255f3db87c3e8e0012e4e5421a5723b6da189"
+    },
+    {
+      "bytes": 12546,
+      "git_blob": "726895e4e8d47229cdc1951f5017893224e23ba5",
+      "kind": "new-history",
+      "origin_paths": [
+        "preflight001/result.json",
+        "controller001/result.json",
+        "canonical002/result.json",
+        "canonical-controller002/result.json",
+        "canonical003/result.json",
+        "canonical-controller003/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/history.json",
+      "sha256": "c09658a658f871835a451ed0c059ca7095bda1c39d0a2d5fe57db49d12c3bdfc"
+    },
+    {
+      "bytes": 9945,
+      "git_blob": "46f2bc885e988f214792dc2c954c65807a47118e",
+      "kind": "exact-original-preparation-plan",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-plan001.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/plans/canonical-plan001.json",
+      "sha256": "8a6c3007b3d8c7c3169d31684b976ec4c00ba264a4bc84b14d10614cd849d9e7"
+    },
+    {
+      "bytes": 10986,
+      "git_blob": "a727cd7a7c7c90f7e7ca39c394249e8fe69396ca",
+      "kind": "exact-original-preparation-plan",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-plan002.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/plans/canonical-plan002.json",
+      "sha256": "267c7915d8402d5c518b7eb62f753e680aec6b256de467f83d3f094c7b96ad0d"
+    },
+    {
+      "bytes": 13142,
+      "git_blob": "430efef839a385c80a251f81562d8e408b3b5029",
+      "kind": "exact-original-preparation-plan",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-plan003.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/plans/canonical-plan003.json",
+      "sha256": "99e29bdad1a32ab1f20608feeda1f395f260d360dd6ebd3aaf5f4a5af7607ef4"
+    },
+    {
+      "bytes": 1101,
+      "git_blob": "789fa247052a1c1ffd64cbc0587a51f89b458f48",
+      "kind": "exact-original-capability-read",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-capbnd003.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/canonical-capbnd003.json",
+      "sha256": "f1be1a713aa22343fafaedb05d7495f3ead19253ddb685f0a49d7916bff67936"
+    },
+    {
+      "bytes": 3408,
+      "git_blob": "81e40b6f00d9027d573cef4f7890a5f969ab9ede",
+      "kind": "gzip-exact-original-json",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/canonical002-controller.json.gz",
+      "sha256": "64d87b638ea42a08e69bf5b5d52938f72d40d537b44449acefdfc505fb12f2f3",
+      "uncompressed": {
+        "bytes": 29540,
+        "git_blob": "f6fa3106e5bdebbebaa9cf79253ff7ae712172b3",
+        "sha256": "f9175d66e98fb8cb37c1b54ae8d13f046963314ca694b7fe31047636560f7fb3"
+      }
+    },
+    {
+      "bytes": 18170,
+      "git_blob": "714ff7dbd0328795c3183ad8bda80d25e1584e23",
+      "kind": "gzip-exact-original-json",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical002/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/canonical002-observer.json.gz",
+      "sha256": "c39ca185e66105d955b66d111401eded4c2a6974036ed3b1bda8431c9a96cfde",
+      "uncompressed": {
+        "bytes": 477754,
+        "git_blob": "d525e3c95780380f42c1d1ea261d9b2900f471da",
+        "sha256": "7de7ee4c26a393554daab61edc91cc5ed1f5393ed2e6bddcd30056d50429bad4"
+      }
+    },
+    {
+      "bytes": 4367,
+      "git_blob": "92fd4fcacbd884040800255480771378c2a3244b",
+      "kind": "gzip-exact-original-json",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/canonical003-controller.json.gz",
+      "sha256": "f4fff3eacee456a43480f62d655a52d70a3f6519a0e6c30cb3526e1621b8455d",
+      "uncompressed": {
+        "bytes": 37405,
+        "git_blob": "ae08b30360cb18a0cff89010f878a5ca24a3cb05",
+        "sha256": "e123dfb4f1b5c535e97f005da1136704f18b2a42f4c29de3101f61b04f08ffbe"
+      }
+    },
+    {
+      "bytes": 19506,
+      "git_blob": "1468f182e9af1bd907942fee763c8a4427e0f2f5",
+      "kind": "gzip-exact-original-json",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical003/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/canonical003-observer.json.gz",
+      "sha256": "73bbfdf46276d88f377b2eee30334a0ad35fc7c0f2af24524f451c0adde5b816",
+      "uncompressed": {
+        "bytes": 492556,
+        "git_blob": "97f8c3beaf4e5cafa959a79f4757350836181ac8",
+        "sha256": "d5d5d37d9abb569984f4b240f204a9cd78fc0094f26b57fd7a1515ebb9f97579"
+      }
+    },
+    {
+      "archive_metadata": "Normalized mode 0644, uid/gid 0, empty user/group names and mtime 0; original content bytes are unchanged.",
+      "bytes": 8700,
+      "git_blob": "c027b8e403b0234aeb899cb45d357a6210460af8",
+      "kind": "gzip-ustar-exact-command-records",
+      "member_count": 52,
+      "members": [
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/create.stderr",
+          "path": "canonical-controller002/create.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 65,
+          "git_blob": "29f534f238b7cd86262424dd1274d9aad8176ae0",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/create.stdout",
+          "path": "canonical-controller002/create.stdout",
+          "sha256": "12d045cec3644ec8b28f488625d17af245d9f60b75a2db37dcfba04772194d0d"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-after.stderr",
+          "path": "canonical-controller002/helper-after.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3074,
+          "git_blob": "6ea38635b6651b98d4ef1caad6827e61ae4834dc",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-after.stdout",
+          "path": "canonical-controller002/helper-after.stdout",
+          "sha256": "d82139768207ebc822cd45f06ad14cedf297b5d2a3f62f4db012cf82c2f563fa"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-before.stderr",
+          "path": "canonical-controller002/helper-before.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3056,
+          "git_blob": "cf62e87d5392a7b3928e3ed2c66e0ebdabdaffea",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-before.stdout",
+          "path": "canonical-controller002/helper-before.stdout",
+          "sha256": "3e325444e474fb33ecc6a367df4b84991eb82f04cad5a27f8753fe8584768d4a"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-final-inspect.stderr",
+          "path": "canonical-controller002/helper-final-inspect.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3074,
+          "git_blob": "6ea38635b6651b98d4ef1caad6827e61ae4834dc",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-final-inspect.stdout",
+          "path": "canonical-controller002/helper-final-inspect.stdout",
+          "sha256": "d82139768207ebc822cd45f06ad14cedf297b5d2a3f62f4db012cf82c2f563fa"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/name-preflight.stderr",
+          "path": "canonical-controller002/name-preflight.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/name-preflight.stdout",
+          "path": "canonical-controller002/name-preflight.stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/start-attached.stderr",
+          "path": "canonical-controller002/start-attached.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 178,
+          "git_blob": "f2c988e5a961763f0c3b329057b9e47d7ff53c2b",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/start-attached.stdout",
+          "path": "canonical-controller002/start-attached.stdout",
+          "sha256": "08d168033cd56a607991f807c74fe551ab87a6f745547510f27da9e69a3ff1f6"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/create.stderr",
+          "path": "canonical-controller003/create.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 65,
+          "git_blob": "201ca4225531c50c4af52212864171d60e562ff8",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/create.stdout",
+          "path": "canonical-controller003/create.stdout",
+          "sha256": "69612264ca8af2b63da34cb564be2b1430bf56249f86e4faa44de54a59892b5b"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-after.stderr",
+          "path": "canonical-controller003/helper-after.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3093,
+          "git_blob": "a485135eeb4dcf5f461c2ea5ce9d882c8cd6dfa1",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-after.stdout",
+          "path": "canonical-controller003/helper-after.stdout",
+          "sha256": "8806e02383c2c5a0d4425b39a15a498fa0b944b35930766811f76a32df0dc9f1"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-before.stderr",
+          "path": "canonical-controller003/helper-before.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3075,
+          "git_blob": "319669776162bdec0824a1419658ab63a9777c26",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-before.stdout",
+          "path": "canonical-controller003/helper-before.stdout",
+          "sha256": "e162354be2482a91e0175c872530a7ea4896f876e1c322bfddbb7229b77d16bd"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-final-inspect.stderr",
+          "path": "canonical-controller003/helper-final-inspect.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3093,
+          "git_blob": "a485135eeb4dcf5f461c2ea5ce9d882c8cd6dfa1",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-final-inspect.stdout",
+          "path": "canonical-controller003/helper-final-inspect.stdout",
+          "sha256": "8806e02383c2c5a0d4425b39a15a498fa0b944b35930766811f76a32df0dc9f1"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/name-preflight.stderr",
+          "path": "canonical-controller003/name-preflight.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/name-preflight.stdout",
+          "path": "canonical-controller003/name-preflight.stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/start-attached.stderr",
+          "path": "canonical-controller003/start-attached.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 12892,
+          "git_blob": "d362e16cd935ca62332e4c99d0e54e52910de36b",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/start-attached.stdout",
+          "path": "canonical-controller003/start-attached.stdout",
+          "sha256": "c121d984644d3161d978026ac9661d54f6387683974f2fb2ab2f50560a03ea64"
+        },
+        {
+          "bytes": 2979,
+          "git_blob": "bd9d2f5f3428a079ed7504213cb1220a25210bde",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/canonical-stream.json",
+          "path": "canonical002/canonical-stream.json",
+          "sha256": "5ef049f3b666b455dce38dfa8c0b61fa1e8fa3dcdcf5f3de9e300682754ca888"
+        },
+        {
+          "bytes": 121,
+          "git_blob": "acb2d0f2ca4d97d28537cca8129a60a2cb8b3d71",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/canonical-stream.stderr",
+          "path": "canonical002/canonical-stream.stderr",
+          "sha256": "62d8a59afe782b03300836ce45940c935e85f91187726a43f3c055ff30023e2d"
+        },
+        {
+          "bytes": 1523,
+          "git_blob": "a0828d8361f73fc5bbd2b14158b1e6e22139ade9",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.json",
+          "path": "canonical002/tar-loader-list.json",
+          "sha256": "9c3f947d333a35e77029ee9b1e70c457987f2d5df78d10e8df06a8ae4b6ef66d"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.stderr",
+          "path": "canonical002/tar-loader-list.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 450,
+          "git_blob": "8ddf9e11c19d772668305c13d1be616ae4222a6e",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.stdout",
+          "path": "canonical002/tar-loader-list.stdout",
+          "sha256": "cce96f3007f71eb7346f53804119d83e6a02a4430651022ad308130ec172845e"
+        },
+        {
+          "bytes": 1522,
+          "git_blob": "a8eb8c6a7ece6a612c1d2d05e60c898acf42076a",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.json",
+          "path": "canonical002/tar-version.json",
+          "sha256": "619d059cc11c7eb7c0ce2530adcc31a1e72bf05ff2253926269ba4d625e67397"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.stderr",
+          "path": "canonical002/tar-version.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 313,
+          "git_blob": "b18aad998b72f6c18a66e754f6889ba952785c08",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.stdout",
+          "path": "canonical002/tar-version.stdout",
+          "sha256": "b112e5578260c103cafae7150e33b8fe1b5d0720a158d88be5ea8f6d9d26f478"
+        },
+        {
+          "bytes": 3094,
+          "git_blob": "6c91b0d30b576cf2378dd76f08ff8dd829e9d82b",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/canonical-stream.json",
+          "path": "canonical003/canonical-stream.json",
+          "sha256": "fc3a1185af64cc48de2c379e3ba0e2c709d85da32652d62b088e75cf685c5da6"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/canonical-stream.stderr",
+          "path": "canonical003/canonical-stream.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 1523,
+          "git_blob": "e59896500446f7897deb728fba2ad1424cb099a9",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.json",
+          "path": "canonical003/tar-loader-list.json",
+          "sha256": "84f8e7eb8bc9c42af5a0bfde4d1e67453100b13db8c0d0fc17a373d8f6fd3c56"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.stderr",
+          "path": "canonical003/tar-loader-list.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 450,
+          "git_blob": "84ab1bec94e36752b27818e55106393d15c493ed",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.stdout",
+          "path": "canonical003/tar-loader-list.stdout",
+          "sha256": "fea6f44e9e000acf2f0413227baae0fd6c8e5c33089cbe2fd8eec84daa39c272"
+        },
+        {
+          "bytes": 1522,
+          "git_blob": "556ed92219b7ebdebf933c8b71930db38d243b0f",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.json",
+          "path": "canonical003/tar-version.json",
+          "sha256": "4e253b965c91fc9168ba77829de9d3988744b0e80a9e74ff01d8d822177fa54e"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.stderr",
+          "path": "canonical003/tar-version.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 313,
+          "git_blob": "b18aad998b72f6c18a66e754f6889ba952785c08",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.stdout",
+          "path": "canonical003/tar-version.stdout",
+          "sha256": "b112e5578260c103cafae7150e33b8fe1b5d0720a158d88be5ea8f6d9d26f478"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/create.stderr",
+          "path": "controller001/create.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 65,
+          "git_blob": "1941cdcf7793924c383a39a193cd1f528f1e7ed8",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/create.stdout",
+          "path": "controller001/create.stdout",
+          "sha256": "3db72d58c2fa5abc1bc51c7251769ebee4cea64a872b54f4c2fccc08c562022e"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-after.stderr",
+          "path": "controller001/helper-after.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3073,
+          "git_blob": "351fef4831f26c16ef89f3e4778c2d9a5099188e",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-after.stdout",
+          "path": "controller001/helper-after.stdout",
+          "sha256": "6e2285df486b9ccfde5a670d4d7179a6f71f2866e34981240cc0dcab075de155"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-before.stderr",
+          "path": "controller001/helper-before.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3055,
+          "git_blob": "56619685b8e7168c8fc7d387db860851f4d4a162",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-before.stdout",
+          "path": "controller001/helper-before.stdout",
+          "sha256": "3f2aae3df6c3c35e3020a4633ca199acdf495e8459d211a3a5d967f2102e2645"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-final-inspect.stderr",
+          "path": "controller001/helper-final-inspect.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 3073,
+          "git_blob": "351fef4831f26c16ef89f3e4778c2d9a5099188e",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-final-inspect.stdout",
+          "path": "controller001/helper-final-inspect.stdout",
+          "sha256": "6e2285df486b9ccfde5a670d4d7179a6f71f2866e34981240cc0dcab075de155"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/name-preflight.stderr",
+          "path": "controller001/name-preflight.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/name-preflight.stdout",
+          "path": "controller001/name-preflight.stdout",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/start-attached.stderr",
+          "path": "controller001/start-attached.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 213,
+          "git_blob": "90e87b7121c817e9628f819e4129920dbd38ebc6",
+          "origin_path": "/work/fedora-canonical-admission-20261201-001/controller001/start-attached.stdout",
+          "path": "controller001/start-attached.stdout",
+          "sha256": "efe59b407541f60b881875cc3d6c1cdbbf45ddb258982c3a73ab2915d3c7ff28"
+        }
+      ],
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/create.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/create.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-after.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-after.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-before.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-before.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-final-inspect.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-final-inspect.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/name-preflight.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/name-preflight.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/start-attached.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002/start-attached.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/create.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/create.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-after.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-after.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-before.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-before.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-final-inspect.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-final-inspect.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/name-preflight.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/name-preflight.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/start-attached.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003/start-attached.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/canonical-stream.json",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/canonical-stream.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.json",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.json",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/canonical-stream.json",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/canonical-stream.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.json",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.stdout",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.json",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.stderr",
+        "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.stdout",
+        "/work/fedora-canonical-admission-20261201-001/controller001/create.stderr",
+        "/work/fedora-canonical-admission-20261201-001/controller001/create.stdout",
+        "/work/fedora-canonical-admission-20261201-001/controller001/helper-after.stderr",
+        "/work/fedora-canonical-admission-20261201-001/controller001/helper-after.stdout",
+        "/work/fedora-canonical-admission-20261201-001/controller001/helper-before.stderr",
+        "/work/fedora-canonical-admission-20261201-001/controller001/helper-before.stdout",
+        "/work/fedora-canonical-admission-20261201-001/controller001/helper-final-inspect.stderr",
+        "/work/fedora-canonical-admission-20261201-001/controller001/helper-final-inspect.stdout",
+        "/work/fedora-canonical-admission-20261201-001/controller001/name-preflight.stderr",
+        "/work/fedora-canonical-admission-20261201-001/controller001/name-preflight.stdout",
+        "/work/fedora-canonical-admission-20261201-001/controller001/start-attached.stderr",
+        "/work/fedora-canonical-admission-20261201-001/controller001/start-attached.stdout"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/command-records-and-outputs.tar.gz",
+      "sha256": "a37143fc6e8ad27502ce64e0ccf9234d1ec60c4a62bcdb9d2bdf4a6d82bd40b1",
+      "uncompressed_tar": {
+        "bytes": 92160,
+        "git_blob": "e464d3d389c7912df7cbde23af2c5502393dc4a0",
+        "sha256": "96992f6505a89867de125bb562a3c394c8422eb13ed9427b60e325dc6f708dca"
+      }
+    },
+    {
+      "bytes": 3405,
+      "git_blob": "11b4ee909bf08948d5c9bde1fdbb49b8c6979ac6",
+      "kind": "gzip-exact-original-json",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/controller001/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/small001-controller.json.gz",
+      "sha256": "271f4a0354acb5faa9bfdf8775b561f890484cdf069b494e2b09124488d27c5e",
+      "uncompressed": {
+        "bytes": 29533,
+        "git_blob": "2a9d085f51feccabfa6f561b4ca19d53187bbb65",
+        "sha256": "3f48227c9224dff529dcebd2ad55bf6a07d7c5aa5377acfaea3d4f136a11746e"
+      }
+    },
+    {
+      "bytes": 8278,
+      "git_blob": "960eacec0bf83712a204b34c3596390579309e8c",
+      "kind": "gzip-exact-original-json",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/preflight001/result.json"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/receipts/small001-observer.json.gz",
+      "sha256": "cb33f2c0a71b5e8308d010089f09dfa9d868efa8561d3b590f505dbc66707f53",
+      "uncompressed": {
+        "bytes": 226073,
+        "git_blob": "b9c9c6f88e37d4cfc9b911b519181052c1bf3de6",
+        "sha256": "cd823632c188b8135161ce36993f04e23c976a025db5bb71e0ce13a9960533b0"
+      }
+    },
+    {
+      "bytes": 10732,
+      "git_blob": "9080cef37ddb8e56436e66885616fd2d3d758c4e",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller001.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/canonical-controller001.py",
+      "sha256": "b2d942dd160fe5dc1fc591783ab0d3883941d46965409a47cf6c713395b70109"
+    },
+    {
+      "bytes": 10732,
+      "git_blob": "6383b54da90665dea7b7cc9c7e744e3bc2baf19a",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller002.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/canonical-controller002.py",
+      "sha256": "7e99328ad7445d965bd21e236c75af167920d0a72908abb263afa583fb1b5daa"
+    },
+    {
+      "bytes": 11746,
+      "git_blob": "c171089a32f23a7c61742c1c48d2054f1a2623cb",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical-controller003.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/canonical-controller003.py",
+      "sha256": "959b690ed6dcbf5c80f325ffe38481f1c04a659a612b612727beb6d667aeb7d5"
+    },
+    {
+      "bytes": 22054,
+      "git_blob": "d3331cde41969e9069463edaae92d23077b5eab1",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical001.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/canonical001.py",
+      "sha256": "60354f3b5712eb70b946f1a1f0d87ba0b781043545db1c4cc31e4a3cda7c1ef5"
+    },
+    {
+      "bytes": 25755,
+      "git_blob": "bba007820bd965e392a7212f31f5dbd140a0ef9f",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical002.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/canonical002.py",
+      "sha256": "f99eac2e0dd9a9ea1bbadd4f5be5339e887d5bfc62381255685f7a630e7d2821"
+    },
+    {
+      "bytes": 28350,
+      "git_blob": "845971bc065141c1eedc2f2892b1cc8c7344e43d",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/canonical003.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/canonical003.py",
+      "sha256": "81b73272c4feb2f5728ff31364995d2750912b7543ade7d8685c6a70e09b427a"
+    },
+    {
+      "bytes": 10505,
+      "git_blob": "6fd8cc8ab9b32c669f800c780d948bafbbde78e4",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/controller001.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/controller001.py",
+      "sha256": "47fb294136ff58769ea856bae5c6ba475505d1b5a18b6fe065ac2c226580fb5c"
+    },
+    {
+      "bytes": 11656,
+      "git_blob": "4f34bfbd6071a1f13b48a2eae765285102748f67",
+      "kind": "exact-original-source",
+      "origin_paths": [
+        "/work/fedora-canonical-admission-20261201-001/preflight001.py"
+      ],
+      "path": "docs/research/2026-12-01/evidence/fedora-canonical-identity-1c9330/sources/preflight001.py",
+      "sha256": "2d082bf1bdae35c3b15cb85687bbe30b77c22f7a2dc0a110955ce283713d2833"
+    }
+  ],
+  "limits": {
+    "full_tree_mutation_absence_claimed": false,
+    "future_dlopen_verified": false,
+    "guest_executed": false,
+    "media_built": false,
+    "policy_loaded": false,
+    "root_copied": false,
+    "target_fedora_runtime_closure_qualified": false
+  },
+  "original_inputs_unchanged": true,
+  "packager": {
+    "bytes": 15514,
+    "git_blob": "a9a722811235d11516bcbc6bf36327e7f6e925bc",
+    "path": "/work/fedora-canonical-publication-20261201-001/packager001.py",
+    "sha256": "d9822596b02ed156593d89ce3d2098d733f0d8742339663e648daa3c603f379d"
+  },
+  "packaging_base": {
+    "commit": "ea7c09db50f199425b01ad499c92f9a0e8518929",
+    "tree": "89b21a151a090936812949b2bdd40aa6b94d9fbe"
+  },
+  "preparation_base": "ea7c09db50f199425b01ad499c92f9a0e8518929",
+  "qualification": {
+    "canonical_identity_accepted": true,
+    "expected_stream": {
+      "bytes": 1323141120,
+      "sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96"
+    },
+    "observed_stream": {
+      "bytes": 1323141120,
+      "sha256": "1b3f7bd2630bd4721650dd08fd63d14fd44867cc1ee5bdf7ade8a25f28207b96"
+    },
+    "scope": "This exact observed canonical stream; no new root/media/guest qualification."
+  },
+  "schema": "tb371fc-fedora-canonical-publication-manifest-v1",
+  "source_directory_before_after_equal": true,
+  "source_inputs": [
+    {
+      "bytes": 1101,
+      "git_blob": "789fa247052a1c1ffd64cbc0587a51f89b458f48",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-capbnd003.json",
+      "relative": "canonical-capbnd003.json",
+      "sha256": "f1be1a713aa22343fafaedb05d7495f3ead19253ddb685f0a49d7916bff67936",
+      "stat": {
+        "st_ctime_ns": 1796131288799253571,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541611,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131288799253571,
+        "st_nlink": 1,
+        "st_size": 1101,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 10732,
+      "git_blob": "9080cef37ddb8e56436e66885616fd2d3d758c4e",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller001.py",
+      "relative": "canonical-controller001.py",
+      "sha256": "b2d942dd160fe5dc1fc591783ab0d3883941d46965409a47cf6c713395b70109",
+      "stat": {
+        "st_ctime_ns": 1796129609181514037,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548955,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796129609181514037,
+        "st_nlink": 1,
+        "st_size": 10732,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 10732,
+      "git_blob": "6383b54da90665dea7b7cc9c7e744e3bc2baf19a",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002.py",
+      "relative": "canonical-controller002.py",
+      "sha256": "7e99328ad7445d965bd21e236c75af167920d0a72908abb263afa583fb1b5daa",
+      "stat": {
+        "st_ctime_ns": 1796130302181590179,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551744,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130302181590179,
+        "st_nlink": 1,
+        "st_size": 10732,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/create.stderr",
+      "relative": "canonical-controller002/create.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130530253792252,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544268,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130530253792252,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 65,
+      "git_blob": "29f534f238b7cd86262424dd1274d9aad8176ae0",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/create.stdout",
+      "relative": "canonical-controller002/create.stdout",
+      "sha256": "12d045cec3644ec8b28f488625d17af245d9f60b75a2db37dcfba04772194d0d",
+      "stat": {
+        "st_ctime_ns": 1796130533530967584,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544267,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130533530967584,
+        "st_nlink": 1,
+        "st_size": 65,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-after.stderr",
+      "relative": "canonical-controller002/helper-after.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130546646669286,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548650,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130546646669286,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3074,
+      "git_blob": "6ea38635b6651b98d4ef1caad6827e61ae4834dc",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-after.stdout",
+      "relative": "canonical-controller002/helper-after.stdout",
+      "sha256": "d82139768207ebc822cd45f06ad14cedf297b5d2a3f62f4db012cf82c2f563fa",
+      "stat": {
+        "st_ctime_ns": 1796130547218699890,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548649,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130547218699890,
+        "st_nlink": 1,
+        "st_size": 3074,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-before.stderr",
+      "relative": "canonical-controller002/helper-before.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130533582970366,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549732,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130533582970366,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3056,
+      "git_blob": "cf62e87d5392a7b3928e3ed2c66e0ebdabdaffea",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-before.stdout",
+      "relative": "canonical-controller002/helper-before.stdout",
+      "sha256": "3e325444e474fb33ecc6a367df4b84991eb82f04cad5a27f8753fe8584768d4a",
+      "stat": {
+        "st_ctime_ns": 1796130533609971810,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549731,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130533609971810,
+        "st_nlink": 1,
+        "st_size": 3056,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-final-inspect.stderr",
+      "relative": "canonical-controller002/helper-final-inspect.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130547270702672,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551372,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130547270702672,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3074,
+      "git_blob": "6ea38635b6651b98d4ef1caad6827e61ae4834dc",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/helper-final-inspect.stdout",
+      "relative": "canonical-controller002/helper-final-inspect.stdout",
+      "sha256": "d82139768207ebc822cd45f06ad14cedf297b5d2a3f62f4db012cf82c2f563fa",
+      "stat": {
+        "st_ctime_ns": 1796130547295704010,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551371,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130547295704010,
+        "st_nlink": 1,
+        "st_size": 3074,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/name-preflight.stderr",
+      "relative": "canonical-controller002/name-preflight.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130530189788827,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544266,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130530188788774,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/name-preflight.stdout",
+      "relative": "canonical-controller002/name-preflight.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130530188788774,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544265,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130530188788774,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 29540,
+      "git_blob": "f6fa3106e5bdebbebaa9cf79253ff7ae712172b3",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/result.json",
+      "relative": "canonical-controller002/result.json",
+      "sha256": "f9175d66e98fb8cb37c1b54ae8d13f046963314ca694b7fe31047636560f7fb3",
+      "stat": {
+        "st_ctime_ns": 1796130547303704438,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551373,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130547303704438,
+        "st_nlink": 1,
+        "st_size": 29540,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/start-attached.stderr",
+      "relative": "canonical-controller002/start-attached.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130533616972185,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549734,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130533616972185,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 178,
+      "git_blob": "f2c988e5a961763f0c3b329057b9e47d7ff53c2b",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller002/start-attached.stdout",
+      "relative": "canonical-controller002/start-attached.stdout",
+      "sha256": "08d168033cd56a607991f807c74fe551ab87a6f745547510f27da9e69a3ff1f6",
+      "stat": {
+        "st_ctime_ns": 1796130544094532744,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549733,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796130544094532744,
+        "st_nlink": 1,
+        "st_size": 178,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 11746,
+      "git_blob": "c171089a32f23a7c61742c1c48d2054f1a2623cb",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003.py",
+      "relative": "canonical-controller003.py",
+      "sha256": "959b690ed6dcbf5c80f325ffe38481f1c04a659a612b612727beb6d667aeb7d5",
+      "stat": {
+        "st_ctime_ns": 1796131288799253571,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541608,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131288799253571,
+        "st_nlink": 1,
+        "st_size": 11746,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/create.stderr",
+      "relative": "canonical-controller003/create.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131461779463036,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549979,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131461779463036,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 65,
+      "git_blob": "201ca4225531c50c4af52212864171d60e562ff8",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/create.stdout",
+      "relative": "canonical-controller003/create.stdout",
+      "sha256": "69612264ca8af2b63da34cb564be2b1430bf56249f86e4faa44de54a59892b5b",
+      "stat": {
+        "st_ctime_ns": 1796131464829625427,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549978,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131464829625427,
+        "st_nlink": 1,
+        "st_size": 65,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-after.stderr",
+      "relative": "canonical-controller003/helper-after.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796132575781071010,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549358,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796132575781071010,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3093,
+      "git_blob": "a485135eeb4dcf5f461c2ea5ce9d882c8cd6dfa1",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-after.stdout",
+      "relative": "canonical-controller003/helper-after.stdout",
+      "sha256": "8806e02383c2c5a0d4425b39a15a498fa0b944b35930766811f76a32df0dc9f1",
+      "stat": {
+        "st_ctime_ns": 1796132575897077395,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549357,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796132575897077395,
+        "st_nlink": 1,
+        "st_size": 3093,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-before.stderr",
+      "relative": "canonical-controller003/helper-before.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131464855626811,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548699,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131464855626811,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3075,
+      "git_blob": "319669776162bdec0824a1419658ab63a9777c26",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-before.stdout",
+      "relative": "canonical-controller003/helper-before.stdout",
+      "sha256": "e162354be2482a91e0175c872530a7ea4896f876e1c322bfddbb7229b77d16bd",
+      "stat": {
+        "st_ctime_ns": 1796131464888628568,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548698,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131464888628568,
+        "st_nlink": 1,
+        "st_size": 3075,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-final-inspect.stderr",
+      "relative": "canonical-controller003/helper-final-inspect.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796132575954080533,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549360,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796132575954080533,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3093,
+      "git_blob": "a485135eeb4dcf5f461c2ea5ce9d882c8cd6dfa1",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/helper-final-inspect.stdout",
+      "relative": "canonical-controller003/helper-final-inspect.stdout",
+      "sha256": "8806e02383c2c5a0d4425b39a15a498fa0b944b35930766811f76a32df0dc9f1",
+      "stat": {
+        "st_ctime_ns": 1796132575980081965,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549359,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796132575980081965,
+        "st_nlink": 1,
+        "st_size": 3093,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/name-preflight.stderr",
+      "relative": "canonical-controller003/name-preflight.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131461711459415,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544036,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131461711459415,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/name-preflight.stdout",
+      "relative": "canonical-controller003/name-preflight.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131461711459415,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544035,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131461711459415,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 37405,
+      "git_blob": "ae08b30360cb18a0cff89010f878a5ca24a3cb05",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/result.json",
+      "relative": "canonical-controller003/result.json",
+      "sha256": "e123dfb4f1b5c535e97f005da1136704f18b2a42f4c29de3101f61b04f08ffbe",
+      "stat": {
+        "st_ctime_ns": 1796132575989082460,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1550676,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796132575989082460,
+        "st_nlink": 1,
+        "st_size": 37405,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/start-attached.stderr",
+      "relative": "canonical-controller003/start-attached.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131464923630431,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548499,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796131464923630431,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 12892,
+      "git_blob": "d362e16cd935ca62332e4c99d0e54e52910de36b",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-controller003/start-attached.stdout",
+      "relative": "canonical-controller003/start-attached.stdout",
+      "sha256": "c121d984644d3161d978026ac9661d54f6387683974f2fb2ab2f50560a03ea64",
+      "stat": {
+        "st_ctime_ns": 1796132575218040016,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548498,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796132575218040016,
+        "st_nlink": 1,
+        "st_size": 12892,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 9945,
+      "git_blob": "46f2bc885e988f214792dc2c954c65807a47118e",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-plan001.json",
+      "relative": "canonical-plan001.json",
+      "sha256": "8a6c3007b3d8c7c3169d31684b976ec4c00ba264a4bc84b14d10614cd849d9e7",
+      "stat": {
+        "st_ctime_ns": 1796129609181514037,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548956,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796129609181514037,
+        "st_nlink": 1,
+        "st_size": 9945,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 10986,
+      "git_blob": "a727cd7a7c7c90f7e7ca39c394249e8fe69396ca",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-plan002.json",
+      "relative": "canonical-plan002.json",
+      "sha256": "267c7915d8402d5c518b7eb62f753e680aec6b256de467f83d3f094c7b96ad0d",
+      "stat": {
+        "st_ctime_ns": 1796130302181590179,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551745,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130302181590179,
+        "st_nlink": 1,
+        "st_size": 10986,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 13142,
+      "git_blob": "430efef839a385c80a251f81562d8e408b3b5029",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical-plan003.json",
+      "relative": "canonical-plan003.json",
+      "sha256": "99e29bdad1a32ab1f20608feeda1f395f260d360dd6ebd3aaf5f4a5af7607ef4",
+      "stat": {
+        "st_ctime_ns": 1796131288799253571,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541614,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131288799253571,
+        "st_nlink": 1,
+        "st_size": 13142,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 22054,
+      "git_blob": "d3331cde41969e9069463edaae92d23077b5eab1",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical001.py",
+      "relative": "canonical001.py",
+      "sha256": "60354f3b5712eb70b946f1a1f0d87ba0b781043545db1c4cc31e4a3cda7c1ef5",
+      "stat": {
+        "st_ctime_ns": 1796129609181514037,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548954,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796129609181514037,
+        "st_nlink": 1,
+        "st_size": 22054,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 25755,
+      "git_blob": "bba007820bd965e392a7212f31f5dbd140a0ef9f",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002.py",
+      "relative": "canonical002.py",
+      "sha256": "f99eac2e0dd9a9ea1bbadd4f5be5339e887d5bfc62381255685f7a630e7d2821",
+      "stat": {
+        "st_ctime_ns": 1796130302181590179,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544191,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130302181590179,
+        "st_nlink": 1,
+        "st_size": 25755,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 2979,
+      "git_blob": "bd9d2f5f3428a079ed7504213cb1220a25210bde",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/canonical-stream.json",
+      "relative": "canonical002/canonical-stream.json",
+      "sha256": "5ef049f3b666b455dce38dfa8c0b61fa1e8fa3dcdcf5f3de9e300682754ca888",
+      "stat": {
+        "st_ctime_ns": 1796130543872520866,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548872,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130543872520866,
+        "st_nlink": 1,
+        "st_size": 2979,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 121,
+      "git_blob": "acb2d0f2ca4d97d28537cca8129a60a2cb8b3d71",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/canonical-stream.stderr",
+      "relative": "canonical002/canonical-stream.stderr",
+      "sha256": "62d8a59afe782b03300836ce45940c935e85f91187726a43f3c055ff30023e2d",
+      "stat": {
+        "st_ctime_ns": 1796130543770515409,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548871,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130543770515409,
+        "st_nlink": 1,
+        "st_size": 121,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 477754,
+      "git_blob": "d525e3c95780380f42c1d1ea261d9b2900f471da",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/result.json",
+      "relative": "canonical002/result.json",
+      "sha256": "7de7ee4c26a393554daab61edc91cc5ed1f5393ed2e6bddcd30056d50429bad4",
+      "stat": {
+        "st_ctime_ns": 1796130544093532690,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548873,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130544093532690,
+        "st_nlink": 1,
+        "st_size": 477754,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 1523,
+      "git_blob": "a0828d8361f73fc5bbd2b14158b1e6e22139ade9",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.json",
+      "relative": "canonical002/tar-loader-list.json",
+      "sha256": "9c3f947d333a35e77029ee9b1e70c457987f2d5df78d10e8df06a8ae4b6ef66d",
+      "stat": {
+        "st_ctime_ns": 1796130537138160571,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548495,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130537138160571,
+        "st_nlink": 1,
+        "st_size": 1523,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.stderr",
+      "relative": "canonical002/tar-loader-list.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130537125159876,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548869,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130537125159876,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 450,
+      "git_blob": "8ddf9e11c19d772668305c13d1be616ae4222a6e",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-loader-list.stdout",
+      "relative": "canonical002/tar-loader-list.stdout",
+      "sha256": "cce96f3007f71eb7346f53804119d83e6a02a4430651022ad308130ec172845e",
+      "stat": {
+        "st_ctime_ns": 1796130537137160518,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548868,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130537137160518,
+        "st_nlink": 1,
+        "st_size": 450,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 1522,
+      "git_blob": "a8eb8c6a7ece6a612c1d2d05e60c898acf42076a",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.json",
+      "relative": "canonical002/tar-version.json",
+      "sha256": "619d059cc11c7eb7c0ce2530adcc31a1e72bf05ff2253926269ba4d625e67397",
+      "stat": {
+        "st_ctime_ns": 1796130537141160732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548870,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130537141160732,
+        "st_nlink": 1,
+        "st_size": 1522,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.stderr",
+      "relative": "canonical002/tar-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796130537139160625,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548497,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130537139160625,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 313,
+      "git_blob": "b18aad998b72f6c18a66e754f6889ba952785c08",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical002/tar-version.stdout",
+      "relative": "canonical002/tar-version.stdout",
+      "sha256": "b112e5578260c103cafae7150e33b8fe1b5d0720a158d88be5ea8f6d9d26f478",
+      "stat": {
+        "st_ctime_ns": 1796130537141160732,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548496,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796130537141160732,
+        "st_nlink": 1,
+        "st_size": 313,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 28350,
+      "git_blob": "845971bc065141c1eedc2f2892b1cc8c7344e43d",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003.py",
+      "relative": "canonical003.py",
+      "sha256": "81b73272c4feb2f5728ff31364995d2750912b7543ade7d8685c6a70e09b427a",
+      "stat": {
+        "st_ctime_ns": 1796131288798253518,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541551,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131288798253518,
+        "st_nlink": 1,
+        "st_size": 28350,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3094,
+      "git_blob": "6c91b0d30b576cf2378dd76f08ff8dd829e9d82b",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/canonical-stream.json",
+      "relative": "canonical003/canonical-stream.json",
+      "sha256": "fc3a1185af64cc48de2c379e3ba0e2c709d85da32652d62b088e75cf685c5da6",
+      "stat": {
+        "st_ctime_ns": 1796132574233985847,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1548879,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796132574233985847,
+        "st_nlink": 1,
+        "st_size": 3094,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/canonical-stream.stderr",
+      "relative": "canonical003/canonical-stream.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131466627721157,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551749,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466627721157,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 492556,
+      "git_blob": "97f8c3beaf4e5cafa959a79f4757350836181ac8",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/result.json",
+      "relative": "canonical003/result.json",
+      "sha256": "d5d5d37d9abb569984f4b240f204a9cd78fc0094f26b57fd7a1515ebb9f97579",
+      "stat": {
+        "st_ctime_ns": 1796132575216039906,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549621,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796132575216039906,
+        "st_nlink": 1,
+        "st_size": 492556,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 1523,
+      "git_blob": "e59896500446f7897deb728fba2ad1424cb099a9",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.json",
+      "relative": "canonical003/tar-loader-list.json",
+      "sha256": "84f8e7eb8bc9c42af5a0bfde4d1e67453100b13db8c0d0fc17a373d8f6fd3c56",
+      "stat": {
+        "st_ctime_ns": 1796131466622720891,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541620,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466622720891,
+        "st_nlink": 1,
+        "st_size": 1523,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.stderr",
+      "relative": "canonical003/tar-loader-list.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131466611720305,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541619,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466611720305,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 450,
+      "git_blob": "84ab1bec94e36752b27818e55106393d15c493ed",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-loader-list.stdout",
+      "relative": "canonical003/tar-loader-list.stdout",
+      "sha256": "fea6f44e9e000acf2f0413227baae0fd6c8e5c33089cbe2fd8eec84daa39c272",
+      "stat": {
+        "st_ctime_ns": 1796131466622720891,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541618,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466622720891,
+        "st_nlink": 1,
+        "st_size": 450,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 1522,
+      "git_blob": "556ed92219b7ebdebf933c8b71930db38d243b0f",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.json",
+      "relative": "canonical003/tar-version.json",
+      "sha256": "4e253b965c91fc9168ba77829de9d3988744b0e80a9e74ff01d8d822177fa54e",
+      "stat": {
+        "st_ctime_ns": 1796131466627721157,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551748,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466627721157,
+        "st_nlink": 1,
+        "st_size": 1522,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.stderr",
+      "relative": "canonical003/tar-version.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796131466623720944,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541622,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466623720944,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 313,
+      "git_blob": "b18aad998b72f6c18a66e754f6889ba952785c08",
+      "path": "/work/fedora-canonical-admission-20261201-001/canonical003/tar-version.stdout",
+      "relative": "canonical003/tar-version.stdout",
+      "sha256": "b112e5578260c103cafae7150e33b8fe1b5d0720a158d88be5ea8f6d9d26f478",
+      "stat": {
+        "st_ctime_ns": 1796131466626721104,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541621,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796131466626721104,
+        "st_nlink": 1,
+        "st_size": 313,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 10505,
+      "git_blob": "6fd8cc8ab9b32c669f800c780d948bafbbde78e4",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001.py",
+      "relative": "controller001.py",
+      "sha256": "47fb294136ff58769ea856bae5c6ba475505d1b5a18b6fe065ac2c226580fb5c",
+      "stat": {
+        "st_ctime_ns": 1796129017420854297,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541691,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796129017420854297,
+        "st_nlink": 1,
+        "st_size": 10505,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/create.stderr",
+      "relative": "controller001/create.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129036185858242,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544189,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129036185858242,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 65,
+      "git_blob": "1941cdcf7793924c383a39a193cd1f528f1e7ed8",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/create.stdout",
+      "relative": "controller001/create.stdout",
+      "sha256": "3db72d58c2fa5abc1bc51c7251769ebee4cea64a872b54f4c2fccc08c562022e",
+      "stat": {
+        "st_ctime_ns": 1796129037397923089,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1544188,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129037397923089,
+        "st_nlink": 1,
+        "st_size": 65,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-after.stderr",
+      "relative": "controller001/helper-after.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129043874269579,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549242,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129043874269579,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3073,
+      "git_blob": "351fef4831f26c16ef89f3e4778c2d9a5099188e",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-after.stdout",
+      "relative": "controller001/helper-after.stdout",
+      "sha256": "6e2285df486b9ccfde5a670d4d7179a6f71f2866e34981240cc0dcab075de155",
+      "stat": {
+        "st_ctime_ns": 1796129044238289054,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549241,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129044238289054,
+        "st_nlink": 1,
+        "st_size": 3073,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-before.stderr",
+      "relative": "controller001/helper-before.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129037408923677,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549974,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129037408923677,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3055,
+      "git_blob": "56619685b8e7168c8fc7d387db860851f4d4a162",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-before.stdout",
+      "relative": "controller001/helper-before.stdout",
+      "sha256": "3f2aae3df6c3c35e3020a4633ca199acdf495e8459d211a3a5d967f2102e2645",
+      "stat": {
+        "st_ctime_ns": 1796129037440925389,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549973,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129037440925389,
+        "st_nlink": 1,
+        "st_size": 3055,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-final-inspect.stderr",
+      "relative": "controller001/helper-final-inspect.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129044294292051,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549133,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129044294292051,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 3073,
+      "git_blob": "351fef4831f26c16ef89f3e4778c2d9a5099188e",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/helper-final-inspect.stdout",
+      "relative": "controller001/helper-final-inspect.stdout",
+      "sha256": "6e2285df486b9ccfde5a670d4d7179a6f71f2866e34981240cc0dcab075de155",
+      "stat": {
+        "st_ctime_ns": 1796129044326293763,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549132,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129044326293763,
+        "st_nlink": 1,
+        "st_size": 3073,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/name-preflight.stderr",
+      "relative": "controller001/name-preflight.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129036119854711,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551502,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129036119854711,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/name-preflight.stdout",
+      "relative": "controller001/name-preflight.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129036119854711,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1551501,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129036119854711,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 29533,
+      "git_blob": "2a9d085f51feccabfa6f561b4ca19d53187bbb65",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/result.json",
+      "relative": "controller001/result.json",
+      "sha256": "3f48227c9224dff529dcebd2ad55bf6a07d7c5aa5377acfaea3d4f136a11746e",
+      "stat": {
+        "st_ctime_ns": 1796129044361295636,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549134,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129044361295636,
+        "st_nlink": 1,
+        "st_size": 29533,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/start-attached.stderr",
+      "relative": "controller001/start-attached.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stat": {
+        "st_ctime_ns": 1796129037473927155,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549976,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129037473927155,
+        "st_nlink": 1,
+        "st_size": 0,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 213,
+      "git_blob": "90e87b7121c817e9628f819e4129920dbd38ebc6",
+      "path": "/work/fedora-canonical-admission-20261201-001/controller001/start-attached.stdout",
+      "relative": "controller001/start-attached.stdout",
+      "sha256": "efe59b407541f60b881875cc3d6c1cdbbf45ddb258982c3a73ab2915d3c7ff28",
+      "stat": {
+        "st_ctime_ns": 1796129042469194407,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1549975,
+        "st_mode": 33152,
+        "st_mtime_ns": 1796129042469194407,
+        "st_nlink": 1,
+        "st_size": 213,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 11656,
+      "git_blob": "4f34bfbd6071a1f13b48a2eae765285102748f67",
+      "path": "/work/fedora-canonical-admission-20261201-001/preflight001.py",
+      "relative": "preflight001.py",
+      "sha256": "2d082bf1bdae35c3b15cb85687bbe30b77c22f7a2dc0a110955ce283713d2833",
+      "stat": {
+        "st_ctime_ns": 1796129017420854297,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541690,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796129017420854297,
+        "st_nlink": 1,
+        "st_size": 11656,
+        "st_uid": 0
+      }
+    },
+    {
+      "bytes": 226073,
+      "git_blob": "b9c9c6f88e37d4cfc9b911b519181052c1bf3de6",
+      "path": "/work/fedora-canonical-admission-20261201-001/preflight001/result.json",
+      "relative": "preflight001/result.json",
+      "sha256": "cd823632c188b8135161ce36993f04e23c976a025db5bb71e0ce13a9960533b0",
+      "stat": {
+        "st_ctime_ns": 1796129042468194353,
+        "st_dev": 53,
+        "st_gid": 0,
+        "st_ino": 1541613,
+        "st_mode": 33188,
+        "st_mtime_ns": 1796129042468194353,
+        "st_nlink": 1,
+        "st_size": 226073,
+        "st_uid": 0
+      }
+    }
+  ],
+  "source_scope": "/work/fedora-canonical-admission-20261201-001"
+}

@@ -1,0 +1,39 @@
+{
+  "gid": 0,
+  "gid_map": "         0     100000      65536\n",
+  "hostname": "doescontainer",
+  "schema": "tb371fc-canonical-003-ct-capbnd-readonly-v1",
+  "status": {
+    "/proc/1/status": {
+      "CapAmb": "0000000000000000",
+      "CapBnd": "000001ffffffffff",
+      "CapEff": "000001ffffffffff",
+      "CapInh": "0000000000000000",
+      "CapPrm": "000001ffffffffff",
+      "Gid": "0\t0\t0\t0",
+      "Name": "systemd",
+      "NoNewPrivs": "0",
+      "PPid": "0",
+      "Pid": "1",
+      "Uid": "0\t0\t0\t0",
+      "cap_dac_read_search_bit2_in_bounding": true
+    },
+    "/proc/self/status": {
+      "CapAmb": "0000000000000000",
+      "CapBnd": "000001ffffffffff",
+      "CapEff": "000001ffffffffff",
+      "CapInh": "0000000000000000",
+      "CapPrm": "000001ffffffffff",
+      "Gid": "0\t0\t0\t0",
+      "Name": "python3",
+      "NoNewPrivs": "0",
+      "PPid": "335813",
+      "Pid": "335814",
+      "Uid": "0\t0\t0\t0",
+      "cap_dac_read_search_bit2_in_bounding": true
+    }
+  },
+  "uid": 0,
+  "uid_map": "         0     100000      65536\n",
+  "utc": "2026-12-01T13:16:34.673857+00:00"
+}
