@@ -1,0 +1,27 @@
+name: Fresh HWEN mapped public inputs v3
+on:
+  pull_request:
+    paths:
+      - .github/workflows/fresh-hwen-mapped-inputs-v3.yml
+      - scripts/research/system-kernel/research7-rpmh-clock/map_native_display_inputs_v3.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_mapped_native_display_inputs_v3.py
+      - scripts/research/system-kernel/research7-rpmh-clock/native-display-initramfs-sources.json
+  push:
+    paths:
+      - .github/workflows/fresh-hwen-mapped-inputs-v3.yml
+      - scripts/research/system-kernel/research7-rpmh-clock/map_native_display_inputs_v3.py
+      - scripts/research/system-kernel/research7-rpmh-clock/test_mapped_native_display_inputs_v3.py
+      - scripts/research/system-kernel/research7-rpmh-clock/native-display-initramfs-sources.json
+permissions:
+  contents: read
+jobs:
+  fixed-input-mapping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check copy provenance and bounded source reads
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_mapped_native_display_inputs_v3.py -v

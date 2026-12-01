@@ -1,0 +1,29 @@
+test_changed_input_reads_are_charged_on_failure (__main__.MappingTests.test_changed_input_reads_are_charged_on_failure) ... ok
+test_changed_original_pin_rejected (__main__.MappingTests.test_changed_original_pin_rejected) ... ok
+test_claimed_alias_rejected (__main__.MappingTests.test_claimed_alias_rejected) ... ok
+test_current_compatibility_symlink_rejected (__main__.MappingTests.test_current_compatibility_symlink_rejected) ... ok
+test_current_hardlink_rejected (__main__.MappingTests.test_current_hardlink_rejected) ... ok
+test_current_source_inode_cannot_replace_copy (__main__.MappingTests.test_current_source_inode_cannot_replace_copy) ... ok
+test_exact_independent_copy_fixture (__main__.MappingTests.test_exact_independent_copy_fixture) ... ok
+test_exact_recovery_does_not_rewrite_origin (__main__.MappingTests.test_exact_recovery_does_not_rewrite_origin) ... ok
+test_extra_copy_role_rejected (__main__.MappingTests.test_extra_copy_role_rejected) ... ok
+test_foreign_container_rejected (__main__.MappingTests.test_foreign_container_rejected) ... ok
+test_foreign_destination_rejected (__main__.MappingTests.test_foreign_destination_rejected) ... ok
+test_growing_input_never_reads_beyond_budget (__main__.MappingTests.test_growing_input_never_reads_beyond_budget) ... ok
+test_historical_receipt_rewrite_claim_rejected (__main__.MappingTests.test_historical_receipt_rewrite_claim_rejected) ... ok
+test_incomplete_receipt_rejected (__main__.MappingTests.test_incomplete_receipt_rejected) ... ok
+test_missing_input_stays_blocking (__main__.MappingTests.test_missing_input_stays_blocking) ... ok
+test_mode_change_rejected (__main__.MappingTests.test_mode_change_rejected) ... ok
+test_old_schema_rejected (__main__.MappingTests.test_old_schema_rejected) ... ok
+test_original_generation_pins_unchanged (__main__.MappingTests.test_original_generation_pins_unchanged) ... ok
+test_payload_change_rejected (__main__.MappingTests.test_payload_change_rejected) ... ok
+test_payload_mapping_is_not_execution_qualification (__main__.MappingTests.test_payload_mapping_is_not_execution_qualification) ... ok
+test_rewritten_origin_rejected (__main__.MappingTests.test_rewritten_origin_rejected) ... ok
+test_source_mutation_rejected (__main__.MappingTests.test_source_mutation_rejected) ... ok
+test_unread_present_input_is_not_verified (__main__.MappingTests.test_unread_present_input_is_not_verified) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.627s
+
+OK
+Retained mapping fixtures: /tmp/tb371fc-mapped-v3-fixtures-jke20rva

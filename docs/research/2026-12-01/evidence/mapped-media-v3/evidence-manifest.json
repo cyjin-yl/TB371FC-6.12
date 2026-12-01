@@ -1,0 +1,132 @@
+{
+  "all_originals_retained": true,
+  "availability": {
+    "all_payloads_verified": false,
+    "current_helper_difference": "Current helper adds only fixed recovered-runtime-DT and original-DT-receipt candidates after this bounded run.",
+    "gzip": {
+      "bytes": 37394,
+      "sha256": "1b44c93071812a5762cc63873c4605511d2086e2dc307c0869d8e22d3b196372"
+    },
+    "hash_budget_bytes": 8388608,
+    "hashed_bytes": 8388607,
+    "missing_roles": [
+      "ancestor:early-policy-profile-inputs.json",
+      "ancestor:initramfs-archive-verification.json",
+      "ancestor:initramfs.json",
+      "ancestor:root",
+      "ancestor:runtime.json",
+      "ancestor:system-profile.json",
+      "bootstrap:early-init",
+      "bootstrap:init.tmpfs-wait",
+      "bootstrap:source",
+      "bootstrap:waiter-source",
+      "policy"
+    ],
+    "observed_utc": "2026-12-01T08:55:38.008107+00:00",
+    "probe_recipe": {
+      "bytes": 22781,
+      "sha256": "da51070787c71b50972325f1b0c1e68321437f5e0828d21c4f4db09681c2d741"
+    },
+    "raw_json": {
+      "bytes": 560145,
+      "sha256": "9be968aff61641263df125d374ec7fc9b9c1d2c2481c01b3aceec23bdeac3fb0"
+    }
+  },
+  "dt_archive": {
+    "identity": {
+      "bytes": 167159,
+      "sha256": "da32a81cfcc9380e4b0af318c236b27edbe1b691ad09ef4b2344c86c0889eb58"
+    },
+    "members": {
+      "inputs/base.decompiled.dts": {
+        "identity": {
+          "bytes": 172719,
+          "sha256": "bf4397ffcab31894eef009e29ef0df28a2e195800930f0c3539ec320fc5b96fc"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-inputs-1c9330/base.decompiled.dts"
+      },
+      "inputs/dt-result.json": {
+        "identity": {
+          "bytes": 7181,
+          "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-inputs-1c9330/dt-result.json"
+      },
+      "inputs/runtime-hwen.dts": {
+        "identity": {
+          "bytes": 173583,
+          "sha256": "24339d1ae36aff5ae72e64016b7566436d88f5c851abcb89c74c4f1736c3d837"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-inputs-1c9330/runtime-hwen.dts"
+      },
+      "outputs/base-recompiled.dtb": {
+        "identity": {
+          "bytes": 126965,
+          "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-attempt03-1c9330/base-recompiled.dtb"
+      },
+      "outputs/hwen-recompiled.dtb": {
+        "identity": {
+          "bytes": 127416,
+          "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-attempt03-1c9330/hwen-recompiled.dtb"
+      },
+      "recipes/recover.py": {
+        "identity": {
+          "bytes": 1524,
+          "sha256": "3ddf3cb99de3368ade2d8ddb2b9c7733df90a2297a175e52a6f978434dafa825"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-attempt03.py"
+      },
+      "records/base-recompiled.dtb.log": {
+        "identity": {
+          "bytes": 134264,
+          "sha256": "853e854a1411692c83ec103244dd008df8514877e7219e7dddbe1b45ac3a345d"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-attempt03-1c9330/base-recompiled.dtb.log"
+      },
+      "records/hwen-recompiled.dtb.log": {
+        "identity": {
+          "bytes": 131885,
+          "sha256": "876578c13d2c2b536018c5a7d9f9c4b4c791122917a4d24d53b77d6085e4b539"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-attempt03-1c9330/hwen-recompiled.dtb.log"
+      },
+      "records/result.json": {
+        "identity": {
+          "bytes": 2402,
+          "sha256": "c53504e614d360789d8c9483a4d3174028b324f0e61218dccecea0e0ecdaf00e"
+        },
+        "mode": 420,
+        "source": "/work/dt-restore-attempt03-1c9330/result.json"
+      },
+      "tools/dtc-kernel02": {
+        "identity": {
+          "bytes": 176504,
+          "sha256": "2c4d60b8b42128d9d225f8748fa620253fd0624bd1f668fe29616ace8521e66c"
+        },
+        "mode": 493,
+        "source": "/work/dt-restore-inputs-1c9330/dtc-kernel02"
+      }
+    },
+    "uncompressed_tar": {
+      "bytes": 1064960,
+      "sha256": "9a9066f949c32f78222615a59008d532e2d4a75577cba3f48fc8febc6ec17fa7"
+    }
+  },
+  "full_media_built": false,
+  "guest_executed": false,
+  "kernel_container_modified": false,
+  "private_key_read": false,
+  "schema": "tb371fc-mapped-media-v3-public-evidence-v1"
+}

@@ -1,0 +1,83 @@
+{
+  "base_recovered": true,
+  "commands": [
+    {
+      "argv": [
+        "/work/dt-restore-inputs-1c9330/dtc-kernel02",
+        "-I",
+        "dts",
+        "-O",
+        "dtb",
+        "-V",
+        "17",
+        "-b",
+        "0",
+        "-o",
+        "/work/dt-restore-attempt03-1c9330/base-recompiled.dtb",
+        "/work/dt-restore-inputs-1c9330/base.decompiled.dts"
+      ],
+      "child_reaped": true,
+      "exact_match": true,
+      "exit_code": 0,
+      "expected_sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1",
+      "output": {
+        "bytes": 126965,
+        "sha256": "e3e23375aa81d35433c3186a7f612c232f58c05b513d7bdead2fc3c0f17c90a1"
+      }
+    },
+    {
+      "argv": [
+        "/work/dt-restore-inputs-1c9330/dtc-kernel02",
+        "-I",
+        "dts",
+        "-O",
+        "dtb",
+        "-V",
+        "17",
+        "-b",
+        "0",
+        "-o",
+        "/work/dt-restore-attempt03-1c9330/hwen-recompiled.dtb",
+        "/work/dt-restore-inputs-1c9330/runtime-hwen.dts"
+      ],
+      "child_reaped": true,
+      "exact_match": true,
+      "exit_code": 0,
+      "expected_sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476",
+      "output": {
+        "bytes": 127416,
+        "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+      }
+    }
+  ],
+  "finished_utc": "2026-12-01T08:20:23.335381+00:00",
+  "inputs": {
+    "base.decompiled.dts": {
+      "bytes": 172719,
+      "sha256": "bf4397ffcab31894eef009e29ef0df28a2e195800930f0c3539ec320fc5b96fc"
+    },
+    "board-model-geni-console-rpmh-cx-hwen-v1.dtb": {
+      "bytes": 127416,
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    },
+    "dt-result.json": {
+      "bytes": 7181,
+      "sha256": "0769c7b594bcbd67a4223cf9b61030f27d00d1797ca5d0f379207d08d4f8c1db"
+    },
+    "dtc-kernel02": {
+      "bytes": 176504,
+      "sha256": "2c4d60b8b42128d9d225f8748fa620253fd0624bd1f668fe29616ace8521e66c"
+    },
+    "runtime-hwen.dts": {
+      "bytes": 173583,
+      "sha256": "24339d1ae36aff5ae72e64016b7566436d88f5c851abcb89c74c4f1736c3d837"
+    }
+  },
+  "originals_modified": false,
+  "schema": "tb371fc-runtime-base-dt-recovery-attempt-v1",
+  "started_utc": "2026-12-01T08:20:23.182609+00:00",
+  "tool": {
+    "bytes": 176504,
+    "sha256": "2c4d60b8b42128d9d225f8748fa620253fd0624bd1f668fe29616ace8521e66c"
+  }
+}
