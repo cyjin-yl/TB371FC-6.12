@@ -1,0 +1,86 @@
+{
+  "dtb_fixes": {
+    "base_runtime_dtb_bytes": 127416,
+    "derived_runtime_dtb_bytes": 128113,
+    "pshold_restart_node": {
+      "child_compatible": "syscon-reboot",
+      "child_node": "/soc@0/restart@c264000/reboot-pshold",
+      "compatible": [
+        "qcom,pshold",
+        "syscon",
+        "simple-mfd"
+      ],
+      "node": "/soc@0/restart@c264000",
+      "priority": 192
+    },
+    "spi_pin40_fix": {
+      "dtb_change": "Delete stale donor gpio-reserved-ranges = <0x28 0x04> from /soc@0/pinctrl@f100000",
+      "pr61_error": "sm8250-pinctrl f100000.pinctrl: error -EINVAL: pin-40 (880000.spi)",
+      "qemu_board_option": "geni-spi-reference=on"
+    },
+    "static_reserved_memory_reconciliation": {
+      "after_static_count": 23,
+      "before_static_count": 19,
+      "physical_static_count": 23,
+      "windows": [
+        {
+          "base": "0x80880000",
+          "no_map": true,
+          "node": "res_xbl_uefi_log_region@80880000",
+          "size": "0x00014000"
+        },
+        {
+          "base": "0x9c000000",
+          "no_map": true,
+          "node": "disp_rdump_region@9c000000",
+          "size": "0x00800000"
+        },
+        {
+          "base": "0x9c800000",
+          "no_map": true,
+          "node": "cont_splash_region@9c800000",
+          "size": "0x01b00000"
+        },
+        {
+          "base": "0x9e300000",
+          "no_map": false,
+          "node": "dfps_data_region@9e300000",
+          "size": "0x00100000"
+        },
+        {
+          "base": "0xb0000000",
+          "no_map": true,
+          "node": "boot_log_region@b0000000",
+          "size": "0x00080000"
+        }
+      ]
+    }
+  },
+  "schema": "tb371fc-pon-pshold-dtb-closure-contract-v1",
+  "scope_flags": {
+    "default_board_profile_qualified": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "physical_dt_readonly_forensics_used": true,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  },
+  "sealed_kernel02_forensics": {
+    "config_arm_psci_fw": "y",
+    "config_input_pm8941_pwrkey": "m",
+    "config_mfd_syscon": "y",
+    "config_power_reset_msm": "n",
+    "config_power_reset_qcom_pon": "y",
+    "config_power_reset_syscon": "y",
+    "guest_off_mechanism": "signed pm8941-pwrkey.ko writes P_PON_A 0x5a=0x04 and 0x5b=0x80 on SYS_POWER_OFF; because sealed kernel02 has CONFIG_POWER_RESET_MSM=n under zero-recompile discipline, psci_sys_poweroff invokes PSCI_0_2_FN_SYSTEM_OFF so QEMU natively emits GUEST_SHUTDOWN and exits 0 without host QMP quit.",
+    "warm_restart_mechanism": "qcom-pon on c440000.spmi:pmic@0:pon@800 writes PON_SOFT_RB_SPARE (0x8f: bootloader=0x04, recovery=0x02), signed pm8941-pwrkey.ko writes PON_PS_HOLD_RST_CTL (0x5a=0x01 WARM_RESET under reboot=w) and PON_PS_HOLD_RST_CTL2 (0x5b=0x80 S2_RESET_EN), and syscon-reboot on /soc@0/restart@c264000/reboot-pshold (priority 192 > PSCI 129) pulls 0x0c264000 low to trigger QEMU P_PON_A S2 warm reset while retaining 0x8f."
+  },
+  "upstream_references": {
+    "qemu_tb371fc_merge_commit": "de9a574d92997c2902fad83e51a95cd336df862d",
+    "qemu_tb371fc_pr": 115,
+    "tb371fc_612_pr60_commit": "4b07c99e712c048fdfadba9eb10f87540c2b3518",
+    "tb371fc_612_pr61_merge_commit": "7bb009337616ee54e07480a887d38ec529d28984"
+  }
+}

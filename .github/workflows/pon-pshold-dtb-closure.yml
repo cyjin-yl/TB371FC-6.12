@@ -1,0 +1,103 @@
+name: PON PS_HOLD lifecycle and physical DTB closure contracts
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pon-pshold-dtb-closure.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*pon_pshold*'
+      - 'docs/research/2026-12-02/README-pon-pshold-dtb-closure.md'
+      - 'docs/research/2026-12-02/evidence/pon-pshold-dtb-closure/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pon-pshold-dtb-closure-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run PON/PS_HOLD lifecycle and 23-region DTB contract unit tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_pon_pshold_dtb_closure_contract.py -v
+      - name: Verify pure-text public evidence archive, add-only provenance and leak hygiene
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, io, json, re, subprocess, sys, tarfile
+
+          repo = Path(".")
+          r7 = repo / "scripts/research/system-kernel/research7-rpmh-clock"
+          sys.path.insert(0, str(r7))
+          import pon_pshold_closure_validators as val
+
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+          def short(row):
+              return {k: row[k] for k in ("bytes", "sha256")}
+
+          ev_root = repo / "docs/research/2026-12-02/evidence/pon-pshold-dtb-closure"
+          manifest = json.loads((ev_root / "manifest.json").read_bytes())
+          assert manifest["schema"] == "tb371fc-pon-pshold-dtb-closure-public-evidence-v1"
+          assert manifest["publication_base_commit"] == "7bb009337616ee54e07480a887d38ec529d28984"
+          assert manifest["executables_or_kernel_or_initrd_or_dtb_payloads_published"] is False
+          assert all(v is False for v in manifest["unqualified_scopes"].values())
+          assert manifest["unqualified_scopes"]["physical_device_tested"] is False
+          assert manifest["unqualified_scopes"]["default_board_profile_qualified"] is False
+
+          archive = (ev_root / "public-evidence.tar.gz").read_bytes()
+          assert identity(archive) == short(manifest["archive"])
+
+          entries = {row["path"]: row for row in manifest["members"]}
+          assert len(entries) == len(manifest["members"]) == 18
+
+          token_re = re.compile(br"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})")
+          key_re = re.compile(br"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+          mac_re = re.compile(br"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
+
+          contents = {}
+          with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+              rows = tar.getmembers()
+              assert len(rows) == 18 and [r.name for r in rows] == sorted(entries)
+              for row in rows:
+                  p = PurePosixPath(row.name)
+                  assert not p.is_absolute() and ".." not in p.parts and str(p) == row.name
+                  assert row.isfile() and row.uid == row.gid == row.mtime == 0 and row.mode == 0o600
+                  assert row.linkname == "" and row.uname == row.gname == "" and not row.pax_headers
+                  raw = tar.extractfile(row).read()
+                  assert row.size == len(raw) and identity(raw) == short(entries[row.name])
+                  assert not raw.startswith(b"\x7fELF")
+                  assert not raw.startswith(b"\xd0\x0d\xfe\xed")
+                  assert not raw.startswith(b"\x1f\x8b")
+                  assert not raw.startswith(b"070701")
+                  assert b"\x00" not in raw
+                  assert token_re.search(raw) is None
+                  assert key_re.search(raw) is None
+                  if not row.name.endswith("test_pon_pshold_dtb_closure_contract.py"):
+                      assert mac_re.search(raw) is None
+                  raw.decode("utf-8")
+                  contents[row.name] = raw
+
+          for rel_path, expected in manifest["public_sources"].items():
+              assert identity((repo / rel_path).read_bytes()) == expected, rel_path
+          for doc_key in ("readme", "workflow"):
+              row = manifest[doc_key]
+              assert identity((repo / row["path"]).read_bytes()) == short(row), doc_key
+
+          converged = json.loads(contents["converged-closure/guest-result.json"])
+          assert val.validate_completed_closure_receipt(converged) is True
+
+          base_commit = "7bb009337616ee54e07480a887d38ec529d28984"
+          if subprocess.run(["git", "cat-file", "-e", f"{base_commit}^{{commit}}"], capture_output=True).returncode == 0:
+              diff_out = subprocess.check_output(["git", "diff", "--name-status", base_commit, "HEAD"], text=True).splitlines()
+              for line in diff_out:
+                  status, _, _ = line.partition("\t")
+                  assert status == "A", f"Strict add-only provenance violated: {line}"
+
+          print("Verified 18 pure-text public evidence members, 37/37 lifecycle markers, 23 static rmem windows, SPI pin-40 fix, and add-only provenance.")
+          PY
