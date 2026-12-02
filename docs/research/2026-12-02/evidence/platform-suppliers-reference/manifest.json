@@ -1,0 +1,283 @@
+{
+  "archive": {
+    "bytes": 106856,
+    "path": "public-evidence.tar.gz",
+    "sha256": "25f16c816b0bfd6d371bd94828af09be4321b2b3acf8e1c42a86b6ed77214e1b"
+  },
+  "contracts": {
+    "actual_log": {
+      "bytes": 7337,
+      "sha256": "3eea46a012016a1f8261a3c8c1d8ec88412ae95e373984680765c0f47cfc2f28"
+    },
+    "fixture_runtime_qualification": false,
+    "methods": 51
+  },
+  "diagnostic_profile": "tb371fc-platform-suppliers-reference-v1",
+  "dt_contract_doc": {
+    "bytes": 10731,
+    "path": "docs/research/2026-12-02/TB371FC_PHYSICAL_DT_SUPPLIER_CONTRACT.md",
+    "sha256": "48f7f04c6ac1d918c52e24774359b459366261b463fe0dc645e3e143fed64867"
+  },
+  "executables_or_kernel_or_initrd_payloads_published": false,
+  "fixed_kernel": {
+    "image": {
+      "bytes": 41236488,
+      "path": "/build-hwen-ssd-91bf/kernel-build02-1c9330/artifacts/Image",
+      "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+    },
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "module_count": 84,
+    "qemu_board_binary": {
+      "bytes": 68988816,
+      "path": "/build-hwen-ssd-91bf/qemu-pr111-runtime01-1c9330/qemu-system-aarch64",
+      "sha256": "e73aa529d263c5e6e243679a74c0d994d110fcd4e7f115cb6bb14b7ebd68e1d8"
+    },
+    "record_initrd": {
+      "bytes": 2808927,
+      "path": "/build-hwen-ssd-91bf/fresh-minimal-record-initrd-01-1c9330/initramfs.cpio.gz",
+      "sha256": "55d9dee967569a8ba376b16114d1b5507f7ff2c016fa489a045ef5aab22f5692"
+    },
+    "runtime_dtb": {
+      "bytes": 127416,
+      "path": "/build-hwen-ssd-91bf/minimal-inputs03-1c9330/runtime-dt/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    }
+  },
+  "members": [
+    {
+      "bytes": 3768,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-reference/console.log",
+      "sha256": "27cc3147d09708a0cb156a275a796796a28d44c2c9658136bbba9d71dd6f01d5",
+      "source": {
+        "bytes": 3768,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-02-console.log",
+        "sha256": "27cc3147d09708a0cb156a275a796796a28d44c2c9658136bbba9d71dd6f01d5"
+      }
+    },
+    {
+      "bytes": 184229,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-reference/guest-result.json",
+      "sha256": "834aff76b50f4421ea3feb65e32c94a418a2170fc98a538989c528538148b78d",
+      "source": {
+        "bytes": 184229,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-02/guest-result.json",
+        "sha256": "834aff76b50f4421ea3feb65e32c94a418a2170fc98a538989c528538148b78d"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-reference/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-02-outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 54862,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-reference/serial.log",
+      "sha256": "9528154f578ff901313bd98f2724bbd95d2aefee7d01b58809b820678455e11a",
+      "source": {
+        "bytes": 54862,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-02/serial.log",
+        "sha256": "9528154f578ff901313bd98f2724bbd95d2aefee7d01b58809b820678455e11a"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-reference/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-02/001-guest-qemu.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 5653,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-without-geni-i2c/console.log",
+      "sha256": "d2e0107d1bb3dc0c18a0fb0df39d85608eceb9f4d93f4c717116f39de7a79705",
+      "source": {
+        "bytes": 5653,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-01-console.log",
+        "sha256": "d2e0107d1bb3dc0c18a0fb0df39d85608eceb9f4d93f4c717116f39de7a79705"
+      }
+    },
+    {
+      "bytes": 98612,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-without-geni-i2c/guest-result.json",
+      "sha256": "61e544e785f555ec76cdbb9e92de77366bc8af73041bc3faaa6651b4e3c7229a",
+      "source": {
+        "bytes": 98612,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-01/guest-result.json",
+        "sha256": "61e544e785f555ec76cdbb9e92de77366bc8af73041bc3faaa6651b4e3c7229a"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-without-geni-i2c/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "source": {
+        "bytes": 2,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-01-outer.exit",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "bytes": 55975,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-without-geni-i2c/serial.log",
+      "sha256": "512df203cf203fdb11f73f96f5b72504a55a759546e3be6059a1e9a314ab0d7f",
+      "source": {
+        "bytes": 55975,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-01/serial.log",
+        "sha256": "512df203cf203fdb11f73f96f5b72504a55a759546e3be6059a1e9a314ab0d7f"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "failed-without-geni-i2c/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/tank/hot/tb371fc-ct102-ssd-20261130-91bf/tb371fc-recovery-ssd-20261130-91bf-02/gemini-linux612-20261202/platform-suppliers-ref-01/001-guest-qemu.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 5643,
+      "copy_kind": "new-publication-copy-receipt",
+      "path": "publication/host-copy-result01.json",
+      "sha256": "a471717fbbe1552a4c4649f9bb7fceb0fce0731961a5e02c3a090f0b61d79e65",
+      "source": {
+        "bytes": 5643,
+        "path": "/home/ezra/gemini-linux612-20261202/staging-evidence/host-copy-result01.json",
+        "sha256": "a471717fbbe1552a4c4649f9bb7fceb0fce0731961a5e02c3a090f0b61d79e65"
+      }
+    },
+    {
+      "bytes": 7337,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/contracts51.log",
+      "sha256": "3eea46a012016a1f8261a3c8c1d8ec88412ae95e373984680765c0f47cfc2f28",
+      "source": {
+        "bytes": 7337,
+        "path": "/home/ezra/gemini-linux612-20261202/staging-evidence/contracts51.log",
+        "sha256": "3eea46a012016a1f8261a3c8c1d8ec88412ae95e373984680765c0f47cfc2f28"
+      }
+    },
+    {
+      "bytes": 27976,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/physical-dt-supplier-contract.json",
+      "sha256": "88d1e052cdbbc30167f6029255866acb8287f1479ab70888fd6adc1ac53e8ce9",
+      "source": {
+        "bytes": 27976,
+        "path": "/home/ezra/gemini-linux612-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/tb371fc_physical_dt_supplier_contract.json",
+        "sha256": "88d1e052cdbbc30167f6029255866acb8287f1479ab70888fd6adc1ac53e8ce9"
+      }
+    },
+    {
+      "bytes": 27945,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/platform-suppliers-contract-tests.py",
+      "sha256": "7f1e1435bd18acc9f739d8fae30f9d41883d9f9a8f4794fcdbac8fac2e5430fb",
+      "source": {
+        "bytes": 27945,
+        "path": "/home/ezra/gemini-linux612-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_platform_suppliers_contract.py",
+        "sha256": "7f1e1435bd18acc9f739d8fae30f9d41883d9f9a8f4794fcdbac8fac2e5430fb"
+      }
+    },
+    {
+      "bytes": 53552,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/platform-suppliers-reference-runner.py",
+      "sha256": "1b64c8da1d080d290e177d7eca3385731dffb6f6e683d93072a360bdcea366d0",
+      "source": {
+        "bytes": 53552,
+        "path": "/home/ezra/gemini-linux612-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_platform_suppliers_reference.py",
+        "sha256": "1b64c8da1d080d290e177d7eca3385731dffb6f6e683d93072a360bdcea366d0"
+      }
+    },
+    {
+      "bytes": 3985,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/qmp-inventory-fixture.json",
+      "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3",
+      "source": {
+        "bytes": 3985,
+        "path": "/home/ezra/gemini-linux612-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/fresh_minimal_qmp_cpu_inventories.json",
+        "sha256": "324a6e93ae14d7ee2e93f3ae4301afe346fee412caf78e985ada05f484528ad3"
+      }
+    }
+  ],
+  "public_sources": {
+    "scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_platform_suppliers_reference.py": {
+      "bytes": 53552,
+      "sha256": "1b64c8da1d080d290e177d7eca3385731dffb6f6e683d93072a360bdcea366d0"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_physical_dt_supplier_contract.json": {
+      "bytes": 27976,
+      "sha256": "88d1e052cdbbc30167f6029255866acb8287f1479ab70888fd6adc1ac53e8ce9"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_platform_suppliers_contract.py": {
+      "bytes": 27945,
+      "sha256": "7f1e1435bd18acc9f739d8fae30f9d41883d9f9a8f4794fcdbac8fac2e5430fb"
+    }
+  },
+  "publication_base_commit": "4b07c99e712c048fdfadba9eb10f87540c2b3518",
+  "publication_base_tree": "5b6a544ca3ba2b5162cd8f19fa17d3e76016bd33",
+  "readme": {
+    "bytes": 8837,
+    "path": "scripts/research/system-kernel/research7-rpmh-clock/README-platform-suppliers-reference.md",
+    "sha256": "119a7b11c7db3510330ff6dbf01e69e750367d9b0813e5de9e90ca9c6c4e5b79"
+  },
+  "result": {
+    "converged_reference": {
+      "markers": 9,
+      "passed": true,
+      "rpmh_regulators_configured": 40,
+      "targeted_supplier_failures": 0
+    },
+    "failed_without_geni_i2c": {
+      "markers": 5,
+      "passed": false
+    },
+    "pr60_baseline_targeted_failures": 28
+  },
+  "schema": "tb371fc-platform-suppliers-reference-public-evidence-v1",
+  "unqualified_scopes": {
+    "aop_firmware_executed": false,
+    "cache_coherence_verified": false,
+    "cmd_db_observed_bytes_captured_from_physical_device": false,
+    "default_board_profile_qualified": false,
+    "fedora_qualified": false,
+    "native_clock_power_verified": false,
+    "native_display_verified": false,
+    "native_platform_probe_verified": false,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "physical_psci_power_collapse_verified": false,
+    "pmic_adc_analog_samples_injected": false,
+    "pmic_analog_behavior_verified": false,
+    "private_key_read": false,
+    "selinux_qualified": false,
+    "ufs_storage_lun_attached": false
+  },
+  "workflow": {
+    "bytes": 7449,
+    "path": ".github/workflows/platform-suppliers-reference.yml",
+    "sha256": "2284e1afaabd96bf260c31a185c53153b381fd8219c638919108b48671467803"
+  }
+}

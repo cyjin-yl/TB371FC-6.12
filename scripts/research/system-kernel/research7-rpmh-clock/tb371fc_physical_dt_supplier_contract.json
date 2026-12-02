@@ -1,0 +1,938 @@
+{
+  "captured_utc": "2026-12-02T05:38:00Z",
+  "evidence_class": "owner-android-readonly-dt-observation-and-cross-project-comparison",
+  "linux_612_runtime_dtb": {
+    "bytes": 127416,
+    "dt_compatible": [
+      "lenovo,tb371fc",
+      "qcom,sm8250"
+    ],
+    "dt_model": "Lenovo TB371FC (Linux 6.12 display and input integration)",
+    "filename": "board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+    "reserved_memory_static_no_map_nodes": 19,
+    "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+  },
+  "physical_device_identity": {
+    "arch": "aarch64",
+    "board_codename": "kona",
+    "device_model_code": "TB371FC",
+    "dt_compatible": [
+      "qcom,kona-qrd",
+      "qcom,kona",
+      "qcom,qrd"
+    ],
+    "dt_model": "Qualcomm Technologies, Inc. kona QRD",
+    "qcom_board_id": [
+      "0x0000000b",
+      "0x00000000"
+    ],
+    "qcom_msm_id": [
+      "0x00000164",
+      "0x00020001"
+    ],
+    "reserved_memory_dynamic_size_nodes": 12,
+    "reserved_memory_static_reg_nodes": 23,
+    "reserved_memory_total_nodes": 35,
+    "running_kernel_release": "4.19.157-perf+",
+    "system_memory_reg": [
+      {
+        "base": "0x0000000080000000",
+        "size": "0x000000003bb00000"
+      },
+      {
+        "base": "0x00000000c0000000",
+        "size": "0x00000001c0000000"
+      }
+    ]
+  },
+  "reserved_memory_dynamic_pools": [
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "adsp_region",
+      "reusable": true,
+      "size": "0x00c00000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "cdsp_region",
+      "reusable": true,
+      "size": "0x00400000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "cnss_wlan_region",
+      "reusable": true,
+      "size": "0x01400000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "linux,cma",
+      "reusable": true,
+      "size": "0x02000000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": true,
+      "physical_node": "mailbox_region",
+      "reusable": false,
+      "size": "0x00020000"
+    },
+    {
+      "alignment": null,
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "mem_dump_region",
+      "reusable": true,
+      "size": "0x02800000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "qseecom_region",
+      "reusable": true,
+      "size": "0x01400000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "qseecom_ta_region",
+      "reusable": true,
+      "size": "0x01000000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "sdsp_region",
+      "reusable": true,
+      "size": "0x00800000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "secure_display_region",
+      "reusable": true,
+      "size": "0x0a400000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "sp_region",
+      "reusable": true,
+      "size": "0x01000000"
+    },
+    {
+      "alignment": "0x00400000",
+      "compatible": [
+        "shared-dma-pool"
+      ],
+      "no_map": false,
+      "physical_node": "user_contig_region",
+      "reusable": true,
+      "size": "0x01000000"
+    }
+  ],
+  "reserved_memory_static_regions": [
+    {
+      "base": "0x80000000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@80000000",
+      "physical_compatible": [],
+      "physical_no_map": true,
+      "physical_node": "hyp_region@80000000",
+      "role": "EL2 hypervisor / HYP carveout",
+      "size": "0x00600000"
+    },
+    {
+      "base": "0x80700000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@80700000",
+      "physical_compatible": [],
+      "physical_no_map": true,
+      "physical_node": "xbl_aop_region@80700000",
+      "role": "XBL / AOP firmware RAM",
+      "size": "0x00160000"
+    },
+    {
+      "base": "0x80860000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@80860000",
+      "physical_compatible": [
+        "qcom,cmd-db"
+      ],
+      "physical_no_map": true,
+      "physical_node": "reserved-memory@80860000",
+      "role": "Qualcomm Command DB shared dictionary (128 KiB)",
+      "size": "0x00020000"
+    },
+    {
+      "base": "0x80880000",
+      "linux_612_no_map": null,
+      "linux_612_node": null,
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "res_xbl_uefi_log_region@80880000",
+      "role": "XBL UEFI boot log buffer (absent in sealed 6.12 DTB)",
+      "size": "0x00014000"
+    },
+    {
+      "base": "0x80900000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@80900000",
+      "physical_compatible": [],
+      "physical_no_map": true,
+      "physical_node": "smem_region@80900000",
+      "role": "Qualcomm SMEM shared memory heap (2 MiB)",
+      "size": "0x00200000"
+    },
+    {
+      "base": "0x80b00000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@80b00000",
+      "physical_compatible": [],
+      "physical_no_map": true,
+      "physical_node": "removed_region@80b00000",
+      "role": "TrustZone / secure firmware removed carveout (83 MiB)",
+      "size": "0x05300000"
+    },
+    {
+      "base": "0x86200000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@86200000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_camera_region@86200000",
+      "role": "Camera ICP PIL firmware",
+      "size": "0x00500000"
+    },
+    {
+      "base": "0x86700000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@86700000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_wlan_fw_region@86700000",
+      "role": "WLAN firmware carveout",
+      "size": "0x00100000"
+    },
+    {
+      "base": "0x86800000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@86800000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_ipa_fw_region@86800000",
+      "role": "IPA uC firmware",
+      "size": "0x00010000"
+    },
+    {
+      "base": "0x86810000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@86810000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_ipa_gsi_region@86810000",
+      "role": "IPA GSI firmware",
+      "size": "0x0000a000"
+    },
+    {
+      "base": "0x8681a000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@8681a000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_gpu_region@8681a000",
+      "role": "Adreno zap shader PIL region",
+      "size": "0x00002000"
+    },
+    {
+      "base": "0x86900000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@86900000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_npu_region@86900000",
+      "role": "NPU PIL firmware",
+      "size": "0x00500000"
+    },
+    {
+      "base": "0x86e00000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@86e00000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_video_region@86e00000",
+      "role": "Venus video PIL firmware",
+      "size": "0x00500000"
+    },
+    {
+      "base": "0x87300000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@87300000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_cvp_region@87300000",
+      "role": "CVP PIL firmware",
+      "size": "0x00500000"
+    },
+    {
+      "base": "0x87800000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@87800000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_cdsp_region@87800000",
+      "role": "CDSP PIL firmware",
+      "size": "0x01400000"
+    },
+    {
+      "base": "0x88c00000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@88c00000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_slpi_region@88c00000",
+      "role": "SLPI PIL firmware",
+      "size": "0x01500000"
+    },
+    {
+      "base": "0x8a100000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@8a100000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_adsp_region@8a100000",
+      "role": "ADSP PIL firmware",
+      "size": "0x01d00000"
+    },
+    {
+      "base": "0x8be00000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@8be00000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "pil_spss_region@8be00000",
+      "role": "SPSS PIL firmware",
+      "size": "0x00100000"
+    },
+    {
+      "base": "0x8bf00000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@8bf00000",
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "cdsp_secure_heap@8bf00000",
+      "role": "CDSP secure heap",
+      "size": "0x04600000"
+    },
+    {
+      "base": "0x9c000000",
+      "linux_612_no_map": true,
+      "linux_612_node": "/reserved-memory/memory@9c000000",
+      "physical_compatible": [],
+      "physical_no_map": false,
+      "physical_node": "cont_splash_region@9c000000",
+      "role": "Bootloader continuous splash / simpledrm framebuffer (35 MiB)",
+      "size": "0x02300000"
+    },
+    {
+      "base": "0x9c000000",
+      "linux_612_no_map": null,
+      "linux_612_node": null,
+      "physical_compatible": [],
+      "physical_no_map": false,
+      "physical_node": "disp_rdump_region@9c000000",
+      "role": "Overlapping downstream display ramdump alias inside splash region",
+      "size": "0x00800000"
+    },
+    {
+      "base": "0x9e300000",
+      "linux_612_no_map": null,
+      "linux_612_node": null,
+      "physical_compatible": [],
+      "physical_no_map": false,
+      "physical_node": "dfps_data_region@9e300000",
+      "role": "Dynamic FPS bootloader handoff page (absent in sealed 6.12 DTB)",
+      "size": "0x00100000"
+    },
+    {
+      "base": "0xb0000000",
+      "linux_612_no_map": null,
+      "linux_612_node": null,
+      "physical_compatible": [
+        "removed-dma-pool"
+      ],
+      "physical_no_map": true,
+      "physical_node": "boot_log_region@0",
+      "role": "Downstream bootloader log buffer (absent in sealed 6.12 DTB)",
+      "size": "0x00080000"
+    }
+  ],
+  "schema": "tb371fc-physical-dt-platform-supplier-contract-v1",
+  "scope_flags": {
+    "default_qemu_board_profile_qualified": false,
+    "physical_dt_readonly_observed": true,
+    "physical_firmware_payloads_dumped": false,
+    "physical_linux_612_boot_tested": false,
+    "physical_partitions_modified": false,
+    "physical_registers_sampled": false,
+    "sensitive_identifiers_included": false
+  },
+  "supplier_interfaces": [
+    {
+      "converged_probe_outcome": "Probes cleanly with 98 synthetic reference resources; unblocks rpmh-rsc, clk-rpmh, rpmhpd, qcom-rpmh-regulator, icc-rpmh and gcc-sm8250",
+      "cross_project_contract": "TB371FC-6.12, qemu-tb371fc and UniXNU-tb371fc share exact 0x80860000/0x20000 no-map CommandDB physical aperture; synthetic QEMU payload is not captured physical CommandDB bytes",
+      "id": "cmd-db",
+      "linux_612_compatible": [
+        "qcom,cmd-db"
+      ],
+      "linux_612_dt_path": "/reserved-memory/memory@80860000",
+      "linux_612_reg": [
+        {
+          "base": "0x80860000",
+          "size": "0x00020000"
+        }
+      ],
+      "paused_pmemsave": {
+        "address": 2156265472,
+        "address_hex": "0x80860000",
+        "bytes": 131072,
+        "sha256": "416efcf69817cc7b0465a33724bace31e576040b3ec775e0a184a2d051f8c6f8"
+      },
+      "physical_compatible": [
+        "qcom,cmd-db"
+      ],
+      "physical_driver": "cmd-db",
+      "physical_dt_path": "/reserved-memory/reserved-memory@80860000",
+      "physical_reg": [
+        {
+          "base": "0x80860000",
+          "size": "0x00020000"
+        }
+      ],
+      "pr60_probe_outcome": "cmd-db 80860000.memory: Invalid Command DB Magic / error -22",
+      "qemu_tb371fc_opt_in": [
+        "-M",
+        "tb371fc,rpmh-profile=reference,rpmh-boot-configured=on",
+        "-global",
+        "qcom-sm8250-rpmh.reference-wait-mask-reserved=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Probes cleanly against empty SMEM v12 global allocator with hwlock index 3",
+      "cross_project_contract": "Physical and 6.12 DT share 0x80900000/0x200000 no-map SMEM region and TCSR hwlock 3; reference-empty omits socinfo/GLINK/SMP2P remote peers",
+      "id": "smem",
+      "linux_612_compatible": [
+        "qcom,smem"
+      ],
+      "linux_612_dt_path": "/smem",
+      "linux_612_reg": [
+        {
+          "base": "0x80900000",
+          "size": "0x00200000",
+          "via": "memory-region -> /reserved-memory/memory@80900000"
+        }
+      ],
+      "paused_pmemsave": {
+        "address": 2156920832,
+        "address_hex": "0x80900000",
+        "bytes": 2097152,
+        "sha256": "ffb04af24ae4463ce841fee8f340ae0b1da5c7c72d102784a8689bc1cd904a3d"
+      },
+      "physical_compatible": [
+        "qcom,smem"
+      ],
+      "physical_driver": "qcom-smem",
+      "physical_dt_path": "/soc/qcom,smem",
+      "physical_reg": [
+        {
+          "base": "0x80900000",
+          "size": "0x00200000",
+          "via": "memory-region -> smem_region@80900000"
+        }
+      ],
+      "pr60_probe_outcome": "qcom-smem smem: SMEM is not initialized by SBL / error -22",
+      "qemu_tb371fc_opt_in": [
+        "-M",
+        "tb371fc,smem-profile=reference-empty",
+        "-global",
+        "qcom-tcsr-mutex.boot-unlocked-reference=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Supplies unlocked reference mutex required by smem-profile=reference-empty",
+      "cross_project_contract": "Downstream 4.19 wraps 0x01f40000 (0x20000) via syscon; mainline 6.12 binds direct MMIO 0x01f40000 (0x40000)",
+      "id": "tcsr-mutex",
+      "linux_612_compatible": [
+        "qcom,tcsr-mutex"
+      ],
+      "linux_612_dt_path": "/soc@0/hwlock@1f40000",
+      "linux_612_reg": [
+        {
+          "base": "0x01f40000",
+          "size": "0x00040000"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,tcsr-mutex",
+        "syscon"
+      ],
+      "physical_driver": "qcom_hwspinlock",
+      "physical_dt_path": "/soc/hwlock + /soc/syscon@1f40000",
+      "physical_reg": [
+        {
+          "base": "0x01f40000",
+          "size": "0x00020000"
+        }
+      ],
+      "pr60_probe_outcome": "Probed without unlocked SMEM handoff opt-in",
+      "qemu_tb371fc_opt_in": [
+        "-global",
+        "qcom-tcsr-mutex.boot-unlocked-reference=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Probes MAIL-v1 descriptor cleanly and answers QDSS clock/power votes (values 0/1)",
+      "cross_project_contract": "Physical 4.19 maps full 4 KiB MSGRAM at 0x0c300000; 6.12 maps first 1 KiB window via IPCC client/signal",
+      "id": "aoss-qmp",
+      "linux_612_compatible": [
+        "qcom,sm8250-aoss-qmp",
+        "qcom,aoss-qmp"
+      ],
+      "linux_612_dt_path": "/soc@0/power-management@c300000",
+      "linux_612_reg": [
+        {
+          "base": "0x0c300000",
+          "size": "0x00000400"
+        }
+      ],
+      "paused_pmemsave": {
+        "address": 204472320,
+        "address_hex": "0x0c300000",
+        "bytes": 4096,
+        "sha256": "7710db6e1ce6a491cfcc437385464af84fa2bcf272c65575171d88f7dd4fa2a4"
+      },
+      "physical_compatible": [
+        "qcom,qmp-mbox",
+        "qcom,aop-qmp-clk"
+      ],
+      "physical_driver": "qmp_mbox + qmp-aop-clk",
+      "physical_dt_path": "/soc/qcom,qmp-aop@c300000 + /soc/qcom,aopclk",
+      "physical_reg": [
+        {
+          "base": "0x0c300000",
+          "size": "0x00001000"
+        }
+      ],
+      "pr60_probe_outcome": "qcom_aoss_qmp c300000.power-management: QMP magic doesn't match / error -22",
+      "qemu_tb371fc_opt_in": [
+        "-M",
+        "tb371fc,aop-profile=reference-qdss-vote"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Delivers AOP QMP mailbox doorbell notifications",
+      "cross_project_contract": "Identical 0x00408000/0x1000 MMIO window across Android 4.19, Linux 6.12, QEMU and UniXNU",
+      "id": "ipcc",
+      "linux_612_compatible": [
+        "qcom,sm8250-ipcc",
+        "qcom,ipcc"
+      ],
+      "linux_612_dt_path": "/soc@0/mailbox@408000",
+      "linux_612_reg": [
+        {
+          "base": "0x00408000",
+          "size": "0x00001000"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,ipcc"
+      ],
+      "physical_driver": "qcom-ipcc",
+      "physical_dt_path": "/soc/qcom,ipcc@408000",
+      "physical_reg": [
+        {
+          "base": "0x00408000",
+          "size": "0x00001000"
+        }
+      ],
+      "pr60_probe_outcome": "Probed cleanly",
+      "qemu_tb371fc_opt_in": [
+        "always-present on tb371fc board"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Probes DRV2 cleanly; clk-rpmh supplies 19.2 MHz bi_tcxo and qcom-rpmh-regulator configures 40 rails across pm8150, pm8150l and pm8009",
+      "cross_project_contract": "Identical DRV0..2 layout (0x18200000..0x1822ffff, drv-id 2); physical tablet leaves PM8009 camera rails unbound at idle while 6.12 binds regulators-2",
+      "id": "rpmh-rsc",
+      "linux_612_compatible": [
+        "qcom,rpmh-rsc"
+      ],
+      "linux_612_dt_path": "/soc@0/rsc@18200000",
+      "linux_612_reg": [
+        {
+          "base": "0x18200000",
+          "name": "drv-0",
+          "size": "0x00010000"
+        },
+        {
+          "base": "0x18210000",
+          "name": "drv-1",
+          "size": "0x00010000"
+        },
+        {
+          "base": "0x18220000",
+          "name": "drv-2",
+          "size": "0x00010000"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,rpmh-rsc"
+      ],
+      "physical_driver": "rpmh + clk-rpmh + qcom,rpmh-regulator (PM8009 ldof1..7/smpf1..2 unbound on 4.19)",
+      "physical_dt_path": "/soc/rsc@18200000",
+      "physical_reg": [
+        {
+          "base": "0x18200000",
+          "name": "drv-0",
+          "size": "0x00010000"
+        },
+        {
+          "base": "0x18210000",
+          "name": "drv-1",
+          "size": "0x00010000"
+        },
+        {
+          "base": "0x18220000",
+          "name": "drv-2",
+          "size": "0x00010000"
+        }
+      ],
+      "pr60_probe_outcome": "Deferred/blocked because cmd-db failed with -22; 0 RPMh regulators registered",
+      "qemu_tb371fc_opt_in": [
+        "-M",
+        "tb371fc,rpmh-profile=reference,rpmh-boot-configured=on",
+        "-global",
+        "qcom-sm8250-rpmh.reference-wait-mask-reserved=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Retained clean probe under explicit reference-version=0x20000",
+      "cross_project_contract": "Identical PDC base (0x0b220000/0x30000) + SPI config window (0x17c000f0/0x60); physical silicon PDC version register was not read",
+      "id": "pdc",
+      "linux_612_compatible": [
+        "qcom,sm8250-pdc",
+        "qcom,pdc"
+      ],
+      "linux_612_dt_path": "/soc@0/interrupt-controller@b220000",
+      "linux_612_reg": [
+        {
+          "base": "0x0b220000",
+          "size": "0x00030000"
+        },
+        {
+          "base": "0x17c000f0",
+          "size": "0x00000060"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,kona-pdc"
+      ],
+      "physical_driver": "qcom-pdc",
+      "physical_dt_path": "/soc/interrupt-controller@b220000",
+      "physical_reg": [
+        {
+          "base": "0x0b220000",
+          "size": "0x00030000"
+        },
+        {
+          "base": "0x17c000f0",
+          "size": "0x00000060"
+        }
+      ],
+      "pr60_probe_outcome": "Probed under explicit reference-version=0x20000",
+      "qemu_tb371fc_opt_in": [
+        "-global",
+        "qcom-pdc.reference-version=0x20000"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Retained clean 4-bank + broadcast probe under explicit enabled-reference=on",
+      "cross_project_contract": "Downstream 4.19 declares one contiguous 0x1d0000 aperture covering banks 0..3; mainline 6.12 splits 4x 0x50000 banks at 0x80000 stride plus 0x09600000 broadcast",
+      "id": "llcc",
+      "linux_612_compatible": [
+        "qcom,sm8250-llcc"
+      ],
+      "linux_612_dt_path": "/soc@0/system-cache-controller@9200000",
+      "linux_612_reg": [
+        {
+          "base": "0x09200000",
+          "name": "llcc0_base",
+          "size": "0x00050000"
+        },
+        {
+          "base": "0x09280000",
+          "name": "llcc1_base",
+          "size": "0x00050000"
+        },
+        {
+          "base": "0x09300000",
+          "name": "llcc2_base",
+          "size": "0x00050000"
+        },
+        {
+          "base": "0x09380000",
+          "name": "llcc3_base",
+          "size": "0x00050000"
+        },
+        {
+          "base": "0x09600000",
+          "name": "llcc_broadcast_base",
+          "size": "0x00050000"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,llcc-v2"
+      ],
+      "physical_driver": "kona-llcc",
+      "physical_dt_path": "/soc/cache-controller@9200000",
+      "physical_reg": [
+        {
+          "base": "0x09200000",
+          "name": "llcc_base",
+          "size": "0x001d0000"
+        },
+        {
+          "base": "0x09600000",
+          "name": "llcc_broadcast_base",
+          "size": "0x00050000"
+        }
+      ],
+      "pr60_probe_outcome": "Probed under explicit enabled-reference=on",
+      "qemu_tb371fc_opt_in": [
+        "-global",
+        "qcom-sm8250-llcc.enabled-reference=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Arbiter v5, 4x qcom-spmi-gpio, rtc-pm8xxx (rtc0), 3x spmi-temp-alarm, qcom-usb-vbus-regulator and 3x qcom-spmi-adc5 digital IRQ probe cleanly; ADC5 retains Invalid data:0x8000 without synthetic analog samples",
+      "cross_project_contract": "Identical 5-window SPMI v5 MMIO layout; physical DT adds unused SDX55 companion pmxprairie@8,9 nodes absent in 6.12 DTB",
+      "id": "spmi-pmic-arb",
+      "linux_612_compatible": [
+        "qcom,spmi-pmic-arb"
+      ],
+      "linux_612_dt_path": "/soc@0/spmi@c440000",
+      "linux_612_pmic_sids": [
+        "pm8150@0",
+        "pm8150@1",
+        "pm8150b@2",
+        "pm8150b@3",
+        "pm8150l@4",
+        "pm8150l@5",
+        "pm8009@a",
+        "pm8009@b"
+      ],
+      "linux_612_reg": [
+        {
+          "base": "0x0c440000",
+          "name": "core",
+          "size": "0x00001100"
+        },
+        {
+          "base": "0x0c600000",
+          "name": "chnls",
+          "size": "0x02000000"
+        },
+        {
+          "base": "0x0e600000",
+          "name": "obsrvr",
+          "size": "0x00100000"
+        },
+        {
+          "base": "0x0e700000",
+          "name": "intr",
+          "size": "0x000a0000"
+        },
+        {
+          "base": "0x0c40a000",
+          "name": "cnfg",
+          "size": "0x00026000"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,spmi-pmic-arb"
+      ],
+      "physical_driver": "spmi_pmic_arb",
+      "physical_dt_path": "/soc/qcom,spmi@c440000",
+      "physical_pmic_sids": [
+        "pm8150@0",
+        "pm8150@1",
+        "pm8150b@2",
+        "pm8150b@3",
+        "pm8150l@4",
+        "pm8150l@5",
+        "pmxprairie@8",
+        "pmxprairie@9",
+        "pm8009@a",
+        "pm8009@b"
+      ],
+      "physical_reg": [
+        {
+          "base": "0x0c440000",
+          "name": "core",
+          "size": "0x00001100"
+        },
+        {
+          "base": "0x0c600000",
+          "name": "chnls",
+          "size": "0x02000000"
+        },
+        {
+          "base": "0x0e600000",
+          "name": "obsrvr",
+          "size": "0x00100000"
+        },
+        {
+          "base": "0x0e700000",
+          "name": "intr",
+          "size": "0x000a0000"
+        },
+        {
+          "base": "0x0c40a000",
+          "name": "cnfg",
+          "size": "0x00026000"
+        }
+      ],
+      "pr60_probe_outcome": "Arbiter v5 probed, but 4x qcom-spmi-gpio failed read 0x4, rtc-pm8xxx/spmi-temp-alarm/qcom-spmi-adc5 failed IRQ xlate (-19/-ENXIO), and qcom-usb-vbus-regulator failed (-19)",
+      "qemu_tb371fc_opt_in": [
+        "-M",
+        "tb371fc,spmi-profile=reference,usb-reference=on",
+        "-global",
+        "qcom-spmi-pmic-arb.io-reference=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Both extended StateIDs 0x40000004 and 0x4100c244 accepted via platform-coordinated retained-standby downgrade with GIC WakeRequest",
+      "cross_project_contract": "Virtual standby downgrade satisfies Linux 6.12 PSCI domain negotiation without claiming physical power collapse",
+      "id": "psci-cpuidle",
+      "linux_612_compatible": [
+        "arm,psci-1.0"
+      ],
+      "linux_612_dt_path": "/psci",
+      "linux_612_reg": [],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "arm,psci-1.0"
+      ],
+      "physical_driver": "psci-cpuidle",
+      "physical_dt_path": "/psci",
+      "physical_reg": [],
+      "pr60_probe_outcome": "psci-cpuidle-domain failed with -12 (0x4100c244) and psci-cpuidle failed with -22 (0x40000004)",
+      "qemu_tb371fc_opt_in": [
+        "-M",
+        "tb371fc,psci-cpuidle-reference=on"
+      ]
+    },
+    {
+      "converged_probe_outcome": "Probes cleanly without inventing unmeasured GPU fuse bytes",
+      "cross_project_contract": "Downstream 4.19 maps 0x00780000..0x00784fff; mainline 6.12 maps corrected shadow 0x00784000..0x007848fe",
+      "id": "qfprom",
+      "linux_612_compatible": [
+        "qcom,sm8250-qfprom",
+        "qcom,qfprom"
+      ],
+      "linux_612_dt_path": "/soc@0/efuse@784000",
+      "linux_612_reg": [
+        {
+          "base": "0x00784000",
+          "size": "0x000008ff"
+        }
+      ],
+      "paused_pmemsave": null,
+      "physical_compatible": [
+        "qcom,qfprom"
+      ],
+      "physical_driver": "qcom,qfprom",
+      "physical_dt_path": "/soc/qfprom@780000",
+      "physical_reg": [
+        {
+          "base": "0x00780000",
+          "size": "0x00005000"
+        }
+      ],
+      "pr60_probe_outcome": "Probed cleanly without synthetic fuse words",
+      "qemu_tb371fc_opt_in": [
+        "default unseeded (qfprom-gpu-enabled remains off unless explicit speed-bin/isense words supplied)"
+      ]
+    }
+  ]
+}

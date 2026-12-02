@@ -1,0 +1,144 @@
+name: Platform suppliers reference contracts and evidence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/platform-suppliers-reference.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/run_fresh_minimal_record_platform_suppliers_reference.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_platform_suppliers_contract.py'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/tb371fc_physical_dt_supplier_contract.json'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/README-platform-suppliers-reference.md'
+      - 'docs/research/2026-12-02/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  platform-suppliers-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run pure contract, probe-convergence and physical-DT unit tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_fresh_minimal_platform_suppliers_contract.py -v
+      - name: Verify public evidence archive, add-only provenance and leak hygiene
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, importlib.util, io, json, re, subprocess, tarfile
+
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+          def short(row):
+              return {k: row[k] for k in ("bytes", "sha256")}
+
+          repo = Path(".")
+          r7 = repo / "scripts/research/system-kernel/research7-rpmh-clock"
+          ev_root = repo / "docs/research/2026-12-02/evidence/platform-suppliers-reference"
+
+          spec = importlib.util.spec_from_file_location(
+              "platform_suppliers_ci",
+              r7 / "run_fresh_minimal_record_platform_suppliers_reference.py",
+          )
+          mod = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+
+          manifest = json.loads((ev_root / "manifest.json").read_bytes())
+          assert manifest["schema"] == "tb371fc-platform-suppliers-reference-public-evidence-v1"
+          assert manifest["publication_base_commit"] == "4b07c99e712c048fdfadba9eb10f87540c2b3518"
+          assert manifest["executables_or_kernel_or_initrd_payloads_published"] is False
+          assert all(v is False for v in manifest["unqualified_scopes"].values())
+
+          archive = (ev_root / "public-evidence.tar.gz").read_bytes()
+          assert identity(archive) == short(manifest["archive"])
+
+          entries = {row["path"]: row for row in manifest["members"]}
+          assert len(entries) == len(manifest["members"]) == 16
+
+          token_re = re.compile(br"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})")
+          key_re = re.compile(br"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+          mac_re = re.compile(br"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
+
+          contents = {}
+          with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+              rows = tar.getmembers()
+              assert len(rows) == 16 and [r.name for r in rows] == sorted(entries)
+              for row in rows:
+                  p = PurePosixPath(row.name)
+                  assert not p.is_absolute() and ".." not in p.parts and str(p) == row.name
+                  assert row.isfile() and row.uid == row.gid == row.mtime == 0 and row.mode == 0o600
+                  assert row.linkname == "" and row.uname == row.gname == "" and not row.pax_headers
+                  raw = tar.extractfile(row).read()
+                  assert row.size == len(raw) and identity(raw) == short(entries[row.name])
+                  assert not raw.startswith(b"\x7fELF")
+                  if not row.name.endswith("contract-tests.py"):
+                      assert key_re.search(raw) is None
+                      assert mac_re.search(raw) is None
+                  assert token_re.search(raw) is None
+                  raw.decode("utf-8")
+                  contents[row.name] = raw
+
+          for rel_path, expected in manifest["public_sources"].items():
+              raw = (repo / rel_path).read_bytes()
+              assert identity(raw) == expected, rel_path
+
+          for doc_key in ("readme", "dt_contract_doc", "workflow"):
+              row = manifest[doc_key]
+              assert identity((repo / row["path"]).read_bytes()) == short(row), doc_key
+
+          failed = json.loads(contents["failed-without-geni-i2c/guest-result.json"])
+          assert failed["passed"] is False and failed["complete"] is False
+          assert len(failed["markers"]) == 5
+          assert b"geni_i2c_probe+0x2d8/0x630" in contents["failed-without-geni-i2c/serial.log"]
+          assert contents["failed-without-geni-i2c/outer.exit"] == b"1\n"
+
+          converged = json.loads(contents["converged-reference/guest-result.json"])
+          assert mod.validate_completed_platform_suppliers_receipt(converged) is True
+          assert identity(contents["converged-reference/serial.log"]) == short(converged["serial"])
+          assert identity(contents["converged-reference/stderr.log"]) == short(converged["stderr"])
+          assert contents["converged-reference/outer.exit"] == b"0\n"
+          assert contents["converged-reference/stderr.log"] == b""
+
+          pr60_arch = (repo / "docs/research/2026-12-01/evidence/minimal-record-logging/public-evidence.tar.gz").read_bytes()
+          with tarfile.open(fileobj=io.BytesIO(pr60_arch), mode="r:gz") as tf:
+              pr60_serial = tf.extractfile("reference/serial.log").read()
+
+          pr60_audit = mod.audit_serial_probe_convergence(pr60_serial)
+          conv_audit = mod.audit_serial_probe_convergence(contents["converged-reference/serial.log"])
+          cmp_summary = mod.validate_converged_serial_audit(pr60_audit, conv_audit)
+          assert cmp_summary == {
+              "pr60_targeted_failure_lines": 28,
+              "converged_targeted_failure_lines": 0,
+              "pr60_rpmh_regulator_count": 0,
+              "converged_rpmh_regulator_count": 40,
+              "converged_all_targeted_suppliers": True,
+          }
+
+          dt_contract = json.loads((r7 / "tb371fc_physical_dt_supplier_contract.json").read_bytes())
+          assert mod.validate_physical_dt_supplier_contract(dt_contract) == {
+              "physical_reserved_memory_nodes": 35,
+              "linux_612_reserved_memory_nodes": 19,
+              "supplier_interface_count": 11,
+          }
+
+          base_check = subprocess.run(
+              ["git", "cat-file", "-e", "4b07c99e712c048fdfadba9eb10f87540c2b3518^{commit}"],
+              capture_output=True,
+          )
+          if base_check.returncode == 0:
+              diff_out = subprocess.check_output(
+                  ["git", "diff", "--name-status", "4b07c99e712c048fdfadba9eb10f87540c2b3518", "HEAD"],
+                  text=True,
+              ).splitlines()
+              for line in diff_out:
+                  status, _, path = line.partition("\t")
+                  assert status == "A", f"Strict add-only provenance violated: {line}"
+
+          print("Verified 16 public archive members, 28->0 supplier convergence, 40 RPMh rails, physical DT contract, scope honesty and add-only provenance.")
+          PY
