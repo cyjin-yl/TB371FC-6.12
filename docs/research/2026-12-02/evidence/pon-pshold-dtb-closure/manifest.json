@@ -1,0 +1,333 @@
+{
+  "archive": {
+    "bytes": 152587,
+    "path": "public-evidence.tar.gz",
+    "sha256": "1712552a89b0e19c410664d55b9b54b54bf131f94141405c9b90b6247d2eeae9"
+  },
+  "diagnostic_profile": "tb371fc-pon-pshold-dtb-closure-v1",
+  "executables_or_kernel_or_initrd_or_dtb_payloads_published": false,
+  "fixed_inputs_and_derived_media": {
+    "base_runtime_dtb": {
+      "bytes": 127416,
+      "path": "/build-hwen-ssd-91bf/minimal-inputs03-1c9330/runtime-dt/board-model-geni-console-rpmh-cx-hwen-v1.dtb",
+      "sha256": "80e2d71e7c8294dfb0c07d22119359aed3eee7d2a4e019e96988067bc97eb476"
+    },
+    "derived_runtime_dtb": {
+      "bytes": 128113,
+      "path": "/build-hwen-ssd-91bf/gemini-linux612-r2-20261202/pon-rmem-spi-dt-03/board-model-geni-console-rpmh-cx-hwen-pon-rmem-spi-v1.dtb",
+      "sha256": "980b38ac45e60aa45f1a3d2471e4381a200f52a20ac17c904df5585b8177d5cc"
+    },
+    "kernel_image": {
+      "bytes": 41236488,
+      "path": "/build-hwen-ssd-91bf/kernel-build02-1c9330/artifacts/Image",
+      "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+    },
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "lifecycle_initrd": {
+      "bytes": 2811132,
+      "path": "/build-hwen-ssd-91bf/gemini-linux612-r2-20261202/pon-pshold-initrd-08/initramfs.cpio.gz",
+      "sha256": "dfd025c566bf2a4061e11335d19f00cdb62418995ede7f2262a8e560ee8636c2"
+    },
+    "module_count": 84,
+    "qemu_pr115_board_binary": {
+      "path": "/build-hwen-ssd-91bf/gemini-linux612-r2-20261202/qemu-pr115-runtime01/qemu-system-aarch64",
+      "sha256": "c859787217ad72102fd0eb8e0f6bfb8e331200d41ea6f0aad56fcf3143566cda",
+      "upstream_merge_commit": "de9a574d92997c2902fad83e51a95cd336df862d",
+      "upstream_pr": 115
+    }
+  },
+  "members": [
+    {
+      "bytes": 4041,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/console.log",
+      "sha256": "fa9da10bbd19219634a2a801f9767cf37648658a95076b9c5fe8be2a8dd9c322",
+      "source": {
+        "bytes": 4041,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/logs/run13.console.log",
+        "sha256": "fa9da10bbd19219634a2a801f9767cf37648658a95076b9c5fe8be2a8dd9c322"
+      }
+    },
+    {
+      "bytes": 117562,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/guest-result.json",
+      "sha256": "ddc72c946351c2336d156006a504ba84919e24c1f182fbc0677da4d81b5a4089",
+      "source": {
+        "bytes": 117562,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/staging-evidence/pon-pshold-closure-run-13/guest-result.json",
+        "sha256": "ddc72c946351c2336d156006a504ba84919e24c1f182fbc0677da4d81b5a4089"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/logs/run13.outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 259528,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/serial.log",
+      "sha256": "03ead4da076444fb475a8632fa2ef9c4812747c58a8ab48ec4a0eba7df668be9",
+      "source": {
+        "bytes": 259528,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/staging-evidence/pon-pshold-closure-run-13/serial.log",
+        "sha256": "03ead4da076444fb475a8632fa2ef9c4812747c58a8ab48ec4a0eba7df668be9"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/staging-evidence/pon-pshold-closure-run-13/001-guest-qemu.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 6823,
+      "copy_kind": "exact-original-text-copy",
+      "path": "derived-dtb/dt-result.json",
+      "sha256": "3690def560be3cf997c3974d55272776f6e8bd64bfa47ccd4fba359087b256c8",
+      "source": {
+        "bytes": 6823,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/staging-evidence/pon-rmem-spi-dt-03/dt-result.json",
+        "sha256": "3690def560be3cf997c3974d55272776f6e8bd64bfa47ccd4fba359087b256c8"
+      }
+    },
+    {
+      "bytes": 2200,
+      "copy_kind": "exact-original-text-copy",
+      "path": "lifecycle-initrd/console.log",
+      "sha256": "fb68599395d03f4db758eadf5beefb8b242f0273110db1fa5e10962c5889388e",
+      "source": {
+        "bytes": 2200,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/logs/initrd08.console.log",
+        "sha256": "fb68599395d03f4db758eadf5beefb8b242f0273110db1fa5e10962c5889388e"
+      }
+    },
+    {
+      "bytes": 223864,
+      "copy_kind": "exact-original-text-copy",
+      "path": "lifecycle-initrd/initrd-result.json",
+      "sha256": "0d54325bcb5bb21e5029c15bfbce8f9c15cb5deadc3f568b9b1b3299380efdf1",
+      "source": {
+        "bytes": 223864,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/staging-evidence/pon-pshold-initrd-08/initrd-result.json",
+        "sha256": "0d54325bcb5bb21e5029c15bfbce8f9c15cb5deadc3f568b9b1b3299380efdf1"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "lifecycle-initrd/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/logs/initrd08.outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 6431,
+      "copy_kind": "exact-original-text-copy",
+      "path": "pre-cpuidle-timeout/console.log",
+      "sha256": "6cb4988c3b70d4cb296796fbc3f0cc83283cab18999c960c603427b478fefa86",
+      "source": {
+        "bytes": 6431,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/logs/run12.console.log",
+        "sha256": "6cb4988c3b70d4cb296796fbc3f0cc83283cab18999c960c603427b478fefa86"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "pre-cpuidle-timeout/outer.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "source": {
+        "bytes": 2,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/logs/run12.outer.exit",
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      }
+    },
+    {
+      "bytes": 20741,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/build_pon_pshold_lifecycle_initrd.py",
+      "sha256": "8e0b570982e1b6f37737fe1632e387706aa3f3a01c63f706a4f67ce29565c397",
+      "source": {
+        "bytes": 20741,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/build_pon_pshold_lifecycle_initrd.py",
+        "sha256": "8e0b570982e1b6f37737fe1632e387706aa3f3a01c63f706a4f67ce29565c397"
+      }
+    },
+    {
+      "bytes": 17869,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/derive_pon_pshold_rmem_spi_dtb.py",
+      "sha256": "e9b35e298dec02aa14b5538daecc393e9b1b21c79dc0fabcee4ce3298f670a46",
+      "source": {
+        "bytes": 17869,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/derive_pon_pshold_rmem_spi_dtb.py",
+        "sha256": "e9b35e298dec02aa14b5538daecc393e9b1b21c79dc0fabcee4ce3298f670a46"
+      }
+    },
+    {
+      "bytes": 17167,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/pon_pshold_closure_validators.py",
+      "sha256": "c70a63e8ab42043d8b1bb511084e97235edfd1a02b4e335607ffff69d9f8456e",
+      "source": {
+        "bytes": 17167,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/pon_pshold_closure_validators.py",
+        "sha256": "c70a63e8ab42043d8b1bb511084e97235edfd1a02b4e335607ffff69d9f8456e"
+      }
+    },
+    {
+      "bytes": 19935,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/pon_pshold_lifecycle_init.c",
+      "sha256": "39ba32a3505407f1cfdeb201241f8f7f52c2ea6c3baa9b8edeb39b51c6813bdc",
+      "source": {
+        "bytes": 19935,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/pon_pshold_lifecycle_init.c",
+        "sha256": "39ba32a3505407f1cfdeb201241f8f7f52c2ea6c3baa9b8edeb39b51c6813bdc"
+      }
+    },
+    {
+      "bytes": 21455,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/run_pon_pshold_lifecycle_and_dtb_closure.py",
+      "sha256": "ac23b9887c6561bfc403b64475bf6d0d6989336ad258536258718db084ad87b3",
+      "source": {
+        "bytes": 21455,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/run_pon_pshold_lifecycle_and_dtb_closure.py",
+        "sha256": "ac23b9887c6561bfc403b64475bf6d0d6989336ad258536258718db084ad87b3"
+      }
+    },
+    {
+      "bytes": 3341,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/tb371fc_pon_pshold_dtb_closure_contract.json",
+      "sha256": "7beb5849b3b14c703bbabe513267f5b6540e8daaebb60362819f2df0de8ede94",
+      "source": {
+        "bytes": 3341,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/tb371fc_pon_pshold_dtb_closure_contract.json",
+        "sha256": "7beb5849b3b14c703bbabe513267f5b6540e8daaebb60362819f2df0de8ede94"
+      }
+    },
+    {
+      "bytes": 15610,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/test_pon_pshold_dtb_closure_contract.py",
+      "sha256": "3fdeaa8cdfb641c3028282cdc26e5f3e7991c4cad6b0cc3c2efb73337cdfe176",
+      "source": {
+        "bytes": 15610,
+        "path": "/home/ezra/gemini-linux612-r2-20261202/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/test_pon_pshold_dtb_closure_contract.py",
+        "sha256": "3fdeaa8cdfb641c3028282cdc26e5f3e7991c4cad6b0cc3c2efb73337cdfe176"
+      }
+    }
+  ],
+  "public_sources": {
+    "scripts/research/system-kernel/research7-rpmh-clock/build_pon_pshold_lifecycle_initrd.py": {
+      "bytes": 20741,
+      "sha256": "8e0b570982e1b6f37737fe1632e387706aa3f3a01c63f706a4f67ce29565c397"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/derive_pon_pshold_rmem_spi_dtb.py": {
+      "bytes": 17869,
+      "sha256": "e9b35e298dec02aa14b5538daecc393e9b1b21c79dc0fabcee4ce3298f670a46"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/pon_pshold_closure_validators.py": {
+      "bytes": 17167,
+      "sha256": "c70a63e8ab42043d8b1bb511084e97235edfd1a02b4e335607ffff69d9f8456e"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/pon_pshold_lifecycle_init.c": {
+      "bytes": 19935,
+      "sha256": "39ba32a3505407f1cfdeb201241f8f7f52c2ea6c3baa9b8edeb39b51c6813bdc"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_pon_pshold_lifecycle_and_dtb_closure.py": {
+      "bytes": 21455,
+      "sha256": "ac23b9887c6561bfc403b64475bf6d0d6989336ad258536258718db084ad87b3"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_pon_pshold_dtb_closure_contract.json": {
+      "bytes": 3341,
+      "sha256": "7beb5849b3b14c703bbabe513267f5b6540e8daaebb60362819f2df0de8ede94"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_pon_pshold_dtb_closure_contract.py": {
+      "bytes": 15610,
+      "sha256": "3fdeaa8cdfb641c3028282cdc26e5f3e7991c4cad6b0cc3c2efb73337cdfe176"
+    }
+  },
+  "publication_base_commit": "7bb009337616ee54e07480a887d38ec529d28984",
+  "publication_base_tree": "e5477f04ff86cbdf9e0269e8ac1306ce6fff19ad",
+  "readme": {
+    "bytes": 7230,
+    "path": "docs/research/2026-12-02/README-pon-pshold-dtb-closure.md",
+    "sha256": "bcfb6e17af6b2fe5488a95b099b687e9e5f97daa4be58b1c31e69d19571b024c"
+  },
+  "result": {
+    "converged_closure": {
+      "autonomous_guest_exit_code": 0,
+      "complete": true,
+      "host_qmp_quit_requested": false,
+      "markers": 37,
+      "passed": true,
+      "pon_soft_rb_spare_sequence": [
+        0,
+        4,
+        2
+      ],
+      "pshold_warm_restarts": 2,
+      "rmem_overlap_errors": 0,
+      "rpmh_regulators_configured": 40,
+      "spi_pin40_einval_errors": 0,
+      "static_reserved_memory_nodes": 23,
+      "verified_boots": 3
+    },
+    "pr61_baseline_spi_pin40_einval_errors": 1,
+    "pre_cpuidle_timeout_intermediate": {
+      "markers_before_timeout": 24,
+      "passed": false
+    }
+  },
+  "schema": "tb371fc-pon-pshold-dtb-closure-public-evidence-v1",
+  "unqualified_scopes": {
+    "aop_firmware_executed": false,
+    "cache_coherence_verified": false,
+    "cmd_db_observed_bytes_captured_from_physical_device": false,
+    "default_board_profile_qualified": false,
+    "fedora_qualified": false,
+    "historical_live_qualification_passed": false,
+    "historical_process_continuity": false,
+    "host_qmp_quit_requested": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "msm_restart_driver_compiled_in_sealed_kernel02": false,
+    "native_clock_power_verified": false,
+    "native_display_verified": false,
+    "native_platform_probe_verified": false,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "physical_psci_power_collapse_verified": false,
+    "pmic_adc_analog_samples_injected": false,
+    "pmic_analog_behavior_verified": false,
+    "private_key_read": false,
+    "selinux_qualified": false,
+    "smem_socinfo_or_remote_peers_populated": false,
+    "ufs_storage_lun_attached": false
+  },
+  "workflow": {
+    "bytes": 5323,
+    "path": ".github/workflows/pon-pshold-dtb-closure.yml",
+    "sha256": "15a4ec1e42afee1b1399879e88185cad2a5c2ca6a070396d1630bd313367d8a9"
+  }
+}
