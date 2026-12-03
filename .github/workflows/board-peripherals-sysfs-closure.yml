@@ -1,0 +1,37 @@
+name: On-board GENI I2C and SPI peripherals zero-error lifecycle contracts
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/board-peripherals-sysfs-closure.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*board_peripherals*'
+      - 'docs/research/2026-12-03/README-board-peripherals-sysfs-closure.md'
+      - 'docs/research/2026-12-03/evidence/board-peripherals-sysfs-closure/**'
+  push:
+    paths:
+      - '.github/workflows/board-peripherals-sysfs-closure.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*board_peripherals*'
+      - 'docs/research/2026-12-03/README-board-peripherals-sysfs-closure.md'
+      - 'docs/research/2026-12-03/evidence/board-peripherals-sysfs-closure/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  board-peripherals-sysfs-closure-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run board-peripherals lifecycle and live sysfs contract unit tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_board_peripherals_sysfs_closure_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_board_peripherals_sysfs_closure_contract.py -v
+      - name: Verify add-only provenance against PR 62 and PR 63 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_board_peripherals_sysfs_closure_contract.py --verify-git-add-only
