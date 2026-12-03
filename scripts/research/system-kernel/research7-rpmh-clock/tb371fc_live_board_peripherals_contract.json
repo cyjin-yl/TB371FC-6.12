@@ -1,0 +1,182 @@
+{
+  "captured_utc": "2026-12-03T13:44:00Z",
+  "kernel_and_board": {
+    "android_kernel_release": "4.19.157-perf+",
+    "arch": "aarch64",
+    "board_compatible": [
+      "lenovo,tb371fc",
+      "qcom,sm8250"
+    ],
+    "linux612_derived_dtb_sha256": "980b38ac45e60aa45f1a3d2471e4381a200f52a20ac17c904df5585b8177d5cc",
+    "linux612_sealed_kernel02_sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490",
+    "pr63_live_sensor_contract_sha256": "9d8ebe8c4e52fe50f5cf68d38dd9c1f860a4583129e8f4951ae2348de0f07481",
+    "qemu_tb371fc_commit": "387660e932c3582246f0e16039c60c73a745caea"
+  },
+  "peripherals": {
+    "fsa4480": {
+      "controller_mmio": "0x00894000",
+      "geni_se_index": 19,
+      "linux612_bus_address": "19-0042",
+      "linux612_compatible": "fcs,fsa4480",
+      "linux612_driver": "fsa4480",
+      "linux612_typec_endpoints": [
+        "19-0042-switch",
+        "19-0042-mux"
+      ],
+      "physical_bus_address": "8-0042",
+      "physical_compatible": "qcom,fsa4480-i2c",
+      "physical_driver": "fsa4480-driver",
+      "physical_sysfs_path": "/sys/devices/platform/soc/894000.i2c/i2c-8/8-0042",
+      "physical_typec_port0": {
+        "data_role": "device",
+        "port_type": "dual",
+        "power_role": "sink",
+        "preferred_role": "sink",
+        "usb_power_delivery_revision": "3"
+      },
+      "qemu_qom_path": "/machine/dio4480",
+      "qemu_reference_device_id": 241,
+      "qemu_reference_property": "dio4480-reference=on (+ dio4480-reference.firmware-powered=on)",
+      "smmu_wrapper_sid": "0x63"
+    },
+    "ktz8866": {
+      "backlight_type": "raw",
+      "controller_mmios": [
+        "0x00994000",
+        "0x00a8c000"
+      ],
+      "geni_se_indices": [
+        5,
+        11
+      ],
+      "linux612_backlight_node": "/sys/class/backlight/tb371fc-panel-backlight",
+      "linux612_bus_addresses": [
+        "5-0011",
+        "11-0011"
+      ],
+      "linux612_compatible": "lenovo,tb371fc-ktz8866",
+      "linux612_signed_module": "kernel/drivers/video/backlight/tb371fc-ktz8866.ko",
+      "max_brightness": 2047,
+      "observed_brightness": 1027,
+      "panel_display_active_gpios": [
+        33,
+        77,
+        78
+      ],
+      "physical_backlight_node": "/sys/class/backlight/panel0-backlight",
+      "physical_bus_addresses": [
+        "2-0011",
+        "4-0011"
+      ],
+      "physical_compatibles": [
+        "ktz,ktz8866a",
+        "ktz,ktz8866b"
+      ],
+      "physical_drivers": [
+        "ktz8866a",
+        "ktz8866b"
+      ],
+      "qemu_qom_paths": [
+        "/machine/ktz8866-se5",
+        "/machine/ktz8866-se11"
+      ],
+      "qemu_reference_property": "ktz8866-reference=on",
+      "shared_hwen_tlmm_gpio": 54,
+      "smmu_wrapper_sids": [
+        "0x5a3",
+        "0x43"
+      ]
+    },
+    "mm8013": {
+      "controller_mmio": "0x0098c000",
+      "geni_se_index": 3,
+      "linux612_bus_address": "3-0055",
+      "linux612_compatible": "mitsumi,mm8013",
+      "linux612_driver": "mm8013",
+      "linux612_upstream_batid_boundary": "qemu mm8013-reference returns 0x0000 (UNKNOWN) for REG_BATID 0x00 after writing 0x0008, eliminating bus -ENXIO while upstream mm8013_checkdevice expects 0x0101/0x0102 (-EINVAL); raw SMBus words verified directly via /dev/i2c-3",
+      "observed_bms_telemetry": {
+        "capacity_percent": 64,
+        "charge_counter": 92,
+        "charge_full_design_uah": 10200000,
+        "charge_full_uah": 10200000,
+        "current_now_ua": -1083000,
+        "temp_decidegc": 295,
+        "type": "BMS",
+        "voltage_now_uv": 3863000
+      },
+      "physical_bus_address": "1-0055",
+      "physical_compatible": "mitsumi,mm8013c06",
+      "physical_driver": "mm8013",
+      "physical_sysfs_path": "/sys/devices/platform/soc/98c000.i2c/i2c-1/1-0055",
+      "qemu_qom_path": "/machine/mm8013",
+      "qemu_raw_samples": "06=0bda;08=0f17;0a=0001;0c=1978;0e=27d8;12=27d8;14=043b;16=021c;18=ffff;1e=0bb8;2a=001c;2c=0040;30=114e;3c=27d8",
+      "qemu_reference_property": "mm8013-reference=on",
+      "smmu_wrapper_sid": "0x5a3"
+    },
+    "nt36532": {
+      "chip_trim_bytes_hex": "ffffffff326503",
+      "chip_trim_id_24bit": 222514,
+      "controller_mmio": "0x00880000",
+      "geni_se_index": 14,
+      "input_devices": [
+        {
+          "bustype_hex": "001c",
+          "ev_capabilities_hex": "b",
+          "name": "NVTCapacitiveTouchScreen",
+          "phys": "input/ts"
+        },
+        {
+          "bustype_hex": "001c",
+          "ev_capabilities_hex": "b",
+          "name": "NVTCapacitivePen",
+          "phys": "input/pen"
+        }
+      ],
+      "irq_tlmm_gpio": 68,
+      "linux612_compatible": "novatek,NVT-ts-spi",
+      "linux612_signed_module": "kernel/drivers/input/touchscreen/nt36523/nt36523_ts.ko",
+      "linux612_spi_device": "spi14.0",
+      "panel_id_tlmm_gpio": 82,
+      "physical_compatible": "novatek,NVT-ts-spi",
+      "physical_driver": "NVT-ts",
+      "physical_spi_device": "spi0.0",
+      "physical_sysfs_path": "/sys/devices/platform/soc/880000.spi/spi_master/spi0/spi0.0",
+      "qemu_qom_path": "/machine/nt36532",
+      "qemu_reference_property": "geni-spi-reference=on,nt36532-reference=on",
+      "reset_tlmm_gpio": 56,
+      "sensor_dimensions": {
+        "height": 2944,
+        "super_resolution_scale": 10,
+        "width": 1840
+      },
+      "smmu_wrapper_sid": "0x63"
+    },
+    "ps5169": {
+      "controller_mmio": "0x00a84000",
+      "geni_se_index": 9,
+      "linux612_dtb_i2c9_status": "disabled",
+      "physical_bus_address": "3-0028",
+      "physical_compatible": "hq_redriver,ps5169",
+      "physical_driver": "ssusb redriver hq",
+      "physical_sysfs_path": "/sys/devices/platform/soc/a84000.i2c/i2c-3/3-0028",
+      "qemu_dormant_contract": "ps5169-reference=on without synthetic handoff-file keeps powered=false, handoff-loaded=false, i2c-ready=false, tx-bytes=0, rx-bytes=0 while i2c@a84000 remains disabled in DTB 980b38ac",
+      "qemu_qom_path": "/machine/ps5169",
+      "qemu_reference_property": "ps5169-reference=on",
+      "smmu_wrapper_sid": "0x43"
+    }
+  },
+  "schema": "tb371fc-live-board-peripherals-sysfs-contract-v1",
+  "scope_flags": {
+    "battery_electrochemical_accuracy_verified": false,
+    "default_board_profile_qualified": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "owner_android_readonly_sysfs_observed": true,
+    "panel_optical_output_verified": false,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "pmic_analog_behavior_verified": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  }
+}
