@@ -1,0 +1,121 @@
+name: ADC5 thermal zero-error lifecycle and live TB371FC sysfs contracts
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/adc5-thermal-sysfs-closure.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*adc5_thermal*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/tb371fc_live_sysfs_sensor_contract.json'
+      - 'docs/research/2026-12-03/**'
+  push:
+    paths:
+      - '.github/workflows/adc5-thermal-sysfs-closure.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*adc5_thermal*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/tb371fc_live_sysfs_sensor_contract.json'
+      - 'docs/research/2026-12-03/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  adc5-thermal-sysfs-closure-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run ADC5/thermal lifecycle and live sysfs contract unit tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_adc5_thermal_sysfs_closure_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_adc5_thermal_sysfs_closure_contract.py -v
+      - name: Verify pure-text public evidence archive, add-only provenance and leak hygiene
+        run: |
+          python3 -B -O - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, io, json, re, subprocess, sys, tarfile
+
+          def check(cond, msg="verification failed"):
+              if not cond:
+                  raise AssertionError(msg)
+
+          repo = Path(".")
+          r7 = repo / "scripts/research/system-kernel/research7-rpmh-clock"
+          sys.path.insert(0, str(r7))
+          import adc5_thermal_closure_validators as val
+
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+          def short(row):
+              return {k: row[k] for k in ("bytes", "sha256")}
+
+          ev_root = repo / "docs/research/2026-12-03/evidence/adc5-thermal-sysfs-closure"
+          manifest = json.loads((ev_root / "manifest.json").read_bytes())
+          check(manifest["schema"] == "tb371fc-adc5-thermal-sysfs-closure-public-evidence-v1", "schema")
+          check(manifest["publication_base_commit"] == "6a88659f20eb8243d2a6459ce092137213af6bd7", "base commit")
+          check(manifest["executables_or_kernel_or_initrd_or_dtb_payloads_published"] is False, "binaries flag")
+          check(manifest["owner_android_readonly_sysfs_observed"] is True, "readonly sysfs flag")
+          check(all(v is False for v in manifest["unqualified_scopes"].values()), "unqualified scopes")
+          check(manifest["unqualified_scopes"]["physical_device_tested"] is False, "physical_device_tested")
+          check(manifest["unqualified_scopes"]["default_board_profile_qualified"] is False, "default_board_profile_qualified")
+          check(manifest["unqualified_scopes"]["pmic_analog_behavior_verified"] is False, "pmic_analog_behavior_verified")
+
+          archive = (ev_root / "public-evidence.tar.gz").read_bytes()
+          check(identity(archive) == short(manifest["archive"]), "archive hash mismatch")
+
+          entries = {row["path"]: row for row in manifest["members"]}
+          check(len(entries) == len(manifest["members"]) == 16, "expected 16 members")
+
+          token_re = re.compile(br"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,})")
+          key_re = re.compile(br"-----BEGIN [A-Z0-9 ]*PRIVATE" + br" KEY-----")
+          mac_re = re.compile(br"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
+
+          contents = {}
+          with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+              rows = tar.getmembers()
+              check(len(rows) == 16 and [r.name for r in rows] == sorted(entries), "member list mismatch")
+              for row in rows:
+                  p = PurePosixPath(row.name)
+                  check(not p.is_absolute() and ".." not in p.parts and str(p) == row.name, f"bad path {row.name}")
+                  check(row.isfile() and row.uid == row.gid == row.mtime == 0 and row.mode == 0o600, f"bad tar meta {row.name}")
+                  check(row.linkname == "" and row.uname == row.gname == "" and not row.pax_headers, f"bad tar headers {row.name}")
+                  raw = tar.extractfile(row).read()
+                  check(row.size == len(raw) and identity(raw) == short(entries[row.name]), f"hash mismatch {row.name}")
+                  check(not raw.startswith((b"\x7fELF", b"\xd0\x0d\xfe\xed", b"\x1f\x8b", b"070701")), f"binary magic {row.name}")
+                  check(b"\x00" not in raw, f"NUL byte in {row.name}")
+                  check(token_re.search(raw) is None, f"token in {row.name}")
+                  check(key_re.search(raw) is None, f"key in {row.name}")
+                  check(mac_re.search(raw) is None, f"MAC in {row.name}")
+                  raw.decode("utf-8")
+                  contents[row.name] = raw
+
+          for rel_path, expected in manifest["public_sources"].items():
+              check(identity((repo / rel_path).read_bytes()) == expected, f"source mismatch {rel_path}")
+          for doc_key in ("readme", "live_sysfs_doc", "workflow"):
+              row = manifest[doc_key]
+              check(identity((repo / row["path"]).read_bytes()) == short(row), f"doc mismatch {doc_key}")
+
+          converged = json.loads(contents["converged-closure/guest-result.json"])
+          check(val.validate_completed_closure_receipt(converged) is True, "converged receipt failed")
+
+          live_contract = json.loads((r7 / "tb371fc_live_sysfs_sensor_contract.json").read_bytes())
+          check(val.validate_live_sysfs_sensor_contract(live_contract) == {
+              "iio_device_count": 3,
+              "physical_adc5_channel_count": 28,
+              "thermal_zone_count": 98,
+              "target_i2c_device_count": 7,
+          }, "live sysfs contract validation failed")
+
+          base_commit = "6a88659f20eb8243d2a6459ce092137213af6bd7"
+          if subprocess.run(["git", "cat-file", "-e", f"{base_commit}^{{commit}}"], capture_output=True).returncode == 0:
+              diff_out = subprocess.check_output(["git", "diff", "--name-status", base_commit, "HEAD"], text=True).splitlines()
+              for line in diff_out:
+                  status, _, _ = line.partition("\t")
+                  check(status == "A", f"Strict add-only provenance violated: {line}")
+
+          print("Verified 16 pure-text public evidence members, 43/43 lifecycle markers, 18->0 and 72->0 ADC5/thermal error elimination, live TB371FC sysfs contract, and add-only provenance.")
+          PY

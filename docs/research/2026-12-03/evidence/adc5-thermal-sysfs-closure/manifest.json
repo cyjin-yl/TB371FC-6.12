@@ -1,0 +1,324 @@
+{
+  "archive": {
+    "bytes": 172582,
+    "path": "public-evidence.tar.gz",
+    "sha256": "56628e4e384b9def62b04b10adf60c147535778fead44d2f079acbcb489ab381"
+  },
+  "diagnostic_profile": "tb371fc-adc5-thermal-sysfs-closure-v1",
+  "executables_or_kernel_or_initrd_or_dtb_payloads_published": false,
+  "fixed_inputs_and_derived_media": {
+    "derived_runtime_dtb": {
+      "bytes": 128113,
+      "path": "/build-hwen-ssd-91bf/gemini-linux612-r2-20261202/pon-rmem-spi-dt-03/board-model-geni-console-rpmh-cx-hwen-pon-rmem-spi-v1.dtb",
+      "sha256": "980b38ac45e60aa45f1a3d2471e4381a200f52a20ac17c904df5585b8177d5cc"
+    },
+    "kernel_image": {
+      "bytes": 41236488,
+      "path": "/build-hwen-ssd-91bf/kernel-build02-1c9330/artifacts/Image",
+      "sha256": "b832c9f6b6b70bca16b4ac7d94a888a127856b3ae148664c80b11727e17f6490"
+    },
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "lifecycle_initrd": {
+      "bytes": 2813165,
+      "path": "/build-hwen-ssd-91bf/gemini-linux612-r3-20261203/adc5-thermal-initrd-02/initramfs.cpio.gz",
+      "sha256": "781a5b6f2cad8e4381513fe46c2360c9acc0e6648885bd66afb7146e6c6be9ee"
+    },
+    "module_count": 84,
+    "qemu_pr116_board_binary": {
+      "bytes": 71068064,
+      "path": "/build-hwen-ssd-91bf/gemini-linux612-r3-20261203/qemu-pr116-runtime01/qemu-system-aarch64",
+      "sha256": "4aa9d0a12071ca74a37f1c88d752df0320784527023c391955faef6cd4cd95aa",
+      "upstream_merge_commit": "387660e932c3582246f0e16039c60c73a745caea",
+      "upstream_pr": 116,
+      "upstream_tree": "2e508424d57bdaa73681f6b8146ecd9261d3e68f"
+    }
+  },
+  "live_sysfs_doc": {
+    "bytes": 10724,
+    "path": "docs/research/2026-12-03/TB371FC_LIVE_SYSFS_SENSOR_PERIPHERAL_CONTRACT.md",
+    "sha256": "be5f5dbfe4d943b8a3c193fb1f93cf484f04e22e8cd0e50ef83aae5b1acd2695"
+  },
+  "members": [
+    {
+      "bytes": 4069,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/console.log",
+      "sha256": "950edcef60b0d5133da5c6136dae144644a5b0b6999bd2d43eead22fa87e5388",
+      "source": {
+        "bytes": 4069,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/logs/run02.console.log",
+        "sha256": "950edcef60b0d5133da5c6136dae144644a5b0b6999bd2d43eead22fa87e5388"
+      }
+    },
+    {
+      "bytes": 128622,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/guest-result.json",
+      "sha256": "4d08715df4af0e06fe53d56b3096ba6e40ceaebf04e5c45146db22e83bad0815",
+      "source": {
+        "bytes": 128622,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/staging-evidence/adc5-thermal-closure-run-02/guest-result.json",
+        "sha256": "4d08715df4af0e06fe53d56b3096ba6e40ceaebf04e5c45146db22e83bad0815"
+      }
+    },
+    {
+      "bytes": 13,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/outer.exit",
+      "sha256": "d571288b08faf0cf748530de3774b7f7b9a20b3333f097d2d765462407435c55",
+      "source": {
+        "bytes": 13,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/logs/run02.outer.exit",
+        "sha256": "d571288b08faf0cf748530de3774b7f7b9a20b3333f097d2d765462407435c55"
+      }
+    },
+    {
+      "bytes": 254441,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/serial.log",
+      "sha256": "d46e90cba5ef686932f4cef37e81cd19c6b695ae5614fb7add931a8bcca69e3a",
+      "source": {
+        "bytes": 254441,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/staging-evidence/adc5-thermal-closure-run-02/serial.log",
+        "sha256": "d46e90cba5ef686932f4cef37e81cd19c6b695ae5614fb7add931a8bcca69e3a"
+      }
+    },
+    {
+      "bytes": 0,
+      "copy_kind": "exact-original-text-copy",
+      "path": "converged-closure/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": {
+        "bytes": 0,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/staging-evidence/adc5-thermal-closure-run-02/001-guest-qemu.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "bytes": 111506,
+      "copy_kind": "exact-original-text-copy",
+      "path": "intermediate-run01-contention-timeout/guest-result.json",
+      "sha256": "1ab799c0189b8fa7c65790c67028f3717b3a869e3968bf8e6e793265dd8b3801",
+      "source": {
+        "bytes": 111506,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/staging-evidence/adc5-thermal-closure-run-01/guest-result.json",
+        "sha256": "1ab799c0189b8fa7c65790c67028f3717b3a869e3968bf8e6e793265dd8b3801"
+      }
+    },
+    {
+      "bytes": 2219,
+      "copy_kind": "exact-original-text-copy",
+      "path": "lifecycle-initrd/console.log",
+      "sha256": "a1ddc9391a5d58b11a5e548c943a57cb5dc2704dea24393158de449653a154e7",
+      "source": {
+        "bytes": 2219,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/logs/initrd02.console.log",
+        "sha256": "a1ddc9391a5d58b11a5e548c943a57cb5dc2704dea24393158de449653a154e7"
+      }
+    },
+    {
+      "bytes": 223952,
+      "copy_kind": "exact-original-text-copy",
+      "path": "lifecycle-initrd/initrd-result.json",
+      "sha256": "3961a2b6e1b1d826a2708df26d72eaa91dad3771ec9650cd2a28bb931d8aee6e",
+      "source": {
+        "bytes": 223952,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/staging-evidence/adc5-thermal-initrd-02/initrd-result.json",
+        "sha256": "3961a2b6e1b1d826a2708df26d72eaa91dad3771ec9650cd2a28bb931d8aee6e"
+      }
+    },
+    {
+      "bytes": 2,
+      "copy_kind": "exact-original-text-copy",
+      "path": "lifecycle-initrd/outer.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "source": {
+        "bytes": 2,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/logs/initrd02.outer.exit",
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      }
+    },
+    {
+      "bytes": 2522,
+      "copy_kind": "exact-original-text-copy",
+      "path": "qemu-pr116-runtime/runtime-manifest001.json",
+      "sha256": "03e4cac77c4fd048dc8a81d9e1e7da899c184b5ff77e9a829b89620322414be4",
+      "source": {
+        "bytes": 2522,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/staging-evidence/qemu-pr116-runtime01/runtime-manifest001.json",
+        "sha256": "03e4cac77c4fd048dc8a81d9e1e7da899c184b5ff77e9a829b89620322414be4"
+      }
+    },
+    {
+      "bytes": 22800,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/adc5_thermal_closure_validators.py",
+      "sha256": "f69012cd04c5efd11b869eb9f65585314b200a1025e11af3f52ae4cf400ae1c9",
+      "source": {
+        "bytes": 22800,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/adc5_thermal_closure_validators.py",
+        "sha256": "f69012cd04c5efd11b869eb9f65585314b200a1025e11af3f52ae4cf400ae1c9"
+      }
+    },
+    {
+      "bytes": 25484,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/adc5_thermal_lifecycle_init.c",
+      "sha256": "b08f1ff3479a7996c9e6220c91c0a6fb461f6174989e975740c567f85458f3b0",
+      "source": {
+        "bytes": 25484,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/adc5_thermal_lifecycle_init.c",
+        "sha256": "b08f1ff3479a7996c9e6220c91c0a6fb461f6174989e975740c567f85458f3b0"
+      }
+    },
+    {
+      "bytes": 21022,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/build_adc5_thermal_lifecycle_initrd.py",
+      "sha256": "85267bd6d0361de8f775222532173f1edf7dfb081f36c82e11e92fe926b9913f",
+      "source": {
+        "bytes": 21022,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/build_adc5_thermal_lifecycle_initrd.py",
+        "sha256": "85267bd6d0361de8f775222532173f1edf7dfb081f36c82e11e92fe926b9913f"
+      }
+    },
+    {
+      "bytes": 23376,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/run_adc5_thermal_lifecycle_closure.py",
+      "sha256": "ccde1c71358a5e4fe044a709c0ac22a12ee84452719df137f7ede12b39fa9dc6",
+      "source": {
+        "bytes": 23376,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/run_adc5_thermal_lifecycle_closure.py",
+        "sha256": "ccde1c71358a5e4fe044a709c0ac22a12ee84452719df137f7ede12b39fa9dc6"
+      }
+    },
+    {
+      "bytes": 27999,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/tb371fc_live_sysfs_sensor_contract.json",
+      "sha256": "9d8ebe8c4e52fe50f5cf68d38dd9c1f860a4583129e8f4951ae2348de0f07481",
+      "source": {
+        "bytes": 27999,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/tb371fc_live_sysfs_sensor_contract.json",
+        "sha256": "9d8ebe8c4e52fe50f5cf68d38dd9c1f860a4583129e8f4951ae2348de0f07481"
+      }
+    },
+    {
+      "bytes": 20585,
+      "copy_kind": "exact-original-text-copy",
+      "path": "source/test_adc5_thermal_sysfs_closure_contract.py",
+      "sha256": "4173c10ed2b7ee4660a9bcc2856fae5a24a7011867d9b2cfc6a7440442ebba38",
+      "source": {
+        "bytes": 20585,
+        "path": "/home/ezra/gemini-linux612-r3-20261203/TB371FC-6.12/scripts/research/system-kernel/research7-rpmh-clock/test_adc5_thermal_sysfs_closure_contract.py",
+        "sha256": "4173c10ed2b7ee4660a9bcc2856fae5a24a7011867d9b2cfc6a7440442ebba38"
+      }
+    }
+  ],
+  "owner_android_readonly_sysfs_observed": true,
+  "public_sources": {
+    "scripts/research/system-kernel/research7-rpmh-clock/adc5_thermal_closure_validators.py": {
+      "bytes": 22800,
+      "sha256": "f69012cd04c5efd11b869eb9f65585314b200a1025e11af3f52ae4cf400ae1c9"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/adc5_thermal_lifecycle_init.c": {
+      "bytes": 25484,
+      "sha256": "b08f1ff3479a7996c9e6220c91c0a6fb461f6174989e975740c567f85458f3b0"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/build_adc5_thermal_lifecycle_initrd.py": {
+      "bytes": 21022,
+      "sha256": "85267bd6d0361de8f775222532173f1edf7dfb081f36c82e11e92fe926b9913f"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/run_adc5_thermal_lifecycle_closure.py": {
+      "bytes": 23376,
+      "sha256": "ccde1c71358a5e4fe044a709c0ac22a12ee84452719df137f7ede12b39fa9dc6"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_live_sysfs_sensor_contract.json": {
+      "bytes": 27999,
+      "sha256": "9d8ebe8c4e52fe50f5cf68d38dd9c1f860a4583129e8f4951ae2348de0f07481"
+    },
+    "scripts/research/system-kernel/research7-rpmh-clock/test_adc5_thermal_sysfs_closure_contract.py": {
+      "bytes": 20585,
+      "sha256": "4173c10ed2b7ee4660a9bcc2856fae5a24a7011867d9b2cfc6a7440442ebba38"
+    }
+  },
+  "publication_base_commit": "6a88659f20eb8243d2a6459ce092137213af6bd7",
+  "publication_base_tree": "9fd57c5d11191681ca47f902cb16aa6425961331",
+  "readme": {
+    "bytes": 6450,
+    "path": "docs/research/2026-12-03/README-adc5-thermal-sysfs-closure.md",
+    "sha256": "98144be3a74c26d88c322b1d73db393f6cd7713329b8852eccd030b8a2d47a2f"
+  },
+  "result": {
+    "converged_closure": {
+      "autonomous_guest_exit_code": 0,
+      "complete": true,
+      "current_three_boot_adc5_thermal_errors": 0,
+      "host_qmp_quit_requested": false,
+      "markers": 43,
+      "passed": true,
+      "pmic_thermal_zone_temp_mc": 32007,
+      "pon_soft_rb_spare_sequence": [
+        0,
+        4,
+        2
+      ],
+      "pr61_single_boot_adc5_thermal_errors": 18,
+      "pr62_three_boot_adc5_thermal_errors": 72,
+      "pshold_warm_restarts": 2,
+      "rpmh_regulators_configured": 40,
+      "spmi_adc5_conversions_per_boot": {
+        "pm8150": 5,
+        "pm8150b": 6,
+        "pm8150l": 5,
+        "total": 16
+      },
+      "static_reserved_memory_nodes": 23,
+      "verified_boots": 3
+    },
+    "intermediate_run01_contention_timeout": {
+      "adc5_thermal_errors": 0,
+      "markers_before_timeout": 43,
+      "passed": false
+    },
+    "live_tb371fc_sysfs_contract": {
+      "iio_device_count": 3,
+      "physical_adc5_channel_count": 28,
+      "target_i2c_device_count": 7,
+      "thermal_zone_count": 98
+    }
+  },
+  "schema": "tb371fc-adc5-thermal-sysfs-closure-public-evidence-v1",
+  "unqualified_scopes": {
+    "aop_firmware_executed": false,
+    "cache_coherence_verified": false,
+    "cmd_db_observed_bytes_captured_from_physical_device": false,
+    "default_board_profile_qualified": false,
+    "fedora_qualified": false,
+    "historical_live_qualification_passed": false,
+    "historical_process_continuity": false,
+    "host_qmp_quit_requested": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "msm_restart_driver_compiled_in_sealed_kernel02": false,
+    "native_clock_power_verified": false,
+    "native_display_verified": false,
+    "native_platform_probe_verified": false,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "physical_psci_power_collapse_verified": false,
+    "pmic_adc_analog_samples_injected": false,
+    "pmic_analog_behavior_verified": false,
+    "private_key_read": false,
+    "selinux_qualified": false,
+    "smem_socinfo_or_remote_peers_populated": false,
+    "ufs_storage_lun_attached": false
+  },
+  "workflow": {
+    "bytes": 6904,
+    "path": ".github/workflows/adc5-thermal-sysfs-closure.yml",
+    "sha256": "787d9703f9f002941b51e760d2efde7d01455964ef0f7373899b57d16727feb2"
+  }
+}

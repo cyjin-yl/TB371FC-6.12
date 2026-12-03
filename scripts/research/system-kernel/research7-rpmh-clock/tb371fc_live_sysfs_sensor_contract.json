@@ -1,0 +1,559 @@
+{
+  "board_i2c_peripherals": {
+    "companion_charge_pump_smb1396": {
+      "bus_address": "7-0034",
+      "controller_dt_node": "/soc/i2c@888000",
+      "controller_reg": "0x00888000",
+      "device_dt_node": "/soc/i2c@888000/qcom,smb1396@34",
+      "driver": "i2c_pmic",
+      "dt_compatible": "qcom,i2c-pmic",
+      "modalias": "of:Nqcom,smb1396T<NULL>Cqcom,i2c-pmic",
+      "name": "i2c-pmic",
+      "power_supply_nodes": [
+        "/sys/class/power_supply/charge_pump_master"
+      ]
+    },
+    "dual_backlight_ktz8866": {
+      "android_backlight_routing": {
+        "cooling_device": {
+          "max_state": 2047,
+          "node": "/sys/class/thermal/cooling_device15",
+          "thermal_consumer_zone": "skin-msm-therm-step",
+          "thermal_consumer_zone_index": 91,
+          "thermal_passive_trip_mc": 46000,
+          "type": "panel0-backlight"
+        },
+        "dsi_bl_max_level": 2047,
+        "dsi_bl_min_level": 1,
+        "dsi_bl_pmic_control_type": "bl_ctrl_external",
+        "leds_class_ktz8866_nodes": [],
+        "leds_class_total_other_nodes": 18,
+        "panel_candidates": [
+          "/soc/qcom,mdss_mdp@ae00000/qcom,mdss_dsi_panel_spinel_boe_nt36532_dsc_3k_video",
+          "/soc/qcom,mdss_mdp@ae00000/qcom,mdss_dsi_panel_spinel_tianma_nt36532_dsc_3k_video"
+        ]
+      },
+      "devices": [
+        {
+          "bus_address": "2-0011",
+          "controller_dt_node": "/soc/i2c@994000",
+          "controller_reg": "0x00994000",
+          "device_dt_node": "/soc/i2c@994000/ktz8866@11",
+          "driver": "ktz8866a",
+          "dt_compatible": "ktz,ktz8866a",
+          "modalias": "of:Nktz8866T<NULL>Cktz,ktz8866a",
+          "name": "ktz8866a",
+          "reg": "0x11",
+          "shared_tlmm_gpios": {
+            "controller_node": "/soc/pinctrl@f000000",
+            "controller_phandle": "0x65",
+            "enn_gpio": 78,
+            "enp_gpio": 77,
+            "hwen_gpio": 54
+          },
+          "sysfs_attributes": [
+            "driver",
+            "modalias",
+            "name",
+            "of_node",
+            "power",
+            "subsystem",
+            "uevent"
+          ]
+        },
+        {
+          "bus_address": "4-0011",
+          "controller_dt_node": "/soc/i2c@a8c000",
+          "controller_reg": "0x00a8c000",
+          "device_dt_node": "/soc/i2c@a8c000/ktz8866@11",
+          "driver": "ktz8866b",
+          "dt_compatible": "ktz,ktz8866b",
+          "modalias": "of:Nktz8866T<NULL>Cktz,ktz8866b",
+          "name": "ktz8866b",
+          "reg": "0x11",
+          "shared_tlmm_gpios": {
+            "controller_node": "/soc/pinctrl@f000000",
+            "controller_phandle": "0x65",
+            "enn_gpio": 78,
+            "enp_gpio": 77,
+            "hwen_gpio": 54
+          },
+          "sysfs_attributes": [
+            "driver",
+            "modalias",
+            "name",
+            "of_node",
+            "power",
+            "subsystem",
+            "uevent"
+          ]
+        }
+      ]
+    },
+    "fuel_gauge_mm8013": {
+      "bms_power_supply": {
+        "charge_full_design_uah": 10200000,
+        "exported_attributes": [
+          "capacity",
+          "charge_counter",
+          "charge_full",
+          "charge_full_design",
+          "current_avg",
+          "current_now",
+          "cycle_count",
+          "debug_battery",
+          "device",
+          "power",
+          "real_capacity",
+          "subsystem",
+          "temp",
+          "time_to_empty_avg",
+          "time_to_full_avg",
+          "time_to_full_now",
+          "type",
+          "uevent",
+          "voltage_avg",
+          "voltage_max",
+          "voltage_now",
+          "voltage_ocv"
+        ],
+        "path": "/sys/class/power_supply/bms",
+        "thermal_zone_alias": "thermal_zone96",
+        "type": "BMS",
+        "voltage_max_uv": 4400000
+      },
+      "bus_address": "1-0055",
+      "controller_dt_node": "/soc/i2c@98c000",
+      "controller_reg": "0x0098c000",
+      "device_dt_node": "/soc/i2c@98c000/mitsumi,mm8013@55",
+      "driver": "mm8013",
+      "dt_compatible": "mitsumi,mm8013c06",
+      "modalias": "of:Nmitsumi,mm8013T<NULL>Cmitsumi,mm8013c06",
+      "name": "mm8013c06",
+      "reg": "0x55",
+      "sysfs_attributes": [
+        "driver",
+        "modalias",
+        "name",
+        "of_node",
+        "power",
+        "power_supply",
+        "subsystem",
+        "uevent"
+      ]
+    },
+    "quad_speaker_amp_tfa98xx": {
+      "controller_dt_node": "/soc/i2c@884000",
+      "controller_reg": "0x00884000",
+      "devices": [
+        {
+          "bus_address": "6-0034",
+          "device_dt_node": "/soc/i2c@884000/tfa98xx@34",
+          "driver": "tfa98xx",
+          "dt_compatible": "tfa,tfa98xx",
+          "modalias": "of:Ntfa98xxT<NULL>Ctfa,tfa98xx",
+          "name": "tfa98xx",
+          "reg": "0x34",
+          "tlmm_reset_gpio": 115
+        },
+        {
+          "bus_address": "6-0035",
+          "device_dt_node": "/soc/i2c@884000/tfa98xx@35",
+          "driver": "tfa98xx",
+          "dt_compatible": "tfa,tfa98xx",
+          "modalias": "of:Ntfa98xxT<NULL>Ctfa,tfa98xx",
+          "name": "tfa98xx",
+          "reg": "0x35",
+          "tlmm_reset_gpio": 117
+        },
+        {
+          "bus_address": "6-0036",
+          "device_dt_node": "/soc/i2c@884000/tfa98xx@36",
+          "driver": "tfa98xx",
+          "dt_compatible": "tfa,tfa98xx",
+          "modalias": "of:Ntfa98xxT<NULL>Ctfa,tfa98xx",
+          "name": "tfa98xx",
+          "reg": "0x36",
+          "tlmm_reset_gpio": 118
+        },
+        {
+          "bus_address": "6-0037",
+          "device_dt_node": "/soc/i2c@884000/tfa98xx@37",
+          "driver": "tfa98xx",
+          "dt_compatible": "tfa,tfa98xx",
+          "modalias": "of:Ntfa98xxT<NULL>Ctfa,tfa98xx",
+          "name": "tfa98xx",
+          "reg": "0x37",
+          "tlmm_reset_gpio": 116
+        }
+      ],
+      "sysfs_attributes": [
+        "driver",
+        "modalias",
+        "name",
+        "of_node",
+        "power",
+        "reg",
+        "rw",
+        "subsystem",
+        "uevent"
+      ]
+    }
+  },
+  "cross_repo_consumers": {
+    "TB371FC-6.12": {
+      "adc5_dt_alignment": "Mainline Linux 6.12 runtime DTB binds pmic@0/2/4 adc@3100 (10 channels) and temp-alarm@2400 -> thermal_zone0..2 (pm8150/pm8150b/pm8150l-thermal, 95/115/145 C trips); full 28-channel board thermistor table and adc-tm@3500 zones remain documented for board DTS expansion.",
+      "i2c_driver_alignment": "Confirms shared GPIO54 HWEN + GPIO77/78 ENP/ENN contract across dual ktz8866@11 (i2c@994000 & i2c@a8c000), mm8013c06@55 on i2c@98c000 (10,200 mAh BMS), and quad tfa98xx@34..37 on i2c@884000 (TLMM reset GPIOs 115/117/118/116)."
+    },
+    "UniXNU-tb371fc": {
+      "platform_expert_contract": "Provides canonical SM8250/TB371FC SPMI SID 0/2/4 ADC5, temp-alarm, and GENI I2C (0x98c000, 0x994000, 0xa8c000, 0x884000) peripheral addresses, interrupt routing, and GPIO reset/enable topology without touching proprietary firmware blobs."
+    },
+    "qemu-tb371fc": {
+      "adc5_reference_pr116": "Validates PR #116 (387660e932c3582246f0e16039c60c73a745caea) APID 16..19 (0x231, 0x237, 0x031, 0x431), qcom,adc-vdd-reference=1875 mV, and all 28 physical DT channels mapped inside the 34-entry synthetic-reference channel table."
+    }
+  },
+  "observed_host_summary": {
+    "allowed_readonly_roots": [
+      "/sys/class/thermal",
+      "/sys/bus/iio",
+      "/sys/class/power_supply",
+      "/sys/class/leds",
+      "/sys/bus/i2c/devices",
+      "/sys/firmware/devicetree/base"
+    ],
+    "android_dt_compatible": [
+      "qcom,kona-qrd",
+      "qcom,kona",
+      "qcom,qrd"
+    ],
+    "android_dt_model": "Qualcomm Technologies, Inc. kona QRD",
+    "arch": "aarch64",
+    "board_codename": "lenovo,tb371fc",
+    "kernel_release": "4.19.157-perf+",
+    "sanitization": "Read-only public sysfs/DT topology metadata only; all serial numbers, MAC addresses, UUIDs, IMEIs, bootargs, and per-unit identifiers excluded."
+  },
+  "pmic_adc5_iio_devices": [
+    {
+      "adc_tm5_companion": {
+        "channels": [
+          {"label": "xo_therm", "ratiometric": true, "reg": "0x4c"},
+          {"label": "skin_therm", "ratiometric": true, "reg": "0x4d"},
+          {"label": "pa_therm1", "ratiometric": true, "reg": "0x4e"}
+        ],
+        "dt_compatible": "qcom,adc-tm5",
+        "of_node": "/soc/qcom,spmi@c440000/qcom,pm8150@0/adc_tm@3500",
+        "phandle": "0x6c5"
+      },
+      "adc_vdd_reference_mv": 1875,
+      "android_iio_device": "iio:device0",
+      "android_iio_name": "c440000.qcom,spmi:qcom,pm8150@0:vadc@3100",
+      "android_of_node": "/soc/qcom,spmi@c440000/qcom,pm8150@0/vadc@3100",
+      "channels": [
+        {"android_attrs": ["in_voltage_ref_gnd_input", "in_voltage_ref_gnd_raw"], "dt_node": "ref_gnd@0", "in_linux612_runtime_dtb": true, "label": "ref_gnd", "linux612_attr": "in_voltage_ref_gnd_input", "prescale": [1, 1], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x00", "unit": "uV"},
+        {"android_attrs": ["in_voltage_vref_1p25_input", "in_voltage_vref_1p25_raw"], "dt_node": "vref_1p25@1", "in_linux612_runtime_dtb": true, "label": "vref_1p25", "linux612_attr": "in_voltage_vref_1p25_input", "prescale": [1, 1], "qemu_pr116_code": "0x4b43", "qemu_pr116_scaled": 1250021, "ratiometric": false, "reg": "0x01", "unit": "uV"},
+        {"android_attrs": ["in_temp_die_temp_input", "in_temp_die_temp_raw"], "dt_node": "die_temp@2", "in_linux612_runtime_dtb": true, "label": "die_temp", "linux612_attr": "in_temp_die_temp_input", "prescale": [1, 1], "qemu_pr116_code": "0x24bf", "qemu_pr116_scaled": 32007, "ratiometric": false, "reg": "0x06", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_xo_therm_input", "in_temp_xo_therm_raw"], "dt_node": "xo_therm@4c", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "xo_therm", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4c", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_skin_therm_input", "in_temp_skin_therm_raw"], "dt_node": "skin_therm@4d", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "skin_therm", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4d", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_pa_therm1_input", "in_temp_pa_therm1_raw"], "dt_node": "pa_therm1@4e", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "pa_therm1", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4e", "unit": "mdegC"},
+        {"android_attrs": ["in_voltage_vph_pwr_input", "in_voltage_vph_pwr_raw"], "dt_node": "vph_pwr@83", "in_linux612_runtime_dtb": false, "label": "vph_pwr", "prescale": [1, 3], "qemu_pr116_code": "0x4c44", "qemu_pr116_scaled": 3800085, "ratiometric": false, "reg": "0x83", "unit": "uV"},
+        {"android_attrs": ["in_voltage_vcoin_input", "in_voltage_vcoin_raw"], "dt_node": "vcoin@85", "in_linux612_runtime_dtb": false, "label": "vcoin", "prescale": [1, 3], "qemu_pr116_code": "0x3c35", "qemu_pr116_scaled": 2999934, "ratiometric": false, "reg": "0x85", "unit": "uV"}
+      ],
+      "dt_compatible": "qcom,spmi-adc5",
+      "eoc_interrupt": [0, 49, 0, 1],
+      "linux612_of_node": "/soc@0/spmi@c440000/pmic@0/adc@3100",
+      "linux612_pdev_name": "c440000.spmi:pmic@0:adc@3100",
+      "phandle": "0x64c",
+      "pmic": "pm8150",
+      "qemu_apid": 18,
+      "qemu_ppid": "0x031",
+      "reg": ["0x3100"],
+      "spmi_sid": 0,
+      "temp_alarm_companion": {
+        "android_thermal_zone": "pm8150_tz",
+        "android_thermal_zone_index": 64,
+        "io_channel_reg": "0x06",
+        "linux612_thermal_zone": "pm8150-thermal",
+        "linux612_thermal_zone_index": 0,
+        "of_node": "/soc/qcom,spmi@c440000/qcom,pm8150@0/qcom,temp-alarm@2400",
+        "phandle": "0x64d"
+      }
+    },
+    {
+      "adc_tm5_companion": {
+        "channels": [
+          {"label": "conn_therm", "ratiometric": true, "reg": "0x4f"}
+        ],
+        "dt_compatible": "qcom,adc-tm5",
+        "of_node": "/soc/qcom,spmi@c440000/qcom,pm8150b@2/adc_tm@3500",
+        "phandle": "0x6c4"
+      },
+      "adc_vdd_reference_mv": 1875,
+      "android_iio_device": "iio:device1",
+      "android_iio_name": "c440000.qcom,spmi:qcom,pm8150b@2:vadc@3100",
+      "android_of_node": "/soc/qcom,spmi@c440000/qcom,pm8150b@2/vadc@3100",
+      "cal_base_apid": 17,
+      "cal_base_ppid": "0x237",
+      "channels": [
+        {"android_attrs": ["in_voltage_ref_gnd_input", "in_voltage_ref_gnd_raw"], "dt_node": "ref_gnd@0", "in_linux612_runtime_dtb": true, "label": "ref_gnd", "linux612_attr": "in_voltage_ref_gnd_input", "prescale": [1, 1], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x00", "unit": "uV"},
+        {"android_attrs": ["in_voltage_vref_1p25_input", "in_voltage_vref_1p25_raw"], "dt_node": "vref_1p25@1", "in_linux612_runtime_dtb": true, "label": "vref_1p25", "linux612_attr": "in_voltage_vref_1p25_input", "prescale": [1, 1], "qemu_pr116_code": "0x4b43", "qemu_pr116_scaled": 1250021, "ratiometric": false, "reg": "0x01", "unit": "uV"},
+        {"android_attrs": ["in_temp_die_temp_input", "in_temp_die_temp_raw"], "dt_node": "die_temp@2", "in_linux612_runtime_dtb": true, "label": "die_temp", "linux612_attr": "in_temp_die_temp_input", "prescale": [1, 1], "qemu_pr116_code": "0x24bf", "qemu_pr116_scaled": 32007, "ratiometric": false, "reg": "0x06", "unit": "mdegC"},
+        {"android_attrs": ["in_voltage_usb_in_i_uv_input", "in_voltage_usb_in_i_uv_raw"], "dt_node": "usb_in_i_uv@7", "in_linux612_runtime_dtb": false, "label": "usb_in_i_uv", "prescale": [1, 1], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x07", "unit": "uV"},
+        {"android_attrs": ["in_voltage_usb_in_v_div_16_input", "in_voltage_usb_in_v_div_16_raw"], "dt_node": "usb_in_v_div_16@8", "in_linux612_runtime_dtb": false, "label": "usb_in_v_div_16", "prescale": [1, 16], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x08", "unit": "uV"},
+        {"android_attrs": ["in_temp_chg_temp_input", "in_temp_chg_temp_raw"], "dt_node": "chg_temp@9", "in_linux612_runtime_dtb": true, "label": "chg_temp", "linux612_attr": "in_temp_chg_temp_input", "prescale": [1, 1], "qemu_pr116_code": "0x53b1", "qemu_pr116_scaled": 29993, "ratiometric": false, "reg": "0x09", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_smb1390_therm_input", "in_temp_smb1390_therm_raw"], "dt_node": "smb1390_therm@e", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "smb1390_therm", "prescale": [1, 1], "qemu_pr116_code": "0x5399", "qemu_pr116_scaled": 1388473, "ratiometric": false, "reg": "0x0e", "unit": "uV_or_mdegC"},
+        {"android_attrs": ["in_voltage_chg_mid_input", "in_voltage_chg_mid_raw"], "dt_node": "mid_chg_div6@1e", "in_linux612_runtime_dtb": false, "label": "chg_mid", "prescale": [1, 6], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x1e", "unit": "uV"},
+        {"android_attrs": ["in_temp_bat_id_input", "in_temp_bat_id_raw"], "dt_node": "bat_id@4b", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "bat_id", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 937500, "ratiometric": true, "reg": "0x4b", "unit": "uV_or_ohm"},
+        {"android_attrs": ["in_temp_smb1355_therm_input", "in_temp_smb1355_therm_raw"], "dt_node": "smb1355_therm@4e", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "smb1355_therm", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4e", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_conn_therm_input", "in_temp_conn_therm_raw"], "dt_node": "conn_therm@4f", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "conn_therm", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4f", "unit": "mdegC"},
+        {"android_attrs": ["in_voltage_vph_pwr_input", "in_voltage_vph_pwr_raw"], "dt_node": "vph_pwr@83", "in_linux612_runtime_dtb": false, "label": "vph_pwr", "prescale": [1, 3], "qemu_pr116_code": "0x4c44", "qemu_pr116_scaled": 3800085, "ratiometric": false, "reg": "0x83", "unit": "uV"},
+        {"android_attrs": ["in_voltage_chg_sbux_input", "in_voltage_chg_sbux_raw"], "dt_node": "chg_sbux@99", "in_linux612_runtime_dtb": false, "label": "chg_sbux", "prescale": [1, 3], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x99", "unit": "uV"}
+      ],
+      "dt_compatible": "qcom,spmi-adc5",
+      "eoc_interrupt": [2, 49, 0, 1],
+      "linux612_of_node": "/soc@0/spmi@c440000/pmic@2/adc@3100",
+      "linux612_pdev_name": "c440000.spmi:pmic@2:adc@3100",
+      "phandle": "0x64e",
+      "pmic": "pm8150b",
+      "qemu_apid": 16,
+      "qemu_ppid": "0x231",
+      "reg": ["0x3100", "0x3700"],
+      "reg_names": ["adc5-usr-base", "adc5-cal-base"],
+      "spmi_sid": 2,
+      "temp_alarm_companion": {
+        "android_thermal_zone": "pm8150b_tz",
+        "android_thermal_zone_index": 65,
+        "io_channel_reg": "0x06",
+        "linux612_thermal_zone": "pm8150b-thermal",
+        "linux612_thermal_zone_index": 1,
+        "of_node": "/soc/qcom,spmi@c440000/qcom,pm8150b@2/qcom,temp-alarm@2400",
+        "phandle": "0x65a"
+      }
+    },
+    {
+      "adc_tm5_companion": {
+        "channels": [
+          {"label": "camera_flash_therm", "ratiometric": true, "reg": "0x4d"},
+          {"label": "skin_msm_therm", "ratiometric": true, "reg": "0x4e"},
+          {"label": "pa_therm2", "ratiometric": true, "reg": "0x4f"}
+        ],
+        "dt_compatible": "qcom,adc-tm5",
+        "of_node": "/soc/qcom,spmi@c440000/qcom,pm8150l@4/adc_tm@3500",
+        "phandle": "0x6c6"
+      },
+      "adc_vdd_reference_mv": 1875,
+      "android_iio_device": "iio:device2",
+      "android_iio_name": "c440000.qcom,spmi:qcom,pm8150l@4:vadc@3100",
+      "android_of_node": "/soc/qcom,spmi@c440000/qcom,pm8150l@4/vadc@3100",
+      "channels": [
+        {"android_attrs": ["in_voltage_ref_gnd_input", "in_voltage_ref_gnd_raw"], "dt_node": "ref_gnd@0", "in_linux612_runtime_dtb": true, "label": "ref_gnd", "linux612_attr": "in_voltage_ref_gnd_input", "prescale": [1, 1], "qemu_pr116_code": "0x0000", "qemu_pr116_scaled": 0, "ratiometric": false, "reg": "0x00", "unit": "uV"},
+        {"android_attrs": ["in_voltage_vref_1p25_input", "in_voltage_vref_1p25_raw"], "dt_node": "vref_1p25@1", "in_linux612_runtime_dtb": true, "label": "vref_1p25", "linux612_attr": "in_voltage_vref_1p25_input", "prescale": [1, 1], "qemu_pr116_code": "0x4b43", "qemu_pr116_scaled": 1250021, "ratiometric": false, "reg": "0x01", "unit": "uV"},
+        {"android_attrs": ["in_temp_die_temp_input", "in_temp_die_temp_raw"], "dt_node": "die_temp@2", "in_linux612_runtime_dtb": true, "label": "die_temp", "linux612_attr": "in_temp_die_temp_input", "prescale": [1, 1], "qemu_pr116_code": "0x24bf", "qemu_pr116_scaled": 32007, "ratiometric": false, "reg": "0x06", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_camera_flash_therm_input", "in_temp_camera_flash_therm_raw"], "dt_node": "camera_flash_therm@4d", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "camera_flash_therm", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4d", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_skin_msm_therm_input", "in_temp_skin_msm_therm_raw"], "dt_node": "skin_msm_therm@4e", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "skin_msm_therm", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4e", "unit": "mdegC"},
+        {"android_attrs": ["in_temp_pa_therm2_input", "in_temp_pa_therm2_raw"], "dt_node": "pa_therm2@4f", "hw_settle_time_us": 200, "in_linux612_runtime_dtb": false, "label": "pa_therm2", "prescale": [1, 1], "qemu_pr116_code": "0x3872", "qemu_pr116_scaled": 25000, "ratiometric": true, "reg": "0x4f", "unit": "mdegC"},
+        {"android_attrs": ["in_voltage_vph_pwr_input", "in_voltage_vph_pwr_raw"], "dt_node": "vph_pwr@83", "in_linux612_runtime_dtb": false, "label": "vph_pwr", "prescale": [1, 3], "qemu_pr116_code": "0x4c44", "qemu_pr116_scaled": 3800085, "ratiometric": false, "reg": "0x83", "unit": "uV"}
+      ],
+      "dt_compatible": "qcom,spmi-adc5",
+      "eoc_interrupt": [4, 49, 0, 1],
+      "linux612_of_node": "/soc@0/spmi@c440000/pmic@4/adc@3100",
+      "linux612_pdev_name": "c440000.spmi:pmic@4:adc@3100",
+      "phandle": "0x65d",
+      "pmic": "pm8150l",
+      "qemu_apid": 19,
+      "qemu_ppid": "0x431",
+      "reg": ["0x3100"],
+      "spmi_sid": 4,
+      "temp_alarm_companion": {
+        "android_thermal_zone": "pm8150l_tz",
+        "android_thermal_zone_index": 75,
+        "io_channel_reg": "0x06",
+        "linux612_thermal_zone": "pm8150l-thermal",
+        "linux612_thermal_zone_index": 2,
+        "of_node": "/soc/qcom,spmi@c440000/qcom,pm8150l@4/qcom,temp-alarm@2400",
+        "phandle": "0x660"
+      }
+    }
+  ],
+  "schema": "tb371fc-live-sysfs-sensor-peripheral-contract-v1",
+  "scope_flags": {
+    "default_board_profile_qualified": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "owner_android_readonly_sysfs_observed": true,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "physical_dt_readonly_forensics_used": true,
+    "pmic_analog_behavior_verified": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  },
+  "thermal_zone_inventory": {
+    "disabled_bcl_or_unpopulated_therm_zones": [79, 80, 81, 95],
+    "disabled_wifi_only_modem_zones": [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63],
+    "key_pmic_and_thermistor_zones": [
+      {
+        "cooling_devices": [],
+        "governor": "step_wise",
+        "index": 64,
+        "linux612_counterpart": {
+          "index": 0,
+          "trips_mc": [
+            {"hyst_mc": 0, "temp_mc": 95000, "type": "passive"},
+            {"hyst_mc": 0, "temp_mc": 115000, "type": "hot"},
+            {"hyst_mc": 0, "temp_mc": 145000, "type": "critical"}
+          ],
+          "type": "pm8150-thermal"
+        },
+        "mode": "enabled",
+        "polling_delay_passive_ms": 100,
+        "sensor_binding": "pm8150@0/qcom,temp-alarm@2400 (0x64d -> vadc@3100 ch 0x06 die_temp)",
+        "trips_mc": [
+          {"hyst_mc": 0, "temp_mc": 95000, "type": "passive"},
+          {"hyst_mc": 0, "temp_mc": 115000, "type": "passive"},
+          {"hyst_mc": 0, "temp_mc": 145000, "type": "passive"}
+        ],
+        "type": "pm8150_tz"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "step_wise",
+        "index": 65,
+        "linux612_counterpart": {
+          "index": 1,
+          "trips_mc": [
+            {"hyst_mc": 0, "temp_mc": 95000, "type": "passive"},
+            {"hyst_mc": 0, "temp_mc": 115000, "type": "hot"},
+            {"hyst_mc": 0, "temp_mc": 145000, "type": "critical"}
+          ],
+          "type": "pm8150b-thermal"
+        },
+        "mode": "enabled",
+        "polling_delay_passive_ms": 100,
+        "sensor_binding": "pm8150b@2/qcom,temp-alarm@2400 (0x65a -> vadc@3100 ch 0x06 die_temp)",
+        "trips_mc": [
+          {"hyst_mc": 0, "temp_mc": 95000, "type": "passive"},
+          {"hyst_mc": 0, "temp_mc": 115000, "type": "passive"},
+          {"hyst_mc": 0, "temp_mc": 145000, "type": "passive"}
+        ],
+        "type": "pm8150b_tz"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "step_wise",
+        "index": 75,
+        "linux612_counterpart": {
+          "index": 2,
+          "trips_mc": [
+            {"hyst_mc": 0, "temp_mc": 95000, "type": "passive"},
+            {"hyst_mc": 0, "temp_mc": 115000, "type": "hot"},
+            {"hyst_mc": 0, "temp_mc": 145000, "type": "critical"}
+          ],
+          "type": "pm8150l-thermal"
+        },
+        "mode": "enabled",
+        "polling_delay_passive_ms": 100,
+        "sensor_binding": "pm8150l@4/qcom,temp-alarm@2400 (0x660 -> vadc@3100 ch 0x06 die_temp)",
+        "trips_mc": [
+          {"hyst_mc": 0, "temp_mc": 95000, "type": "passive"},
+          {"hyst_mc": 0, "temp_mc": 115000, "type": "passive"},
+          {"hyst_mc": 0, "temp_mc": 145000, "type": "passive"}
+        ],
+        "type": "pm8150l_tz"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "user_space",
+        "index": 82,
+        "mode": "enabled",
+        "sensor_binding": "pm8150b@2/adc_tm@3500 (0x6c4) ch 0x4f conn_therm",
+        "trips_mc": [{"hyst_mc": 1000, "temp_mc": 125000, "type": "passive"}],
+        "type": "conn-therm-usr"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "user_space",
+        "index": 83,
+        "mode": "enabled",
+        "sensor_binding": "pm8150@0/adc_tm@3500 (0x6c5) ch 0x4c xo_therm",
+        "trips_mc": [{"hyst_mc": 1000, "temp_mc": 125000, "type": "passive"}],
+        "type": "xo-therm-usr"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "step_wise",
+        "index": 92,
+        "mode": "enabled",
+        "sensor_binding": "pm8150@0/adc_tm@3500 (0x6c5) ch 0x4c xo_therm",
+        "trips_mc": [
+          {"hyst_mc": 2000, "temp_mc": 42000, "type": "passive"},
+          {"hyst_mc": 2000, "temp_mc": 46000, "type": "passive"},
+          {"hyst_mc": 6000, "temp_mc": 56000, "type": "passive"}
+        ],
+        "type": "xo-therm-step"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "user_space",
+        "index": 87,
+        "mode": "enabled",
+        "sensor_binding": "pm8150l@4/adc_tm@3500 (0x6c6) ch 0x4e skin_msm_therm",
+        "trips_mc": [
+          {"hyst_mc": 1000, "temp_mc": 60000, "type": "passive"},
+          {"hyst_mc": 1000, "temp_mc": 125000, "type": "passive"}
+        ],
+        "type": "skin-msm-therm-usr"
+      },
+      {
+        "cooling_devices": ["panel0-backlight"],
+        "governor": "step_wise",
+        "index": 91,
+        "mode": "enabled",
+        "sensor_binding": "pm8150l@4/adc_tm@3500 (0x6c6) ch 0x4e skin_msm_therm",
+        "trips_mc": [{"hyst_mc": 0, "temp_mc": 46000, "type": "passive"}],
+        "type": "skin-msm-therm-step"
+      },
+      {
+        "cooling_devices": ["battery"],
+        "governor": "user_space",
+        "index": 89,
+        "mode": "enabled",
+        "sensor_binding": "pm8150l@4/adc_tm@3500 (0x6c6) ch 0x4f pa_therm2",
+        "trips_mc": [
+          {"hyst_mc": 4000, "temp_mc": 38000, "type": "passive"},
+          {"hyst_mc": 2000, "temp_mc": 55000, "type": "passive"},
+          {"hyst_mc": 2000, "temp_mc": 40000, "type": "passive"},
+          {"hyst_mc": 2000, "temp_mc": 42000, "type": "passive"},
+          {"hyst_mc": 2000, "temp_mc": 44000, "type": "passive"},
+          {"hyst_mc": 2000, "temp_mc": 46000, "type": "passive"},
+          {"hyst_mc": 4000, "temp_mc": 50000, "type": "passive"}
+        ],
+        "type": "chg-skin-therm-usr"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "step_wise",
+        "index": 96,
+        "mode": "power_supply_auto",
+        "sensor_binding": "1-0055/power_supply/bms (mitsumi,mm8013c06)",
+        "trips_mc": [],
+        "type": "bms"
+      },
+      {
+        "cooling_devices": [],
+        "governor": "step_wise",
+        "index": 97,
+        "mode": "power_supply_auto",
+        "sensor_binding": "pm8150b@2:qcom,qpnp-smb5/power_supply/battery",
+        "trips_mc": [],
+        "type": "battery"
+      }
+    ],
+    "total_zones": 98
+  },
+  "upstream_references": {
+    "qemu_tb371fc_pr115_merge_commit": "de9a574d92997c2902fad83e51a95cd336df862d",
+    "qemu_tb371fc_pr116_merge_commit": "387660e932c3582246f0e16039c60c73a745caea",
+    "tb371fc_612_pr61_merge_commit": "7bb009337616ee54e07480a887d38ec529d28984",
+    "tb371fc_612_pr62_merge_commit": "6a88659f20eb8243d2a6459ce092137213af6bd7"
+  }
+}
