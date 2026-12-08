@@ -1,0 +1,76 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 03:11:00 +0800
+Subject: [PATCH] drm/panel: nt36523: select DRM_DISPLAY_HELPER and DRM_DISPLAY_DP_HELPER
+
+In Linux 6.12, `drm_dsc_pps_payload_pack()` (`drivers/gpu/drm/display/drm_dsc_helper.o`)
+is compiled into `drm_display_helper` under `CONFIG_DRM_DISPLAY_DP_HELPER`.
+Because `DRM_PANEL_NOVATEK_NT36523` calls `drm_dsc_pps_payload_pack()` without
+selecting `DRM_DISPLAY_HELPER` and `DRM_DISPLAY_DP_HELPER`, lean/minimal kernel
+configurations without another DP consumer fail at `MODPOST` with:
+
+  ERROR: modpost: "drm_dsc_pps_payload_pack" [panel-novatek-nt36523.ko] undefined!
+
+Select both symbols on `DRM_PANEL_NOVATEK_NT36523` so modular builds link cleanly
+on standalone Linux 6.12 configurations.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
+--- a/drivers/gpu/drm/panel/Kconfig
++++ b/drivers/gpu/drm/panel/Kconfig
+@@ -381,6 +381,8 @@
+ 	depends on OF
+ 	depends on DRM_MIPI_DSI
+ 	depends on BACKLIGHT_CLASS_DEVICE
++	select DRM_DISPLAY_DP_HELPER
++	select DRM_DISPLAY_HELPER
+ 	help
+ 	  Say Y here if you want to enable support for LG sw43408 panel.
+ 	  The panel has a 1080x2160@60Hz resolution and uses 24 bit RGB per
+@@ -470,6 +472,8 @@
+ 
+ config DRM_PANEL_NOVATEK_NT36523
+ 	tristate "Novatek NT36523 panel driver"
++	select DRM_DISPLAY_HELPER
++	select DRM_DISPLAY_DP_HELPER
+ 	depends on OF
+ 	depends on DRM_MIPI_DSI
+ 	depends on BACKLIGHT_CLASS_DEVICE
+@@ -590,6 +594,8 @@
+ 	depends on OF
+ 	depends on DRM_MIPI_DSI
+ 	depends on BACKLIGHT_CLASS_DEVICE
++	select DRM_DISPLAY_DP_HELPER
++	select DRM_DISPLAY_HELPER
+ 	help
+ 	  Say Y here if you want to enable support for Raydium RM692E5-based
+ 	  display panels, such as the one found in the Fairphone 5 smartphone.
+@@ -627,6 +633,8 @@
+ 	depends on OF
+ 	depends on BACKLIGHT_CLASS_DEVICE
+ 	depends on PM
++	select DRM_DISPLAY_DP_HELPER
++	select DRM_DISPLAY_HELPER
+ 	select DRM_DISPLAY_DP_AUX_BUS
+ 	help
+ 	  DRM panel driver for the Samsung ATNA33XC20 panel. This panel can't
+@@ -867,6 +875,8 @@
+ 	depends on BACKLIGHT_CLASS_DEVICE
+ 	depends on PM
+ 	select VIDEOMODE_HELPERS
++	select DRM_DISPLAY_DP_HELPER
++	select DRM_DISPLAY_HELPER
+ 	select DRM_DISPLAY_DP_AUX_BUS
+ 	select DRM_KMS_HELPER
+ 	help
+@@ -944,6 +954,8 @@
+ 	depends on OF
+ 	depends on DRM_MIPI_DSI
+ 	depends on BACKLIGHT_CLASS_DEVICE
++	select DRM_DISPLAY_DP_HELPER
++	select DRM_DISPLAY_HELPER
+ 	help
+ 	  Say Y here if you want to enable support for Visionox
+ 	  R66451 1080x2340 AMOLED DSI panel.
+-- 
+2.47.0
