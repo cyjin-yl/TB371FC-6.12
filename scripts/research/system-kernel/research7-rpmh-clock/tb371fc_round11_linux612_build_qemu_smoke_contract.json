@@ -1,0 +1,453 @@
+{
+  "schema": "tb371fc-round11-linux612-build-qemu-smoke-contract-v1",
+  "round": 11,
+  "date": "2026-12-08",
+  "target_device": "Lenovo TB371FC (Snapdragon 865 / SM8250, Tianma NT36532 dual-DSI DSC panel)",
+  "base_kernel": {
+    "version": "6.12.114",
+    "release": "6.12.114-tb371fc-round11",
+    "archive_name": "linux-6.12.114.tar.xz",
+    "archive_bytes": 148721296,
+    "archive_sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3",
+    "source_url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz",
+    "kbuild_identity": "tb371fc-research@tb371fc-round11"
+  },
+  "toolchain": {
+    "arch": "arm64",
+    "cross_compile": "aarch64-linux-gnu-",
+    "cc": "aarch64-linux-gnu-gcc (GCC) 16.2.1 20260819 (Red Hat Cross 16.2.1-1)",
+    "ld": "GNU ld version 2.46.1-1.fc44",
+    "dtc": "DTC 1.7.0-gbcd02b52",
+    "qemu": "QEMU emulator version 10.2.2 (qemu-10.2.2-1.fc44)",
+    "make_nice_ionice": "nice -n 10 ionice -c2 -n 7 -j8",
+    "build_storage_class": "ephemeral RAM-backed tmpfs (cleaned after receipt capture)"
+  },
+  "config_inputs": {
+    "base_configs": [
+      {
+        "path": "experimental/community-handoff/reference/kernel-6.12.114/config",
+        "sha256": "29beceb93692369a875296f663b574c463b5b02a59f53c3910dfeb03c085eda9"
+      },
+      {
+        "path": "scripts/research/build/research.config",
+        "sha256": "42410e9f4ab348497bd552f5b3e16bcf160a673a190deaa746d3a1fb592db06a"
+      }
+    ],
+    "key_options": {
+      "CONFIG_LOCALVERSION": "\"-tb371fc-round11\"",
+      "CONFIG_ARM64_4K_PAGES": "y",
+      "CONFIG_ARM64_VA_BITS": "48",
+      "CONFIG_ARM64_PA_BITS": "48",
+      "CONFIG_MODULES": "y",
+      "CONFIG_MODULE_SIG": "y",
+      "CONFIG_MODULE_SIG_ALL": "y",
+      "CONFIG_MODULE_SIG_FORCE": "n",
+      "CONFIG_MODULE_SIG_HASH": "\"sha512\"",
+      "CONFIG_MODULE_SIG_KEY_TYPE_RSA": "y",
+      "CONFIG_BLK_DEV_INITRD": "y",
+      "CONFIG_RD_GZIP": "y",
+      "CONFIG_SERIAL_AMBA_PL011": "y",
+      "CONFIG_SERIAL_AMBA_PL011_CONSOLE": "y",
+      "CONFIG_SERIAL_QCOM_GENI": "y",
+      "CONFIG_TYPEC": "y",
+      "CONFIG_DRM_AUX_BRIDGE": "y",
+      "CONFIG_SND_SOC": "y",
+      "CONFIG_TYPEC_MUX_PS5169": "m",
+      "CONFIG_DRM_PANEL_NOVATEK_NT36523": "m",
+      "CONFIG_BACKLIGHT_TB371FC_KTZ8866": "m",
+      "CONFIG_TOUCHSCREEN_NT36523_SPI": "m",
+      "CONFIG_SND_SOC_TFA98XX": "m",
+      "CONFIG_TB371FC_EARLY_FB_MARKER": "n",
+      "CONFIG_TB371FC_LATE_FB_MARKER": "n",
+      "CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT": "n"
+    }
+  },
+  "copied_sources": [
+    {
+      "repo_path": "mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+      "kernel_path": "drivers/video/backlight/tb371fc-ktz8866.c",
+      "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127"
+    },
+    {
+      "repo_path": "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+      "kernel_path": "drivers/gpu/drm/panel/panel-novatek-nt36523.c",
+      "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
+    },
+    {
+      "repo_path": "mainline-port/drivers/usb/typec/mux/ps5169.c",
+      "kernel_path": "drivers/usb/typec/mux/ps5169.c",
+      "sha256": "e80b5421667b7fadcf7da51264efbe937a475f20f34901e1c36eaefc44858894"
+    },
+    {
+      "repo_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+      "kernel_path": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+      "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97"
+    },
+    {
+      "repo_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+      "kernel_path": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+      "sha256": "0965fdd7ad8ec12fd0d12d72c4ad62eded7b7f395b605b3ea8f47936fd67d756"
+    }
+  ],
+  "applied_patches": [
+    {
+      "path": "experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+      "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618",
+      "notes": "community-handoff 6.12.114 baseline delta"
+    },
+    {
+      "path": "mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+      "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+      "notes": "SPI14 NT36523/NT36532 touch + stylus driver"
+    },
+    {
+      "path": "mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch",
+      "sha256": "9d5ca9bf17c37601f17f0ea5271fe81b3f68fb2187a438a4244a76aba74745b7",
+      "notes": "applied with --exclude=sound/soc/codecs/Makefile; paired with Round 11 Linux 6.12 compat patch"
+    },
+    {
+      "path": "mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+      "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b",
+      "notes": "dual KTZ8866 backlight Kconfig/Makefile wiring"
+    },
+    {
+      "path": "mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+      "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67",
+      "notes": "i2c-hid optional wake GPIO support"
+    },
+    {
+      "path": "mainline-port/patches/0027-usb-typec-wire-ps5169.patch",
+      "sha256": "87ae9506d4b0a5c5219903bd519708384bd2da18862ce896ce4a28e4c2d91371",
+      "notes": "PS5169 Type-C linear redriver Kconfig/Makefile wiring"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+      "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56",
+      "notes": "DSI PHY wideplane backport"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+      "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6",
+      "notes": "preserve nt36523 GPIO/IRQ probe errors"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+      "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a",
+      "notes": "backlight failed probe unwind"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+      "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07",
+      "notes": "balance headless node refcount"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+      "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105",
+      "notes": "DTS 6.12 compatibility adjustments"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
+      "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5",
+      "notes": "scope early page-table pool"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+      "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f",
+      "notes": "use DT touchscreen physical dimensions (171x274 mm)"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+      "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6",
+      "notes": "fail-closed resource cleanup on nt36523 error paths"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0020-input-nt36523-validate-firmware-ranges.patch",
+      "sha256": "5fb6ba1138e92cfa75ddda6d0ca2de1eb41f4afd1db07c2beea3d96bb7d372ac",
+      "notes": "validate nt36523 firmware range bounds"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0021-input-nt36523-handle-wdt-history-failures.patch",
+      "sha256": "327a69231bbae9f462a48c36f34555f922d45b3bfc837d4da53d7c81eb6fc173",
+      "notes": "handle nt36523 WDT history read failures"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+      "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea",
+      "notes": "Tianma NT36532 panel power-off sequence"
+    },
+    {
+      "path": "mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+      "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f",
+      "notes": "backlight owns shared HWEN GPIO"
+    },
+    {
+      "path": "mainline-port/patches/round9/0001-usb-typec-ps5169-tb371fc-lfps-and-soft-reset.patch",
+      "sha256": "4353eed03e383f8ddc666f53a90c58eecc7588638ab90a7cbcef4977a16884f1",
+      "notes": "Round 9 PS5169 fine-tune LFPS swing + soft-reset (mapped to drivers/usb/typec/mux/ps5169.c)"
+    },
+    {
+      "path": "mainline-port/patches/round9/0002-drm-panel-nt36523-tianma-144hz-b3-selector.patch",
+      "sha256": "2ae9d3d91c6e09bf53696ec87b330eca9033ffa518107959f6923028fd5375cb",
+      "notes": "Round 9 Tianma NT36532 144 Hz mode + DCS 0xb3 selector (mapped to drivers/gpu/drm/panel/panel-novatek-nt36523.c)"
+    },
+    {
+      "path": "mainline-port/patches/round10/0001-arm64-dts-tb371fc-round10-audio-touch-companion-readiness.patch",
+      "sha256": "597278d544cea941ac5d8834c2c980673eb89e5959a948826bf2121ac53a2958",
+      "notes": "Round 10 DTS quad TFA9894 slot/prefix + SPI14 touch/pen + companion alignment"
+    }
+  ],
+  "round11_compat_patch": {
+    "path": "mainline-port/patches/round11/0001-asoc-tfa98xx-linux-6.12-compat.patch",
+    "sha256": "05848b9e19548a5c4d1b257fb838c14a72f27031a746009ebe857ae49cf40c45",
+    "target_upstream_patch": "mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch",
+    "incompatibilities_fixed": [
+      {
+        "file": "sound/soc/codecs/Makefile",
+        "source_line_in_0003": 134,
+        "issue": "expects Linux 6.13+ context line `snd-soc-tas2783-sdw-y := tas2783-sdw.o`, absent in Linux 6.12.114",
+        "fix": "apply 0003-wip with --exclude=sound/soc/codecs/Makefile and wire the 5 snd-soc-tfa98xx lines against 6.12 context (lines 300 and 703)"
+      },
+      {
+        "file": "sound/soc/codecs/tfa98xx-downstream/tfa98xx.c",
+        "line": 897,
+        "issue": "calls Linux 6.13+ helper `snd_soc_component_to_dapm()`, failing with implicit declaration error on Linux 6.12.114",
+        "fix": "use Linux 6.12 API `snd_soc_component_get_dapm(tfa98xx->codec)`"
+      }
+    ],
+    "verified_git_apply_against_upstream_6_12_114": true
+  },
+  "build_outputs": {
+    "total_ko_modules": 85,
+    "kernel_image": {
+      "rel_path": "arch/arm64/boot/Image",
+      "bytes": 30670856,
+      "sha256": "fe25ac405cb475938b2e23e0506daf2402bfa895240cd5b78647c9558901fc93",
+      "arm64_header_magic": "ARMd",
+      "text_offset_hex": "0x0",
+      "image_size_hex": "0x1ed0000",
+      "flags_hex": "0xa"
+    },
+    "kernel_image_gz": {
+      "rel_path": "arch/arm64/boot/Image.gz",
+      "bytes": 16063768,
+      "sha256": "3058c5b056bb4f461a33ed5551dd4265a7e406ab7e7c3f2e696eee03fada4dbc"
+    },
+    "dtbs": {
+      "base": {
+        "rel_path": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dtb",
+        "bytes": 126236,
+        "fdt_version": 17,
+        "node_count": 1055,
+        "sha256": "129bbee33b0c71be120d1d724be6267d0e4f99c07ec9ed951a823ab9241998dc",
+        "dtc_warnings": 0,
+        "compiled_against_upstream_sm8250_dtsi": true
+      },
+      "round8_round10_fixups": {
+        "rel_path": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dtb",
+        "bytes": 128722,
+        "fdt_version": 17,
+        "node_count": 1068,
+        "sha256": "a7a74ae37545e906cabd53ed8439850a789a35389f5872df816f38a652f28e25",
+        "dtc_warnings": 0,
+        "compiled_against_upstream_sm8250_dtsi": true,
+        "verified_fixes": {
+          "tianma_nt36532_node": "/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0",
+          "ps5169_i2c9_28_node": "/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28",
+          "ps5169_old_1c_nodes": [],
+          "ps5169_fine_tune_lfps_swing": true,
+          "tfa9894_amp_nodes": [
+            "/soc@0/geniqup@8c0000/i2c@884000/amplifier@34",
+            "/soc@0/geniqup@8c0000/i2c@884000/amplifier@35",
+            "/soc@0/geniqup@8c0000/i2c@884000/amplifier@36",
+            "/soc@0/geniqup@8c0000/i2c@884000/amplifier@37"
+          ],
+          "tfa9894_slot_order": [
+            {"addr": "0x34", "slot": 0},
+            {"addr": "0x37", "slot": 1},
+            {"addr": "0x36", "slot": 2},
+            {"addr": "0x35", "slot": 3}
+          ],
+          "camera_regulator_min_uv": {
+            "vreg_l13a": 2800000,
+            "vreg_l7c": 2800000,
+            "vreg_l2c": 1100000
+          },
+          "spi14_touch_node": "/soc@0/geniqup@8c0000/spi@880000/touchscreen@0",
+          "spi14_irq_cells": [68, 1],
+          "spi14_dimensions_mm": [171, 274],
+          "companion_nodes": {
+            "nxp,ctn730": "/soc@0/geniqup@9c0000/i2c@984000/pen-charger@28",
+            "qcom,smb1396": "/soc@0/geniqup@8c0000/i2c@888000/pmic@34",
+            "richwave,rtc6226": "/soc@0/geniqup@8c0000/i2c@884000/fm-radio@64"
+          }
+        }
+      }
+    },
+    "key_tb371fc_modules": [
+      {
+        "module_name": "ps5169",
+        "rel_path": "drivers/usb/typec/mux/ps5169.ko",
+        "vermagic": "6.12.114-tb371fc-round11 SMP preempt mod_unload modversions aarch64",
+        "depends": [],
+        "unsigned_bytes": 22800,
+        "unsigned_sha256": "3fb9906bbdf29738b3be0cf7fed58c6682a5fa66043fdea41ba06492579a96e5",
+        "signed_rsa_sha512_bytes": 23521,
+        "signed_rsa_sha512_sha256": "425dcffc58fbee7b9fa6896a5d8b9b6e5a8c05558b6a7f52666f0283d0166896",
+        "matched_of_compatibles": ["lenovo,tb371fc-ps5169", "parade,ps5169"],
+        "matched_dtb_nodes": ["/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28"],
+        "proc_modules_core_bytes": 12288,
+        "finit_module_rc": 0
+      },
+      {
+        "module_name": "panel_novatek_nt36523",
+        "rel_path": "drivers/gpu/drm/panel/panel-novatek-nt36523.ko",
+        "vermagic": "6.12.114-tb371fc-round11 SMP preempt mod_unload modversions aarch64",
+        "depends": [],
+        "unsigned_bytes": 127072,
+        "unsigned_sha256": "69cb794b976900a6e078baf232745f9bd91303b0c6a19bb93d9d4143c0639529",
+        "signed_rsa_sha512_bytes": 127793,
+        "signed_rsa_sha512_sha256": "0b514c8b4bc0c6625dca7cf725824d82afb48d75900694a29541fb473bf8bc50",
+        "matched_of_compatibles": ["lenovo,tb371fc-tianma-nt36532"],
+        "matched_dtb_nodes": ["/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0"],
+        "proc_modules_core_bytes": 53248,
+        "finit_module_rc": 0
+      },
+      {
+        "module_name": "tb371fc_ktz8866",
+        "rel_path": "drivers/video/backlight/tb371fc-ktz8866.ko",
+        "vermagic": "6.12.114-tb371fc-round11 SMP preempt mod_unload modversions aarch64",
+        "depends": [],
+        "unsigned_bytes": 13032,
+        "unsigned_sha256": "b5cc32bf244bbfe8536cd29632a4f2fc7adbde3b26722577b5b4f176970cb2bb",
+        "signed_rsa_sha512_bytes": 13753,
+        "signed_rsa_sha512_sha256": "eedede78a35fcb46072d654e0629d1de7df40eccc9b128b8b99b503df12f6a3f",
+        "matched_of_compatibles": ["lenovo,tb371fc-ktz8866"],
+        "matched_dtb_nodes": [
+          "/soc@0/geniqup@9c0000/i2c@994000/backlight@11",
+          "/soc@0/geniqup@ac0000/i2c@a8c000/backlight@11"
+        ],
+        "proc_modules_core_bytes": 12288,
+        "finit_module_rc": 0
+      },
+      {
+        "module_name": "nt36523_ts",
+        "rel_path": "drivers/input/touchscreen/nt36523/nt36523_ts.ko",
+        "vermagic": "6.12.114-tb371fc-round11 SMP preempt mod_unload modversions aarch64",
+        "depends": [],
+        "unsigned_bytes": 81256,
+        "unsigned_sha256": "9c7424fb85ad85e774e869d3c19c5360739dd2ae1e49cbdc8dc2162905f41cc7",
+        "signed_rsa_sha512_bytes": 81977,
+        "signed_rsa_sha512_sha256": "5895bb0fdde66192879b329c910a4851c8241a61beee408a4c4d8dae57581b3e",
+        "matched_of_compatibles": ["novatek,NVT-ts-spi"],
+        "matched_dtb_nodes": ["/soc@0/geniqup@8c0000/spi@880000/touchscreen@0"],
+        "proc_modules_core_bytes": 45056,
+        "finit_module_rc": 0
+      },
+      {
+        "module_name": "snd_soc_tfa98xx",
+        "rel_path": "sound/soc/codecs/snd-soc-tfa98xx.ko",
+        "vermagic": "6.12.114-tb371fc-round11 SMP preempt mod_unload modversions aarch64",
+        "depends": [],
+        "unsigned_bytes": 239176,
+        "unsigned_sha256": "50b6768c7f465a8f8ba6a6bd2740b98aec86a6a6ba0c1527055092ac90fe10de",
+        "signed_rsa_sha512_bytes": 239897,
+        "signed_rsa_sha512_sha256": "59c59b0e3adc28ed6b69e09ab71d8fff02d394fa689be7c2d48e376b9e8832dd",
+        "matched_of_compatibles": ["nxp,tfa9894"],
+        "matched_dtb_nodes": [
+          "/soc@0/geniqup@8c0000/i2c@884000/amplifier@34",
+          "/soc@0/geniqup@8c0000/i2c@884000/amplifier@35",
+          "/soc@0/geniqup@8c0000/i2c@884000/amplifier@36",
+          "/soc@0/geniqup@8c0000/i2c@884000/amplifier@37"
+        ],
+        "proc_modules_core_bytes": 126976,
+        "driver_banner": "TFA98XX driver version v6.7.14",
+        "finit_module_rc": 0
+      }
+    ]
+  },
+  "qemu_smoke_test": {
+    "qemu_machine": "virt",
+    "accel": "tcg",
+    "cpu": "max",
+    "smp": 2,
+    "memory_mib": 1024,
+    "kernel_booted": "Image",
+    "cmdline": "console=ttyAMA0 earlycon=pl011,0x9000000 rdinit=/init loglevel=7 panic=1",
+    "init_source_path": "scripts/research/system-kernel/research7-rpmh-clock/round11-qemu-modload-init.c",
+    "init_source_sha256": "f26508667b5e07fb97a814f723a18279438e0a206bcefac237bbdd81f85217ea",
+    "init_elf_sha256": "e4a322ee0d747784db12887a69f17e50a56145c82a98976981dcf89bf0c6ba64",
+    "unsigned_run": {
+      "initramfs_bytes": 124152,
+      "initramfs_sha256": "49d8b41897685374c7fba7b933fe997cb233d11d21112ac4e54a4b707d95d3ae",
+      "qemu_exit_code": 0,
+      "modules_loaded_rc0": 5,
+      "kernel_tainted": 8192,
+      "taint_reason": "TAINT_UNSIGNED_MODULE (expected before RSA-SHA512 sign-file)"
+    },
+    "signed_zero_taint_run": {
+      "initramfs_bytes": 127698,
+      "initramfs_sha256": "674026aae65a0120511e3c3f5cdb3b5ba5567313354dec3b0b226c4c08ba6fe3",
+      "serial_log_path": "docs/research/2026-12-08/evidence/round11-qemu-boot-serial.log",
+      "serial_log_bytes": 18829,
+      "serial_log_lines": 310,
+      "serial_log_sha256": "bc8469b4dc9bcb6fd666a260cd8556cafc83bf0e30e07df91a577ae752185360",
+      "qemu_exit_code": 0,
+      "observed_release": "6.12.114-tb371fc-round11",
+      "observed_machine": "aarch64",
+      "smp_cpus_activated": 2,
+      "modules_loaded_rc0": 5,
+      "kernel_tainted": 0,
+      "el0_ready_marker": "TB371FC_R11_EL0_READY",
+      "clean_psci_poweroff_marker": "reboot: Power down",
+      "poweroff_uptime_seconds": 3.132464,
+      "panics": 0,
+      "oops": 0,
+      "bugs": 0,
+      "warnings": 0
+    },
+    "custom_tb371fc_machine_note": "Host custom `-M tb371fc` prebuilt QEMU binary resides in a separate uid-100000 mode-0700 workspace directory that returns Permission denied; access boundary respected without bypass. Live boot + signed module load verification therefore used system QEMU 10.2.2 `-machine virt` (matching scripts/research/build/smoke_qemu.py), while the real 128,722-byte Round 8/10 TB371FC DTB was compiled with zero warnings against upstream sm8250.dtsi and cross-checked against every compiled module's OF modalias table."
+  },
+  "mkbootimg_v2_dry_run": {
+    "stock_boot_partition_bytes": 100663296,
+    "header_magic": "ANDROID!",
+    "header_version": 2,
+    "header_size": 1660,
+    "pagesize": 4096,
+    "base_hex": "0x00000000",
+    "kernel_offset_hex": "0x00008000",
+    "ramdisk_offset_hex": "0x01000000",
+    "second_offset_hex": "0x00000000",
+    "tags_offset_hex": "0x00000100",
+    "dtb_offset_hex": "0x01f00000",
+    "cmdline": "console=ttyMSM0,115200n8 earlycon=qcom_geni,0xa90000",
+    "kernel_bytes": 16063768,
+    "dtb_bytes": 128722,
+    "signed_initrd_boot_img": {
+      "ramdisk_bytes": 127698,
+      "boot_img_bytes": 16330752,
+      "partition_utilization_pct": 16.22,
+      "sha256": "9ef3abcfdc6c1d4d4d647d21ff5e1ec16b194e8910fc7db823d23b4769e3222f"
+    },
+    "unsigned_initrd_boot_img": {
+      "ramdisk_bytes": 122722,
+      "boot_img_bytes": 16322560,
+      "partition_utilization_pct": 16.22,
+      "sha256": "371bef6146b035617acb174375716fca5448252168b623443080a3ef9f4507a1"
+    },
+    "flashed_to_device": false,
+    "committed_to_git": false
+  },
+  "scope_flags": {
+    "upstream_linux_6_12_114_cross_compile_verified": true,
+    "upstream_dtb_zero_warning_verified": true,
+    "qemu_virt_boot_and_modload_verified": true,
+    "signed_zero_taint_modload_verified": true,
+    "mkbootimg_v2_dry_run_verified": true,
+    "custom_qemu_tb371fc_machine_executed": false,
+    "physical_hardware_tested": false,
+    "boot_slot_flashed": false,
+    "tablet_mutated": false,
+    "proprietary_blobs_committed": false,
+    "kernel_binaries_committed": false
+  }
+}

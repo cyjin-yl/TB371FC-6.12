@@ -1,0 +1,39 @@
+name: Round 11 Linux 6.12.114 ARM64 build, compat patch & QEMU smoke contract
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round11-linux612-build-qemu-smoke.yml'
+      - 'mainline-port/patches/round11/**'
+      - 'docs/research/2026-12-08/evidence/round11-qemu-boot-serial.log'
+      - 'docs/research/2026-12-08/README-round11-linux612-build-qemu-smoke.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round11*'
+  push:
+    paths:
+      - '.github/workflows/round11-linux612-build-qemu-smoke.yml'
+      - 'mainline-port/patches/round11/**'
+      - 'docs/research/2026-12-08/evidence/round11-qemu-boot-serial.log'
+      - 'docs/research/2026-12-08/README-round11-linux612-build-qemu-smoke.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round11*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round11-linux612-build-qemu-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run Round 11 build receipt, TFA98xx 6.12 compat patch & QEMU serial log tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round11_build_qemu_smoke_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round11_build_qemu_smoke_contract.py -v
+      - name: Verify strict add-only provenance against PR 62 through PR 70 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round11_build_qemu_smoke_contract.py --verify-git-add-only

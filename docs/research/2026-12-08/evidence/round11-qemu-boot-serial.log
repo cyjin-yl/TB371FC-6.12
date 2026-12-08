@@ -1,0 +1,310 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x000f0510]
+[    0.000000] Linux version 6.12.114-tb371fc-round11 (tb371fc-research@tb371fc-round11) (aarch64-linux-gnu-gcc (GCC) 16.2.1 20260819 (Red Hat Cross 16.2.1-1), GNU ld version 2.46.1-1.fc44) #1 SMP PREEMPT Wed Dec  9 01:08:31 CST 2026
+[    0.000000] random: crng init done
+[    0.000000] Machine model: linux,dummy-virt
+[    0.000000] earlycon: pl11 at MMIO 0x0000000009000000 (options '')
+[    0.000000] printk: legacy bootconsole [pl11] enabled
+[    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] cma: Reserved 16 MiB at 0x000000007dc00000 on node -1
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: Trusted OS migration not required
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] percpu: Embedded 22 pages/cpu s50584 r8192 d31336 u90112
+[    0.000000] Detected PIPT I-cache on CPU0
+[    0.000000] CPU features: detected: Address authentication (IMP DEF algorithm)
+[    0.000000] CPU features: detected: Stage-1 Permission Indirection Extension (S1PIE)
+[    0.000000] CPU features: detected: Spectre-v4
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: console=ttyAMA0 earlycon=pl011,0x9000000 rdinit=/init loglevel=7 panic=1
+[    0.000000] printk: log_buf_len individual max cpu contribution: 131072 bytes
+[    0.000000] printk: log_buf_len total cpu_extra contributions: 131072 bytes
+[    0.000000] printk: log_buf_len min size: 131072 bytes
+[    0.000000] printk: log_buf_len: 262144 bytes
+[    0.000000] printk: early log buf free: 129072(98%)
+[    0.000000] Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 262144
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB
+[    0.000000] software IO TLB: area num 2.
+[    0.000000] software IO TLB: mapped [mem 0x000000007da00000-0x000000007db00000] (1MB)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=8 to nr_cpu_ids=2.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+[    0.000000] RCU Tasks: Setting shift to 1 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=2.
+[    0.000000] RCU Tasks Trace: Setting shift to 1 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=2.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.000000] arch_timer: cp15 timer(s) running at 1000.00MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0x1fffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[    0.000114] sched_clock: 61 bits at 1000MHz, resolution 1ns, wraps every 4398046511103ns
+[    0.021935] Console: colour dummy device 80x4
+[    0.036490] Calibrating delay loop (skipped), value calculated using timer frequency.. 2000.00 BogoMIPS (lpj=4000000)
+[    0.038120] pid_max: default: 32768 minimum: 301
+[    0.044479] LSM: initializing lsm=capability,selinux
+[    0.045925] SELinux:  Initializing.
+[    0.053675] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.054143] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.148820] rcu: Hierarchical SRCU implementation.
+[    0.149108] rcu: 	Max phase no-delay instances is 1000.
+[    0.153152] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.168699] smp: Bringing up secondary CPUs ...
+[    0.177679] Detected PIPT I-cache on CPU1
+[    0.183751] CPU1: Booted secondary processor 0x0000000001 [0x000f0510]
+[    0.190899] smp: Brought up 1 node, 2 CPUs
+[    0.191368] SMP: Total of 2 processors activated.
+[    0.191532] CPU: All CPU(s) started at EL1
+[    0.191738] CPU features: detected: Branch Target Identification
+[    0.191960] CPU features: detected: 32-bit EL0 Support
+[    0.192140] CPU features: detected: ARMv8.4 Translation Table Level
+[    0.192324] CPU features: detected: Instruction cache invalidation not required for I/D coherence
+[    0.192615] CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+[    0.192976] CPU features: detected: Common not Private translations
+[    0.193772] CPU features: detected: CRC32 instructions
+[    0.194040] CPU features: detected: Data independent timing control (DIT)
+[    0.194309] CPU features: detected: E0PD
+[    0.194470] CPU features: detected: Enhanced Counter Virtualization
+[    0.194691] CPU features: detected: Enhanced Counter Virtualization (CNTPOFF)
+[    0.195155] CPU features: detected: Enhanced Privileged Access Never
+[    0.195378] CPU features: detected: Enhanced Virtualization Traps
+[    0.195588] CPU features: detected: Fine Grained Traps
+[    0.195926] CPU features: detected: Generic authentication (IMP DEF algorithm)
+[    0.196273] CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.196553] CPU features: detected: 52-bit Virtual Addressing for KVM (LPA2)
+[    0.196793] CPU features: detected: LSE atomic instructions
+[    0.197009] CPU features: detected: Memory Copy and Memory Set instructions
+[    0.197273] CPU features: detected: Privileged Access Never
+[    0.197686] CPU features: detected: RAS Extension Support
+[    0.197894] CPU features: detected: Random Number Generator
+[    0.198107] CPU features: detected: Speculation barrier (SB)
+[    0.198304] CPU features: detected: Stage-2 Force Write-Back
+[    0.198493] CPU features: detected: Trap EL0 IMPLEMENTATION DEFINED functionality
+[    0.198680] CPU features: detected: TLB range maintenance instructions
+[    0.198852] CPU features: detected: WFx with timeout
+[    0.199023] CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+[    0.199302] CPU features: detected: Scalable Vector Extension
+[    0.222272] alternatives: applying system-wide alternatives
+[    0.248558] CPU features: detected: Hardware dirty bit management on CPU0-1
+[    0.250473] SVE: maximum available vector length 256 bytes per vector
+[    0.250765] SVE: default vector length 64 bytes per vector
+[    0.284148] Memory: 973648K/1048576K available (17472K kernel code, 1472K rwdata, 9428K rodata, 1472K init, 1520K bss, 55124K reserved, 16384K cma-reserved)
+[    0.340633] devtmpfs: initialized
+[    0.394685] futex hash table entries: 512 (order: 3, 32768 bytes, linear)
+[    0.399754] 24880 pages in range for non-PLT usage
+[    0.399873] 516400 pages in range for PLT usage
+[    0.405949] pinctrl core: initialized pinctrl subsystem
+[    0.479640] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.498860] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+[    0.500960] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.503091] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.503825] audit: initializing netlink subsys (disabled)
+[    0.518869] audit: type=2000 audit(0.412:1): state=initialized audit_enabled=0 res=1
+[    0.523861] thermal_sys: Registered thermal governor 'step_wise'
+[    0.523981] thermal_sys: Registered thermal governor 'user_space'
+[    0.525748] cpuidle: using governor menu
+[    0.526982] NET: Registered PF_QIPCRTR protocol family
+[    0.532718] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.534836] ASID allocator initialised with 65536 entries
+[    0.537895] Serial: AMBA PL011 UART driver
+[    0.607691] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 13, base_baud = 0) is a PL011 rev1
+[    0.611874] printk: legacy console [ttyAMA0] enabled
+[    0.611874] printk: legacy console [ttyAMA0] enabled
+[    0.612641] printk: legacy bootconsole [pl11] disabled
+[    0.612641] printk: legacy bootconsole [pl11] disabled
+[    0.736287] raid6: neonx8   gen()  2026 MB/s
+[    0.806978] raid6: neonx4   gen()  1764 MB/s
+[    0.880534] raid6: neonx2   gen()  1231 MB/s
+[    0.953320] raid6: neonx1   gen()   877 MB/s
+[    1.026282] raid6: int64x8  gen()   660 MB/s
+[    1.096532] raid6: int64x4  gen()  1324 MB/s
+[    1.167636] raid6: int64x2  gen()  1120 MB/s
+[    1.236976] raid6: int64x1  gen()   770 MB/s
+[    1.237413] raid6: using algorithm neonx8 gen() 2026 MB/s
+[    1.307602] raid6: .... xor() 613 MB/s, rmw enabled
+[    1.308286] raid6: using neon recovery algorithm
+[    1.314017] iommu: Default domain type: Translated
+[    1.314338] iommu: DMA domain TLB invalidation policy: strict mode
+[    1.318951] SCSI subsystem initialized
+[    1.322082] usbcore: registered new interface driver usbfs
+[    1.322914] usbcore: registered new interface driver hub
+[    1.323481] usbcore: registered new device driver usb
+[    1.326197] mc: Linux media interface: v0.10
+[    1.326696] videodev: Linux video capture interface: v2.00
+[    1.327501] pps_core: LinuxPPS API ver. 1 registered
+[    1.327736] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    1.328247] PTP clock support registered
+[    1.329326] EDAC MC: Ver: 3.0.0
+[    1.338213] Advanced Linux Sound Architecture Driver Initialized.
+[    1.359653] Bluetooth: Core ver 2.22
+[    1.360873] NET: Registered PF_BLUETOOTH protocol family
+[    1.361132] Bluetooth: HCI device and connection manager initialized
+[    1.361654] Bluetooth: HCI socket layer initialized
+[    1.362455] Bluetooth: L2CAP socket layer initialized
+[    1.363146] Bluetooth: SCO socket layer initialized
+[    1.363716] NetLabel: Initializing
+[    1.363898] NetLabel:  domain hash size = 128
+[    1.364100] NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+[    1.366302] NetLabel:  unlabeled traffic allowed by default
+[    1.372957] vgaarb: loaded
+[    1.378158] clocksource: Switched to clocksource arch_sys_counter
+[    1.385445] VFS: Disk quotas dquot_6.6.0
+[    1.385948] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    1.483750] NET: Registered PF_INET protocol family
+[    1.486840] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    1.543291] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    1.543900] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.544342] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    1.544989] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    1.551015] TCP: Hash tables configured (established 8192 bind 8192)
+[    1.554155] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    1.554774] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    1.557631] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    1.558823] PCI: CLS 0 bytes, default 64
+[    1.604108] Trying to unpack rootfs image as initramfs...
+[    1.630312] Initialise system trusted keyrings
+[    1.637005] workingset: timestamp_bits=46 max_order=18 bucket_order=0
+[    1.647471] Freeing initrd memory: 124K
+[    1.687547] fuse: init (API version 7.41)
+[    1.940669] xor: measuring software checksum speed
+[    1.943478]    8regs           :  1849 MB/sec
+[    1.945881]    32regs          :  1749 MB/sec
+[    1.950899]    arm64_neon      :   708 MB/sec
+[    1.951359] xor: using function: 8regs (1849 MB/sec)
+[    1.952146] Key type asymmetric registered
+[    1.952632] Asymmetric key parser 'x509' registered
+[    1.956491] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)
+[    1.957689] io scheduler mq-deadline registered
+[    1.958301] io scheduler kyber registered
+[    1.961390] io scheduler bfq registered
+[    2.151086] brd: module loaded
+[    2.248081] loop: module loaded
+[    2.256649] zram: Added device: zram0
+[    2.259629] SCSI Media Changer driver v0.25 
+[    2.315683] tun: Universal TUN/TAP device driver, 1.6
+[    2.319657] CAN device driver interface
+[    2.319938] igb: Intel(R) Gigabit Ethernet Network Driver
+[    2.320178] igb: Copyright (c) 2007-2014 Intel Corporation.
+[    2.320721] sky2: driver version 1.30
+[    2.322418] PPP generic driver version 2.4.2
+[    2.324464] PPP BSD Compression module registered
+[    2.324778] PPP Deflate Compression module registered
+[    2.325703] PPP MPPE Compression module registered
+[    2.326166] NET: Registered PF_PPPOX protocol family
+[    2.326430] PPTP driver version 0.8.5
+[    2.328367] usbcore: registered new interface driver lan78xx
+[    2.329015] usbcore: registered new interface driver asix
+[    2.330042] usbcore: registered new interface driver ax88179_178a
+[    2.330660] usbcore: registered new interface driver cdc_ether
+[    2.331245] usbcore: registered new interface driver net1080
+[    2.331828] usbcore: registered new interface driver cdc_subset
+[    2.332462] usbcore: registered new interface driver zaurus
+[    2.333371] usbcore: registered new interface driver cdc_ncm
+[    2.341891] usbcore: registered new interface driver cdc_acm
+[    2.342235] cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[    2.342980] usbcore: registered new interface driver usb-storage
+[    2.344216] usbcore: registered new interface driver cp210x
+[    2.344932] usbserial: USB Serial support registered for cp210x
+[    2.345788] usbcore: registered new interface driver ftdi_sio
+[    2.346247] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    2.346931] usbcore: registered new interface driver usb_ehset_test
+[    2.347527] usbcore: registered new interface driver lvs
+[    2.352264] usbcore: registered new interface driver xpad
+[    2.352869] usbcore: registered new interface driver usb_acecad
+[    2.353860] usbcore: registered new interface driver aiptek
+[    2.354445] usbcore: registered new interface driver hanwang
+[    2.355006] usbcore: registered new interface driver kbtab
+[    2.357733] i2c_dev: i2c /dev entries driver
+[    2.359497] usbcore: registered new interface driver uvcvideo
+[    2.362642] device-mapper: uevent: version 1.0.3
+[    2.365669] device-mapper: ioctl: 4.48.0-ioctl (2023-03-01) initialised: dm-devel@lists.linux.dev
+[    2.372941] sdhci: Secure Digital Host Controller Interface driver
+[    2.374047] sdhci: Copyright(c) Pierre Ossman
+[    2.374414] sdhci-pltfm: SDHCI platform and OF driver helper
+[    2.377968] hid: raw HID events driver (C) Jiri Kosina
+[    2.395818] usbcore: registered new interface driver usbhid
+[    2.396416] usbhid: USB HID core driver
+[    2.426554] hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 (0,8000003f) counters available
+[    2.439899]  cs_system_cfg: CoreSight Configuration manager initialised
+[    2.451331] usbcore: registered new interface driver snd-usb-audio
+[    2.455834] GACT probability NOT on
+[    2.456384] Mirror/redirect action on
+[    2.456966] netem: version 1.3
+[    2.457341] u32 classifier
+[    2.457489]     input device check on
+[    2.457604]     Actions configured
+[    2.473772] xt_time: kernel timezone is -0000
+[    2.474947] gre: GRE over IPv4 demultiplexor driver
+[    2.475277] IPv4 over IPsec tunneling driver
+[    2.484809] Initializing XFRM netlink socket
+[    2.485649] IPsec XFRM device driver
+[    2.487310] NET: Registered PF_INET6 protocol family
+[    2.520814] Segment Routing with IPv6
+[    2.522751] In-situ OAM (IOAM) with IPv6
+[    2.524708] mip6: Mobile IPv6
+[    2.531791] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    2.540466] NET: Registered PF_PACKET protocol family
+[    2.541031] NET: Registered PF_KEY protocol family
+[    2.542564] can: controller area network core
+[    2.543506] NET: Registered PF_CAN protocol family
+[    2.543807] can: raw protocol
+[    2.544416] can: broadcast manager protocol
+[    2.544863] can: netlink gateway - max_hops=1
+[    2.547387] Bluetooth: RFCOMM socket layer initialized
+[    2.547882] Bluetooth: RFCOMM ver 1.11
+[    2.548196] Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+[    2.548765] Bluetooth: HIDP socket layer initialized
+[    2.549729] l2tp_core: L2TP core driver, V2.0
+[    2.550223] l2tp_ppp: PPPoL2TP kernel driver, V2.0
+[    2.550425] l2tp_ip: L2TP IP encapsulation support (L2TPv3)
+[    2.550865] l2tp_netlink: L2TP netlink interface
+[    2.551402] l2tp_eth: L2TP ethernet pseudowire support (L2TPv3)
+[    2.551638] l2tp_ip6: L2TP IP encapsulation support for IPv6 (L2TPv3)
+[    2.552584] sctp: Hash tables configured (bind 256/256)
+[    2.649651] registered taskstats version 1
+[    2.652262] Loading compiled-in X.509 certificates
+[    2.675548] Loaded X.509 cert 'Build time autogenerated kernel key: ef10fd62ff70de5653a294e7365b113972918056'
+[    2.843976] Btrfs loaded, zoned=no, fsverity=yes
+[    2.883506] clk: Disabling unused clocks
+[    2.884952] PM: genpd: Disabling unused power domains
+[    2.885696] ALSA device list:
+[    2.887256]   No soundcards found.
+[    2.984880] Freeing unused kernel memory: 1472K
+[    2.988362] Run /init as init process
+TB371FC_R11_INIT_START
+TB371FC_R11_RELEASE=6.12.114-tb371fc-round11
+TB371FC_R11_MACHINE=aarch64
+TB371FC_R11_MODLOAD ps5169 rc=0
+TB371FC_R11_MODLOAD panel_novatek_nt36523 rc=0
+TB371FC_R11_MODLOAD tb371fc_ktz8866 rc=0
+TB371FC_R11_MODLOAD nt36523_ts rc=0
+[    3.114794] TFA98XX driver version v6.7.14
+TB371FC_R11_MODLOAD snd_soc_tfa98xx rc=0
+TB371FC_R11_PROC_MODULES_BEGIN
+snd_soc_tfa98xx 126976 0 - Live 0xffff800079f13000
+nt36523_ts 45056 0 - Live 0xffff800079eff000
+tb371fc_ktz8866 12288 0 - Live 0xffff800079ed6000
+panel_novatek_nt36523 53248 0 - Live 0xffff800079edb000
+ps5169 12288 0 - Live 0xffff800079ed0000
+TB371FC_R11_PROC_MODULES_END
+TB371FC_R11_TAINT_BEGIN
+0
+TB371FC_R11_TAINT_END
+TB371FC_R11_EL0_READY
+[    3.132464] reboot: Power down
