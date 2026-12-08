@@ -1,0 +1,292 @@
+{
+  "schema": "tb371fc-round9-dtb-build-driver-patches-fw-contract-v1",
+  "captured_at_utc": "2026-12-08T16:18:00Z",
+  "scope_flags": {
+    "dtb_compiled_and_verified_via_dtc": true,
+    "driver_patches_git_apply_checked": true,
+    "driver_patches_host_c_compiled_and_tested": true,
+    "firmware_inventory_readonly_verified": true,
+    "physical_device_tested": false,
+    "physical_device_modified": false,
+    "native_144hz_scanout_verified": false,
+    "ps5169_live_usb3_dp_verified": false,
+    "ath11k_wifi_live_verified": false,
+    "hci_qca_bt_live_verified": false,
+    "vendor_binaries_committed": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  },
+  "anchors": {
+    "base_dts_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+    "base_dts_sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+    "round8_fixup_dts_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+    "round8_fixup_dts_sha256": "0965fdd7ad8ec12fd0d12d72c4ad62eded7b7f395b605b3ea8f47936fd67d756",
+    "ps5169_driver_path": "mainline-port/drivers/usb/typec/mux/ps5169.c",
+    "ps5169_driver_sha256": "e80b5421667b7fadcf7da51264efbe937a475f20f34901e1c36eaefc44858894",
+    "panel_driver_path": "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+    "panel_driver_sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33",
+    "tianma_off_patch_path": "mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+    "tianma_off_patch_sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea",
+    "round9_ps5169_patch_path": "mainline-port/patches/round9/0001-usb-typec-ps5169-tb371fc-lfps-and-soft-reset.patch",
+    "round9_ps5169_patch_sha256": "4353eed03e383f8ddc666f53a90c58eecc7588638ab90a7cbcef4977a16884f1",
+    "round9_panel_patch_path": "mainline-port/patches/round9/0002-drm-panel-nt36523-tianma-144hz-b3-selector.patch",
+    "round9_panel_patch_sha256": "2ae9d3d91c6e09bf53696ec87b330eca9033ffa518107959f6923028fd5375cb"
+  },
+  "dtb_compilation_verification": {
+    "compiler_pipeline": "cpp -E -nostdinc -undef -D__DTS__ -x assembler-with-cpp -> dtc -I dts -O dtb",
+    "zero_errors_required": true,
+    "zero_warnings_required": true,
+    "compiled_dtb_assertions": {
+      "tianma_panel_node": "/soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0",
+      "tianma_panel_base_compatible": ["lenovo,tb371fc-boe-nt36532", "novatek,nt36523"],
+      "tianma_panel_fixed_compatible": ["lenovo,tb371fc-tianma-nt36532", "novatek,nt36523"],
+      "backlight_primary_node": "/soc@0/geniqup@9c0000/i2c@994000/backlight@11",
+      "backlight_secondary_node": "/soc@0/geniqup@ac0000/i2c@a8c000/backlight@11",
+      "backlight_shared_gpios": {"hwen": 54, "enp": 77, "enn": 78},
+      "tfa9894_35_node": "/soc@0/geniqup@8c0000/i2c@884000/amplifier@35",
+      "tfa9894_35_base_prefix": "Primary Right",
+      "tfa9894_35_fixed_prefix": "Secondary Right",
+      "tfa9894_35_reset_gpio": 117,
+      "tfa9894_37_node": "/soc@0/geniqup@8c0000/i2c@884000/amplifier@37",
+      "tfa9894_37_base_prefix": "Secondary Right",
+      "tfa9894_37_fixed_prefix": "Primary Right",
+      "tfa9894_37_reset_gpio": 116,
+      "pri_tdm_pins": ["gpio138", "gpio139", "gpio140", "gpio141"],
+      "speaker_id_pin": "gpio71",
+      "deleted_nb7_node": "/soc@0/geniqup@8c0000/i2c@884000/typec-mux@1c",
+      "ps5169_node": "/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28",
+      "ps5169_compatibles": ["lenovo,tb371fc-ps5169", "parade,ps5169"],
+      "ps5169_reg_addr": 40,
+      "ps5169_fine_tune_lfps_swing": true,
+      "ps5169_endpoint_graph_bidirectional": true,
+      "camera_regulator_floors_uv": {
+        "vreg_l13a_3p0": {"base_min_uv": 3008000, "fixed_min_uv": 2800000, "max_uv": 3008000},
+        "vreg_l7c_2p9": {"base_min_uv": 2856000, "fixed_min_uv": 2800000, "max_uv": 3104000},
+        "vreg_l2c_1p2": {"base_min_uv": 1200000, "fixed_min_uv": 1100000, "max_uv": 1304000}
+      },
+      "spi14_touch_node": "/soc@0/geniqup@8c0000/spi@880000/touchscreen@0",
+      "spi14_touch_irq": [68, 1],
+      "spi14_touch_spi_max_hz": 9600000,
+      "staged_disabled_companions": {
+        "ctn730": {"node": "/soc@0/geniqup@9c0000/i2c@984000/pen-charger@28", "reg": 40, "irq": [111, 4], "enable_gpio": 160, "reset_gpio": 84},
+        "smb1396": {"node": "/soc@0/geniqup@8c0000/i2c@888000/pmic@34", "reg": 52, "irq": [6, 8], "min_ilim_ua": 750000},
+        "rtc6226": {"node": "/soc@0/geniqup@8c0000/i2c@884000/fm-radio@64", "reg": 100, "irq": [51, 2]}
+      }
+    }
+  },
+  "driver_fixup_patches": [
+    {
+      "id": "ps5169-lfps-and-soft-reset",
+      "patch_path": "mainline-port/patches/round9/0001-usb-typec-ps5169-tb371fc-lfps-and-soft-reset.patch",
+      "repo_target_path": "mainline-port/drivers/usb/typec/mux/ps5169.c",
+      "upstream_kernel_path": "drivers/usb/typec/mux/ps5169.c",
+      "fixes": [
+        "Move parade,fine-tune-lfps-swing property parsing outside !firmware_handoff so lenovo,tb371fc-ps5169 writes 0x8d=0x01 and 0x90=0x01 on USB3 attach (and 0x00 on detach) matching stock ps5169_USB*_seq.",
+        "Add opt-in parade,soft-reset boolean executing stock ps5169_default_seq I2C soft reset (0x9d=0x80, 10 ms wait, 0x9d=0x00) only after PS5169 chip ID 0x6987 is verified."
+      ],
+      "compatible_with_existing_host_test": "scripts/research/usb/test_ps5169.py",
+      "verified_register_behaviors": {
+        "soft_reset_reg_hex": "0x9d",
+        "soft_reset_assert_hex": "0x80",
+        "soft_reset_wait_ms": 10,
+        "soft_reset_release_hex": "0x00",
+        "lfps_regs_hex": ["0x8d", "0x90"],
+        "lfps_usb_attach_val_hex": "0x01",
+        "lfps_usb_detach_val_hex": "0x00"
+      }
+    },
+    {
+      "id": "nt36523-tianma-144hz-b3-selector",
+      "patch_path": "mainline-port/patches/round9/0002-drm-panel-nt36523-tianma-144hz-b3-selector.patch",
+      "repo_target_path": "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+      "upstream_kernel_path": "drivers/gpu/drm/panel/panel-novatek-nt36523.c",
+      "stacks_cleanly_with_patch": "mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+      "fixes": [
+        "Add explicit tb371fc_tianma_modes[] table with stock-verified 120/144/60/30 Hz timings (144 Hz vfp=26, clock=1030248 kHz).",
+        "Add tb371fc_tianma_b3_for_vrefresh() and tb371fc_tianma_select_refresh_multi() sending dual-DSI LP DCS long writes 0xff=0x10, 0xfb=0x01, 0xb3=0x00 (144 Hz) vs 0xb3=0x40 (30/60/120 Hz) for Tianma only.",
+        "Support optional lenovo,initial-refresh-hz DT property (30/60/120/144) defaulting to preferred 120 Hz."
+      ],
+      "verified_dcs_b3_map": {
+        "30": "0x40",
+        "60": "0x40",
+        "120": "0x40",
+        "144": "0x00"
+      },
+      "verified_144hz_mode": {
+        "hdisplay": 2944,
+        "htotal": 3490,
+        "vdisplay": 1840,
+        "vtotal": 2050,
+        "vfp": 26,
+        "clock_khz": 1030248
+      }
+    }
+  ],
+  "stock_firmware_and_subsystem_inventory": {
+    "board_network_variant": "wifi_only_no_cellular_modem",
+    "live_msm_subsystems": [
+      {"subsys": "subsys0", "name": "ipa_fws", "state": "OFFLINING", "fw_prefix": "ipa_fws"},
+      {"subsys": "subsys1", "name": "ipa_uc", "state": "OFFLINING", "fw_prefix": "ipa_uc"},
+      {"subsys": "subsys2", "name": "adsp", "state": "ONLINE", "fw_prefix": "adsp"},
+      {"subsys": "subsys3", "name": "cdsp", "state": "ONLINE", "fw_prefix": "cdsp"},
+      {"subsys": "subsys4", "name": "venus", "state": "ONLINE", "fw_prefix": "venus"},
+      {"subsys": "subsys5", "name": "spss", "state": "ONLINE", "fw_prefix": "spss2p"},
+      {"subsys": "subsys6", "name": "cvpss", "state": "ONLINE", "fw_prefix": "cvpss"},
+      {"subsys": "subsys7", "name": "slpi", "state": "ONLINE", "fw_prefix": "slpi"},
+      {"subsys": "subsys8", "name": "a650_zap", "state": "ONLINE", "fw_prefix": "a650_zap"},
+      {"subsys": "subsys9", "name": "wlan", "state": "ONLINE", "fw_prefix": "wlan"},
+      {"subsys": "subsys10", "name": "npu", "state": "ONLINE", "fw_prefix": "npu"}
+    ],
+    "qca6390_wifi_bt_hardware": {
+      "pcie_root_complex": "0000:00:00.0 (17cb:010b, 1c00000.qcom,pcie, wlan-rc-num=0)",
+      "pcie_wifi_endpoint": "0000:01:00.0 (17cb:1101, subsys 17cb:0108)",
+      "stock_wifi_module": "/vendor/lib/modules/qca_cld3_qca6390.ko",
+      "stock_wifi_driver_version": "5.2.022.11O",
+      "stock_bt_soc": "hastings",
+      "stock_cnss_dt_node": "/soc/qcom,cnss-qca6390@b0000000",
+      "wlan_en_tlmm_gpio": 20,
+      "bt_en_tlmm_gpio": 21,
+      "sw_ctrl_tlmm_gpio": 124,
+      "vdd_rails_uv": {
+        "vdd_wlan_aon": [950000, 950000],
+        "vdd_wlan_dig": [950000, 952000],
+        "vdd_wlan_io": [1800000, 1800000],
+        "vdd_wlan_rfa1": [1900000, 1900000],
+        "vdd_wlan_rfa2": [1350000, 1350000],
+        "wlan_ant_switch": [1800000, 1800000]
+      }
+    },
+    "linux_6_12_boot_firmware_dependencies": [
+      {
+        "subsystem": "ADSP (Audio/Power/PMIC GLINK)",
+        "stock_source_dir": "/vendor/firmware_mnt/image/",
+        "stock_files": ["adsp.mdt", "adsp.b00..adsp.b18 (19 segments)", "adspr.jsn", "adspua.jsn"],
+        "mainline_6_12_paths": [
+          "qcom/sm8250/lenovo/tb371fc/adsp.mbn",
+          "qcom/sm8250/lenovo/tb371fc/adspr.jsn",
+          "qcom/sm8250/lenovo/tb371fc/adspua.jsn"
+        ],
+        "packaging_transform": "pil-squasher adsp.mbn adsp.mdt + copy adspr.jsn/adspua.jsn for pd-mapper",
+        "required_for_minimal_boot": true
+      },
+      {
+        "subsystem": "CDSP (Compute DSP)",
+        "stock_source_dir": "/vendor/firmware_mnt/image/",
+        "stock_files": ["cdsp.mdt", "cdsp.b00..cdsp.b06,b08,b09,b11 (10 segments)", "cdspr.jsn"],
+        "mainline_6_12_paths": [
+          "qcom/sm8250/lenovo/tb371fc/cdsp.mbn",
+          "qcom/sm8250/lenovo/tb371fc/cdspr.jsn"
+        ],
+        "packaging_transform": "pil-squasher cdsp.mbn cdsp.mdt + copy cdspr.jsn",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "SLPI (Sensor Low Power Island)",
+        "stock_source_dir": "/vendor/firmware_mnt/image/",
+        "stock_files": ["slpi.mdt", "slpi.b00..slpi.b20 (21 segments)", "slpir.jsn", "slpius.jsn"],
+        "mainline_6_12_paths": [
+          "qcom/sm8250/lenovo/tb371fc/slpi.mbn",
+          "qcom/sm8250/lenovo/tb371fc/slpir.jsn",
+          "qcom/sm8250/lenovo/tb371fc/slpius.jsn"
+        ],
+        "packaging_transform": "pil-squasher slpi.mbn slpi.mdt + copy slpir.jsn/slpius.jsn",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "Adreno A650 GPU + GMU + Zap Shader",
+        "stock_source_dir": "/vendor/firmware/",
+        "stock_files": ["a650_zap.elf (13964 B)", "a650_sqe.fw (31632 B)", "a650_gmu.bin (41548 B)"],
+        "mainline_6_12_paths": [
+          "qcom/sm8250/lenovo/tb371fc/a650_zap.mbn",
+          "qcom/a650_sqe.fw",
+          "qcom/a650_gmu.bin"
+        ],
+        "packaging_transform": "copy a650_zap.elf -> a650_zap.mbn (or pil-squasher a650_zap.mdt); copy a650_sqe.fw & a650_gmu.bin",
+        "required_for_minimal_boot": true
+      },
+      {
+        "subsystem": "Venus 5.4 Video Codec",
+        "stock_source_dir": "/vendor/firmware_mnt/image/",
+        "stock_files": ["venus.mdt", "venus.b00..venus.b10,b19 (12 segments)"],
+        "mainline_6_12_paths": ["qcom/venus-5.4/venus.mbn"],
+        "packaging_transform": "pil-squasher venus.mbn venus.mdt",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "IPA v4.5 Network Accelerator",
+        "stock_source_dir": "/vendor/firmware/",
+        "stock_files": ["ipa_fws.elf (37552 B)", "ipa_uc.elf (47860 B)"],
+        "mainline_6_12_paths": ["qcom/sm8250/ipa_fws.mbn"],
+        "packaging_transform": "copy ipa_fws.elf -> ipa_fws.mbn",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "QCA6390 Hastings Wi-Fi (ath11k_pci, 17cb:1101)",
+        "stock_source_dir": "/vendor/firmware_mnt/image/qca6390/",
+        "stock_files": [
+          "amss20.bin (4384928 B)",
+          "m3.bin (266684 B)",
+          "bdwlan.elf (57976 B) + 27 board files bdwlan.e01..e1a,e25 (57868 B each)",
+          "regdb.bin (19348 B)",
+          "Data.msc (653600 B)"
+        ],
+        "mainline_6_12_paths": [
+          "ath11k/QCA6390/hw2.0/amss.bin",
+          "ath11k/QCA6390/hw2.0/m3.bin",
+          "ath11k/QCA6390/hw2.0/board-2.bin"
+        ],
+        "packaging_transform": "copy amss20.bin -> amss.bin, copy m3.bin, pack bdwlan.* via qca-swiss-army-knife ath11k-bdencoder -> board-2.bin",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "QCA6390 Hastings Bluetooth (hci_qca, &uart6)",
+        "stock_source_dir": "/vendor/bt_firmware/image/",
+        "stock_files": ["htbtfw20.tlv (205772 B)", "htnv20.bin (5839 B)"],
+        "mainline_6_12_paths": [
+          "qca/htbtfw20.tlv",
+          "qca/htnv20.bin"
+        ],
+        "packaging_transform": "direct copy to /lib/firmware/qca/",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "Novatek NT36532 SPI14 Touch + AP500U Pen",
+        "stock_source_dir": "/vendor/firmware/",
+        "stock_files": [
+          "novatek_ts_tm_fw_6.bin (245760 B, fitted Tianma unit)",
+          "novatek_ts_fw_boe_6.bin (245760 B, BOE variant)"
+        ],
+        "mainline_6_12_paths": [
+          "lenovo/tb371fc/novatek_ts_tm_fw_6.bin",
+          "lenovo/tb371fc/novatek_ts_fw_boe_6.bin"
+        ],
+        "packaging_transform": "direct copy to /lib/firmware/lenovo/tb371fc/",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "Quad TFA9894 Smart Amps (audio_tfa98xx.ko)",
+        "stock_source_dir": "/vendor/firmware/",
+        "stock_files": [
+          "tfa98xx_QS.cnt (26245 B, fitted GPIO 71 HIGH)",
+          "tfa98xx_YC.cnt (26245 B, alternate GPIO 71 LOW)"
+        ],
+        "mainline_6_12_paths": [
+          "tfa98xx_QS.cnt",
+          "tfa98xx_YC.cnt"
+        ],
+        "packaging_transform": "direct copy to /lib/firmware/ (or board-specific path matching TFA98xx driver)",
+        "required_for_minimal_boot": false
+      },
+      {
+        "subsystem": "Camera ICP (CamSS/ICP)",
+        "stock_source_dir": "/vendor/firmware/",
+        "stock_files": ["CAMERA_ICP.elf (3866456 B)"],
+        "mainline_6_12_paths": ["qcom/sm8250/CAMERA_ICP.elf"],
+        "packaging_transform": "optional direct copy for future ICP bring-up (CamSS CSI/CSID does not require ICP)",
+        "required_for_minimal_boot": false
+      }
+    ]
+  }
+}
