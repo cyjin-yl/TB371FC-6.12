@@ -1,0 +1,183 @@
+{
+  "captured_utc": "2026-12-08T14:20:56Z",
+  "kernel_and_board": {
+    "android_kernel_release": "4.19.157-perf+",
+    "arch": "aarch64",
+    "board_compatible": [
+      "lenovo,tb371fc",
+      "qcom,sm8250"
+    ],
+    "live_pmic_dump_sha256": "22cbff1a0eeef482bfadb5b6c42b5bfd453b8565584cd3c7fa1765083a7b4206",
+    "live_sysfs_dump_sha256": "8731a56aeb31b43cd81b18dfa626e469a68682535e8efb71a5c8c167ce390dfe",
+    "pr64_board_peripherals_commit": "3176bad56e1ace84a7f9000e106b30dab9c00e5e",
+    "qemu_tb371fc_pr118_commit": "ac864e30bc8227458b2771a4d336f3099d7832ea",
+    "ro_board_platform": "kona",
+    "ro_product_device": "TB371FC",
+    "ro_product_model": "TB371FC",
+    "unixnu_tb371fc_pr89_commit": "98e552b"
+  },
+  "peripherals": {
+    "adreno650_gpu": {
+      "controller_mmio": "0x03d00000",
+      "live_gpu_model": "Adreno650v3",
+      "live_max_gpuclk_hz": 683000000,
+      "live_opengles_version": 196610,
+      "mainline_dts_nodes": [
+        "&gmu",
+        "&gpu",
+        "&gpu_zap_shader"
+      ],
+      "mainline_zap_firmware": "qcom/sm8250/lenovo/tb371fc/a650_zap.mbn",
+      "physical_device": "3d00000.qcom,kgsl-3d0",
+      "physical_driver": "kgsl-3d",
+      "physical_dt_node": "/soc/qcom,kgsl-3d0@3d00000",
+      "qemu_status": "gpucc-and-smmu-modeled-command-execution-pending"
+    },
+    "ctn730_pen_charger": {
+      "controller_mmio": "0x00984000",
+      "geni_se_index": 1,
+      "i2c_address": "0x28",
+      "physical_bus_address": "0-0028",
+      "physical_driver": "ctn730",
+      "physical_dt_node": "/soc/i2c@984000/ctn730@28",
+      "qemu_status": "pending-reference-model",
+      "smmu_wrapper_sid": "0x5a3"
+    },
+    "keyboard_cover_i2c_hid": {
+      "clock_frequency_hz": 1000000,
+      "controller_mmio": "0x00a94000",
+      "geni_se_index": 13,
+      "hid_descr_addr": "0x0001",
+      "i2c_address": "0x60",
+      "irq_tlmm_gpio": 110,
+      "irq_type": "IRQ_TYPE_LEVEL_LOW",
+      "mainline_compatible": "hid-over-i2c",
+      "mainline_dts_bus": "&i2c13",
+      "mainline_dts_node": "keyboard-cover@60",
+      "mainline_dts_status": "okay",
+      "physical_bus_address": "5-0060",
+      "physical_driver": "i2c_hid",
+      "physical_dt_node": "/soc/i2c@a94000/mouse@60",
+      "post_reset_deassert_delay_ms": 120,
+      "qemu_profile_id": "0x47493239",
+      "qemu_qom_path": "/machine/kbd-hid",
+      "qemu_reference_property": "kbd-hid-reference=on",
+      "reset_gpio_polarity": "GPIO_ACTIVE_LOW",
+      "reset_tlmm_gpio": 114,
+      "smmu_wrapper_sid": "0x43",
+      "vendor_product_id": "17ef:6175",
+      "wake_gpio_polarity": "GPIO_ACTIVE_HIGH",
+      "wake_tlmm_gpio": 108
+    },
+    "nb7vpq904m_redriver": {
+      "controller_mmio": "0x00884000",
+      "geni_se_index": 15,
+      "i2c_address": "0x1c",
+      "mainline_compatible": "onnn,nb7vpq904m",
+      "mainline_dts_bus": "&i2c15",
+      "mainline_dts_node": "typec-mux@1c",
+      "physical_bus_address": "6-001c",
+      "physical_driver": null,
+      "physical_dt_node": "/soc/i2c@884000/redriver@1c",
+      "qemu_status": "pending-reference-model",
+      "smmu_wrapper_sid": "0x63"
+    },
+    "pm8150_spmi_rtc": {
+      "physical_device": "c440000.qcom,spmi:qcom,pm8150@0:qcom,pm8150_rtc",
+      "physical_driver": "rtc-pm8xxx",
+      "physical_dt_node": "/soc/qcom,spmi@c440000/qcom,pm8150@0/qcom,pm8150_rtc",
+      "pmic_die_revision": 196608,
+      "pmic_model": 65566,
+      "ppid_alarm": "0x061",
+      "ppid_rtc_rw": "0x060",
+      "qemu_reference_property": "spmi-profile=reference,usb-reference=on",
+      "spmi_apertures": {
+        "chnls": {
+          "base": "0x0c600000",
+          "size": "0x2000000"
+        },
+        "cnfg": {
+          "base": "0x0c40a000",
+          "size": "0x26000"
+        },
+        "core": {
+          "base": "0x0c440000",
+          "size": "0x1100"
+        },
+        "obsrvr": {
+          "base": "0x0e600000",
+          "size": "0x100000"
+        }
+      },
+      "spmi_apps_ee": 0,
+      "spmi_sid": 0,
+      "unixnu_backend_package": "scripts/route_a_tb371fc_rtc"
+    },
+    "tfa9894_quad_amps": {
+      "channels": [
+        {
+          "i2c_address": "0x34",
+          "mainline_label": "tfa9894_pri_l",
+          "physical_bus_address": "6-0034",
+          "physical_dt_node": "/soc/i2c@884000/tfa98xx@34",
+          "qemu_qom_path": "/machine/tfa9894-34",
+          "reset_tlmm_gpio": 115,
+          "sound_name_prefix": "Primary Left"
+        },
+        {
+          "i2c_address": "0x35",
+          "mainline_label": "tfa9894_pri_r",
+          "physical_bus_address": "6-0035",
+          "physical_dt_node": "/soc/i2c@884000/tfa98xx@35",
+          "qemu_qom_path": "/machine/tfa9894-35",
+          "reset_tlmm_gpio": 117,
+          "sound_name_prefix": "Primary Right"
+        },
+        {
+          "i2c_address": "0x36",
+          "mainline_label": "tfa9894_sec_l",
+          "physical_bus_address": "6-0036",
+          "physical_dt_node": "/soc/i2c@884000/tfa98xx@36",
+          "qemu_qom_path": "/machine/tfa9894-36",
+          "reset_tlmm_gpio": 118,
+          "sound_name_prefix": "Secondary Left"
+        },
+        {
+          "i2c_address": "0x37",
+          "mainline_label": "tfa9894_sec_r",
+          "physical_bus_address": "6-0037",
+          "physical_dt_node": "/soc/i2c@884000/tfa98xx@37",
+          "qemu_qom_path": "/machine/tfa9894-37",
+          "reset_tlmm_gpio": 116,
+          "sound_name_prefix": "Secondary Right"
+        }
+      ],
+      "clock_frequency_hz": 400000,
+      "controller_mmio": "0x00884000",
+      "geni_se_index": 15,
+      "mainline_compatible": "nxp,tfa9894",
+      "mainline_dts_bus": "&i2c15",
+      "mainline_dts_status": "disabled",
+      "physical_driver": "tfa98xx",
+      "qemu_profile_id": "0x47493238",
+      "qemu_reference_property": "tfa9894-reference=on",
+      "qemu_revision_id": "0x1a94",
+      "reset_gpio_polarity": "GPIO_ACTIVE_HIGH",
+      "smmu_wrapper_sid": "0x63"
+    }
+  },
+  "schema": "tb371fc-live-audio-kbd-rtc-gpu-contract-v1",
+  "scope_flags": {
+    "audio_acoustics_verified": false,
+    "default_board_profile_qualified": false,
+    "dsp_firmware_verified": false,
+    "gpu_rendering_verified": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "owner_android_readonly_sysfs_observed": true,
+    "physical_device_modified": false,
+    "physical_device_tested": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  }
+}
