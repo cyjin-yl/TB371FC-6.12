@@ -1,0 +1,56 @@
+name: Round 9 DTB build, driver fixup patches & firmware inventory contract
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round9-dtb-build-driver-patches-fw.yml'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts'
+      - 'mainline-port/drivers/usb/typec/mux/ps5169.c'
+      - 'mainline-port/backports/linux-6.12/panel-novatek-nt36523.c'
+      - 'mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch'
+      - 'mainline-port/patches/round9/**'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round9_dtb_and_patches*'
+      - 'docs/research/2026-12-08/README-round9-dtb-build-driver-patches-fw.md'
+  push:
+    paths:
+      - '.github/workflows/round9-dtb-build-driver-patches-fw.yml'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts'
+      - 'mainline-port/drivers/usb/typec/mux/ps5169.c'
+      - 'mainline-port/backports/linux-6.12/panel-novatek-nt36523.c'
+      - 'mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch'
+      - 'mainline-port/patches/round9/**'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round9_dtb_and_patches*'
+      - 'docs/research/2026-12-08/README-round9-dtb-build-driver-patches-fw.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round9-dtb-build-driver-patches-fw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install device-tree-compiler (dtc)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+          dtc --version
+      - name: Verify Round 9 driver patches apply cleanly via git apply --check
+        run: |
+          git apply --check mainline-port/patches/round9/0001-usb-typec-ps5169-tb371fc-lfps-and-soft-reset.patch
+          git apply --check mainline-port/patches/round9/0002-drm-panel-nt36523-tianma-144hz-b3-selector.patch
+      - name: Run Round 9 real cpp+dtc DTB build, host C patch tests & firmware contract (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round9_dtb_and_patches_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round9_dtb_and_patches_contract.py -v
+      - name: Verify strict add-only provenance against PR 62 through PR 68 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round9_dtb_and_patches_contract.py --verify-git-add-only

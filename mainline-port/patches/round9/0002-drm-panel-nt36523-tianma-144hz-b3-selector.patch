@@ -1,0 +1,145 @@
+From: TB371FC Round 9 Hardware Bring-Up <research@tb371fc.local>
+Subject: [PATCH] drm/panel: nt36523: add Tianma 144 Hz timing table and DCS 0xb3 refresh selector
+
+Live stock DT inspection of `qcom,mdss_dsi_panel_spinel_tianma_nt36532_dsc_3k_video`
+(ro.boot.lcm_otp_info=04) on physical Lenovo TB371FC shows that Tianma's
+dual-DSI 2944x1840 DSC 1.1 panel requires a page-0x10 DCS long-write sequence
+selecting register 0xb3 based on refresh rate:
+  - 144 Hz (`vfp=26`, `clock=1030248 kHz`): `ff 10`, `fb 01`, `b3 00`
+  - 30/60/120 Hz (`vfp=6176/2076/26`, `clock=858540 kHz`): `ff 10`, `fb 01`, `b3 40`
+
+Add an explicit `tb371fc_tianma_modes[]` table, `tb371fc_tianma_b3_for_vrefresh()`
+and `tb371fc_tianma_select_refresh_multi()` helpers invoked during Tianma
+initialization (leaving BOE untouched), and optional DT property
+`lenovo,initial-refresh-hz` (30/60/120/144) defaulting to the preferred 120 Hz
+mode. Does not modify `nt36523_disable()`, preserving conflict-free stacking
+with `0022-drm-panel-tb371fc-tianma-off-sequence.patch`.
+
+Upstream kernel path: drivers/gpu/drm/panel/panel-novatek-nt36523.c
+Non-claim: Static driver patch candidate; physical dual-DSI 144 Hz scanout
+qualification is pending temporary `fastboot boot` validation.
+
+diff --git a/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c b/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c
+--- a/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c
++++ b/mainline-port/backports/linux-6.12/panel-novatek-nt36523.c
+@@ -53,6 +53,7 @@
+ 	struct gpio_desc *reset_gpio;
+ 	struct backlight_device *backlight;
+ 	struct regulator *vddio;
++	unsigned int vrefresh;
+ };
+ 
+ struct panel_desc {
+@@ -544,6 +545,35 @@
+ 	mipi_dsi_dual_dcs_write_seq_multi(&dsi_ctx, dsi0, dsi1, 0x29);
+ 
+ 	return dsi_ctx.accum_err;
++}
++
++#define TB371FC_TIANMA_REFRESH_144HZ	144
++#define TB371FC_TIANMA_B3_144HZ		0x00
++#define TB371FC_TIANMA_B3_DEFAULT	0x40
++
++static u8 tb371fc_tianma_b3_for_vrefresh(unsigned int vrefresh)
++{
++	return vrefresh >= TB371FC_TIANMA_REFRESH_144HZ ?
++		TB371FC_TIANMA_B3_144HZ : TB371FC_TIANMA_B3_DEFAULT;
++}
++
++/*
++ * Stock Tianma live DT (`qcom,mdss-dsi-dispparam-pen-*hz-command`, LP mode,
++ * DCS long write 0x39) selects 0xb3 = 0x00 at 144 Hz and 0xb3 = 0x40 at
++ * 30/60/120 Hz on page 0x10.
++ */
++static void tb371fc_tianma_select_refresh_multi(
++	struct mipi_dsi_multi_context *ctx,
++	struct mipi_dsi_device *dsi0,
++	struct mipi_dsi_device *dsi1,
++	unsigned int vrefresh)
++{
++	const u8 b3_cmd[2] = { 0xb3, tb371fc_tianma_b3_for_vrefresh(vrefresh) };
++
++	tb371fc_dsi_dual_dcs_long_write_seq_multi(ctx, dsi0, dsi1, 0xff, 0x10);
++	tb371fc_dsi_dual_dcs_long_write_seq_multi(ctx, dsi0, dsi1, 0xfb, 0x01);
++	tb371fc_dsi_dual_dcs_long_write_multi(ctx, dsi0, dsi1, b3_cmd,
++					      sizeof(b3_cmd));
+ }
+ 
+ static int tb371fc_nt36532_init_sequence(struct panel_info *pinfo, bool boe)
+@@ -668,6 +698,9 @@
+ 	tb371fc_dsi_dual_dcs_long_write_seq_multi(&dsi_ctx, dsi0, dsi1, 0x51, 0x07, 0xff);
+ 	tb371fc_dsi_dual_dcs_long_write_seq_multi(&dsi_ctx, dsi0, dsi1, 0x53, 0x2c);
+ 	tb371fc_dsi_dual_dcs_long_write_seq_multi(&dsi_ctx, dsi0, dsi1, 0x55, 0x01);
++	if (!boe)
++		tb371fc_tianma_select_refresh_multi(&dsi_ctx, dsi0, dsi1,
++						    pinfo->vrefresh);
+ 	drm_dsc_pps_payload_pack(&pps, &pinfo->dsc);
+ 	print_hex_dump(KERN_INFO, "TB371FC mainline DSC PPS: ",
+ 		       DUMP_PREFIX_OFFSET, 16, 1, &pps, sizeof(pps), false);
+@@ -1151,6 +1184,18 @@
+ 	TB371FC_MODE(30, 6176),
+ };
+ 
++/*
++ * Verified against live stock DT node
++ * `qcom,mdss_dsi_panel_spinel_tianma_nt36532_dsc_3k_video` (1472x1840 per link,
++ * hfp=201 hpw=12 hbp=60, vpw=2 vbp=182; 144 Hz vfp=26 -> 1030248 kHz dual pclk).
++ */
++static const struct drm_display_mode tb371fc_tianma_modes[] = {
++	TB371FC_MODE(120, 26),
++	TB371FC_MODE(144, 26),
++	TB371FC_MODE(60, 2076),
++	TB371FC_MODE(30, 6176),
++};
++
+ static const struct drm_dsc_config tb371fc_dsc = {
+ 	.dsc_version_major = 1,
+ 	.dsc_version_minor = 1,
+@@ -1164,9 +1209,9 @@
+ 	.block_pred_enable = true,
+ };
+ 
+-#define TB371FC_DESC(_init) { \
+-	.modes = tb371fc_modes, \
+-	.num_modes = ARRAY_SIZE(tb371fc_modes), \
++#define TB371FC_DESC(_modes, _init) { \
++	.modes = (_modes), \
++	.num_modes = ARRAY_SIZE(_modes), \
+ 	.dsi_info = { .type = "TB371FC-NT36532", .channel = 0, .node = NULL }, \
+ 	.width_mm = 274, .height_mm = 171, .bpc = 8, .lanes = 4, \
+ 	.format = MIPI_DSI_FMT_RGB888, \
+@@ -1174,8 +1219,10 @@
+ 	.init_sequence = (_init), .dsc = &tb371fc_dsc, .is_dual_dsi = true, \
+ }
+ 
+-static const struct panel_desc tb371fc_boe_desc = TB371FC_DESC(tb371fc_boe_init_sequence);
+-static const struct panel_desc tb371fc_tianma_desc = TB371FC_DESC(tb371fc_tianma_init_sequence);
++static const struct panel_desc tb371fc_boe_desc =
++	TB371FC_DESC(tb371fc_modes, tb371fc_boe_init_sequence);
++static const struct panel_desc tb371fc_tianma_desc =
++	TB371FC_DESC(tb371fc_tianma_modes, tb371fc_tianma_init_sequence);
+ 
+ static const struct drm_display_mode j606f_boe_modes[] = {
+ 	{
+@@ -1459,6 +1506,21 @@
+ 	pinfo->desc = of_device_get_match_data(dev);
+ 	if (!pinfo->desc)
+ 		return -ENODEV;
++
++	pinfo->vrefresh = drm_mode_vrefresh(&pinfo->desc->modes[0]);
++	if (pinfo->desc == &tb371fc_tianma_desc) {
++		u32 req_hz = 0;
++
++		if (!of_property_read_u32(dev->of_node, "lenovo,initial-refresh-hz",
++					  &req_hz)) {
++			if (req_hz != 30 && req_hz != 60 &&
++			    req_hz != 120 && req_hz != 144)
++				return dev_err_probe(dev, -EINVAL,
++					"unsupported Tianma refresh rate %u Hz\n",
++					req_hz);
++			pinfo->vrefresh = req_hz;
++		}
++	}
+ 
+ 	if (pinfo->desc->dsc)
+ 		pinfo->dsc = *pinfo->desc->dsc;

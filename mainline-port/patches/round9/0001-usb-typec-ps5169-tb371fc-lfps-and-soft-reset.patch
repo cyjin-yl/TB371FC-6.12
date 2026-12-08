@@ -1,0 +1,87 @@
+From: TB371FC Round 9 Hardware Bring-Up <research@tb371fc.local>
+Subject: [PATCH] usb: typec: ps5169: honor LFPS tuning and optional 0x9d soft reset in TB371FC handoff mode
+
+Stock Android 4.19.157-perf+ kernel binary inspection (ps5169_default_seq and
+ps5169_{USB,USB_FLIP,USB_AND_DP,USB_AND_DP_FLIP,USB_remove,USB_AND_DP_remove}_seq)
+on physical Lenovo TB371FC confirms two hardware behaviors for the fitted Parade
+PS5169 redriver on GENI SE9 (&i2c9 @ 0x28):
+
+1. Every USB3 attach transition writes 0x8d=0x01 and 0x90=0x01 (50-ohm LFPS
+   swing fine-tuning) and clears both to 0x00 on detach. Previously,
+   lenovo,tb371fc-ps5169 firmware-handoff mode skipped reading
+   `parade,fine-tune-lfps-swing`, leaving `tune_lfps` false.
+2. Stock DT omits hardware `reset-gpios`; instead `ps5169_default_seq` uses
+   an I2C soft reset on register 0x9d (0x9d=0x80, 10 ms wait, 0x9d=0x00).
+
+Move `parade,fine-tune-lfps-swing` parsing outside the `!firmware_handoff`
+guard, and add an opt-in `parade,soft-reset` boolean property that issues the
+verified 0x9d soft-reset sequence only after chip ID 0x6987 is confirmed.
+
+Upstream kernel path: drivers/usb/typec/mux/ps5169.c
+Non-claim: Static driver patch candidate; physical USB3/DP boot qualification
+is pending temporary `fastboot boot` validation.
+
+diff --git a/mainline-port/drivers/usb/typec/mux/ps5169.c b/mainline-port/drivers/usb/typec/mux/ps5169.c
+--- a/mainline-port/drivers/usb/typec/mux/ps5169.c
++++ b/mainline-port/drivers/usb/typec/mux/ps5169.c
+@@ -41,6 +41,7 @@
+ #define PS5169_GAIN_REG			0x5c
+ #define PS5169_USB_RX1_LFPS_REG		0x8d
+ #define PS5169_USB_RX2_LFPS_REG		0x90
++#define PS5169_SOFT_RESET_REG		0x9d
+ #define PS5169_AUX_RX_DATA_REG		0x9f
+ #define PS5169_AUX_MONITORING_REG	0xa0
+ #define PS5169_HPD_LEVEL_REG		0xa1
+@@ -60,6 +61,8 @@
+ #define PS5169_GAIN_USB_TX_BIT		BIT(0)
+ 
+ #define PS5169_USB_RX_LFPS_50_OHM_BIT	BIT(0)
++
++#define PS5169_SOFT_RESET_BIT		BIT(7)
+ 
+ #define PS5169_AUX_RX_DATA_REVERSE_BIT	BIT(1)
+ 
+@@ -198,6 +201,7 @@
+ 
+ 	bool tune_lfps;
+ 	bool firmware_handoff;
++	bool soft_reset;
+ 
+ 	bool dp_set_gain;
+ 	bool usb_rx_set_gain;
+@@ -534,6 +538,25 @@
+ 	}
+ 	dev_dbg(dev, "Found PS5169 with chip revision 0x%04x\n", le16_to_cpu(chip_revision));
+ 
++	ps5169->tune_lfps = device_property_read_bool(dev, "parade,fine-tune-lfps-swing");
++	ps5169->soft_reset = device_property_read_bool(dev, "parade,soft-reset");
++
++	if (ps5169->firmware_handoff && ps5169->soft_reset) {
++		/* Stock ps5169_default_seq: 0x9d=0x80, msleep(10), 0x9d=0x00. */
++		ret = regmap_write(ps5169->regmap, PS5169_SOFT_RESET_REG,
++				   PS5169_SOFT_RESET_BIT);
++		if (ret) {
++			dev_err(dev, "Failed to assert I2C soft reset\n");
++			goto vcc_disable;
++		}
++		usleep_range(10000, 11000);
++		ret = regmap_write(ps5169->regmap, PS5169_SOFT_RESET_REG, 0);
++		if (ret) {
++			dev_err(dev, "Failed to release I2C soft reset\n");
++			goto vcc_disable;
++		}
++	}
++
+ 	if (!ps5169->firmware_handoff) {
+ 		/* DP equalization */
+ 		ret = ps5169_eq_from_dt(dev, &ps5169_dp_eq_data, &(ps5169->dp_eq_level));
+@@ -549,9 +572,6 @@
+ 		ret = ps5169_eq_from_dt(dev, &ps5169_usb_tx_eq_data, &(ps5169->usb_tx_eq_level));
+ 		if (ret)
+ 			goto vcc_disable;
+-
+-		/* Read properties from DT */
+-		ps5169->tune_lfps = device_property_read_bool(dev, "parade,fine-tune-lfps-swing");
+ 
+ 		ps5169->dp_set_gain = device_property_read_bool(dev, "parade,dp-set-gain");
+ 		ps5169->usb_rx_set_gain = device_property_read_bool(dev, "parade,usb-rx-set-gain");
