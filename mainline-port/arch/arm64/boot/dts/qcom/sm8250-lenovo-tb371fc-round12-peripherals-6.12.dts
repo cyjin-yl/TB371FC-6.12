@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Lenovo Xiaoxin Pad Pro 12.7 TB371FC — Round 12 Peripheral Closure DTS (Linux 6.12)
+ *
+ * Strictly add-only candidate overlay layered atop Round 8 HW fixups encoding
+ * hardware topology extracted read-only from live stock /sys/firmware/fdt and
+ * CamX sensormodule binaries:
+ *
+ *  1. Camera topology (CCI0 rear 8 MP primary S5K4H7 @0x10 [ID 0x487b, VCM GT9772]
+ *     + second-source GC08A3 @0x31 [ID 0x08a3, VCM DW9718P] on CSIPHY0, 24 MHz MCLK0
+ *     GPIO 94, RESET0 GPIO 93; CCI1 front 13 MP HI-1339 @0x20 [ID 0x1339, EEPROM
+ *     @0x51] on CSIPHY1, 24 MHz MCLK1 GPIO 95, RESET2 GPIO 92; PM8150L flash LED).
+ *  2. Charging & thermal safety profile (10,200 mAh cell, SMB1396/SMB1398_V3 div2
+ *     charge pump @0x34 on SE16 with 750 mA min CP ILIM / 1.5 A min ICL, PM8150B
+ *     SMB5 limits: 4.49 V FV max, 4.45 V JEITA FV, 6.0 A FCC max, 3.0 A JEITA FCC,
+ *     80.0 C charger/SMB shutdown, 16 s watchdog bark, 1.8 A OTG current limit).
+ *  3. Companion / wakeup peripherals:
+ *     - SE9 (&i2c9) @0x18: Isentek OCH8801 digital Hall sensor (TLMM GPIO 158;
+ *       NOTE: present in stock DT as okay, unbound on live reference SKU).
+ *     - SE13 (&i2c13) @0x60: Lenovo Keyboard Pack for Spinel (HID-over-I2C,
+ *       VID:PID 17EF:6175, IRQ GPIO 110, reset GPIO 114, resume GPIO 108, wakeup).
+ *     - Goodix fingerprint sensor (IRQ GPIO 23, reset GPIO 85, VDD L11C).
+ *
+ * All newly staged hardware blocks remain `status = "disabled"` until validated
+ * via non-destructive temporary `fastboot boot`.
+ */
+
+#include <dt-bindings/clock/qcom,camcc-sm8250.h>
+#include "sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts"
+
+/ {
+	model = "Lenovo Xiaoxin Pad Pro 12.7 TB371FC (Round 12 peripheral closure 6.12 candidate)";
+
+	tb371fc_battery: battery {
+		compatible = "simple-battery";
+		charge-full-design-microamp-hours = <10200000>;
+		constant-charge-voltage-max-microvolt = <4450000>;
+		constant-charge-current-max-microamp = <3000000>;
+		/* Absolute stock SMB5 hardware ceiling (4.49 V / 6.0 A with PD + CP). */
+		voltage-max-design-microvolt = <4490000>;
+		re-charge-voltage-microvolt = <4380000>;
+		operating-range-celsius = <0 50>;
+		alert-celsius = <0 50>;
+		status = "disabled";
+	};
+
+	fingerprint_goodix: fingerprint {
+		compatible = "goodix,fingerprint";
+		interrupt-parent = <&tlmm>;
+		interrupts = <23 IRQ_TYPE_EDGE_RISING>;
+		irq-gpios = <&tlmm 23 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&tlmm 85 GPIO_ACTIVE_LOW>;
+		vdd-supply = <&vreg_l11c_3p1>;
+		status = "disabled";
+	};
+};
+
+/*
+ * Camera regulator vreg_l4c (front HI-1339 VANA 2.8V) & vreg_l3c (rear VDIG 1.2V)
+ * complement vreg_l13a (2.8V), vreg_l7c (2.8V VAF), vreg_l2c (1.1V front VDIG)
+ * already lowered in Round 8.
+ */
+&cci0_i2c0 {
+	/* Rear 8 MP primary SKU: AX6637_ofilm_s5k4h7_main (8-bit 0x20 -> 7-bit 0x10). */
+	camera_rear_s5k4h7: camera@10 {
+		compatible = "samsung,s5k4h7";
+		reg = <0x10>;
+		reset-gpios = <&tlmm 93 GPIO_ACTIVE_LOW>;
+		clocks = <&camcc CAM_CC_MCLK0_CLK>;
+		assigned-clocks = <&camcc CAM_CC_MCLK0_CLK>;
+		assigned-clock-rates = <24000000>;
+		orientation = <1>; /* Rear (yaw 180 deg) */
+		rotation = <90>;
+		dvdd-supply = <&vreg_l3c_0p8>;
+		avdd-supply = <&vreg_l13a_3p0>;
+		dovdd-supply = <&vreg_l5c_1p8>;
+		status = "disabled";
+
+		port {
+			rear_s5k4h7_ep: endpoint {
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <366000000>;
+				remote-endpoint = <&csiphy0_ep>;
+			};
+		};
+	};
+
+	/* Rear 8 MP second-source SKU: AX6637_qtech_gc08a3_main (8-bit 0x62 -> 7-bit 0x31). */
+	camera_rear_gc08a3: camera@31 {
+		compatible = "galaxycore,gc08a3";
+		reg = <0x31>;
+		reset-gpios = <&tlmm 93 GPIO_ACTIVE_LOW>;
+		clocks = <&camcc CAM_CC_MCLK0_CLK>;
+		assigned-clocks = <&camcc CAM_CC_MCLK0_CLK>;
+		assigned-clock-rates = <24000000>;
+		orientation = <1>; /* Rear (yaw 180 deg) */
+		rotation = <90>;
+		dvdd-supply = <&vreg_l3c_0p8>;
+		avdd-supply = <&vreg_l13a_3p0>;
+		dovdd-supply = <&vreg_l5c_1p8>;
+		status = "disabled";
+	};
+};
+
+&cci1_i2c0 {
+	/* Front 13 MP SKU: AX6637_{ofilm,txd}_hi1339_front (8-bit 0x40 -> 7-bit 0x20). */
+	camera_front_hi1339: camera@20 {
+		compatible = "hynix,hi1339";
+		reg = <0x20>;
+		reset-gpios = <&tlmm 92 GPIO_ACTIVE_LOW>;
+		clocks = <&camcc CAM_CC_MCLK1_CLK>;
+		assigned-clocks = <&camcc CAM_CC_MCLK1_CLK>;
+		assigned-clock-rates = <24000000>;
+		orientation = <0>; /* Front (yaw 0 deg) */
+		rotation = <270>;
+		dvdd-supply = <&vreg_l2c_1p2>;
+		avdd-supply = <&vreg_l4c_1p8>;
+		dovdd-supply = <&vreg_l5c_1p8>;
+		status = "disabled";
+
+		port {
+			front_hi1339_ep: endpoint {
+				data-lanes = <1 2 3 4>;
+				remote-endpoint = <&csiphy1_ep>;
+			};
+		};
+	};
+
+	/* Front camera calibration EEPROM (8-bit 0xa2 -> 7-bit 0x51). */
+	eeprom_front: eeprom@51 {
+		compatible = "atmel,24c64";
+		reg = <0x51>;
+		vcc-supply = <&vreg_l5c_1p8>;
+		read-only;
+		status = "disabled";
+	};
+};
+
+&camss {
+	status = "disabled";
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			csiphy0_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&rear_s5k4h7_ep>;
+			};
+		};
+
+		port@1 {
+			reg = <1>;
+			csiphy1_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0 1 2 3>;
+				remote-endpoint = <&front_hi1339_ep>;
+			};
+		};
+	};
+};
+
+/*
+ * SE9 (&i2c9 @ a84000): Isentek OCH8801 digital Hall sensor @0x18 shares bus
+ * with PS5169 @0x28. Unbound on live stock reference unit -> keep disabled.
+ */
+&i2c9 {
+	hall_sensor: hall@18 {
+		compatible = "isentek,och8801";
+		reg = <0x18>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <158 IRQ_TYPE_EDGE_BOTH>;
+		status = "disabled";
+	};
+};
+
+/*
+ * SE13 (&i2c13 @ a94000): Lenovo Keyboard Pack for Spinel (HID 0018:17EF:6175)
+ * wakeup metadata matching live stock `wakeup39 5-0060`.
+ */
+&i2c13 {
+	keyboard-cover@60 {
+		reset-gpios = <&tlmm 114 GPIO_ACTIVE_LOW>;
+		wake-gpios = <&tlmm 108 GPIO_ACTIVE_HIGH>;
+		wakeup-source;
+	};
+};
+
+/*
+ * SE16 (&i2c16 @ 888000): SMB1396/SMB1398_V3 div2 charge pump safety bounds
+ * and PM8150B SMB5 thermal limits recorded verbatim from live stock FDT.
+ */
+&i2c16 {
+	pmic@34 {
+		qcom,periph-map = <0x06 0x26 0x27>;
+		qcom,parallel-input-mode = <1>;
+		qcom,parallel-output-mode = <2>;
+		qcom,div2-cp-min-ilim-ua = <750000>;
+		lenovo,cp-min-icl-ua = <1500000>;
+		lenovo,smb5-fv-max-uv = <4490000>;
+		lenovo,smb5-jeita-fv-uv = <4450000>;
+		lenovo,smb5-fcc-max-ua = <6000000>;
+		lenovo,smb5-jeita-fcc-ua = <3000000>;
+		lenovo,smb5-temp-max-deci-c = <800>;
+		lenovo,smb5-wd-bark-secs = <16>;
+		lenovo,smb5-otg-cl-ua = <1800000>;
+		lenovo,smb5-hvdcp2-max-icl-ua = <2000000>;
+		monitored-battery = <&tb371fc_battery>;
+		status = "disabled";
+	};
+};
+
+&pm8150l_flash {
+	status = "disabled";
+
+	led-0 {
+		function = "flash";
+		color = <0>;
+		led-sources = <1>;
+		led-max-microamp = <1000000>;
+		flash-max-microamp = <1500000>;
+		flash-max-timeout-us = <1280000>;
+	};
+};

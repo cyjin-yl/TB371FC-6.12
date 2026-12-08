@@ -1,0 +1,665 @@
+{
+  "schema": "tb371fc-round12-hw-closure-contract-v1",
+  "round": 12,
+  "date": "2026-12-08",
+  "target_device": "Lenovo TB371FC (Snapdragon 865 / SM8250, live FDT 973,052 B, sha256 5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207)",
+  "stock_boot_a_image": {
+    "header_magic": "ANDROID!",
+    "kernel_bytes": 37445648,
+    "kernel_compressed": false,
+    "arm64_magic": "ARMd",
+    "kallsyms_num_syms": 121415,
+    "live_fdt_bytes": 973052,
+    "live_fdt_sha256": "5114262a0dea5ef82b53db69b3d489ddbe57040e1a50b57365e87a28d2946207"
+  },
+  "deliverables": [
+    {
+      "path": "mainline-port/drivers/misc/tb371fc-ctn730-proto.h",
+      "sha256": "d0a2d9f7ae47defa44566eba75eb5d6f98d75f423868d77328f5d61e6d7cb973",
+      "kind": "dual_use_c_header"
+    },
+    {
+      "path": "mainline-port/patches/round12/0001-input-nt36523-explicit-signed-tilt-and-pen-id-sync.patch",
+      "sha256": "6e05771aa3bf1186a952ee005f2c8ec5b425a8958b452338d0173a47b9a143fe",
+      "kind": "kernel_patch"
+    },
+    {
+      "path": "mainline-port/patches/round12/0002-misc-add-ctn730-wireless-stylus-charger-skeleton.patch",
+      "sha256": "a075b79368ba8489d4ecfacfc3849d73d444efde2162d81619e9d7c5e10c9fa1",
+      "kind": "kernel_patch"
+    },
+    {
+      "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round12-peripherals-6.12.dts",
+      "sha256": "bf1817a6014adb76a6aac45009d468f89dbc2f269947aba1889e6bb4eb3e19c6",
+      "kind": "dts_overlay"
+    },
+    {
+      "path": "mainline-port/scripts/pack-tb371fc-boot-v2.py",
+      "sha256": "ee977572877d4cb0e83662ce1a1e49370a3da37a656eb95e420c798a5cbb5896",
+      "kind": "dry_run_boot_v2_script"
+    }
+  ],
+  "ctn730_wireless_stylus_charger": {
+    "compatible": "nxp,ctn730",
+    "bus": "qupv3_se1_i2c (i2c@984000)",
+    "i2c_addr_hex": "0x28",
+    "misc_dev": "/dev/ctn730 (10, 59)",
+    "gpios": {
+      "enable": 160,
+      "rst": 84,
+      "irq": 111
+    },
+    "irq_polarity": "active_high (handler checks gpio_get_value(irq_gpio) != 0 before i2c_master_recv)",
+    "stock_text_range_hex": [
+      "0x8028e0",
+      "0x805b50"
+    ],
+    "stock_text_bytes": 12912,
+    "live_safe_sysfs_snapshot": {
+      "version": "1041",
+      "attached": 1,
+      "charge_state": "Full",
+      "status": "detected",
+      "enable": 1,
+      "level": 100
+    },
+    "wire_framing": {
+      "protocol": "NXP WLC-HCI (2-byte header + N-byte payload, max N=255)",
+      "header_byte0": "(MT << 6) | (INS & 0x3F)",
+      "header_byte1": "payload_length (0..255)",
+      "message_types": {
+        "CMD": "0x00",
+        "RSP": "0x40",
+        "EVT": "0x80"
+      },
+      "rx_sequence": "2-byte i2c_master_recv(hdr); if hdr[1] > 0, hdr[1]-byte i2c_master_recv(payload)",
+      "tx_retry_policy": "single retry after msleep(1) when i2c_master_send returns -ENOTCONN (-107)"
+    },
+    "timings_ms": {
+      "chg_enable_default_period_ms": 500,
+      "hard_reset_ven_low_ms": 2000,
+      "suspend_wakeup_hold_ms": 10000,
+      "resume_settle_ms": 50,
+      "enotconn_retry_ms": 1,
+      "stuck_evt_0x92_0x04_timeout_ms": 300
+    },
+    "verified_tx_commands": [
+      {
+        "name": "HOST_CTRL_RESET",
+        "ins_hex": "0x00",
+        "bytes_hex": [
+          "0x00",
+          "0x01",
+          "0x00"
+        ]
+      },
+      {
+        "name": "HOST_CTRL_WRITE_SESSION_PARAM_ENABLE_INFO",
+        "ins_hex": "0x07",
+        "bytes_hex": [
+          "0x07",
+          "0x02",
+          "0x00",
+          "0x01"
+        ]
+      },
+      {
+        "name": "HOST_CTRL_WRITE_SESSION_PARAM_DISABLE_INFO",
+        "ins_hex": "0x07",
+        "bytes_hex": [
+          "0x07",
+          "0x02",
+          "0x00",
+          "0x00"
+        ]
+      },
+      {
+        "name": "CHG_ENABLE_500MS",
+        "ins_hex": "0x10",
+        "bytes_hex": [
+          "0x10",
+          "0x02",
+          "0xf4",
+          "0x01"
+        ]
+      },
+      {
+        "name": "CHG_DISABLE",
+        "ins_hex": "0x11",
+        "bytes_hex": [
+          "0x11",
+          "0x00"
+        ]
+      },
+      {
+        "name": "APP_CTRL_CHN_ENABLE",
+        "ins_hex": "0x20",
+        "bytes_hex": [
+          "0x20",
+          "0x00"
+        ]
+      }
+    ],
+    "rsp_opcodes": [
+      {
+        "hdr_hex": "0x43",
+        "ins_hex": "0x03",
+        "name": "HOST_CTRL_DL_OPEN_SESSION"
+      },
+      {
+        "hdr_hex": "0x44",
+        "ins_hex": "0x04",
+        "name": "HOST_CTRL_DL_COMMIT_SESSION"
+      },
+      {
+        "hdr_hex": "0x45",
+        "ins_hex": "0x05",
+        "name": "HOST_CTRL_DL_WRITE_FLASH"
+      },
+      {
+        "hdr_hex": "0x46",
+        "ins_hex": "0x06",
+        "name": "HOST_CTRL_BIST"
+      },
+      {
+        "hdr_hex": "0x47",
+        "ins_hex": "0x07",
+        "name": "HOST_CTRL_WRITE_SESSION_PARAM"
+      },
+      {
+        "hdr_hex": "0x50",
+        "ins_hex": "0x10",
+        "name": "CHG_ENABLE"
+      },
+      {
+        "hdr_hex": "0x51",
+        "ins_hex": "0x11",
+        "name": "CHG_DISABLE"
+      },
+      {
+        "hdr_hex": "0x60",
+        "ins_hex": "0x20",
+        "name": "APP_CTRL_CHN_ENABLE"
+      },
+      {
+        "hdr_hex": "0x61",
+        "ins_hex": "0x21",
+        "name": "APP_CTRL_CHN_DISABLE"
+      },
+      {
+        "hdr_hex": "0x63",
+        "ins_hex": "0x23",
+        "name": "APP_CTRL_CHN_SEND_DATA"
+      }
+    ],
+    "evt_opcodes": [
+      {
+        "hdr_hex": "0x80",
+        "ins_hex": "0x00",
+        "name": "HOST_CTRL_RESET",
+        "notes": "0=normal init (opens pen mode), 1=download, 2=fault"
+      },
+      {
+        "hdr_hex": "0x91",
+        "ins_hex": "0x11",
+        "name": "CHG_STOPPED",
+        "notes": "0=normal, 1=overtemp disable"
+      },
+      {
+        "hdr_hex": "0x92",
+        "ins_hex": "0x12",
+        "name": "CHG_DEVICE_STATE",
+        "notes": "len=1 payload=0x04 >300ms triggers hard reset"
+      },
+      {
+        "hdr_hex": "0x94",
+        "ins_hex": "0x14",
+        "name": "CHG_CHARGE_STATE",
+        "notes": "0/1/2 Charging/Notcharging uevent"
+      },
+      {
+        "hdr_hex": "0x95",
+        "ins_hex": "0x15",
+        "name": "CHG_BATTERY_LEVEL",
+        "notes": "0..100, raw 0xff mapped to -1 via csinv"
+      },
+      {
+        "hdr_hex": "0xa2",
+        "ins_hex": "0x22",
+        "name": "APP_CTRL_CHN_STATE",
+        "notes": "0=connected, 1=disconnected"
+      },
+      {
+        "hdr_hex": "0xa3",
+        "ins_hex": "0x23",
+        "name": "APP_CTRL_CHN_SEND_DATA",
+        "notes": "TX completion event"
+      },
+      {
+        "hdr_hex": "0xa4",
+        "ins_hex": "0x24",
+        "name": "APP_CTRL_CHN_RECEIVE_DATA",
+        "notes": "1=last fragment, else more data"
+      }
+    ],
+    "jump_tables_hex": {
+      "rsp_table": "0x175a7b0",
+      "evt_table": "0x175a78a"
+    },
+    "uevent_keys": [
+      "WRITEPENDATA",
+      "ATTACHED",
+      "CHARGING_STATE",
+      "LEVEL"
+    ]
+  },
+  "charging_and_thermal_profile": {
+    "fuel_gauge": {
+      "bus": "qupv3_se3_i2c (i2c@98c000)",
+      "i2c_addr_hex": "0x55",
+      "compatible": "mitsumi,mm8013c06",
+      "bound_driver": "mm8013",
+      "charge_full_design_uah": 10200000
+    },
+    "smb1396_div2_cp": {
+      "bus": "qupv3_se16_i2c (i2c@888000)",
+      "i2c_addr_hex": "0x34",
+      "compatible": "qcom,smb1396-div2-cp-master",
+      "stock_driver": "smb1398_driver",
+      "live_model_name": "SMB1398_V3",
+      "live_chip_version": 3,
+      "live_slave_charge_info": "smb1395b",
+      "periph_map": [
+        6,
+        38,
+        39
+      ],
+      "parallel_input_mode": 1,
+      "parallel_output_mode": 2,
+      "div2_cp_min_ilim_ua": 750000,
+      "min_icl_ua": 1500000,
+      "die_temp_vadc_channel_hex": "0x0e",
+      "host_irq": "pm8150b gpio6 (smb_stat_default, level-low)",
+      "sub_irqs": [
+        {
+          "periph_hex": "0x26",
+          "irq": 1,
+          "name": "temp-shdwn"
+        },
+        {
+          "periph_hex": "0x26",
+          "irq": 3,
+          "name": "div2-irev"
+        },
+        {
+          "periph_hex": "0x26",
+          "irq": 5,
+          "name": "usbin-uv"
+        },
+        {
+          "periph_hex": "0x26",
+          "irq": 7,
+          "name": "usbin-ov"
+        },
+        {
+          "periph_hex": "0x27",
+          "irq": 5,
+          "name": "div2-ilim"
+        },
+        {
+          "periph_hex": "0x27",
+          "irq": 6,
+          "name": "div2-win-uv"
+        },
+        {
+          "periph_hex": "0x27",
+          "irq": 7,
+          "name": "div2-win-ov"
+        }
+      ],
+      "verified_registers_hex": [
+        "0x2603",
+        "0x2631",
+        "0x265b",
+        "0x267a",
+        "0x2680",
+        "0x2682",
+        "0x27c3"
+      ]
+    },
+    "pm8150b_smb5": {
+      "compatible": "qcom,qpnp-smb5",
+      "fv_max_uv": 4490000,
+      "jeita_fv_uv": 4450000,
+      "auto_recharge_vbat_mv": 4380,
+      "fcc_max_ua": 6000000,
+      "jeita_fcc_ua": 3000000,
+      "jeita_temp_ranges_deci_c": [
+        [
+          0,
+          150
+        ],
+        [
+          150,
+          450
+        ],
+        [
+          450,
+          500
+        ]
+      ],
+      "charger_temp_max_deci_c": 800,
+      "smb_temp_max_deci_c": 800,
+      "wd_bark_time_secs": 16,
+      "otg_cl_ua": 1800000,
+      "hvdcp2_max_icl_ua": 2000000,
+      "chg_control_gpio": "pm8150 gpio10",
+      "thermal_mitigation_ua": [
+        4000000,
+        3900000,
+        3800000,
+        3600000,
+        3200000,
+        2800000,
+        2400000,
+        2000000,
+        1800000,
+        1600000,
+        1400000,
+        1200000,
+        1000000,
+        800000,
+        600000,
+        500000
+      ],
+      "pd_thermal_mitigation_ua": [
+        6000000,
+        5450000,
+        5300000,
+        5000000,
+        4600000,
+        4200000,
+        3800000,
+        3400000,
+        3200000,
+        3000000,
+        2800000,
+        2600000,
+        2400000,
+        2400000,
+        2200000,
+        2100000
+      ]
+    }
+  },
+  "nt36532_ap500u_stylus": {
+    "bus": "qupv3_se14_spi (spi@880000)",
+    "spi_max_hz": 9600000,
+    "live_fw_ver_hex": "0x26",
+    "x_channels": 60,
+    "y_channels": 40,
+    "super_resolution": 10,
+    "pen_data_offset": 66,
+    "pen_data_len": 14,
+    "host_cmd_reg_hex": "0x50",
+    "pen_suppress_cmd_hex": "0x7b",
+    "axes": {
+      "abs_x_max": 18400,
+      "abs_y_max": 29440,
+      "pressure_max": 4095,
+      "distance_max": 1,
+      "tilt_min": -60,
+      "tilt_max": 60
+    },
+    "packet_layout": [
+      {
+        "offset": 66,
+        "size": 1,
+        "type": "u8",
+        "field": "pen_format_id",
+        "notes": "0x01=active, 0xf0=pen_id (input_sync), 0xff=release"
+      },
+      {
+        "offset": 67,
+        "size": 2,
+        "type": "be16",
+        "field": "pen_x",
+        "evdev": "ABS_X"
+      },
+      {
+        "offset": 69,
+        "size": 2,
+        "type": "be16",
+        "field": "pen_y",
+        "evdev": "ABS_Y"
+      },
+      {
+        "offset": 71,
+        "size": 2,
+        "type": "be16",
+        "field": "pen_pressure",
+        "evdev": "ABS_PRESSURE / BTN_TOUCH"
+      },
+      {
+        "offset": 73,
+        "size": 1,
+        "type": "s8",
+        "field": "pen_tilt_x",
+        "evdev": "ABS_TILT_X (stock ldrsb @ 0xa5bc64)"
+      },
+      {
+        "offset": 74,
+        "size": 1,
+        "type": "s8",
+        "field": "pen_tilt_y",
+        "evdev": "ABS_TILT_Y (stock ldrsb @ 0xa5bc6c)"
+      },
+      {
+        "offset": 75,
+        "size": 2,
+        "type": "be16",
+        "field": "pen_distance",
+        "evdev": "ABS_DISTANCE / BTN_TOOL_PEN"
+      },
+      {
+        "offset": 77,
+        "size": 1,
+        "type": "u8",
+        "field": "buttons",
+        "evdev": "bit0=BTN_STYLUS, bit1=BTN_STYLUS2"
+      },
+      {
+        "offset": 78,
+        "size": 1,
+        "type": "u8",
+        "field": "pen_battery",
+        "notes": "u8 percentage (not yet reported via evdev)"
+      },
+      {
+        "offset": 79,
+        "size": 1,
+        "type": "u8",
+        "field": "reserved_tail"
+      }
+    ],
+    "mainline_delta_fixed_in_round12": [
+      "Explicit `(int8_t)` cast for `point_data[73..74]` replacing `(int32_t)` narrowing",
+      "Emit `input_sync(ts->pen_input_dev)` on `pen_format_id == 0xF0` matching stock `0xa5bc2c -> 0xa5c060`"
+    ]
+  },
+  "camera_topology": {
+    "sensors": [
+      {
+        "position": "rear",
+        "cell_index": 0,
+        "role": "primary_8mp",
+        "model": "s5k4h7",
+        "vendor_modules": [
+          "AX6637_ofilm_s5k4h7_main"
+        ],
+        "cci": "cci0@ac4f000 (master 0)",
+        "csiphy": "csiphy0@ac6a000 (index 0)",
+        "data_lanes": 4,
+        "i2c_addr_8bit_hex": "0x20",
+        "i2c_addr_7bit_hex": "0x10",
+        "chip_id_reg_hex": "0x0000",
+        "chip_id_hex": "0x487b",
+        "mclk_gpio": 94,
+        "mclk_hz": 24000000,
+        "reset_gpio": 93,
+        "roll_deg": 90,
+        "yaw_deg": 180,
+        "rails_uv": {
+          "vio_l5c": 1800000,
+          "vana_l13a": 2800000,
+          "vdig_l3c": 1200000,
+          "vaf_l7c": 2800000
+        },
+        "actuator": "gt9772"
+      },
+      {
+        "position": "rear",
+        "cell_index": 0,
+        "role": "second_source_8mp",
+        "model": "gc08a3",
+        "vendor_modules": [
+          "AX6637_qtech_gc08a3_main"
+        ],
+        "cci": "cci0@ac4f000 (master 0)",
+        "csiphy": "csiphy0@ac6a000 (index 0)",
+        "data_lanes": 4,
+        "i2c_addr_8bit_hex": "0x62",
+        "i2c_addr_7bit_hex": "0x31",
+        "chip_id_reg_hex": "0x03f0",
+        "chip_id_hex": "0x08a3",
+        "mclk_gpio": 94,
+        "mclk_hz": 24000000,
+        "reset_gpio": 93,
+        "roll_deg": 90,
+        "yaw_deg": 180,
+        "rails_uv": {
+          "vio_l5c": 1800000,
+          "vana_l13a": 2800000,
+          "vdig_l3c": 1200000,
+          "vaf_l7c": 2800000
+        },
+        "actuator": "dw9718p"
+      },
+      {
+        "position": "front",
+        "cell_index": 2,
+        "role": "front_13mp",
+        "model": "hi1339",
+        "vendor_modules": [
+          "AX6637_ofilm_hi1339_front",
+          "AX6637_txd_hi1339_front"
+        ],
+        "cci": "cci1@ac50000 (master 0)",
+        "csiphy": "csiphy1@ac6c000 (index 1)",
+        "data_lanes": 4,
+        "i2c_addr_8bit_hex": "0x40",
+        "i2c_addr_7bit_hex": "0x20",
+        "chip_id_reg_hex": "0x0716",
+        "chip_id_hex": "0x1339",
+        "eeprom_i2c_addr_7bit_hex": "0x51",
+        "mclk_gpio": 95,
+        "mclk_hz": 24000000,
+        "reset_gpio": 92,
+        "roll_deg": 270,
+        "yaw_deg": 0,
+        "rails_uv": {
+          "vio_l5c": 1800000,
+          "vana_l4c": 2800000,
+          "vdig_l2c": 1100000
+        },
+        "actuator": null
+      }
+    ],
+    "rear_flash": {
+      "node": "pm8150l@5/qcom,leds@d300",
+      "max_current_ma": 1500,
+      "default_current_ma": 1000,
+      "duration_ms": 1280
+    }
+  },
+  "companions_and_wakeup_sources": {
+    "keyboard_dock": {
+      "bus": "qupv3_se13_i2c (i2c@a94000)",
+      "i2c_addr_hex": "0x60",
+      "compatible": "hid-over-i2c",
+      "hid_vid_pid": "17EF:6175",
+      "product_name": "Lenovo Keyboard Pack for Spinel",
+      "irq_gpio": 110,
+      "reset_gpio": 114,
+      "resume_wake_gpio": 108,
+      "touchpad_max_xy": [
+        2998,
+        1771
+      ],
+      "touchpad_res_units_per_mm": 31,
+      "wakeup_sysfs": "wakeup39 (5-0060)"
+    },
+    "hall_sensor": {
+      "bus": "qupv3_se9_i2c (i2c@a84000)",
+      "i2c_addr_hex": "0x18",
+      "stock_compatible": "isentek,OCH8801-0",
+      "irq_gpio": 158,
+      "bound_in_live_stock": false
+    },
+    "fingerprint": {
+      "compatible": "goodix,fingerprint",
+      "irq_gpio": 23,
+      "reset_gpio": 85,
+      "vdd_supply": "vreg_l11c_3p1"
+    },
+    "qca6390_connectivity": {
+      "wlan_en_gpio": 20,
+      "bt_en_gpio": 21,
+      "sw_ctrl_gpio": 124,
+      "wakeup_sources": [
+        "b0000000.qcom,cnss-qca6390",
+        "1c00000.qcom,pcie",
+        "998000.qcom,qup_uart",
+        "wlan_wow_wl",
+        "pmo_wow_wl"
+      ]
+    },
+    "core_wakeup_sources": [
+      "pm8150@0:power-on@800",
+      "pm8150b@2:power-on@800",
+      "pm8150l@4:power-on@800",
+      "pm8150_rtc",
+      "alarmtimer",
+      "soc:gpio_keys (vol_up PM8150 gpio6)",
+      "ctn730 (wakeup33)",
+      "5-0060 (wakeup39 keyboard dock)",
+      "input9 (wakeup59 NVTCapacitivePen)",
+      "pm8150b@2:qpnp-smb5 (wakeup51)",
+      "charge_pump_master / smb1396@34:div2_cp (wakeup52/53)",
+      "usbpd0 (wakeup54)",
+      "a600000.ssusb / a800000.ssusb",
+      "fp_wakelock (wakeup30)"
+    ]
+  },
+  "boot_v2_packer_parity": {
+    "script": "mainline-port/scripts/pack-tb371fc-boot-v2.py",
+    "synthetic_parity_bytes": 20480,
+    "synthetic_parity_sha256": "1a5952f1bda7b14a4be6bf17d53d54d86bd431f250f94d7862a3e0e2f04b45bc",
+    "matches_system_mkbootimg_byte_for_byte": true,
+    "refuses_dev_output_paths": true
+  },
+  "scope_flags": {
+    "ctn730_protocol_disassembly_verified": true,
+    "nt36532_pen_packet_disassembly_verified": true,
+    "smb1396_smb5_safety_bounds_dt_verified": true,
+    "camera_topology_dt_and_camx_verified": true,
+    "boot_v2_mkbootimg_byte_parity_verified": true,
+    "physical_hardware_mutated": false,
+    "boot_slot_flashed": false,
+    "ctn730_cn_test_invoked": false,
+    "ctn730_mac_read": false,
+    "hall_sensor_bound_in_stock": false,
+    "proprietary_blobs_committed": false,
+    "kernel_binaries_committed": false
+  }
+}
