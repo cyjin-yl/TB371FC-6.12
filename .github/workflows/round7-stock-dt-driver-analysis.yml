@@ -1,0 +1,43 @@
+name: Round 7 stock live DT and driver binary analysis contract
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round7-stock-dt-driver-analysis.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*stock_dt_driver*'
+      - 'docs/research/2026-12-08/README-round7-stock-dt-driver-analysis.md'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'docs/evidence/2026-11-24-live-android-baseline.json'
+      - 'mainline-port/backports/linux-6.12/panel-novatek-nt36523.c'
+      - 'mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-ps5169-test-6.12.dts'
+  push:
+    paths:
+      - '.github/workflows/round7-stock-dt-driver-analysis.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*stock_dt_driver*'
+      - 'docs/research/2026-12-08/README-round7-stock-dt-driver-analysis.md'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'docs/evidence/2026-11-24-live-android-baseline.json'
+      - 'mainline-port/backports/linux-6.12/panel-novatek-nt36523.c'
+      - 'mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-ps5169-test-6.12.dts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round7-stock-dt-driver-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run Round 7 stock DT and driver analysis contract tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_stock_dt_driver_analysis_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_stock_dt_driver_analysis_contract.py -v
+      - name: Verify strict add-only provenance against PR 62, PR 63, PR 64, PR 65 and PR 66 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_stock_dt_driver_analysis_contract.py --verify-git-add-only
