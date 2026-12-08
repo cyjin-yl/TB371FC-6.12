@@ -1,0 +1,194 @@
+{
+  "schema": "tb371fc-stock-firmware-inventory-v1",
+  "date": "2026-12-08",
+  "target_device": "Lenovo TB371FC (SM8250 / kona)",
+  "provenance": "Strictly metadata-only read-only inventory (filename, byte size, 4-byte magic, PIL segment count, Linux 6.12 destination) from unmodified stock Android /vendor; zero binary payloads, zero MAC/NV/persist/calibration files read or committed.",
+  "excluded_sensitive_categories": [
+    "wlan_mac.bin / Wi-Fi MAC",
+    "htnv*.bin / bt_nv.bin / Bluetooth NV & BD_ADDR",
+    "/persist/* and /mnt/vendor/persist/*",
+    "device serials, IMEI, keys, and proprietary firmware blob contents"
+  ],
+  "staging_script": "mainline-port/scripts/stage-tb371fc-firmware.py",
+  "subsystems": {
+    "remoteproc_pil": [
+      {
+        "subsystem": "adsp",
+        "driver": "qcom_q6v5_pas",
+        "stock_mdt": "/vendor/firmware_mnt/image/adsp.mdt",
+        "mdt_bytes": 8220,
+        "magic4_hex": "0x7f454c46",
+        "split_segment_count": 19,
+        "aux_json_files": ["adspr.jsn (403 B)", "adspua.jsn (555 B)"],
+        "linux_dest": "/lib/firmware/qcom/sm8250/lenovo/tb371fc/adsp.mbn",
+        "reserved_mem_hex": "0x8a100000",
+        "reserved_mem_size_hex": "0x1d00000"
+      },
+      {
+        "subsystem": "cdsp",
+        "driver": "qcom_q6v5_pas",
+        "stock_mdt": "/vendor/firmware_mnt/image/cdsp.mdt",
+        "mdt_bytes": 7660,
+        "magic4_hex": "0x7f454c46",
+        "split_segment_count": 10,
+        "aux_json_files": ["cdspr.jsn (403 B)"],
+        "linux_dest": "/lib/firmware/qcom/sm8250/lenovo/tb371fc/cdsp.mbn",
+        "reserved_mem_hex": "0x87800000",
+        "reserved_mem_size_hex": "0x1400000"
+      },
+      {
+        "subsystem": "slpi",
+        "driver": "qcom_q6v5_pas",
+        "stock_mdt": "/vendor/firmware_mnt/image/slpi.mdt",
+        "mdt_bytes": 8380,
+        "magic4_hex": "0x7f454c46",
+        "split_segment_count": 21,
+        "aux_json_files": ["slpir.jsn (403 B)", "slpius.jsn (405 B)"],
+        "linux_dest": "/lib/firmware/qcom/sm8250/lenovo/tb371fc/slpi.mbn",
+        "reserved_mem_hex": "0x88c00000",
+        "reserved_mem_size_hex": "0x1500000"
+      },
+      {
+        "subsystem": "venus",
+        "driver": "qcom-venus",
+        "stock_mdt": "/vendor/firmware_mnt/image/venus.mdt",
+        "mdt_bytes": 8220,
+        "magic4_hex": "0x7f454c46",
+        "split_segment_count": 12,
+        "aux_json_files": [],
+        "linux_dest": "/lib/firmware/qcom/sm8250/lenovo/tb371fc/venus.mbn",
+        "reserved_mem_hex": "0x86e00000",
+        "reserved_mem_size_hex": "0x500000"
+      },
+      {
+        "subsystem": "ipa_fws",
+        "driver": "ipa (disabled on Wi-Fi-only SKU)",
+        "stock_mdt": "/vendor/firmware/ipa_fws.mdt",
+        "mdt_bytes": 7020,
+        "magic4_hex": "0x7f454c46",
+        "split_segment_count": 5,
+        "aux_json_files": [],
+        "linux_dest": "/lib/firmware/qcom/sm8250/lenovo/tb371fc/ipa_fws.mbn",
+        "reserved_mem_hex": "0x86800000",
+        "reserved_mem_size_hex": "0x10000"
+      }
+    ],
+    "adreno_gpu": [
+      {
+        "name": "a650_zap",
+        "driver": "msm (adreno zap-shader)",
+        "stock_path": "/vendor/firmware/a650_zap.mdt",
+        "bytes": 6860,
+        "magic4_hex": "0x7f454c46",
+        "split_segment_count": 3,
+        "linux_dest": "/lib/firmware/qcom/sm8250/lenovo/tb371fc/a650_zap.mbn",
+        "reserved_mem_hex": "0x8681a000",
+        "reserved_mem_size_hex": "0x2000"
+      },
+      {
+        "name": "a650_sqe.fw",
+        "driver": "msm (adreno a650)",
+        "stock_path": "/vendor/firmware/a650_sqe.fw",
+        "bytes": 31632,
+        "magic4_hex": "0x00000000",
+        "linux_dest": "/lib/firmware/qcom/a650_sqe.fw"
+      },
+      {
+        "name": "a650_gmu.bin",
+        "driver": "msm (adreno a650 GMU)",
+        "stock_path": "/vendor/firmware/a650_gmu.bin",
+        "bytes": 41548,
+        "magic4_hex": "0x00000000",
+        "linux_dest": "/lib/firmware/qcom/a650_gmu.bin"
+      }
+    ],
+    "qca6390_wifi": [
+      {
+        "name": "amss20.bin",
+        "driver": "ath11k_pci (QCA6390 hw2.0 on PCIe0 17cb:1101)",
+        "stock_path": "/vendor/firmware_mnt/image/qca6390/amss20.bin",
+        "bytes": 4384928,
+        "magic4_hex": "0x7f454c46",
+        "linux_dest": "/lib/firmware/ath11k/QCA6390/hw2.0/amss.bin"
+      },
+      {
+        "name": "m3.bin",
+        "driver": "ath11k_pci",
+        "stock_path": "/vendor/firmware_mnt/image/qca6390/m3.bin",
+        "bytes": 266684,
+        "magic4_hex": "0x7f454c46",
+        "linux_dest": "/lib/firmware/ath11k/QCA6390/hw2.0/m3.bin"
+      },
+      {
+        "name": "regdb.bin",
+        "driver": "ath11k_pci (optional regulatory)",
+        "stock_path": "/vendor/firmware_mnt/image/qca6390/regdb.bin",
+        "bytes": 19348,
+        "magic4_hex": "0xa7ec0400",
+        "linux_dest": "/lib/firmware/ath11k/QCA6390/hw2.0/regdb.bin"
+      },
+      {
+        "name": "Data.msc",
+        "driver": "stock cnss/mhi helper",
+        "stock_path": "/vendor/firmware_mnt/image/qca6390/Data.msc",
+        "bytes": 653600,
+        "magic4_hex": "0x56455253",
+        "linux_dest": "stock-only (not required by mainline ath11k)"
+      },
+      {
+        "name": "bdwlan.elf + 28 bdwlan.e* board files",
+        "driver": "ath11k_pci (board-2.bin packaging)",
+        "stock_path": "/vendor/firmware_mnt/image/qca6390/bdwlan.elf",
+        "bytes": 57976,
+        "magic4_hex": "0x7f454c46",
+        "board_variant_count": 28,
+        "linux_dest": "/lib/firmware/ath11k/QCA6390/hw2.0/board-2.bin"
+      }
+    ],
+    "qca6390_bluetooth": [
+      {
+        "name": "htbtfw20.tlv",
+        "driver": "hci_qca (QCA6390 hw2.0 on &uart6)",
+        "stock_path": "/vendor/bt_firmware/image/htbtfw20.tlv",
+        "bytes": 205772,
+        "magic4_hex": "0x01c82303",
+        "linux_dest": "/lib/firmware/qca/htbtfw20.tlv",
+        "nv_note": "Pairs at runtime with device-local htnv20.bin (excluded from repository inventory for provenance safety)"
+      },
+      {
+        "name": "htbtfw10.tlv",
+        "driver": "hci_qca (hw1.0 legacy stock image)",
+        "stock_path": "/vendor/bt_firmware/image/htbtfw10.tlv",
+        "bytes": 129964,
+        "magic4_hex": "0x01a8fb01",
+        "linux_dest": "/lib/firmware/qca/htbtfw10.tlv"
+      }
+    ],
+    "audio_and_touch": [
+      {
+        "name": "tfa98xx_QS.cnt",
+        "driver": "snd-soc-tfa98xx (GPIO 71 HIGH active SKU)",
+        "stock_path": "/vendor/firmware/tfa98xx_QS.cnt",
+        "bytes": 26245,
+        "magic4_hex": "0x504d335f",
+        "linux_dest": "/lib/firmware/tfa98xx_QS.cnt"
+      },
+      {
+        "name": "tfa98xx_YC.cnt",
+        "driver": "snd-soc-tfa98xx (GPIO 71 LOW alternate SKU)",
+        "stock_path": "/vendor/firmware/tfa98xx_YC.cnt",
+        "bytes": 26245,
+        "magic4_hex": "0x504d335f",
+        "linux_dest": "/lib/firmware/tfa98xx_YC.cnt"
+      },
+      {
+        "name": "novatek_ts_tm_fw_6.bin",
+        "driver": "nt36523_ts (Tianma NT36532 active SKU)",
+        "stock_path": "/vendor/firmware/novatek_ts_tm_fw_6.bin",
+        "bytes": 245760,
+        "magic4_hex": "0x00020000",
+        "linux_dest": "/lib/firmware/lenovo/tb371fc/novatek_ts_tm_fw_6.bin"
+      }
+    ]
+  }
+}

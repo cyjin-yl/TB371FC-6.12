@@ -1,0 +1,207 @@
+{
+  "schema": "tb371fc-round15-wireless-rproc-thermal-contract-v1",
+  "date": "2026-12-08",
+  "target_device": "Lenovo TB371FC (SM8250 / kona)",
+  "target_kernel": "Linux 6.12.114 (arm64)",
+  "provenance": "Strictly read-only stock Android DT/sysfs/XML/firmware-metadata audit on unmodified TB371FC + real upstream Linux 6.12.114 DTS compilation on ephemeral tmpfs (0 warnings, deleted cleanly). Zero device writes/flashes, zero MAC/NV/persist/calibration reads, zero proprietary binary payloads committed.",
+  "deliverable_sha256": {
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dts": "0fb3e767e6a2abd078d4cbc671c0a32a41f6e145d139c297ecbc0ad9962ee7dc",
+    "docs/research/2026-12-08/tb371fc-firmware-inventory-manifest.json": "e218d075870da13da728f3ef77fea5fd14dae2f65c848b52493df06db34788b6",
+    "mainline-port/ucm2/Lenovo/TB371FC/HiFi-capture-wcd938x-draft.conf": "f8ee957693ae822810e92fafafeb76d01684b8333e21f89aee5f451d1fb18a90"
+  },
+  "round15_upstream_dtb_receipt": {
+    "filename": "sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dtb",
+    "kernel_tree": "linux-6.12.114 (upstream arch/arm64/boot/dts/qcom + 0016 + round10 compat patches)",
+    "bytes": 136439,
+    "nodes": 1140,
+    "strict_dtc_warnings": 0,
+    "kbuild_dtc_warnings": 0,
+    "sha256": "78b316f1ff31850a49e56b2512a9459ccb13865b73f5ffaf89b249eeb42e567a",
+    "ephemeral_tmpfs_cleaned": true
+  },
+  "qca6390_wireless_closure": {
+    "base_dts_bug_fixed": "Base sm8250-lenovo-tb371fc.dts only set wake-gpios on &pcie1 and never enabled &pcie0 / &pcie0_phy / &pcieport0 wifi@0; live physical enumeration confirms QCA6390 (17cb:1101) sits on PCIe0 (1c00000) while PCIe1 (1c08000) has no device attached.",
+    "wifi_pcie_root_complex": 0,
+    "wifi_pcie_bus_addr_hex": "0x1c00000",
+    "wifi_rc_pci_id": "17cb:010b",
+    "wifi_pci_id": "17cb:1101",
+    "wifi_stock_driver": "cnss_pci",
+    "wifi_mainline_driver": "ath11k_pci",
+    "pcie1_populated": false,
+    "pcie0_gpios": {
+      "perst": 79,
+      "clkreq": 80,
+      "wake": 81
+    },
+    "qca6390_gpios": {
+      "wlan_en": 20,
+      "bt_en": 21,
+      "sw_ctrl": 124
+    },
+    "qca6390_power_rails": {
+      "vdd_wlan_aon_and_dig": "S6A (vreg_s6a_0p95, 950 mV)",
+      "vdd_wlan_io": "S4A (vreg_s4a_1p8, 1.8 V)",
+      "vdd_wlan_rfa1": "S5A (vreg_s5a_1p9, 1.9 V)",
+      "vdd_wlan_rfa2": "S8C (vreg_s8c_1p35, 1.35 V)",
+      "wlan_ant_switch_supply": "L5C (pm8150a_l5 / vreg_l5c_1p8, 1.8 V)"
+    },
+    "bt_uart": {
+      "dt_label": "&uart6",
+      "mmio_hex": "0x998000",
+      "gic_spi": 607,
+      "rx_wakeup_tlmm_gpio": 19,
+      "wakeup_byte_hex": "0xfd",
+      "max_speed_bps": 3200000,
+      "mainline_compatible": "qcom,qca6390-bt"
+    },
+    "debug_console_uart": {
+      "dt_label": "&uart12",
+      "mmio_hex": "0xa90000",
+      "status": "okay"
+    }
+  },
+  "remoteproc_and_firmware_inventory": {
+    "manifest_path": "docs/research/2026-12-08/tb371fc-firmware-inventory-manifest.json",
+    "manifest_entry_count": 18,
+    "upstream_sm8250_pil_regions_matched": 18,
+    "pil_delete_node_overrides_needed": 0,
+    "matched_pil_regions": [
+      "hyp_mem@80000000 (0x600000)",
+      "xbl_aop_mem@80700000 (0x160000)",
+      "cmd_db@80860000 (0x20000)",
+      "smem_mem@80900000 (0x200000)",
+      "removed_mem@80b00000 (0x5300000)",
+      "camera_mem@86200000 (0x500000)",
+      "wlan_mem@86700000 (0x100000)",
+      "ipa_fw_mem@86800000 (0x10000)",
+      "ipa_gsi_mem@86810000 (0xa000)",
+      "gpu_mem@8681a000 (0x2000)",
+      "npu_mem@86900000 (0x500000)",
+      "video_mem@86e00000 (0x500000)",
+      "cvp_mem@87300000 (0x500000)",
+      "cdsp_mem@87800000 (0x1400000)",
+      "slpi_mem@88c00000 (0x1500000)",
+      "adsp_mem@8a100000 (0x1d00000)",
+      "spss_mem@8be00000 (0x100000)",
+      "cdsp_secure_heap@8bf00000 (0x4600000)"
+    ],
+    "xbl_uefi_log_base_hex": "0x80880000",
+    "xbl_uefi_log_size_hex": "0x14000",
+    "stock_ipa_enabled": false,
+    "upstream_sm8250_dtsi_has_ipa": false,
+    "venus_firmware_name": "qcom/sm8250/lenovo/tb371fc/venus.mbn",
+    "gpu_zap_firmware_name": "qcom/sm8250/lenovo/tb371fc/a650_zap.mbn"
+  },
+  "audio_topology_closure": {
+    "speaker_playback_dai": "PRI_TDM_RX_0",
+    "speaker_q6afe_port_id": 24,
+    "speaker_channels": 4,
+    "speaker_format": "S32_LE (24-bit width, 48000 Hz)",
+    "speaker_amplifiers_slot_order": [
+      "slot 0: tfa9894_pri_l @ 0x34 (UP_LEFT)",
+      "slot 1: tfa9894_pri_r_fixed @ 0x37 (DOWN_LEFT)",
+      "slot 2: tfa9894_sec_l @ 0x36 (UP_RIGHT)",
+      "slot 3: tfa9894_sec_r_fixed @ 0x35 (DOWN_RIGHT)"
+    ],
+    "speaker_vendor_gpio71_high": "QS (tfa98xx_QS.cnt, 26245 B)",
+    "mic_capture_codec": "WCD938x SoundWire (wcd938x-slave.d01170223 on tx_swr_ctrl/swr2)",
+    "mic_capture_dai": "TX_CDC_DMA_TX_3",
+    "mic_q6afe_port_id": 120,
+    "mic_channels": 2,
+    "mic_routing": [
+      "DEC0 -> SWR_MIC -> ADC0 -> ADC1_MIXER (ADC_HIFI, ADC1 Volume = 6)",
+      "DEC1 -> SWR_MIC -> ADC3 -> ADC4_MIXER -> INP5 (ADC_HIFI, ADC4 Volume = 6)"
+    ],
+    "headphone_codec": "WCD938x SoundWire (wcd938x-slave.d01170224 on rx_swr_ctrl/swr1)",
+    "headphone_dai": "RX_CDC_DMA_RX_0",
+    "headphone_sbu_switch": "fsa4480 @ 8-0042 (&i2c19)",
+    "ucm2_capture_companion": "mainline-port/ucm2/Lenovo/TB371FC/HiFi-capture-wcd938x-draft.conf",
+    "sound_card_draft_status": "disabled"
+  },
+  "thermal_cooling_and_sleep_audit": {
+    "stock_thermal_zone_count": 98,
+    "adc5_board_thermistors_wired": 7,
+    "pmic_adc5_thermistors": [
+      {
+        "pmic": "pm8150",
+        "channel_hex": "0x4c",
+        "label": "xo_therm",
+        "trips_mc": [42000, 46000, 56000]
+      },
+      {
+        "pmic": "pm8150",
+        "channel_hex": "0x4d",
+        "label": "skin_therm",
+        "trips_mc": [62000, 65000, 72000]
+      },
+      {
+        "pmic": "pm8150",
+        "channel_hex": "0x4e",
+        "label": "pa_therm1",
+        "trips_mc": [44000, 48000, 56000]
+      },
+      {
+        "pmic": "pm8150b",
+        "channel_hex": "0x4f",
+        "label": "conn_therm",
+        "trips_mc": [125000]
+      },
+      {
+        "pmic": "pm8150l",
+        "channel_hex": "0x4d",
+        "label": "camera_flash_therm",
+        "trips_mc": [125000]
+      },
+      {
+        "pmic": "pm8150l",
+        "channel_hex": "0x4e",
+        "label": "skin_msm_therm",
+        "trips_mc": [46000, 60000]
+      },
+      {
+        "pmic": "pm8150l",
+        "channel_hex": "0x4f",
+        "label": "pa_therm2",
+        "trips_mc": [42000, 46000, 56000]
+      }
+    ],
+    "pm8150b_charger_adc_channels": [
+      "0x09 chg_temp (chg-skin-therm-usr stepped 36/40/42/44/46/50/55 C)",
+      "0x0e smb1390_therm",
+      "0x4e smb1355_therm"
+    ],
+    "pmic_die_temp_trips_c": [95, 115, 145],
+    "stock_cooling_devices": [
+      "thermal-cpufreq-0",
+      "thermal-cpufreq-4",
+      "thermal-cpufreq-7",
+      "thermal-devfreq-0",
+      "battery",
+      "panel0-backlight",
+      "cdsp",
+      "hvx",
+      "npu"
+    ],
+    "stock_power_states": "freeze mem",
+    "stock_mem_sleep": "s2idle [deep]",
+    "pdc_wakeup_irqs": [6, 9, 11, 12, 13, 14, 15, 16, 17],
+    "pmic_wakeup_irqs": [
+      "pon_kpdpwr",
+      "pon_resin",
+      "volume_up (PM8150 GPIO 6)",
+      "pm8xxx_rtc_alarm",
+      "qcom,temp-alarm (pm8150 / pm8150b / pm8150l)",
+      "bcl-lvl0..2"
+    ]
+  },
+  "scope_flags": {
+    "device_flashed_or_modified": false,
+    "booted_on_physical_tb371fc": false,
+    "wifi_or_bt_runtime_tested_on_mainline": false,
+    "adsp_cdsp_slpi_booted_on_mainline": false,
+    "audio_capture_or_playback_tested_on_mainline": false,
+    "s2idle_suspend_tested_on_mainline": false,
+    "calibration_mac_or_nv_files_read_or_committed": false,
+    "proprietary_firmware_blobs_committed": false
+  }
+}

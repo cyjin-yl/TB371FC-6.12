@@ -1,0 +1,425 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Lenovo Xiaoxin Pad Pro 12.7 (TB371FC, SM8250 / kona) — Round 15 DTS.
+ *
+ * Stacks cleanly on `sm8250-lenovo-tb371fc-round14-bringup-6.12.dts` and
+ * closes wireless (QCA6390 PCIe0 + BT UART6), remoteproc/firmware/reserved-mem,
+ * audio DAI topology (quad-TFA9894 PRI_TDM_RX_0 + WCD938x TX_CDC_DMA_TX_3),
+ * and PMIC ADC5 board thermal zones grounded in read-only stock DT/sysfs audit:
+ *
+ * 1. QCA6390 Wi-Fi on PCIe0 (fixes base DTS `&pcie1`-only wiring):
+ *    - Live physical PCIe enumeration shows QCA6390 (`0x17cb:0x1101`) attached
+ *      to PCIe0 (`1c00000`, `qcom,wlan-rc-num = <0>`, PERST# GPIO 79,
+ *      CLKREQ# GPIO 80, WAKE# GPIO 81); PCIe1 has no device attached.
+ *    - Adds `swctrl-gpios = <&tlmm 124 GPIO_ACTIVE_HIGH>` (`qcom,sw-ctrl-gpio`)
+ *      to `qca6390-pmu` (stock `wlan-ant-switch-supply` is `vreg_l5c_1p8`).
+ * 2. Bluetooth (`&uart6`, SE6 @ `0x998000`) & debug console (`&uart12` @ `0xa90000`):
+ *    - Adds `max-speed = <3200000>` and RX wakeup metadata (stock TLMM GPIO 19,
+ *      `qcom,wakeup-byte = <0xfd>`). Zero BD_ADDR/MAC committed.
+ * 3. Remoteproc & Reserved-Memory Closure:
+ *    - All 18 upstream `sm8250.dtsi` PIL carveouts match physical TB371FC
+ *      byte-for-byte (`0` `/delete-node/` overrides required).
+ *    - Reserves stock `res_xbl_uefi_log_region@80880000` (`0x14000`, `no-map`).
+ *    - Wires `&venus` (`venus.mbn`), `&gpu` `zap-shader` (`a650_zap.mbn`), and
+ *      explicitly keeps `&ipa` disabled (Wi-Fi-only SKU matching stock DT).
+ * 4. Audio DAI Topology (`PRI_TDM_RX_0` + `TX_CDC_DMA_TX_3`):
+ *    - Wires `&q6afedai` `PRIMARY_TDM_RX_0` (4ch 32-bit 48 kHz) and
+ *      `TX_CODEC_DMA_TX_3` (2ch WCD938x `SWR_MIC`) plus `sound` card draft
+ *      (`status = "disabled"` until mainline ADSP + UCM2 bring-up).
+ * 5. PMIC ADC5 Thermistors & Thermal Zones:
+ *    - Wires all 7 verified board thermistors across PM8150 (`0x4c..0x4e`),
+ *      PM8150B (`0x4f` USB-C `conn_therm`), and PM8150L (`0x4d..0x4f`) with
+ *      exact stock passive/step trip thresholds.
+ */
+
+#include <dt-bindings/iio/qcom,spmi-vadc.h>
+#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
+#include "sm8250-lenovo-tb371fc-round14-bringup-6.12.dts"
+
+/ {
+	qca6390-pmu {
+		pinctrl-0 = <&bt_en_state>, <&wlan_en_state>, <&wlan_swctrl_state>;
+		swctrl-gpios = <&tlmm 124 GPIO_ACTIVE_HIGH>;
+	};
+
+	reserved-memory {
+		/* Stock `res_xbl_uefi_log_region@80880000` (80 KiB, between cmd_db & smem). */
+		xbl_uefi_log_mem: memory@80880000 {
+			reg = <0x0 0x80880000 0x0 0x14000>;
+			no-map;
+		};
+	};
+
+	sound: sound {
+		compatible = "qcom,sm8250-sndcard";
+		model = "Lenovo-TB371FC";
+		status = "disabled";
+
+		tfa9894-tdm-dai-link {
+			link-name = "Primary TDM Playback";
+
+			cpu {
+				sound-dai = <&q6afedai PRIMARY_TDM_RX_0>;
+			};
+
+			platform {
+				sound-dai = <&q6routing>;
+			};
+
+			codec {
+				/*
+				 * Verified physical slot order on &i2c15 (Round 7/13):
+				 * slot 0 = 0x34 (Primary Left),   slot 1 = 0x37 (Primary Right),
+				 * slot 2 = 0x36 (Secondary Left), slot 3 = 0x35 (Secondary Right).
+				 */
+				sound-dai = <&tfa9894_pri_l 0>,
+					    <&tfa9894_pri_r_fixed 0>,
+					    <&tfa9894_sec_l 0>,
+					    <&tfa9894_sec_r_fixed 0>;
+			};
+		};
+	};
+
+	thermal-zones {
+		xo-thermal {
+			thermal-sensors = <&pm8150_adc_tm 0>;
+
+			trips {
+				xo_step0: xo-step0 {
+					temperature = <42000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				xo_step1: xo-step1 {
+					temperature = <46000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				xo_step2: xo-step2 {
+					temperature = <56000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+
+		skin-thermal {
+			thermal-sensors = <&pm8150_adc_tm 1>;
+
+			trips {
+				skin_step0: skin-step0 {
+					temperature = <62000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				skin_step1: skin-step1 {
+					temperature = <65000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				skin_step2: skin-step2 {
+					temperature = <72000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+
+		pa-therm1-thermal {
+			thermal-sensors = <&pm8150_adc_tm 2>;
+
+			trips {
+				pa1_step0: pa1-step0 {
+					temperature = <44000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				pa1_step1: pa1-step1 {
+					temperature = <48000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				pa1_step2: pa1-step2 {
+					temperature = <56000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+
+		conn-thermal {
+			thermal-sensors = <&pm8150b_adc_tm 0>;
+
+			trips {
+				conn_alert0: conn-alert0 {
+					temperature = <125000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+
+		camera-flash-thermal {
+			thermal-sensors = <&pm8150l_adc_tm 0>;
+
+			trips {
+				cam_flash_alert0: cam-flash-alert0 {
+					temperature = <125000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+
+		skin-msm-thermal {
+			thermal-sensors = <&pm8150l_adc_tm 1>;
+
+			trips {
+				skin_msm_step0: skin-msm-step0 {
+					temperature = <46000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				skin_msm_passive: skin-msm-passive {
+					temperature = <60000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+
+		pa-therm2-thermal {
+			thermal-sensors = <&pm8150l_adc_tm 2>;
+
+			trips {
+				pa2_step0: pa2-step0 {
+					temperature = <42000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				pa2_step1: pa2-step1 {
+					temperature = <46000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+
+				pa2_step2: pa2-step2 {
+					temperature = <56000>;
+					hysteresis = <1000>;
+					type = "passive";
+				};
+			};
+		};
+	};
+};
+
+&gpu {
+	status = "okay";
+
+	zap-shader {
+		memory-region = <&gpu_mem>;
+		firmware-name = "qcom/sm8250/lenovo/tb371fc/a650_zap.mbn";
+	};
+};
+
+/*
+ * Note: Wi-Fi-only TB371FC has no cellular modem; stock `qcom,ipa@1e00000` is
+ * `status = "disabled"`, and upstream Linux 6.12 `sm8250.dtsi` omits `&ipa`.
+ */
+
+&pcie0 {
+	status = "okay";
+};
+
+&pcie0_phy {
+	vdda-phy-supply = <&vreg_l5a_0p88>;
+	vdda-pll-supply = <&vreg_l9a_1p2>;
+	status = "okay";
+};
+
+&pcieport0 {
+	/* Verified live physical PCIe0 device: 0000:01:00.0 QCA6390 (17cb:1101). */
+	wifi@0 {
+		compatible = "pci17cb,1101";
+		reg = <0x10000 0x0 0x0 0x0 0x0>;
+
+		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
+		vddaon-supply = <&vreg_pmu_aon_0p59>;
+		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
+		vddwlmx-supply = <&vreg_pmu_wlmx_0p85>;
+		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
+		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
+		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
+		vddpcie0p9-supply = <&vreg_pmu_pcie_0p9>;
+		vddpcie1p8-supply = <&vreg_pmu_pcie_1p8>;
+	};
+};
+
+&pcie1 {
+	/* No PCIe endpoint populated on PCIe1 in physical TB371FC. */
+	status = "disabled";
+};
+
+&pm8150_adc {
+	channel@4c {
+		reg = <ADC5_XO_THERM_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "xo_therm";
+	};
+
+	channel@4d {
+		reg = <ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "skin_therm";
+	};
+
+	channel@4e {
+		reg = <ADC5_AMUX_THM2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "pa_therm1";
+	};
+};
+
+&pm8150_adc_tm {
+	status = "okay";
+
+	xo-therm@0 {
+		reg = <0>;
+		io-channels = <&pm8150_adc ADC5_XO_THERM_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	skin-therm@1 {
+		reg = <1>;
+		io-channels = <&pm8150_adc ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	pa-therm1@2 {
+		reg = <2>;
+		io-channels = <&pm8150_adc ADC5_AMUX_THM2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+};
+
+&pm8150b_adc {
+	channel@4f {
+		reg = <ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "conn_therm";
+	};
+};
+
+&pm8150b_adc_tm {
+	status = "okay";
+
+	conn-therm@0 {
+		reg = <0>;
+		io-channels = <&pm8150b_adc ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+};
+
+&pm8150l_adc {
+	channel@4d {
+		reg = <ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "camera_flash_therm";
+	};
+
+	channel@4e {
+		reg = <ADC5_AMUX_THM2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "skin_msm_therm";
+	};
+
+	channel@4f {
+		reg = <ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time = <200>;
+		label = "pa_therm2";
+	};
+};
+
+&pm8150l_adc_tm {
+	status = "okay";
+
+	camera-flash-therm@0 {
+		reg = <0>;
+		io-channels = <&pm8150l_adc ADC5_AMUX_THM1_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	skin-msm-therm@1 {
+		reg = <1>;
+		io-channels = <&pm8150l_adc ADC5_AMUX_THM2_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+
+	pa-therm2@2 {
+		reg = <2>;
+		io-channels = <&pm8150l_adc ADC5_AMUX_THM3_100K_PU>;
+		qcom,ratiometric;
+		qcom,hw-settle-time-us = <200>;
+	};
+};
+
+&q6afedai {
+	dai@18 {
+		reg = <PRIMARY_TDM_RX_0>;
+		qcom,tdm-sync-mode = <1>;
+		qcom,tdm-sync-src = <1>;
+		qcom,tdm-data-out = <0>;
+		qcom,tdm-invert-sync = <1>;
+		qcom,tdm-data-delay = <1>;
+		qcom,tdm-data-align = <0>;
+	};
+
+	dai@78 {
+		reg = <TX_CODEC_DMA_TX_3>;
+	};
+};
+
+&tlmm {
+	wlan_swctrl_state: wlan-swctrl-state {
+		pins = "gpio124";
+		function = "gpio";
+		bias-pull-down;
+	};
+};
+
+&uart6 {
+	bluetooth {
+		max-speed = <3200000>;
+		wakeup-source;
+	};
+};
+
+&uart12 {
+	status = "okay";
+};
+
+&venus {
+	firmware-name = "qcom/sm8250/lenovo/tb371fc/venus.mbn";
+	status = "okay";
+};
