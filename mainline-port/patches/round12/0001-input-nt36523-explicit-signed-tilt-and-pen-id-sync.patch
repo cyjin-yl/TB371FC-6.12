@@ -1,0 +1,51 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 01:55:00 +0800
+Subject: [PATCH] input: touchscreen: nt36523: explicit signed tilt cast and pen-ID input_sync
+
+Cross-checking `drivers/input/touchscreen/nt36523/nt36xxx.c` (added by
+`mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch`)
+against read-only disassembly of stock TB371FC `boot_a` `nvt_ts_work_func`
+(firmware `fw_ver=0x26`, `x_num=60`, `y_num=40`, 10x super-resolution
+`18400x29440`, `PEN_DATA_LEN=14` at `point_data[66..79]`):
+
+1. Stock loads `point_data[73]` (tilt X) and `point_data[74]` (tilt Y) with
+   signed `ldrsb` instructions (`0xa5bc64`, `0xa5bc6c`) for `-60..+60` deg.
+   Replace the misleading `(int32_t)` cast (which zero-extends `u8` 128..255
+   and relies on implementation-defined narrowing back to `int8_t`) with an
+   explicit `(int8_t)` cast.
+2. When `pen_format_id == 0xF0` (pen ID packet), stock `nvt_ts_work_func`
+   (`0xa5bc2c -> 0xa5c060`) emits `input_sync(ts->pen_input_dev)` so user
+   space frame framing stays synchronized. Match that behavior.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+ drivers/input/touchscreen/nt36523/nt36xxx.c | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1176,8 +1176,9 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
+ 					pen_y -= 1;
+ 				}
+ 				pen_pressure = (uint32_t)(point_data[71] << 8) + (uint32_t)(point_data[72]);
+-				pen_tilt_x = (int32_t)point_data[73];
+-				pen_tilt_y = (int32_t)point_data[74];
++				/* Stock FW encodes tilt X/Y as signed two's-complement int8 (-60..+60 deg). */
++				pen_tilt_x = (int8_t)point_data[73];
++				pen_tilt_y = (int8_t)point_data[74];
+ 				pen_distance = (uint32_t)(point_data[75] << 8) + (uint32_t)(point_data[76]);
+ 				pen_btn1 = (uint32_t)(point_data[77] & 0x01);
+ 				pen_btn2 = (uint32_t)((point_data[77] >> 1) & 0x01);
+@@ -1199,7 +1200,8 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
+ 				// TBD: pen battery event report
+ 				// NVT_LOG("pen_battery=%d\n", pen_battery);
+ 			} else if (pen_format_id == 0xF0) {
+-				// report Pen ID
++				/* Pen ID frame: mirror stock frame sync without updating axes. */
++				input_sync(ts->pen_input_dev);
+ 			} else {
+ 				NVT_ERR("Unknown pen format id!\n");
+ 				goto XFER_ERROR;
+-- 
+2.47.0

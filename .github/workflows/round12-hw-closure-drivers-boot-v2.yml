@@ -1,0 +1,49 @@
+name: Round 12 hardware closure (CTN730, SMB1396, NT36532 pen, cameras, boot v2)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round12-hw-closure-drivers-boot-v2.yml'
+      - 'mainline-port/drivers/misc/tb371fc-ctn730-proto.h'
+      - 'mainline-port/patches/round12/**'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round12-peripherals-6.12.dts'
+      - 'mainline-port/scripts/pack-tb371fc-boot-v2.py'
+      - 'docs/research/2026-12-08/README-round12-hw-closure-drivers-boot-v2.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round12*'
+  push:
+    paths:
+      - '.github/workflows/round12-hw-closure-drivers-boot-v2.yml'
+      - 'mainline-port/drivers/misc/tb371fc-ctn730-proto.h'
+      - 'mainline-port/patches/round12/**'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round12-peripherals-6.12.dts'
+      - 'mainline-port/scripts/pack-tb371fc-boot-v2.py'
+      - 'docs/research/2026-12-08/README-round12-hw-closure-drivers-boot-v2.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round12*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round12-hw-closure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install device-tree-compiler (dtc)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+          dtc --version
+          gcc --version | head -n1
+      - name: Run Round 12 host C11, patch apply, DTS dtc, boot v2 & contract tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round12_hw_closure_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round12_hw_closure_contract.py -v
+      - name: Verify strict add-only provenance against PR 62 through PR 71 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round12_hw_closure_contract.py --verify-git-add-only
