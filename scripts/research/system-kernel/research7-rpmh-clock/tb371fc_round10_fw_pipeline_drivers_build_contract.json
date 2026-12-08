@@ -1,0 +1,222 @@
+{
+  "schema": "tb371fc-round10-fw-pipeline-drivers-build-contract-v1",
+  "captured_at_utc": "2026-12-08T16:36:00Z",
+  "scope_flags": {
+    "pure_python_pil_squasher_verified_against_stock_elf": true,
+    "firmware_stager_synthetic_and_verify_only_tested": true,
+    "round10_dts_alignment_patch_dtc_compiled": true,
+    "driver_and_config_alignment_audited": true,
+    "build_host_and_boot_v2_header_audited": true,
+    "physical_device_tested": false,
+    "physical_device_modified": false,
+    "boot_slot_flashed": false,
+    "kernel_cross_compiled_yet": false,
+    "qemu_tb371fc_booted_yet": false,
+    "vendor_binaries_committed": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  },
+  "anchors": {
+    "firmware_stager_path": "mainline-port/scripts/stage-tb371fc-firmware.py",
+    "firmware_stager_sha256": "fb452489422bd2b4d3011714a890d47d022ee4ec7ae97193c33c8af531a352fa",
+    "round10_dts_patch_path": "mainline-port/patches/round10/0001-arm64-dts-tb371fc-round10-audio-touch-companion-readiness.patch",
+    "round10_dts_patch_sha256": "597278d544cea941ac5d8834c2c980673eb89e5959a948826bf2121ac53a2958",
+    "round8_fixup_dts_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+    "round8_fixup_dts_sha256": "0965fdd7ad8ec12fd0d12d72c4ad62eded7b7f395b605b3ea8f47936fd67d756",
+    "nt36523_patch_path": "mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+    "nt36523_patch_sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+    "tfa98xx_patch_path": "mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch",
+    "tfa98xx_patch_sha256": "9d5ca9bf17c37601f17f0ea5271fe81b3f68fb2187a438a4244a76aba74745b7",
+    "arch_config_path": "mainline-port/tb371fc-arch.config",
+    "arch_config_sha256": "9a4730f5c64e0fa6b1f89ea714b895e6ff51e55e0eb06683c5889db4cc23d712"
+  },
+  "pil_squasher_real_stock_verification": {
+    "byte_for_byte_elf_matches": [
+      {
+        "prefix": "a650_zap",
+        "elf_bits": 32,
+        "phdr_count": 3,
+        "nonzero_segments": 3,
+        "squashed_bytes": 13964,
+        "stock_elf_sha256": "9fa3242134d6070c4facba48bb5c5ef2206d92995035aec7daff01198e853299",
+        "exact_sha256_match": true
+      },
+      {
+        "prefix": "ipa_fws",
+        "elf_bits": 32,
+        "phdr_count": 5,
+        "nonzero_segments": 5,
+        "squashed_bytes": 37552,
+        "stock_elf_sha256": "9a6c81a9a8c57893b0cdcebbfee31b8d0fa8fe6dcd0168e9b0de00d27966c024",
+        "exact_sha256_match": true
+      }
+    ],
+    "mdt_header_vs_disk_segment_checks": [
+      {
+        "prefix": "adsp",
+        "elf_bits": 32,
+        "e_machine_hex": "0xa4",
+        "phdr_count": 20,
+        "nonzero_segments": 19,
+        "zero_filesz_segments": ["adsp.b19"],
+        "squashed_bytes": 15532204,
+        "size_mismatches": 0
+      },
+      {
+        "prefix": "cdsp",
+        "elf_bits": 32,
+        "e_machine_hex": "0xa4",
+        "phdr_count": 13,
+        "nonzero_segments": 10,
+        "zero_filesz_segments": ["cdsp.b07", "cdsp.b10", "cdsp.b12"],
+        "squashed_bytes": 6088468,
+        "size_mismatches": 0
+      },
+      {
+        "prefix": "slpi",
+        "elf_bits": 32,
+        "e_machine_hex": "0xa4",
+        "phdr_count": 22,
+        "nonzero_segments": 21,
+        "zero_filesz_segments": ["slpi.b21"],
+        "squashed_bytes": 7300196,
+        "size_mismatches": 0
+      },
+      {
+        "prefix": "venus",
+        "elf_bits": 32,
+        "e_machine_hex": "0x5e",
+        "phdr_count": 20,
+        "nonzero_segments": 12,
+        "zero_filesz_segments": [
+          "venus.b11", "venus.b12", "venus.b13", "venus.b14",
+          "venus.b15", "venus.b16", "venus.b17", "venus.b18"
+        ],
+        "squashed_bytes": 1978244,
+        "size_mismatches": 0
+      }
+    ],
+    "temp_stock_blobs_removed": true
+  },
+  "driver_and_dts_alignment": {
+    "quad_tfa9894_audio": {
+      "config_symbol": "CONFIG_SND_SOC_TFA98XX=m",
+      "downstream_default_fw_name": "tfa98xx.cnt",
+      "speaker_id_tlmm_gpio": 71,
+      "speaker_variant_map": {"0": "tfa98xx_YC.cnt", "1": "tfa98xx_QS.cnt"},
+      "fitted_unit_variant": "QS",
+      "tdm_format": {
+        "dai_link": "PRI_TDM_RX_0",
+        "channels": 4,
+        "sample_rate_hz": 48000,
+        "sample_format": "S32_LE",
+        "slot_width_bits": 32,
+        "bclk_hz": 6144000,
+        "tlmm_pins": ["gpio138", "gpio139", "gpio140", "gpio141"]
+      },
+      "amp_slots": [
+        {"addr": "0x34", "role": "Primary Left", "reset_gpio": 115, "tdm_slot": 0},
+        {"addr": "0x37", "role": "Primary Right", "reset_gpio": 116, "tdm_slot": 1},
+        {"addr": "0x36", "role": "Secondary Left", "reset_gpio": 118, "tdm_slot": 2},
+        {"addr": "0x35", "role": "Secondary Right", "reset_gpio": 117, "tdm_slot": 3}
+      ]
+    },
+    "spi14_nt36532_touch_and_stylus": {
+      "config_symbol": "CONFIG_TOUCHSCREEN_NT36523_SPI=m",
+      "spi_max_frequency_hz": 9600000,
+      "reset_tlmm_gpio": 56,
+      "irq_tlmm_gpio": 68,
+      "irq_type": "IRQ_TYPE_EDGE_RISING",
+      "super_resolution_factor": 10,
+      "reported_max_x": 18400,
+      "reported_max_y": 29440,
+      "physical_x_mm": 171,
+      "physical_y_mm": 274,
+      "point_data_len": 108,
+      "pen_data_len": 14,
+      "pen_packet_offset": 66,
+      "pen_dock_suppress_host_cmd_hex": "0x7b",
+      "fitted_firmware_name": "lenovo/tb371fc/novatek_ts_tm_fw_6.bin",
+      "backport_series_verified": [
+        "0013-input-nt36523-preserve-gpio-irq-errors.patch",
+        "0018-input-nt36523-use-declared-physical-dimensions.patch",
+        "0019-input-nt36523-fail-closed-and-release-resources.patch",
+        "0020-input-nt36523-validate-firmware-ranges.patch",
+        "0021-input-nt36523-handle-wdt-history-failures.patch"
+      ]
+    },
+    "companion_i2c_readiness": {
+      "ctn730": {
+        "bus": "&i2c1",
+        "addr": "0x28",
+        "clock_frequency_hz": 400000,
+        "enable_gpio": 160,
+        "reset_gpio": 84,
+        "irq_gpio": 111,
+        "requires_i2c_func_i2c": true,
+        "coordinates_nt36532_cmd_0x7b": true,
+        "mainline_driver_status": "out_of_tree_pending"
+      },
+      "smb1396": {
+        "bus": "&i2c16",
+        "addr": "0x34",
+        "clock_frequency_hz": 400000,
+        "pm8150b_irq_gpio": 6,
+        "periph_map": [6, 38, 39],
+        "parallel_input_mode": 1,
+        "parallel_output_mode": 2,
+        "min_ilim_ua": 750000,
+        "mainline_driver_status": "out_of_tree_pending"
+      }
+    }
+  },
+  "linux_6_12_build_readiness_and_boot_checklist": {
+    "audited_build_hosts": {
+      "doesworkstation": {
+        "arch": "x86_64",
+        "ram_total_gib": 31,
+        "ram_avail_gib": 17,
+        "cross_compile_ready_now": true,
+        "available_tools": [
+          "aarch64-linux-gnu-gcc", "aarch64-linux-gnu-ld", "clang", "ld.lld",
+          "llvm-objcopy", "make", "bc", "flex", "bison", "openssl", "perl",
+          "python3", "mkbootimg", "gzip", "kernel-scripts-dtc"
+        ]
+      },
+      "doescontainer": {
+        "arch": "x86_64",
+        "vcpus": 32,
+        "ram_total_gib": 24,
+        "ram_avail_gib": 14,
+        "disk_avail_gib": 27,
+        "cross_compile_ready_now": false,
+        "missing_packages": [
+          "gcc-aarch64-linux-gnu", "clang", "lld", "device-tree-compiler",
+          "bc", "flex", "bison", "libssl-dev", "libelf-dev"
+        ]
+      }
+    },
+    "stock_android_boot_v2_layout": {
+      "active_slot": "_a",
+      "inactive_slot": "_b",
+      "boot_a_partition_bytes": 100663296,
+      "boot_b_partition_bytes": 100663296,
+      "dtbo_a_partition_bytes": 25165824,
+      "header_version": 2,
+      "header_size": 1660,
+      "pagesize": 4096,
+      "base_addr_hex": "0x00000000",
+      "kernel_offset_hex": "0x00008000",
+      "ramdisk_offset_hex": "0x01000000",
+      "tags_offset_hex": "0x00000100",
+      "dtb_offset_hex": "0x01f00000"
+    },
+    "safe_boot_dry_run_checklist": [
+      "Cross-compile Linux 6.12.114 ARM64 Image.gz + modules + sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dtb with Round 9 patches 0001/0002 and backport 0022.",
+      "Stage `/lib/firmware` using mainline-port/scripts/stage-tb371fc-firmware.py --speaker-variant QS --panel-variant tianma and verify via --verify-only.",
+      "Pack candidate boot image with mkbootimg --header_version 2 --pagesize 4096 --base 0x00000000 --kernel_offset 0x00008000 --ramdisk_offset 0x01000000 --tags_offset 0x00000100 --dtb_offset 0x01f00000.",
+      "Run QEMU -M tb371fc boot smoke test first (Round 11) before any physical hardware attempt.",
+      "On physical device, ONLY ever use volatile `fastboot boot <candidate.img>` first; NEVER flash boot_a, dtbo_a, or vbmeta_a."
+    ]
+  }
+}

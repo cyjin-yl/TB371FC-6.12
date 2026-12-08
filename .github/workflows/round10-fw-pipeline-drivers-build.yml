@@ -1,0 +1,51 @@
+name: Round 10 firmware staging pipeline, driver/DTS readiness & build checklist
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round10-fw-pipeline-drivers-build.yml'
+      - 'mainline-port/scripts/stage-tb371fc-firmware.py'
+      - 'mainline-port/patches/round10/**'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts'
+      - 'mainline-port/tb371fc-arch.config'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round10_fw_pipeline*'
+      - 'docs/research/2026-12-08/README-round10-fw-pipeline-drivers-build.md'
+  push:
+    paths:
+      - '.github/workflows/round10-fw-pipeline-drivers-build.yml'
+      - 'mainline-port/scripts/stage-tb371fc-firmware.py'
+      - 'mainline-port/patches/round10/**'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts'
+      - 'mainline-port/tb371fc-arch.config'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round10_fw_pipeline*'
+      - 'docs/research/2026-12-08/README-round10-fw-pipeline-drivers-build.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round10-fw-pipeline-drivers-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install device-tree-compiler (dtc)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+          dtc --version
+      - name: Verify Round 10 DTS alignment patch applies cleanly
+        run: |
+          git apply --check mainline-port/patches/round10/0001-arm64-dts-tb371fc-round10-audio-touch-companion-readiness.patch
+      - name: Run Round 10 firmware stager, ELF pil-squasher, DTS dtc & build contract tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round10_fw_pipeline_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round10_fw_pipeline_contract.py -v
+      - name: Verify strict add-only provenance against PR 62 through PR 69 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round10_fw_pipeline_contract.py --verify-git-add-only

@@ -1,0 +1,94 @@
+From: TB371FC Round 10 Hardware Bring-Up <research@tb371fc.local>
+Subject: [PATCH] arm64: dts: qcom: tb371fc: align quad TFA9894 TDM/GPIO71, SPI14 NT36532 & CTN730/SMB1396 readiness
+
+Align the Round 8 hardware fixup DTS overlay with the audited stock driver and
+mainline backport expectations for:
+
+1. Quad TFA9894 smart amps (&i2c15): attach PRI_TDM (gpio138..141) and speaker-ID
+   (TLMM GPIO 71, HIGH=QS tfa98xx_QS.cnt, LOW=YC tfa98xx_YC.cnt) pinctrl/GPIO
+   metadata plus explicit TDM slot indices matching stock tfa98xx_QS.cnt
+   (0x34=slot 0 pri_l, 0x37=slot 1 pri_r, 0x36=slot 2 sec_l, 0x35=slot 3 sec_r).
+2. SPI14 Novatek NT36532 touch + AP500U stylus (&touchscreen): pin Tianma
+   firmware-name (`lenovo/tb371fc/novatek_ts_tm_fw_6.bin`, since stock DT omits
+   `panel-id-gpios`), supply measured portrait physical dimensions
+   (`touchscreen-x-mm = <171>`, `touchscreen-y-mm = <274>`) required by
+   `0018-input-nt36523-use-declared-physical-dimensions.patch`, and reference
+   `&ctn730_pen_charger` for future host-command 0x7B pen-dock coordination.
+3. CTN730 (&i2c1 @ 0x28) & SMB1396 (&i2c16 @ 0x34): declare 400 kHz I2C bus rate
+   and stock SMB1396 `periph-map <0x06 0x26 0x27>` + parallel mode metadata.
+
+All unverified peripherals remain `status = "disabled"` until qualified via
+temporary `fastboot boot`.
+
+diff --git a/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts b/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts
+--- a/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts
++++ b/mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts
+@@ -106,6 +106,19 @@
+  * 0x35/0x37 labels (stock tfa98xx_QS.cnt; TLMM GPIO 71 HIGH = QS, LOW = YC),
+  * and stage Richwave RTC6226 FM radio @0x64 (disabled pending mainline driver).
+  */
++&tfa9894_pri_l {
++	pinctrl-names = "default";
++	pinctrl-0 = <&pri_tdm_active>, <&speaker_id_default>;
++	speaker-id-gpios = <&tlmm 71 GPIO_ACTIVE_HIGH>;
++	lenovo,tdm-slot = <0>;
++	lenovo,qs-firmware-name = "tfa98xx_QS.cnt";
++	lenovo,yc-firmware-name = "tfa98xx_YC.cnt";
++};
++
++&tfa9894_sec_l {
++	lenovo,tdm-slot = <2>;
++};
++
+ &i2c15 {
+ 	/delete-node/ typec-mux@1c;
+ 	/delete-node/ amplifier@35;
+@@ -118,6 +131,7 @@
+ 		reset-gpios = <&tlmm 117 GPIO_ACTIVE_HIGH>;
+ 		reset-polarity = <1>;
+ 		sound-name-prefix = "Secondary Right";
++		lenovo,tdm-slot = <3>;
+ 		status = "disabled";
+ 	};
+ 
+@@ -128,6 +142,7 @@
+ 		reset-gpios = <&tlmm 116 GPIO_ACTIVE_HIGH>;
+ 		reset-polarity = <1>;
+ 		sound-name-prefix = "Primary Right";
++		lenovo,tdm-slot = <1>;
+ 		status = "disabled";
+ 	};
+ 
+@@ -197,14 +212,21 @@
+ &touchscreen {
+ 	interrupt-parent = <&tlmm>;
+ 	interrupts = <68 IRQ_TYPE_EDGE_RISING>;
++	firmware-name = "lenovo/tb371fc/novatek_ts_tm_fw_6.bin";
++	touchscreen-x-mm = <171>;
++	touchscreen-y-mm = <274>;
++	/* CTN730 pen-dock notifier coordinates host cmd 0x7B stylus suppression. */
++	lenovo,pen-charger = <&ctn730_pen_charger>;
+ 	status = "disabled";
+ };
+ 
+ /*
+  * Fixup 6a: NXP CTN730 wireless pen charger on GENI SE1 (&i2c1, 0x984000, 0x28).
+- * Uses TLMM GPIO 84 freed by PCIe1 wake remap to GPIO 81.
++ * Uses TLMM GPIO 84 freed by PCIe1 wake remap to GPIO 81; requires I2C_FUNC_I2C.
+  */
+ &i2c1 {
++	clock-frequency = <400000>;
++
+ 	ctn730_pen_charger: pen-charger@28 {
+ 		compatible = "nxp,ctn730";
+ 		reg = <0x28>;
+@@ -232,6 +254,9 @@
+ 		reg = <0x34>;
+ 		interrupt-parent = <&pm8150b_gpios>;
+ 		interrupts = <6 IRQ_TYPE_LEVEL_LOW>;
++		qcom,periph-map = <0x06 0x26 0x27>;
++		qcom,parallel-input-mode = <1>;
++		qcom,parallel-output-mode = <2>;
+ 		qcom,div2-cp-min-ilim-ua = <750000>;
+ 		status = "disabled";
+ 	};
