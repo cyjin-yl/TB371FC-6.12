@@ -1,0 +1,33 @@
+{
+  "schema": "tb371fc-stock-partition-sha256-baseline-v1",
+  "date": "2026-12-08",
+  "active_slot_suffix": "_a",
+  "provenance": "read-only blockdev --getsize64 + sha256sum on unmodified stock Android A-slot partitions; zero writes, zero flashing, zero serials/MACs/PII",
+  "verify_tool": "mainline-port/scripts/pack-tb371fc-boot-v2.py verify-stock-sha256 <dump_file> --expected-sha256 <sha256>",
+  "partitions": [
+    {
+      "name": "boot_a",
+      "bytes": 100663296,
+      "mib": 96,
+      "sha256": "78ba0f4f75bec85a80155a9e9ea8fa19546bbd88598a7923a16b069404899a9a"
+    },
+    {
+      "name": "dtbo_a",
+      "bytes": 25165824,
+      "mib": 24,
+      "sha256": "d82c51b5b85c8a9c7d8a163d4fc24e61f7abbd93f5728a7235dcfb809e3b8b17"
+    },
+    {
+      "name": "vbmeta_a",
+      "bytes": 65536,
+      "kib": 64,
+      "sha256": "58f6a16ac40bed13555f9b8b0e67319b9921b9b9759d6dba5275053bbac53c05"
+    },
+    {
+      "name": "vbmeta_system_a",
+      "bytes": 65536,
+      "kib": 64,
+      "sha256": "848f04a7cf01cbfc68640ece4895e1aa00c6ba5cbf385c81b395f51da0829fef"
+    }
+  ]
+}

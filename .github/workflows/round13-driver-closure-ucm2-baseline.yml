@@ -1,0 +1,48 @@
+name: Round 13 driver closure (NT36523 battery, CTN730 PSY, GT9772/HI1339/S5K4H7, UCM2, A-slot baseline)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round13-driver-closure-ucm2-baseline.yml'
+      - 'mainline-port/drivers/media/i2c/gt9772.c'
+      - 'mainline-port/drivers/media/i2c/hi1339.c'
+      - 'mainline-port/patches/round13/**'
+      - 'mainline-port/ucm2/Lenovo/TB371FC/**'
+      - 'docs/research/2026-12-08/tb371fc-stock-a-slot-sha256-baseline.json'
+      - 'docs/research/2026-12-08/README-round13-driver-closure-ucm2-baseline.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round13*'
+  push:
+    paths:
+      - '.github/workflows/round13-driver-closure-ucm2-baseline.yml'
+      - 'mainline-port/drivers/media/i2c/gt9772.c'
+      - 'mainline-port/drivers/media/i2c/hi1339.c'
+      - 'mainline-port/patches/round13/**'
+      - 'mainline-port/ucm2/Lenovo/TB371FC/**'
+      - 'docs/research/2026-12-08/tb371fc-stock-a-slot-sha256-baseline.json'
+      - 'docs/research/2026-12-08/README-round13-driver-closure-ucm2-baseline.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round13*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round13-driver-closure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check host gcc toolchain
+        run: |
+          gcc --version | head -n1
+      - name: Run Round 13 host C11 (-Werror), patch apply, camera, UCM2, A-slot baseline & contract tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round13_driver_closure_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round13_driver_closure_contract.py -v
+      - name: Verify strict add-only provenance against PR 62 through PR 72 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round13_driver_closure_contract.py --verify-git-add-only
