@@ -1,0 +1,156 @@
+{
+  "schema": "tb371fc-round6-typec-dsi-touch-connectivity-contract-v1",
+  "captured_at_utc": "2026-12-08T14:46:00Z",
+  "scope_flags": {
+    "owner_android_readonly_observation": true,
+    "mainline_dts_static_graph_verified": true,
+    "physical_device_tested": false,
+    "physical_device_modified": false,
+    "dp_alt_mode_link_verified": false,
+    "native_dual_dsi_panel_verified": false,
+    "touch_pen_interactive_verified": false,
+    "wifi_bt_rf_verified": false,
+    "ctn730_charging_verified": false,
+    "smb1396_charging_verified": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  },
+  "anchors": {
+    "mainline_dts_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+    "mainline_dts_sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+    "live_baseline_json_path": "docs/evidence/2026-11-24-live-android-baseline.json",
+    "live_baseline_json_sha256": "e8e3fb364ef1c541243a1b61d2e2a734d140cbfe1baf7ea889fa34c30e8bf0a7",
+    "live_android_display_props": {
+      "ro_product_device": "TB371FC",
+      "ro_board_platform": "kona",
+      "available_refresh_rates_hz": [30, 60, 120, 144],
+      "lcd_density_dpi": 340,
+      "thermal_zone_count": 98
+    }
+  },
+  "subsystems": {
+    "typec_dp_sbu_graph": {
+      "pm8150b_typec": {
+        "dts_node": "&pm8150b_typec",
+        "status": "okay",
+        "vdd_pdphy_supply": "vreg_l2a_3p1",
+        "power_role": "dual",
+        "data_role": "dual",
+        "dp_svid": "0xff01",
+        "dp_vdo": "0x00001c46",
+        "endpoints": {
+          "port0_hs": "usb_1_dwc3_hs_out",
+          "port1_ss_mux": "redriver_usb_con_ss",
+          "port2_sbu": "fsa4480_sbu_mux"
+        }
+      },
+      "nb7vpq904m_redriver": {
+        "dts_bus": "&i2c15",
+        "controller_mmio": "0x00884000",
+        "geni_se_index": 15,
+        "i2c_address": "0x1c",
+        "mainline_compatible": "onnn,nb7vpq904m",
+        "vcc_supply": "vreg_s4a_1p8",
+        "data_lanes": [0, 1, 2, 3],
+        "lane_mapping_mode": "normal",
+        "upstream_driver": "drivers/usb/typec/mux/nb7vpq904m.c",
+        "register_contract": {
+          "max_register": "0x1f",
+          "gen_dev_set_reg": "0x00",
+          "eq_setting_reg_base": "0x01",
+          "output_compression_reg_base": "0x02",
+          "aux_cc_reg": "0x09",
+          "chip_version_reg": "0x17",
+          "flat_gain_reg_base": "0x18",
+          "loss_match_reg_base": "0x19"
+        },
+        "remote_endpoints": {
+          "port0_connector": "pm8150b_typec_mux_in",
+          "port1_qmpphy": "usb_1_qmpphy_out"
+        }
+      },
+      "fsa4480_sbu_switch": {
+        "dts_bus": "&i2c19",
+        "controller_mmio": "0x00894000",
+        "i2c_address": "0x42",
+        "mainline_compatible": "fcs,fsa4480",
+        "remote_endpoint": "pm8150b_typec_sbu_out"
+      },
+      "usb_dwc3_and_qmpphy": {
+        "dr_mode": "otg",
+        "hs_remote_endpoint": "pm8150b_hs_in",
+        "qmp_dp_in_remote_endpoint": "mdss_dp_out",
+        "qmp_out_remote_endpoint": "redriver_phy_con_ss"
+      }
+    },
+    "dual_dsi_panel_and_nt36532_touch": {
+      "dual_dsi_panel": {
+        "master_dsi": "&mdss_dsi0",
+        "slave_dsi": "&mdss_dsi1",
+        "mainline_dts_status": "disabled",
+        "panel_compatibles": ["lenovo,tb371fc-boe-nt36532", "novatek,nt36523"],
+        "reset_tlmm_gpio": 69,
+        "reset_polarity": "GPIO_ACTIVE_LOW",
+        "rotation_degrees": 270,
+        "vddio_supply": "vreg_l14a_1p8",
+        "vdda_supply": "vreg_l9a_1p2",
+        "vdds_supply": "vreg_l5a_0p88",
+        "data_lanes_per_link": [0, 1, 2, 3],
+        "sync_dual_dsi": true
+      },
+      "nt36532_spi_touch_pen": {
+        "dts_bus": "&spi14",
+        "mainline_dts_status": "disabled",
+        "mainline_compatible": "novatek,NVT-ts-spi",
+        "spi_max_frequency_hz": 9600000,
+        "reset_tlmm_gpio": 56,
+        "irq_tlmm_gpio": 68,
+        "panel_id_tlmm_gpio": 82,
+        "super_resolution": 10,
+        "swrst_n8_addr": "0x1fb43e",
+        "boe_firmware": "lenovo/tb371fc/novatek_ts_fw_boe_6.bin",
+        "tianma_firmware": "lenovo/tb371fc/novatek_ts_tm_fw_6.bin",
+        "tlmm_spi_pins": ["gpio40", "gpio41", "gpio42", "gpio43"]
+      }
+    },
+    "qca6390_connectivity_and_remoteprocs": {
+      "pcie1_wifi": {
+        "wake_tlmm_gpio": 81,
+        "remapped_from_gpio": 84,
+        "wlan_en_tlmm_gpio": 20,
+        "pmu_compatible": "qcom,qca6390-pmu"
+      },
+      "uart6_bluetooth": {
+        "dts_bus": "&uart6",
+        "mainline_compatible": "qcom,qca6390-bt",
+        "bt_en_tlmm_gpio": 21
+      },
+      "remoteprocs": {
+        "adsp": "qcom/sm8250/lenovo/tb371fc/adsp.mbn",
+        "cdsp": "qcom/sm8250/lenovo/tb371fc/cdsp.mbn",
+        "slpi": "qcom/sm8250/lenovo/tb371fc/slpi.mbn"
+      }
+    },
+    "open_porting_gaps": {
+      "ctn730_pen_charger": {
+        "live_bus_address": "0-0028",
+        "controller_mmio": "0x00984000",
+        "geni_se_index": 1,
+        "reset_tlmm_gpio": 84,
+        "enable_tlmm_gpio": 160,
+        "irq_tlmm_gpio": 111,
+        "mainline_dts_node_present": false
+      },
+      "smb1396_charge_pump": {
+        "live_bus_address": "7-0034",
+        "controller_mmio": "0x00888000",
+        "geni_se_index": 16,
+        "live_modalias": "of:Nqcom,smb1396T<NULL>Cqcom,i2c-pmic",
+        "live_child_compatible": "qcom,smb1396-div2-cp-master",
+        "mainline_dts_node_present": false
+      }
+    }
+  }
+}

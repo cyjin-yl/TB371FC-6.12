@@ -1,0 +1,39 @@
+name: Round 6 Type-C/DP, Dual-DSI, Touch/Pen, QCA6390 and open-gap hardware contracts
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/typec-dsi-touch-connectivity-contract.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*typec_dsi_touch_connectivity*'
+      - 'docs/research/2026-12-08/README-typec-dsi-touch-connectivity-contract.md'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'docs/evidence/2026-11-24-live-android-baseline.json'
+  push:
+    paths:
+      - '.github/workflows/typec-dsi-touch-connectivity-contract.yml'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*typec_dsi_touch_connectivity*'
+      - 'docs/research/2026-12-08/README-typec-dsi-touch-connectivity-contract.md'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'docs/evidence/2026-11-24-live-android-baseline.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round6-typec-dsi-touch-connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run Round 6 cross-repo DTS and live hardware contract tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_typec_dsi_touch_connectivity_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_typec_dsi_touch_connectivity_contract.py -v
+      - name: Verify strict add-only provenance against PR 62, PR 63, PR 64 and PR 65 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_typec_dsi_touch_connectivity_contract.py --verify-git-add-only
