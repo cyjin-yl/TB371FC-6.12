@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Lenovo Xiaoxin Pad Pro 12.7 (TB371FC, SM8250 / kona) — Round 14 bring-up DTS.
+ *
+ * Stacks cleanly on `sm8250-lenovo-tb371fc-round12-peripherals-6.12.dts` and
+ * closes the remaining verified stock hardware & headless-bringup gaps:
+ *
+ * 1. Reserved memory & headless `ramoops`/`pstore` debug ring:
+ *    - Reserves TB371FC's stock XBL/ABL `boot_log_region` (`0xb0000000`, 512 KiB)
+ *      and `dfps_data_region` (`0x9e300000`, 4 KiB) so Linux never clobbers them.
+ *    - Places a 4 MiB `ramoops@b0100000` region cleanly inside free Bank-0 RAM
+ *      (`0xb0080000..0xbbafefff`), avoiding the collision with `boot_log_region`
+ *      that Xiaomi SM8250's `ramoops@b0000000` would trigger on TB371FC.
+ * 2. Rear PM8150L dual-channel flash LED (`&pm8150l_flash` @ 0xd300):
+ *    - Exact stock `qcom,qpnp-flash-led-v2` dual-channel topology (`led-0` ch 1 +
+ *      `led-1` ch 2; ch 3 disabled in stock) with stock safety limits:
+ *      torch max `500 mA` (fixes Round 12 placeholder's 1000 mA), flash max
+ *      `1500 mA`, flash max timeout `1280 ms`.
+ * 3. Rear main camera VCM wiring (`giantec,gt9772` @ `0x0c` on `&cci0_i2c0`,
+ *    `vdd-supply = <&vreg_l7c_2p9>`, linked to `camera_rear_s5k4h7` via
+ *    `lens-focus`).
+ * 4. USB-PD sink PDOs & 4-lane DisplayPort Alt-Mode alignment:
+ *    - Replaces base DTS over-advertised 60 W `PDO_VAR(5000, 12000, 5000)` with
+ *      exact stock `pm8150b@2/qcom,usb-pdphy@1700` `qcom,default-sink-caps`:
+ *      3 fixed PDOs (`5V/3A`, `9V/3A`, `12V/2.25A` = 27 W max).
+ *    - Opens `&mdss_dp_out` to 4 lanes (`<0 1 2 3>`) matching PS5169 (`3-0028` on
+ *      `&i2c9`), QMP PHY, and confirmed FSA4480 SBU/AUX switch (`8-0042` on
+ *      `&i2c19`, stock phandle `qcom,dp-aux-switch`).
+ * 5. Wakeup metadata & Goodix fingerprint TZ-SPI note:
+ *    - Adds `wakeup-source` to `gpio-keys/key-vol-up` (matching stock
+ *      `gpio-key,wakeup`) and `&hall_sensor` (`&i2c9/hall@18`, TLMM GPIO 158,
+ *      kept `disabled` pending upstream OCH8801 driver).
+ *    - Confirms Goodix fingerprint SPI is owned by Qualcomm TZ/QSEE (only
+ *      `spi@880000` / `novatek@0` exists in Linux SPI), while Linux carries the
+ *      platform companion node (`IRQ=TLMM 23`, `RST=TLMM 85`, `L11C 3.104..3.304V`).
+ */
+
+#include <dt-bindings/leds/common.h>
+#include "sm8250-lenovo-tb371fc-round12-peripherals-6.12.dts"
+
+/ {
+	gpio-keys {
+		key-vol-up {
+			wakeup-source;
+		};
+	};
+
+	reserved-memory {
+		dfps_data_mem: dfps-data@9e300000 {
+			reg = <0x0 0x9e300000 0x0 0x1000>;
+			no-map;
+		};
+
+		/* Stock XBL/ABL boot_log_region@0: 512 KiB at 0xb0000000. */
+		boot_log_mem: boot-log@b0000000 {
+			reg = <0x0 0xb0000000 0x0 0x80000>;
+			no-map;
+		};
+
+		/*
+		 * Headless Linux 6.12 pstore/ramoops debug ring (4 MiB) placed in
+		 * verified free Bank-0 RAM (0xb0080000..0xbbafefff) right above
+		 * boot_log_region, collision-free with all stock carveouts.
+		 */
+		ramoops@b0100000 {
+			compatible = "ramoops";
+			reg = <0x0 0xb0100000 0x0 0x400000>;
+			record-size = <0x10000>;
+			console-size = <0x200000>;
+			ftrace-size = <0x20000>;
+			pmsg-size = <0x40000>;
+			ecc-size = <16>;
+			no-map;
+		};
+	};
+};
+
+&cci0_i2c0 {
+	/* Rear main S5K4H7 autofocus VCM: Giantec GT9772 (7-bit 0x0c, 10-bit DAC). */
+	rear_vcm_gt9772: actuator@c {
+		compatible = "giantec,gt9772";
+		reg = <0x0c>;
+		vdd-supply = <&vreg_l7c_2p9>;
+		status = "disabled";
+	};
+
+	camera@10 {
+		lens-focus = <&rear_vcm_gt9772>;
+	};
+};
+
+&hall_sensor {
+	wakeup-source;
+};
+
+&mdss_dp_out {
+	data-lanes = <0 1 2 3>;
+};
+
+&pm8150b_typec {
+	connector {
+		/*
+		 * Match stock `pm8150b@2/qcom,usb-pdphy@1700` `qcom,default-sink-caps`:
+		 * 5 V @ 3.0 A, 9 V @ 3.0 A, 12 V @ 2.25 A (27 W max).
+		 */
+		sink-pdos = <PDO_FIXED(5000, 3000,
+				       PDO_FIXED_DUAL_ROLE |
+				       PDO_FIXED_USB_COMM |
+				       PDO_FIXED_DATA_SWAP)
+			     PDO_FIXED(9000, 3000, 0)
+			     PDO_FIXED(12000, 2250, 0)>;
+	};
+};
+
+&pm8150l_flash {
+	/*
+	 * Stock `pm8150l@5/qcom,leds@d300`: 2 active dual-LED channels
+	 * (`flash_0`/`torch_0` + `flash_1`/`torch_1`; ch 2 disabled).
+	 * Torch max = 500 mA (default 300 mA); flash max = 1500 mA (1280 ms).
+	 */
+	status = "disabled";
+
+	led-0 {
+		function = LED_FUNCTION_FLASH;
+		color = <LED_COLOR_ID_WHITE>;
+		led-sources = <1>;
+		led-max-microamp = <500000>;
+		flash-max-microamp = <1500000>;
+		flash-max-timeout-us = <1280000>;
+	};
+
+	led-1 {
+		function = LED_FUNCTION_FLASH;
+		color = <LED_COLOR_ID_WHITE>;
+		led-sources = <2>;
+		led-max-microamp = <500000>;
+		flash-max-microamp = <1500000>;
+		flash-max-timeout-us = <1280000>;
+	};
+};

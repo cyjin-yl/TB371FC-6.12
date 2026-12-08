@@ -1,0 +1,50 @@
+name: Round 14 live QEMU 12-module verification, ramoops/peripheral DTS & non-destructive bring-up preflight
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round14-qemu-runtime-ramoops-bringup.yml'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round14-bringup-6.12.dts'
+      - 'mainline-port/patches/round14/**'
+      - 'mainline-port/scripts/tb371fc-bringup-preflight.py'
+      - 'docs/research/2026-12-08/evidence/round14-qemu-boot-serial.log'
+      - 'docs/research/2026-12-08/tb371fc-non-destructive-bringup-runbook.md'
+      - 'docs/research/2026-12-08/README-round14-qemu-runtime-ramoops-bringup-runbook.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round14*'
+  push:
+    paths:
+      - '.github/workflows/round14-qemu-runtime-ramoops-bringup.yml'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round14-bringup-6.12.dts'
+      - 'mainline-port/patches/round14/**'
+      - 'mainline-port/scripts/tb371fc-bringup-preflight.py'
+      - 'docs/research/2026-12-08/evidence/round14-qemu-boot-serial.log'
+      - 'docs/research/2026-12-08/tb371fc-non-destructive-bringup-runbook.md'
+      - 'docs/research/2026-12-08/README-round14-qemu-runtime-ramoops-bringup-runbook.md'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round14*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round14-qemu-bringup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install device-tree-compiler (dtc)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler
+          dtc --version
+      - name: Run Round 14 QEMU evidence, DTS dtc, boot v2 preflight, Kconfig patch & contract tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round14_qemu_bringup_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round14_qemu_bringup_contract.py -v
+      - name: Verify strict add-only provenance against PR 62 through PR 73 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round14_qemu_bringup_contract.py --verify-git-add-only

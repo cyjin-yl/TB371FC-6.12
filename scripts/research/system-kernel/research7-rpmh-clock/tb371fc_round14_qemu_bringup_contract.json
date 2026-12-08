@@ -1,0 +1,261 @@
+{
+  "schema": "tb371fc-round14-qemu-bringup-contract-v1",
+  "date": "2026-12-08",
+  "target_device": "Lenovo TB371FC (SM8250 / kona)",
+  "target_kernel": "Linux 6.12.114 (arm64)",
+  "provenance": "Real Linux 6.12.114 ARM64 cross-compile + live QEMU -M virt runtime finit_module()/delete_module() verification of all 12 RSA-SHA512 signed modules (3 upstream helpers + 9 TB371FC drivers) + strictly read-only stock DT peripheral/memory-map closure + non-destructive RAM-only bring-up preflight tool & runbook.",
+  "deliverable_sha256": {
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round14-bringup-6.12.dts": "b152b40e462623aba47689f8be7a92311259ae8e30ea140b9dab79f093cd5ff7",
+    "mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch": "bf2494508449c3afc8ae014f86b446e00aa67ff2fc51e8a3b2b9eb03338a6f8b",
+    "mainline-port/scripts/tb371fc-bringup-preflight.py": "831f98c616f12aa1b4f61c3d7c59fd65564db705d4cec020b5363b9ba5139ce3",
+    "scripts/research/system-kernel/research7-rpmh-clock/round14-qemu-modload-init.c": "9ecc745c208ce3244d1b4ec8bd948037714dd7e71c50edebbf47bc094d725c34",
+    "docs/research/2026-12-08/evidence/round14-qemu-boot-serial.log": "da770a25447c6cd73b5d2ff80bfed89444684e71268926074212d997ece39d08",
+    "docs/research/2026-12-08/tb371fc-non-destructive-bringup-runbook.md": "c70dbc567e390c7a5070d0e69e2b88f726610f42959bebfeaf956f6d7d2e09ac"
+  },
+  "qemu_live_runtime_verification": {
+    "kernel_release": "6.12.114-tb371fc-round14",
+    "build_banner_identity": "tb371fc@builder",
+    "qemu_machine": "virt",
+    "qemu_cpu": "max",
+    "smp_cpus": 2,
+    "memory_mib": 1024,
+    "kernel_image_bytes": 6914056,
+    "kernel_image_sha256": "94a584ec50b229b72486e1542f3082735e6ba74681ddefb9b4385c3025549f54",
+    "kernel_image_gz_bytes": 2749812,
+    "kernel_image_gz_sha256": "9e27d8be7d147d077d1dc32703e09ad581dc63ea4e954ef65d37de18b56f9fcd",
+    "initramfs_signed_bytes": 205993,
+    "initramfs_signed_sha256": "7bfb77cdd7df8d51513f41f61a9ff20d5aaa1161f5a30e5087caa18b1e8dfbc9",
+    "x509_cert_ski": "2f0aeaa8a440bf2a33434e8dfa85651a9adfc155",
+    "sig_hashalgo": "sha512",
+    "tainted_after_load": 0,
+    "tainted_after_unload": 0,
+    "power_down_clean": true,
+    "serial_log": "docs/research/2026-12-08/evidence/round14-qemu-boot-serial.log",
+    "serial_log_lines": 167,
+    "serial_log_bytes": 9773,
+    "ephemeral_tmpfs_cleaned": true,
+    "signed_modules": [
+      {
+        "name": "aux_bridge",
+        "file": "aux-bridge.ko",
+        "role": "upstream-helper",
+        "signed_bytes": 12145,
+        "sha256": "ed474dea5dfbb85e6a117c71ecd96c1dd13d5efb6c9d849b3514c03382d2452c",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "drm_display_helper",
+        "file": "drm_display_helper.ko",
+        "role": "upstream-helper",
+        "signed_bytes": 222457,
+        "sha256": "5d9b41fdc91ce310d5e5bfc44ee7ed79e672c2bbb050409b7f2cfdb52d5fe48d",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "v4l2_cci",
+        "file": "v4l2-cci.ko",
+        "role": "upstream-helper",
+        "signed_bytes": 9537,
+        "sha256": "d8061f7eeb3104ccd11cdf8c100637cfdcc8719a38e74f54ca1b4e95af6f8b81",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "ps5169",
+        "file": "ps5169.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 21889,
+        "sha256": "36a9f83b8884c1c6b0a123f2e08a3fb5dd6e5354444eaefb38f232407ea8b74a",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "panel_novatek_nt36523",
+        "file": "panel-novatek-nt36523.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 126457,
+        "sha256": "b280308e6e20e8e49ba213c82d933988dd545ad0224c55ca2e3d57ded0cf6e56",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "tb371fc_ktz8866",
+        "file": "tb371fc-ktz8866.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 13041,
+        "sha256": "571cb45542adfc61b6c6fa28391940766adf50762c38232d473717cfa259c840",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "nt36523_ts",
+        "file": "nt36523_ts.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 80745,
+        "sha256": "3a45e3818b8e5f203f149b53758bc83f3a4d73ef74e0f05577c723f65b0ceb03",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "snd_soc_tfa98xx",
+        "file": "snd-soc-tfa98xx.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 191713,
+        "sha256": "f9e5ce17f4990ccda1b2b4eee79e58cec00e3eb253a28b0aac9ea2e965e7e5b7",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "ctn730_wlc",
+        "file": "ctn730-wlc.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 18417,
+        "sha256": "5414d468062112abec830b21e40b248d8f1baa721bd68a32c8a0cec66892fc13",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "gt9772",
+        "file": "gt9772.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 14121,
+        "sha256": "a3fc973ceaf421bbcf623e0a8c7685aa0b8202ceb7d5073a7153944dbb91b04b",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "hi1339",
+        "file": "hi1339.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 16937,
+        "sha256": "a221e04a94f406111a149a2d0f17e01aa52dc39e0c45e28118f114a88a115af4",
+        "load_rc": 0,
+        "unload_rc": 0
+      },
+      {
+        "name": "s5k4h7",
+        "file": "s5k4h7.ko",
+        "role": "tb371fc-driver",
+        "signed_bytes": 25681,
+        "sha256": "895d0415872d40672d40153fd7da5efeb46598eaa222f902cc594fec8572f92a",
+        "load_rc": 0,
+        "unload_rc": 0
+      }
+    ]
+  },
+  "peripheral_and_ramoops_closure": {
+    "round14_upstream_dtb": {
+      "filename": "sm8250-lenovo-tb371fc-round14-bringup-6.12.dtb",
+      "bytes": 132162,
+      "nodes": 1087,
+      "dtc_warnings": 0,
+      "sha256": "96ce49ad7256a7243f39be9ff6d2c5cc76b10a18fcb7aaf0708f37fa56b4d8d7"
+    },
+    "ramoops_reserved_memory": {
+      "stock_has_pstore": false,
+      "stock_boot_log_region_hex": "0xb0000000",
+      "stock_boot_log_size_hex": "0x80000",
+      "stock_free_bank0_ram_range_hex": [
+        "0xb0080000",
+        "0xbbaf0000"
+      ],
+      "ramoops_base_hex": "0xb0100000",
+      "ramoops_size_hex": "0x400000",
+      "console_size_hex": "0x200000",
+      "record_size_hex": "0x10000",
+      "ftrace_size_hex": "0x20000",
+      "pmsg_size_hex": "0x40000",
+      "ecc_size": 16,
+      "no_map": true
+    },
+    "hall_and_gpio_keys": {
+      "och8801_bus": "QUPv3 SE9 (&i2c9 @ a84000)",
+      "och8801_i2c_addr_7bit_hex": "0x18",
+      "och8801_irq_tlmm_gpio": 158,
+      "och8801_bias_ratio": 90,
+      "och8801_bound_in_stock": false,
+      "gpio_keys_children": [
+        "vol_up (PM8150 GPIO 6, KEY_VOLUMEUP=115, debounce=15ms, wakeup=1)"
+      ]
+    },
+    "goodix_fingerprint": {
+      "linux_spi_present": false,
+      "spi_owner": "Qualcomm TZ/QSEE",
+      "irq_tlmm_gpio": 23,
+      "reset_tlmm_gpio": 85,
+      "vdd_regulator": "L11C (vreg_l11c_3p1, 3104000..3304000 uV)"
+    },
+    "pm8150l_rear_flash_leds": {
+      "spmi_node": "pm8150l@5/qcom,leds@d300",
+      "active_channels": 2,
+      "disabled_channel": 2,
+      "torch_default_ma": 300,
+      "torch_max_ma": 500,
+      "flash_default_ma": 1000,
+      "flash_max_ma": 1500,
+      "flash_max_timeout_ms": 1280
+    },
+    "usb_c_and_dp_alt_mode": {
+      "pdphy_node": "pm8150b@2/qcom,usb-pdphy@1700",
+      "fixed_sink_pdos_mv_ma": [
+        [
+          5000,
+          3000
+        ],
+        [
+          9000,
+          3000
+        ],
+        [
+          12000,
+          2250
+        ]
+      ],
+      "max_sink_power_mw": 27000,
+      "primary_usb_controller": "ssusb@a600000 (&usb_1)",
+      "redriver": "ps5169 @ 3-0028 (&i2c9)",
+      "dp_aux_sbu_switch": "fsa4480 @ 8-0042 (&i2c19)",
+      "dp_usbplug_cc_tlmm_gpio": 65,
+      "dp_data_lanes": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "kconfig_bug_caught": {
+      "patch": "mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch",
+      "symbol": "DRM_PANEL_NOVATEK_NT36523",
+      "missing_selects": [
+        "DRM_DISPLAY_HELPER",
+        "DRM_DISPLAY_DP_HELPER"
+      ],
+      "undefined_symbol_before_fix": "drm_dsc_pps_payload_pack"
+    }
+  },
+  "dry_run_boot_v2_preflight_receipt": {
+    "image_bytes": 3100672,
+    "partition_utilization_pct": 3.08,
+    "image_sha256": "63e54528072b3d2abddddf66003625aea77911db8a81f4387643de2ec84eed4b",
+    "aosp_id_sha1_matches": true,
+    "ramoops_collision_free": true,
+    "pm8150l_flash_channels": 2,
+    "usb_pd_fixed_pdo_count": 3,
+    "usb_pd_max_mw": 27000,
+    "gt9772_vcm_present": true,
+    "non_destructive_only": true,
+    "flashed": false
+  },
+  "scope_flags": {
+    "device_flashed_or_modified": false,
+    "booted_on_physical_tb371fc": false,
+    "fastboot_boot_executed_on_hardware": false,
+    "ramoops_verified_on_physical_warm_reboot": false,
+    "goodix_fp_tee_spi_tested": false,
+    "och8801_driver_bound_in_stock": false,
+    "proprietary_blobs_or_binaries_committed": false,
+    "qemu_custom_tb371fc_machine_used": false
+  }
+}
