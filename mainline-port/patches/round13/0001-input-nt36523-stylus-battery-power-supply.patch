@@ -1,0 +1,149 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 02:15:00 +0800
+Subject: [PATCH] input: touchscreen: nt36523: expose active stylus battery via power_supply
+
+Expose `point_data[78]` (`pen_battery`, 0..100%) from the verified 14-byte
+Novatek NT36532 / AP500U active stylus packet as a device-scoped Linux
+`power_supply` (`nt36523-stylus-battery`, `POWER_SUPPLY_TYPE_BATTERY`,
+`POWER_SUPPLY_SCOPE_DEVICE`).
+
+Values `> 100` (including `0xff` unknown) are ignored; before the first valid
+stylus report, `POWER_SUPPLY_PROP_CAPACITY` returns `-ENODATA`, `STATUS` is
+`UNKNOWN`, and `ONLINE` is `0`. While actively reporting over the front
+digitizer, `STATUS` reports `DISCHARGING` (docked wireless charging is reported
+separately by `ctn730-stylus-charger`). Placing `<linux/power_supply.h>` in
+`nt36xxx.h` ensures every translation unit in `nt36523_ts.ko` sees the complete
+`struct power_supply_desc` definition and avoids header adjacency conflicts with
+`0018-input-nt36523-use-declared-physical-dimensions.patch`.
+
+Applies cleanly atop `0002-input-touchscreen-add-nt36523-spi-pen.patch`
+(with or without `0013` + `0018..0021`) and Round 12
+`0001-input-nt36523-explicit-signed-tilt-and-pen-id-sync.patch`.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+index 710861c..e8d89a2 100644
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -59,6 +59,77 @@ const uint16_t touch_key_array[TOUCH_KEY_NUM] = {
+ 
+ static uint8_t bTouchIsAwake = 0;
+ 
++static enum power_supply_property nvt_pen_battery_props[] = {
++	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_CAPACITY,
++	POWER_SUPPLY_PROP_SCOPE,
++	POWER_SUPPLY_PROP_ONLINE,
++};
++
++static int nvt_pen_battery_get_property(struct power_supply *psy,
++					enum power_supply_property psp,
++					union power_supply_propval *val)
++{
++	struct nvt_ts_data *data = power_supply_get_drvdata(psy);
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_STATUS:
++		val->intval = data->pen_battery_valid ?
++			      POWER_SUPPLY_STATUS_DISCHARGING :
++			      POWER_SUPPLY_STATUS_UNKNOWN;
++		return 0;
++	case POWER_SUPPLY_PROP_CAPACITY:
++		if (!data->pen_battery_valid)
++			return -ENODATA;
++		val->intval = data->pen_battery_pct;
++		return 0;
++	case POWER_SUPPLY_PROP_SCOPE:
++		val->intval = POWER_SUPPLY_SCOPE_DEVICE;
++		return 0;
++	case POWER_SUPPLY_PROP_ONLINE:
++		val->intval = data->pen_battery_valid ? 1 : 0;
++		return 0;
++	default:
++		return -EINVAL;
++	}
++}
++
++static void nvt_pen_update_battery(struct nvt_ts_data *data, uint8_t raw_bat)
++{
++	int pct;
++
++	if (raw_bat == 0xff || raw_bat > 100)
++		return;
++	pct = (int)raw_bat;
++	if (!data->pen_battery_valid || data->pen_battery_pct != pct) {
++		data->pen_battery_pct = pct;
++		data->pen_battery_valid = true;
++		if (data->pen_psy)
++			power_supply_changed(data->pen_psy);
++	}
++}
++
++static void nvt_pen_register_battery_psy(struct nvt_ts_data *data)
++{
++	struct power_supply_config psy_cfg = { .drv_data = data };
++
++	data->pen_battery_pct = -1;
++	data->pen_battery_valid = false;
++	data->pen_psy_desc.name = "nt36523-stylus-battery";
++	data->pen_psy_desc.type = POWER_SUPPLY_TYPE_BATTERY;
++	data->pen_psy_desc.properties = nvt_pen_battery_props;
++	data->pen_psy_desc.num_properties = ARRAY_SIZE(nvt_pen_battery_props);
++	data->pen_psy_desc.get_property = nvt_pen_battery_get_property;
++
++	data->pen_psy = devm_power_supply_register(&data->client->dev,
++						   &data->pen_psy_desc, &psy_cfg);
++	if (IS_ERR(data->pen_psy)) {
++		NVT_ERR("register stylus battery psy failed: %ld\n",
++			PTR_ERR(data->pen_psy));
++		data->pen_psy = NULL;
++	}
++}
++
+ /*******************************************************
+ Description:
+ 	Novatek touchscreen irq enable/disable function.
+@@ -1197,8 +1268,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
+ 				input_report_key(ts->pen_input_dev, BTN_STYLUS, pen_btn1);
+ 				input_report_key(ts->pen_input_dev, BTN_STYLUS2, pen_btn2);
+ 				input_sync(ts->pen_input_dev);
+-				// TBD: pen battery event report
+-				// NVT_LOG("pen_battery=%d\n", pen_battery);
++				nvt_pen_update_battery(ts, (uint8_t)pen_battery);
+ 			} else if (pen_format_id == 0xF0) {
+ 				/* Pen ID frame: mirror stock frame sync without updating axes. */
+ 				input_sync(ts->pen_input_dev);
+@@ -1550,6 +1620,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
+ 			NVT_ERR("register pen input device (%s) failed. ret=%d\n", ts->pen_input_dev->name, ret);
+ 			goto err_pen_input_register_device_failed;
+ 		}
++		nvt_pen_register_battery_psy(ts);
+ 	} /* if (ts->pen_support) */
+ 
+ 	//---set int-pin & request irq---
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
+index 3f703a6..53f316c 100644
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.h
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
+@@ -23,6 +23,7 @@
+ #include <linux/gpio/consumer.h>
+ #include <linux/input.h>
+ #include <linux/of.h>
++#include <linux/power_supply.h>
+ #include <linux/spi/spi.h>
+ #include <linux/uaccess.h>
+ 
+@@ -161,6 +162,10 @@ struct nvt_ts_data {
+ 	uint8_t y_gang_num;
+ 	struct input_dev *pen_input_dev;
+ 	bool pen_input_dev_enable;
++	struct power_supply *pen_psy;
++	struct power_supply_desc pen_psy_desc;
++	int pen_battery_pct;
++	bool pen_battery_valid;
+ 	int8_t pen_phys[32];
+ 	struct workqueue_struct *event_wq;
+ 	struct work_struct suspend_work;
+-- 
+2.47.0

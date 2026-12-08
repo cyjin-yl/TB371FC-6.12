@@ -1,0 +1,24 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 02:32:00 +0800
+Subject: [PATCH] media: i2c: s5k4h7: use devm_clk_get() for Linux 6.12 compatibility
+
+`devm_v4l2_sensor_clk_get()` was introduced after Linux 6.12. Switch line 639
+of `drivers/media/i2c/s5k4h7.c` to `devm_clk_get(sensor->dev, NULL)` so the
+rear 8 MP S5K4H7 driver compiles cleanly against Linux 6.12.114 LTS.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+diff --git a/drivers/media/i2c/s5k4h7.c b/drivers/media/i2c/s5k4h7.c
+--- a/drivers/media/i2c/s5k4h7.c
++++ b/drivers/media/i2c/s5k4h7.c
+@@ -636,7 +636,7 @@ static int s5k4h7_probe(struct i2c_client *client)
+ 	if (IS_ERR(sensor->regmap))
+ 		return dev_err_probe(sensor->dev, PTR_ERR(sensor->regmap),
+ 				     "failed to initialize CCI\n");
+-	sensor->xclk = devm_v4l2_sensor_clk_get(sensor->dev, NULL);
++	sensor->xclk = devm_clk_get(sensor->dev, NULL);
+ 	if (IS_ERR(sensor->xclk))
+ 		return dev_err_probe(sensor->dev, PTR_ERR(sensor->xclk),
+ 				     "failed to get external clock\n");
+-- 
+2.47.0

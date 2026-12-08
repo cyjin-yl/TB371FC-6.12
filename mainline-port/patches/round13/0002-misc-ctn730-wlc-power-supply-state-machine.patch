@@ -1,0 +1,204 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 02:16:00 +0800
+Subject: [PATCH] misc: ctn730-wlc: complete read-safe state machine and power_supply telemetry
+
+Extend `drivers/misc/ctn730-wlc.c` (from Round 12 `0002`) with full read-safe
+WLC-HCI event state transitions and a device-scoped Linux `power_supply`
+(`ctn730-stylus-charger`):
+- `EVT 0x91 {0x01}` overtemp charge stop -> `POWER_SUPPLY_HEALTH_OVERHEAT`,
+  `POWER_SUPPLY_STATUS_NOT_CHARGING`.
+- `EVT 0x92` device dock state -> updates `attached`, clears stale battery on
+  detach, and invokes `ctn730_dock_notifier_list` (`1`=docked, `0`=undocked)
+  for `nt36523_ts` host command `0x7B` coordination.
+- `EVT 0x95` battery level -> `0..100` or `-ENODATA` when raw `0xff` (`-1`).
+- Adds read-only `attached` and `charge_state` sysfs attributes.
+- Intentionally omits firmware flash programming and factory BIST triggers.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+diff --git a/drivers/misc/ctn730-wlc.c b/drivers/misc/ctn730-wlc.c
+--- a/drivers/misc/ctn730-wlc.c
++++ b/drivers/misc/ctn730-wlc.c
+@@ -17,6 +17,7 @@
+ #include <linux/of.h>
+ #include <linux/pm.h>
+ #include <linux/pm_wakeup.h>
++#include <linux/power_supply.h>
+ #include <linux/workqueue.h>
+ 
+ #include "tb371fc-ctn730-proto.h"
+@@ -33,11 +34,73 @@ struct ctn730_wlc {
+ 	u64 stuck_state4_since_ms;
+ 	int battery_level;
+ 	u8 charge_state;
++	struct power_supply *psy;
++	struct power_supply_desc psy_desc;
++	u8 device_state;
+ 	bool attached;
+ 	bool overtemp;
+ 	bool suspended;
+ };
+ 
++
++static enum power_supply_property ctn730_wlc_psy_props[] = {
++	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_HEALTH,
++	POWER_SUPPLY_PROP_PRESENT,
++	POWER_SUPPLY_PROP_ONLINE,
++	POWER_SUPPLY_PROP_CAPACITY,
++	POWER_SUPPLY_PROP_SCOPE,
++};
++
++static int ctn730_wlc_psy_get_prop(struct power_supply *psy,
++				   enum power_supply_property psp,
++				   union power_supply_propval *val)
++{
++	struct ctn730_wlc *ctx = power_supply_get_drvdata(psy);
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_STATUS:
++		if (!ctx->attached)
++			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
++		else if (ctx->overtemp)
++			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
++		else if (ctx->battery_level == 100 && ctx->charge_state == 0)
++			val->intval = POWER_SUPPLY_STATUS_FULL;
++		else if (ctx->charge_state == 1)
++			val->intval = POWER_SUPPLY_STATUS_CHARGING;
++		else
++			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
++		return 0;
++	case POWER_SUPPLY_PROP_HEALTH:
++		val->intval = ctx->overtemp ? POWER_SUPPLY_HEALTH_OVERHEAT
++					    : POWER_SUPPLY_HEALTH_GOOD;
++		return 0;
++	case POWER_SUPPLY_PROP_PRESENT:
++	case POWER_SUPPLY_PROP_ONLINE:
++		val->intval = ctx->attached ? 1 : 0;
++		return 0;
++	case POWER_SUPPLY_PROP_CAPACITY:
++		if (ctx->battery_level < 0 || ctx->battery_level > 100)
++			return -ENODATA;
++		val->intval = ctx->battery_level;
++		return 0;
++	case POWER_SUPPLY_PROP_SCOPE:
++		val->intval = POWER_SUPPLY_SCOPE_DEVICE;
++		return 0;
++	default:
++		return -EINVAL;
++	}
++}
++
++static void ctn730_wlc_notify_change(struct ctn730_wlc *ctx)
++{
++	if (ctx->psy)
++		power_supply_changed(ctx->psy);
++}
++
++int ctn730_wlc_register_notifier(struct notifier_block *nb);
++int ctn730_wlc_unregister_notifier(struct notifier_block *nb);
++
+ int ctn730_wlc_register_notifier(struct notifier_block *nb)
+ {
+ 	return blocking_notifier_chain_register(&ctn730_dock_notifier_list, nb);
+@@ -129,18 +192,46 @@ static irqreturn_t ctn730_wlc_irq_thread(int irq, void *data)
+ 		if (msg.status_or_code == CTN730_RESET_MODE_NORMAL) {
+ 			ctx->attached = false;
+ 			ctx->overtemp = false;
++			ctx->charge_state = 0;
++			ctx->device_state = 0;
+ 			ctx->battery_level = -1;
+ 			blocking_notifier_call_chain(&ctn730_dock_notifier_list, 0, NULL);
++			ctn730_wlc_notify_change(ctx);
+ 		}
+ 		break;
+ 	case CTN730_KIND_EVT_CHG_STOPPED:
+ 		ctx->overtemp = msg.overtemp;
++		ctx->charge_state = 0;
++		ctn730_wlc_notify_change(ctx);
++		break;
++	case CTN730_KIND_EVT_DEVICE_STATE: {
++		bool was_attached = ctx->attached;
++
++		ctx->device_state = msg.status_or_code;
++		ctx->attached = (msg.status_or_code == 0x01 ||
++				 msg.status_or_code == 0x02 ||
++				 msg.status_or_code == 0x05);
++		if (!ctx->attached) {
++			ctx->charge_state = 0;
++			ctx->battery_level = -1;
++		}
++		if (was_attached != ctx->attached)
++			blocking_notifier_call_chain(&ctn730_dock_notifier_list,
++						     ctx->attached ? 1 : 0, NULL);
++		ctn730_wlc_notify_change(ctx);
+ 		break;
++	}
+ 	case CTN730_KIND_EVT_CHARGE_STATE:
+ 		ctx->charge_state = msg.status_or_code;
++		ctn730_wlc_notify_change(ctx);
+ 		break;
+ 	case CTN730_KIND_EVT_BATTERY_LEVEL:
+ 		ctx->battery_level = msg.battery_level;
++		ctn730_wlc_notify_change(ctx);
++		break;
++	case CTN730_KIND_EVT_APP_CHN_STATE:
++		if (msg.status_or_code == 0x01)
++			dev_dbg(&ctx->client->dev, "app channel disconnected\n");
+ 		break;
+ 	default:
+ 		break;
+@@ -168,7 +259,27 @@ static ssize_t overtemp_show(struct device *dev,
+ }
+ static DEVICE_ATTR_RO(overtemp);
+ 
++static ssize_t attached_show(struct device *dev,
++			     struct device_attribute *attr, char *buf)
++{
++	struct ctn730_wlc *ctx = i2c_get_clientdata(to_i2c_client(dev));
++
++	return sysfs_emit(buf, "%u\n", ctx->attached);
++}
++static DEVICE_ATTR_RO(attached);
++
++static ssize_t charge_state_show(struct device *dev,
++				 struct device_attribute *attr, char *buf)
++{
++	struct ctn730_wlc *ctx = i2c_get_clientdata(to_i2c_client(dev));
++
++	return sysfs_emit(buf, "%u\n", ctx->charge_state);
++}
++static DEVICE_ATTR_RO(charge_state);
++
+ static struct attribute *ctn730_wlc_attrs[] = {
++	&dev_attr_attached.attr,
++	&dev_attr_charge_state.attr,
+ 	&dev_attr_battery_level.attr,
+ 	&dev_attr_overtemp.attr,
+ 	NULL
+@@ -214,6 +325,23 @@ static int ctn730_wlc_probe(struct i2c_client *client)
+ 	device_init_wakeup(&client->dev, of_property_read_bool(client->dev.of_node,
+ 							       "wakeup-source"));
+ 
++	{
++		struct power_supply_config psy_cfg = { .drv_data = ctx };
++
++		ctx->psy_desc.name = "ctn730-stylus-charger";
++		ctx->psy_desc.type = POWER_SUPPLY_TYPE_BATTERY;
++		ctx->psy_desc.properties = ctn730_wlc_psy_props;
++		ctx->psy_desc.num_properties = ARRAY_SIZE(ctn730_wlc_psy_props);
++		ctx->psy_desc.get_property = ctn730_wlc_psy_get_prop;
++		ctx->psy = devm_power_supply_register(&client->dev,
++						      &ctx->psy_desc, &psy_cfg);
++		if (IS_ERR(ctx->psy)) {
++			dev_warn(&client->dev, "power_supply register failed: %ld\n",
++				 PTR_ERR(ctx->psy));
++			ctx->psy = NULL;
++		}
++	}
++
+ 	/* Optionally keep charging-info helper referenced without altering state. */
+ 	len = ctn730_build_charging_info_cfg(cmd, false);
+ 	if (len < 0)
+-- 
+2.47.0

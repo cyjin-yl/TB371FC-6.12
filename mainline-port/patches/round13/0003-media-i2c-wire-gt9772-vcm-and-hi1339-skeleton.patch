@@ -1,0 +1,69 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 02:17:00 +0800
+Subject: [PATCH] media: i2c: wire Giantec GT9772 VCM and SK Hynix HI-1339 drivers (Linux 6.12)
+
+Generated directly against upstream Linux 6.12.114 LTS. Copy
+`mainline-port/drivers/media/i2c/gt9772.c` and `hi1339.c` into
+`drivers/media/i2c/` before enabling `CONFIG_VIDEO_GT9772` /
+`CONFIG_VIDEO_HI1339`.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
+--- a/drivers/media/i2c/Kconfig
++++ b/drivers/media/i2c/Kconfig
+@@ -118,6 +118,16 @@ config VIDEO_HI846
+ 	  To compile this driver as a module, choose M here: the
+ 	  module will be called hi846.
+ 
++config VIDEO_HI1339
++	tristate "SK Hynix Hi-1339 13 MP sensor probe skeleton"
++	depends on I2C && VIDEO_DEV
++	select V4L2_CCI_I2C
++	select V4L2_FWNODE
++	help
++	  Video4Linux2 probe/identity subdev driver for the SK Hynix Hi-1339
++	  front camera sensor (Lenovo TB371FC CCI1 @ 0x20, chip ID 0x1339).
++	  Streaming returns -EOPNOTSUPP pending clean-room mode tables.
++
+ config VIDEO_HI847
+         tristate "Hynix Hi-847 sensor support"
+         help
+@@ -770,6 +780,16 @@ config VIDEO_DW9719
+ 	  This is designed for linear control of voice coil motors,
+ 	  controlled via I2C serial interface.
+ 
++config VIDEO_GT9772
++	tristate "Giantec GT9772 10-bit lens voice coil support"
++	depends on I2C && VIDEO_DEV
++	select MEDIA_CONTROLLER
++	select VIDEO_V4L2_SUBDEV_API
++	select V4L2_CCI_I2C
++	help
++	  Driver for the Giantec GT9772 10-bit I2C voice coil motor actuator
++	  (Lenovo TB371FC rear S5K4H7 module, 7-bit I2C 0x0c).
++
+ config VIDEO_DW9768
+ 	tristate "DW9768 lens voice coil support"
+ 	depends on I2C && VIDEO_DEV
+diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
+--- a/drivers/media/i2c/Makefile
++++ b/drivers/media/i2c/Makefile
+@@ -35,6 +35,7 @@ obj-$(CONFIG_VIDEO_DS90UB960) += ds90ub960.o
+ obj-$(CONFIG_VIDEO_DW9714) += dw9714.o
+ obj-$(CONFIG_VIDEO_DW9719) += dw9719.o
+ obj-$(CONFIG_VIDEO_DW9768) += dw9768.o
++obj-$(CONFIG_VIDEO_GT9772) += gt9772.o
+ obj-$(CONFIG_VIDEO_DW9807_VCM) += dw9807-vcm.o
+ obj-$(CONFIG_VIDEO_ET8EK8) += et8ek8/
+ obj-$(CONFIG_VIDEO_GC0308) += gc0308.o
+@@ -44,6 +45,7 @@ obj-$(CONFIG_VIDEO_GC2145) += gc2145.o
+ obj-$(CONFIG_VIDEO_HI556) += hi556.o
+ obj-$(CONFIG_VIDEO_HI846) += hi846.o
+ obj-$(CONFIG_VIDEO_HI847) += hi847.o
++obj-$(CONFIG_VIDEO_HI1339) += hi1339.o
+ obj-$(CONFIG_VIDEO_I2C) += video-i2c.o
+ obj-$(CONFIG_VIDEO_IMX208) += imx208.o
+ obj-$(CONFIG_VIDEO_IMX214) += imx214.o
+-- 
+2.47.0

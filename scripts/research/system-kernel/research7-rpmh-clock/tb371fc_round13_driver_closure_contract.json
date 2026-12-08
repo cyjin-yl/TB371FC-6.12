@@ -1,0 +1,223 @@
+{
+  "schema": "tb371fc-round13-driver-closure-contract-v1",
+  "date": "2026-12-08",
+  "target_device": "Lenovo TB371FC (SM8250 / kona)",
+  "target_kernel": "Linux 6.12.114 (arm64)",
+  "provenance": "Strictly read-only stock kernel/DT/sensormodule/partition extraction + real Linux 6.12.114 ARM64 cross-compile on ephemeral tmpfs; zero device writes, zero flashing, zero proprietary blobs or PII committed.",
+  "deliverable_sha256": {
+    "mainline-port/drivers/media/i2c/gt9772.c": "2d907e95a467bd8e8498057d6d3383e5059f6ae870af0ad7be32ad0cf6d81b49",
+    "mainline-port/drivers/media/i2c/hi1339.c": "b241311a9fc1f07d62bb08fba554aee7463e3266b38f6a43661f4b5d982c6443",
+    "mainline-port/ucm2/Lenovo/TB371FC/TB371FC.conf": "149282b8cf9fd5a0a740f8366696f209fbc8eb6d7b812484dd976413c94d6042",
+    "mainline-port/ucm2/Lenovo/TB371FC/HiFi.conf": "36c3fdadba5b8dcb5d58888e9cdf73b3d2ebd1b2ecf40a70a7ea641efffb4e09",
+    "docs/research/2026-12-08/tb371fc-stock-a-slot-sha256-baseline.json": "21ae63bd9709e719a4ed031459b03a3b8af61736182131e0812fb3ce65a06efa",
+    "mainline-port/patches/round13/0001-input-nt36523-stylus-battery-power-supply.patch": "a2fd1be1d3b933cda8eea8f2114a603c9a4a6a4c016af8d0a3ef38b39bdcd590",
+    "mainline-port/patches/round13/0002-misc-ctn730-wlc-power-supply-state-machine.patch": "26234808274ac1c4caaf6b8b27c6425a08e5a5fd4c3233d4acf2cda18e190372",
+    "mainline-port/patches/round13/0003-media-i2c-wire-gt9772-vcm-and-hi1339-skeleton.patch": "6a93f212a2a8ed00c5cb0364440fda334f96e79ca787ef1a425411b1909fecbf",
+    "mainline-port/patches/round13/0004-media-i2c-s5k4h7-linux-6.12-clk-get-compat.patch": "c97d18df66e6f37ed038f37db2219d8c79b46386bb215071642cb1d5f7790a85"
+  },
+  "nt36523_stylus_battery_power_supply": {
+    "patch": "mainline-port/patches/round13/0001-input-nt36523-stylus-battery-power-supply.patch",
+    "psy_name": "nt36523-stylus-battery",
+    "psy_type": "POWER_SUPPLY_TYPE_BATTERY",
+    "psy_scope": "POWER_SUPPLY_SCOPE_DEVICE",
+    "raw_packet_byte_index": 78,
+    "valid_percent_min": 0,
+    "valid_percent_max": 100,
+    "unknown_sentinel": 255,
+    "initial_capacity_errno_name": "-ENODATA",
+    "active_digitizer_status": "POWER_SUPPLY_STATUS_DISCHARGING",
+    "header_include_location": "drivers/input/touchscreen/nt36523/nt36xxx.h",
+    "applies_standalone_and_full_backport_stack": true
+  },
+  "ctn730_wlc_power_supply_state_machine": {
+    "patch": "mainline-port/patches/round13/0002-misc-ctn730-wlc-power-supply-state-machine.patch",
+    "psy_name": "ctn730-stylus-charger",
+    "i2c_bus": "QUPv3 SE1 (&i2c1)",
+    "i2c_addr_7bit_hex": "0x28",
+    "gpios": {
+      "ven_gpio": 160,
+      "rst_gpio": 84,
+      "irq_gpio": 111
+    },
+    "overtemp_evt": {
+      "evt_hex": "0x91",
+      "overtemp_payload_hex": "0x01",
+      "clear_payload_hex": "0x00",
+      "health": "POWER_SUPPLY_HEALTH_OVERHEAT",
+      "status": "POWER_SUPPLY_STATUS_NOT_CHARGING"
+    },
+    "dock_evt": {
+      "evt_hex": "0x92",
+      "stuck_payload_hex": "0x04",
+      "stuck_window_ms": 300,
+      "hard_reset_ven_low_ms": 2000
+    },
+    "battery_evt": {
+      "evt_hex": "0x95",
+      "unknown_sentinel": 255,
+      "unknown_capacity_errno_name": "-ENODATA"
+    },
+    "exported_notifiers": [
+      "ctn730_wlc_register_notifier",
+      "ctn730_wlc_unregister_notifier"
+    ],
+    "read_safe_only": true,
+    "flash_write_enabled": false,
+    "cn_test_enabled": false
+  },
+  "camera_driver_closure": {
+    "gt9772_vcm": {
+      "source": "mainline-port/drivers/media/i2c/gt9772.c",
+      "compatible": "giantec,gt9772",
+      "i2c_addr_7bit_hex": "0x0c",
+      "i2c_addr_8bit_hex": "0x18",
+      "i2c_clock_hz": 400000,
+      "dac_bits": 10,
+      "dac_max": 1023,
+      "dac_reg_hex": "0x03",
+      "init_dac_pos": 350,
+      "init_sequence": [
+        {"reg_hex": "0xed", "val_hex": "0xab", "delay_us": 1000, "note": "unlock"},
+        {"reg_hex": "0x06", "val_hex": "0x88", "delay_us": 0, "note": "AAC mode"},
+        {"reg_hex": "0x07", "val_hex": "0x01", "delay_us": 0, "note": "prescaler"},
+        {"reg_hex": "0x08", "val_hex": "0x28", "delay_us": 300, "note": "timing"},
+        {"reg_hex": "0x03", "val_hex": "0x01", "delay_us": 0, "note": "initial DAC high byte (0x015e = 350)"},
+        {"reg_hex": "0x04", "val_hex": "0x5e", "delay_us": 0, "note": "initial DAC low byte"}
+      ],
+      "paired_sensor": "samsung,s5k4h7 (rear main 0x10)",
+      "rear_aux_vcm_note": "dw9718p_qtech_gc08a3 uses 7-bit I2C 0x0c, 400 kHz, 10-bit DAC (mainline dw9714/dw9719 family)"
+    },
+    "hi1339_front_skeleton": {
+      "source": "mainline-port/drivers/media/i2c/hi1339.c",
+      "compatible": "hynix,hi1339",
+      "i2c_addr_7bit_hex": "0x20",
+      "eeprom_i2c_addr_7bit_hex": "0x51",
+      "chip_id_reg_hex": "0x0716",
+      "chip_id_expected_hex": "0x1339",
+      "native_width": 4208,
+      "native_height": 3120,
+      "raw_bits": 10,
+      "mipi_lanes": 4,
+      "xclk_hz": 24000000,
+      "set_stream_start_errno_name": "-EOPNOTSUPP",
+      "clean_room_probe_only": true
+    },
+    "s5k4h7_linux_6_12_compat_fix": {
+      "existing_source": "mainline-port/drivers/media/i2c/s5k4h7.c",
+      "bug_line": 639,
+      "missing_symbol_on_6_12": "devm_v4l2_sensor_clk_get",
+      "replacement_symbol": "devm_clk_get",
+      "patch": "mainline-port/patches/round13/0004-media-i2c-s5k4h7-linux-6.12-clk-get-compat.patch"
+    },
+    "kbuild_wiring_patch": "mainline-port/patches/round13/0003-media-i2c-wire-gt9772-vcm-and-hi1339-skeleton.patch"
+  },
+  "linux_6_12_114_arm64_build_receipt": {
+    "kernel_release": "6.12.114-tb371fc-round13",
+    "arch": "arm64",
+    "compiler": "aarch64-linux-gnu-gcc (GCC) 16.2.1 20260819 (Red Hat Cross 16.2.1-1)",
+    "ephemeral_tmpfs_cleaned": true,
+    "round12_upstream_dtb": {
+      "filename": "sm8250-lenovo-tb371fc-round12-peripherals-6.12.dtb",
+      "bytes": 131021,
+      "nodes": 1082,
+      "fdt_version": 17,
+      "dtc_warnings": 0,
+      "sha256": "af35bebe6a53a2a60a68726cdf7881ad4418b47edee2a457272e1c77668923a0",
+      "verified_node_paths": [
+        "/soc@0/cci@ac4f000/i2c-bus@0/camera@10",
+        "/soc@0/cci@ac4f000/i2c-bus@0/camera@31",
+        "/soc@0/cci@ac50000/i2c-bus@0/camera@20",
+        "/soc@0/cci@ac50000/i2c-bus@0/eeprom@51",
+        "/soc@0/geniqup@ac0000/i2c@a84000/hall@18",
+        "/soc@0/geniqup@9c0000/i2c@984000/pen-charger@28",
+        "/soc@0/geniqup@8c0000/i2c@888000/pmic@34",
+        "/fingerprint",
+        "/battery"
+      ]
+    },
+    "modules": [
+      {
+        "filename": "ctn730-wlc.ko",
+        "bytes": 17128,
+        "sha256": "3a57fe53e647a6eb9265d67206427229f3bc898b08e81b8f90102202a2b366c0",
+        "of_alias": "of:N*T*Cnxp,ctn730",
+        "license": "GPL",
+        "vermagic": "6.12.114-tb371fc-round13 SMP preempt mod_unload aarch64",
+        "werror_clean": true
+      },
+      {
+        "filename": "gt9772.ko",
+        "bytes": 12624,
+        "sha256": "bfa167ff39f895e73853d44e3796c5d35d98504cefacef3422573747c1f5813f",
+        "of_alias": "of:N*T*Cgiantec,gt9772",
+        "license": "GPL",
+        "vermagic": "6.12.114-tb371fc-round13 SMP preempt mod_unload aarch64",
+        "werror_clean": true
+      },
+      {
+        "filename": "hi1339.ko",
+        "bytes": 14528,
+        "sha256": "71526beea0c66431f91179bf4692461dceaa1983b70c38e4575bffd97f6e42f4",
+        "of_alias": "of:N*T*Chynix,hi1339",
+        "license": "GPL",
+        "vermagic": "6.12.114-tb371fc-round13 SMP preempt mod_unload aarch64",
+        "werror_clean": true
+      },
+      {
+        "filename": "s5k4h7.ko",
+        "bytes": 22176,
+        "sha256": "5c9f9b30014f2237edf3d339767ebb939b07114950a6f2aee9d8923b8c0f3964",
+        "of_alias": "of:N*T*Csamsung,s5k4h7",
+        "license": "GPL",
+        "vermagic": "6.12.114-tb371fc-round13 SMP preempt mod_unload aarch64",
+        "werror_clean": true
+      },
+      {
+        "filename": "nt36523_ts.ko",
+        "bytes": 77912,
+        "sha256": "9cb30bf137474d295caee478f0725586993282ce9d5cbc240fb62afd093d7b39",
+        "of_alias": "of:N*T*Cnovatek,NVT-ts-spi",
+        "license": "GPL",
+        "vermagic": "6.12.114-tb371fc-round13 SMP preempt mod_unload aarch64",
+        "werror_clean": true
+      }
+    ]
+  },
+  "audio_ucm2_draft": {
+    "top_config": "mainline-port/ucm2/Lenovo/TB371FC/TB371FC.conf",
+    "hifi_config": "mainline-port/ucm2/Lenovo/TB371FC/HiFi.conf",
+    "backend_dai": "PRI_TDM_RX_0",
+    "channels": 4,
+    "format": "S32_LE",
+    "rate_hz": 48000,
+    "speaker_id_gpio": 71,
+    "speaker_id_high_fw": "tfa98xx_QS.cnt",
+    "speaker_id_low_fw": "tfa98xx_YC.cnt",
+    "tfa9894_slots": [
+      {"slot": 0, "i2c_addr_7bit_hex": "0x34", "reset_gpio": 115, "role": "Primary Left"},
+      {"slot": 1, "i2c_addr_7bit_hex": "0x37", "reset_gpio": 116, "role": "Primary Right"},
+      {"slot": 2, "i2c_addr_7bit_hex": "0x36", "reset_gpio": 118, "role": "Secondary Left"},
+      {"slot": 3, "i2c_addr_7bit_hex": "0x35", "reset_gpio": 117, "role": "Secondary Right"}
+    ]
+  },
+  "stock_a_slot_baseline": {
+    "manifest": "docs/research/2026-12-08/tb371fc-stock-a-slot-sha256-baseline.json",
+    "active_slot_suffix": "_a",
+    "partitions": [
+      {"name": "boot_a", "bytes": 100663296, "sha256": "78ba0f4f75bec85a80155a9e9ea8fa19546bbd88598a7923a16b069404899a9a"},
+      {"name": "dtbo_a", "bytes": 25165824, "sha256": "d82c51b5b85c8a9c7d8a163d4fc24e61f7abbd93f5728a7235dcfb809e3b8b17"},
+      {"name": "vbmeta_a", "bytes": 65536, "sha256": "58f6a16ac40bed13555f9b8b0e67319b9921b9b9759d6dba5275053bbac53c05"},
+      {"name": "vbmeta_system_a", "bytes": 65536, "sha256": "848f04a7cf01cbfc68640ece4895e1aa00c6ba5cbf385c81b395f51da0829fef"}
+    ]
+  },
+  "scope_flags": {
+    "device_flashed_or_modified": false,
+    "booted_on_physical_tb371fc": false,
+    "ctn730_flash_write_enabled": false,
+    "ctn730_cn_test_invoked": false,
+    "hi1339_streaming_implemented": false,
+    "ucm2_runtime_verified_on_mainline_tb371fc": false,
+    "proprietary_blobs_or_binaries_committed": false,
+    "camera_streaming_verified_on_hardware": false
+  }
+}
