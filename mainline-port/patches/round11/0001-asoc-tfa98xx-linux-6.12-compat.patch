@@ -1,0 +1,63 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Date: Wed, 9 Dec 2026 01:08:00 +0800
+Subject: [PATCH] ASoC: tfa98xx: Linux 6.12 compatibility backport (Makefile + DAPM API)
+
+When applying `mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch`
+onto upstream Linux 6.12.114 LTS, two Linux 6.13+ incompatibilities surface:
+
+1. `sound/soc/codecs/Makefile` expects the context line
+   `snd-soc-tas2783-sdw-y := tas2783-sdw.o` (added after Linux 6.12).
+   Apply `0003-wip-tfa98xx` with `--exclude=sound/soc/codecs/Makefile`,
+   then apply this patch to wire `snd-soc-tfa98xx` cleanly against 6.12.
+2. `sound/soc/codecs/tfa98xx-downstream/tfa98xx.c:897` calls
+   `snd_soc_component_to_dapm()`, renamed from `snd_soc_component_get_dapm()`
+   after Linux 6.12. Switch that single callsite back to the Linux 6.12 API.
+
+Verified during Round 11 by cross-compiling `snd-soc-tfa98xx.ko` on real
+upstream Linux 6.12.114 (`aarch64-linux-gnu-gcc` 16.2.1), signing with
+RSA-SHA512, and loading cleanly via `finit_module()` (`rc=0`,
+`TFA98XX driver version v6.7.14`, `/proc/sys/kernel/tainted == 0`) inside
+QEMU 10.2.2 `-machine virt`.
+
+Signed-off-by: TB371FC Research <research@tb371fc.invalid>
+---
+ sound/soc/codecs/Makefile                       | 5 +++++
+ sound/soc/codecs/tfa98xx-downstream/tfa98xx.c   | 2 +-
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/sound/soc/codecs/Makefile b/sound/soc/codecs/Makefile
+--- a/sound/soc/codecs/Makefile
++++ b/sound/soc/codecs/Makefile
+@@ -300,6 +300,10 @@
+ snd-soc-tas2781-i2c-y := tas2781-i2c.o
+ snd-soc-tfa9879-y := tfa9879.o
+ snd-soc-tfa989x-y := tfa989x.o
++snd-soc-tfa98xx-objs += tfa98xx-downstream/tfa98xx.o
++snd-soc-tfa98xx-objs += tfa98xx-downstream/tfa_container.o
++snd-soc-tfa98xx-objs += tfa98xx-downstream/tfa_dsp.o
++snd-soc-tfa98xx-objs += tfa98xx-downstream/tfa_init.o
+ snd-soc-tlv320adc3xxx-y := tlv320adc3xxx.o
+ snd-soc-tlv320aic23-y := tlv320aic23.o
+ snd-soc-tlv320aic23-i2c-y := tlv320aic23-i2c.o
+@@ -703,6 +707,7 @@
+ obj-$(CONFIG_SND_SOC_TAS6424)	+= snd-soc-tas6424.o
+ obj-$(CONFIG_SND_SOC_TDA7419)	+= snd-soc-tda7419.o
+ obj-$(CONFIG_SND_SOC_TAS2770) += snd-soc-tas2770.o
++obj-$(CONFIG_SND_SOC_TFA98XX) += snd-soc-tfa98xx.o
+ obj-$(CONFIG_SND_SOC_TFA9879)	+= snd-soc-tfa9879.o
+ obj-$(CONFIG_SND_SOC_TFA989X)	+= snd-soc-tfa989x.o
+ obj-$(CONFIG_SND_SOC_TLV320ADC3XXX)	+= snd-soc-tlv320adc3xxx.o
+diff --git a/sound/soc/codecs/tfa98xx-downstream/tfa98xx.c b/sound/soc/codecs/tfa98xx-downstream/tfa98xx.c
+--- a/sound/soc/codecs/tfa98xx-downstream/tfa98xx.c
++++ b/sound/soc/codecs/tfa98xx-downstream/tfa98xx.c
+@@ -894,7 +894,7 @@ static void tfa98xx_add_widgets(struct tfa98xx *tfa98xx)
+ static void tfa98xx_add_widgets(struct tfa98xx *tfa98xx)
+ {
+ 	struct snd_soc_dapm_context *dapm =
+-		snd_soc_component_to_dapm(tfa98xx->codec);
++		snd_soc_component_get_dapm(tfa98xx->codec);
+ 	struct snd_soc_dapm_widget *widgets;
+ 	unsigned int num_dapm_widgets = ARRAY_SIZE(tfa98xx_dapm_widgets_common);
+ 
+-- 
+2.47.0
