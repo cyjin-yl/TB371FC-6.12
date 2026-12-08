@@ -1,0 +1,316 @@
+{
+  "schema": "tb371fc-round8-hw-fixups-ps5169-touch-wake-contract-v1",
+  "captured_at_utc": "2026-12-08T15:54:00Z",
+  "scope_flags": {
+    "owner_android_readonly_observation": true,
+    "stock_kernel_and_dt_readonly_analysis": true,
+    "round8_fixup_dts_static_verified": true,
+    "physical_device_tested": false,
+    "physical_device_modified": false,
+    "boot_partition_modified": false,
+    "ps5169_dp_alt_mode_verified": false,
+    "nt36532_touch_pen_linux612_verified": false,
+    "ctn730_charging_verified": false,
+    "smb1396_charging_verified": false,
+    "suspend_resume_linux612_verified": false,
+    "vendor_binaries_committed": false,
+    "kernel_recompiled": false,
+    "kernel_resigned": false,
+    "private_key_read": false,
+    "sensitive_identifiers_included": false
+  },
+  "anchors": {
+    "mainline_dts_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+    "mainline_dts_sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97",
+    "ps5169_driver_path": "mainline-port/drivers/usb/typec/mux/ps5169.c",
+    "ps5169_driver_sha256": "e80b5421667b7fadcf7da51264efbe937a475f20f34901e1c36eaefc44858894",
+    "nt36523_spi_patch_path": "mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+    "nt36523_spi_patch_sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14",
+    "round7_contract_path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round7_stock_dt_driver_contract.json",
+    "round7_contract_sha256": "914a24447d015249c5f9a69e2a3aec5a9e718572999305773f267c5d5b25a6ff",
+    "round8_fixup_dts_path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+    "stock_boot_slot": "_a",
+    "stock_kernel_release": "4.19.157-perf+",
+    "stock_boot_header": {
+      "kernel_size_bytes": 37445648,
+      "page_size_bytes": 4096,
+      "kernel_image_uncompressed_arm64": true,
+      "kallsyms_num_syms": 121415,
+      "kallsyms_offsets_boot_file_off_hex": "0x1824b00"
+    }
+  },
+  "subsystems": {
+    "spi14_nt36532_touch_and_stylus": {
+      "controller_dt_node": "/soc/spi@880000",
+      "controller_mmio": "0x00880000",
+      "controller_max_frequency_hz": 50000000,
+      "child_dt_node": "/soc/spi@880000/novatek@0",
+      "compatible": "novatek,NVT-ts-spi",
+      "bound_driver": "NVT-ts",
+      "spi_device": "spi0.0",
+      "spi_max_frequency_hz": 9600000,
+      "reset_tlmm_gpio": 56,
+      "irq_tlmm_gpio": 68,
+      "irq_dt_flags_hex": "0x2001",
+      "stock_dt_has_panel_id_gpio": false,
+      "mainline_dts_panel_id_gpio": 82,
+      "swrst_n8_addr_hex": "0x1fb43e",
+      "live_proc_nvt_fw_version": {
+        "fw_ver_dec": 26,
+        "fw_ver_hex": "0x1a",
+        "x_num": 60,
+        "y_num": 40,
+        "button_num": 0
+      },
+      "live_proc_nvt_fw_status_hex": "0xa3",
+      "vendor_firmware_inventory": {
+        "file_size_bytes": 245760,
+        "kernel_selected_tianma_fw": "novatek_ts_tm_fw_6.bin",
+        "kernel_selected_boe_fw": "novatek_ts_fw_boe_6.bin",
+        "sha256": {
+          "novatek_ts_tm_fw.bin": "1d15b14f4a5136a1769f63dee2d3c28ba82249806cda6a2f68bc659509a043f4",
+          "novatek_ts_tm_fw_6.bin": "9e8642c6c0d2f27a99d64e318b9fefa41c507356008ead7c15bc4aba18c36574",
+          "novatek_ts_fw_boe.bin": "04a199ea24a8f0c0a0281b4c4cf8c8bad4946f0040353f496166e8842d12b185",
+          "novatek_ts_fw_boe_6.bin": "6611efef1126dad4ef588311a7bbbf54503d03afdf7d972d4bf14c44567bf3c4"
+        }
+      },
+      "report_protocol": {
+        "page_select_cmd_hex": "0xff",
+        "super_resolution_factor": 10,
+        "point_data_len_bytes": 108,
+        "legacy_point_data_len_bytes": 65,
+        "pen_data_offset_byte": 66,
+        "pen_data_len_bytes": 14,
+        "pen_format_id_coord_hex": "0x01",
+        "pen_format_id_pen_id_hex": "0xf0",
+        "pen_format_id_absent_hex": "0xff",
+        "pen_disable_host_cmd_hex": "0x7b",
+        "wdt_recovery_markers_hex": ["0xfd", "0xfe"],
+        "upstream_novatek_nvt_ts_compatible": false,
+        "upstream_gap_reason": "Upstream Linux 6.12 drivers/input/touchscreen/novatek-nvt-ts.c is I2C-only and lacks SPI transport, no-flash auto-copy firmware download, 10x super-resolution decoding, and the 14-byte active-pen subpacket."
+      },
+      "input_touchscreen": {
+        "name": "NVTCapacitiveTouchScreen",
+        "event_node": "/dev/input/event8",
+        "bustype_hex": "0x001c",
+        "input_prop": "INPUT_PROP_DIRECT",
+        "max_slots": 10,
+        "abs_mt_position_x": [0, 18400],
+        "abs_mt_position_y": [0, 29440],
+        "abs_mt_touch_major": [0, 255],
+        "abs_mt_tracking_id": [0, 65535],
+        "abs_mt_pressure": [0, 1]
+      },
+      "input_pen": {
+        "name": "NVTCapacitivePen",
+        "event_node": "/dev/input/event9",
+        "bustype_hex": "0x001c",
+        "input_prop": "INPUT_PROP_DIRECT",
+        "abs_x": [0, 18400],
+        "abs_y": [0, 29440],
+        "abs_pressure": [0, 4095],
+        "abs_distance": [0, 1],
+        "abs_tilt_x": [-60, 60],
+        "abs_tilt_y": [-60, 60],
+        "keys": ["BTN_TOOL_PEN", "BTN_TOUCH", "BTN_STYLUS", "BTN_STYLUS2"]
+      }
+    },
+    "ps5169_and_usb3_dp_altmode": {
+      "tuple_encoding": "u8 reg, u8 val, u8 delay_ms (if delay_ms != 0 call msleep(delay_ms), else regmap_write(reg, val))",
+      "kernel_symbol_offsets": {
+        "redriver_i2c_probe": "0x009f8e20",
+        "ssusb_redriver_config_work": "0x009f9438",
+        "ssusb_redriver_gen_dev_set": "0x009f9588",
+        "ssusb_redriver_dp_notifier": "0x009f9b00",
+        "ps5169_default_seq": "0x0228dfd0",
+        "redriver_i2c_driver": "0x0228e098"
+      },
+      "ps5169_default_seq": [
+        {"reg": "0x9d", "val": "0x80", "delay_ms": 0},
+        {"reg": "0x00", "val": "0x00", "delay_ms": 10},
+        {"reg": "0x9d", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x40", "val": "0x80", "delay_ms": 0},
+        {"reg": "0x04", "val": "0x44", "delay_ms": 0},
+        {"reg": "0xa0", "val": "0x02", "delay_ms": 0},
+        {"reg": "0x51", "val": "0x87", "delay_ms": 0},
+        {"reg": "0x50", "val": "0x20", "delay_ms": 0},
+        {"reg": "0x54", "val": "0x11", "delay_ms": 0},
+        {"reg": "0x5d", "val": "0x66", "delay_ms": 0},
+        {"reg": "0x52", "val": "0x50", "delay_ms": 0},
+        {"reg": "0x55", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x56", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x57", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x58", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x59", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x5a", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x5b", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x5e", "val": "0x06", "delay_ms": 0},
+        {"reg": "0x5f", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x60", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x61", "val": "0x03", "delay_ms": 0},
+        {"reg": "0x65", "val": "0x40", "delay_ms": 0},
+        {"reg": "0x66", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x67", "val": "0x03", "delay_ms": 0},
+        {"reg": "0x75", "val": "0x0c", "delay_ms": 0},
+        {"reg": "0x77", "val": "0x00", "delay_ms": 0},
+        {"reg": "0x78", "val": "0x7c", "delay_ms": 0}
+      ],
+      "mode_sequences": {
+        "USB": [
+          {"reg": "0x40", "val": "0xc0", "delay_ms": 0},
+          {"reg": "0x8d", "val": "0x01", "delay_ms": 0},
+          {"reg": "0x90", "val": "0x01", "delay_ms": 0}
+        ],
+        "USB_FLIP": [
+          {"reg": "0x40", "val": "0xd0", "delay_ms": 0},
+          {"reg": "0x8d", "val": "0x01", "delay_ms": 0},
+          {"reg": "0x90", "val": "0x01", "delay_ms": 0}
+        ],
+        "USB_remove": [
+          {"reg": "0x40", "val": "0x80", "delay_ms": 0},
+          {"reg": "0x8d", "val": "0x00", "delay_ms": 0},
+          {"reg": "0x90", "val": "0x00", "delay_ms": 0}
+        ],
+        "DP": [
+          {"reg": "0x40", "val": "0xa0", "delay_ms": 0},
+          {"reg": "0xa0", "val": "0x00", "delay_ms": 0},
+          {"reg": "0xa1", "val": "0x04", "delay_ms": 0}
+        ],
+        "DP_FLIP": [
+          {"reg": "0x40", "val": "0xb0", "delay_ms": 0},
+          {"reg": "0xa0", "val": "0x00", "delay_ms": 0},
+          {"reg": "0xa1", "val": "0x04", "delay_ms": 0}
+        ],
+        "DP_remove": [
+          {"reg": "0x40", "val": "0x80", "delay_ms": 0},
+          {"reg": "0xa0", "val": "0x02", "delay_ms": 0},
+          {"reg": "0xa1", "val": "0x00", "delay_ms": 0}
+        ],
+        "USB_AND_DP": [
+          {"reg": "0x40", "val": "0xe0", "delay_ms": 0},
+          {"reg": "0x8d", "val": "0x01", "delay_ms": 0},
+          {"reg": "0x90", "val": "0x01", "delay_ms": 0},
+          {"reg": "0xa0", "val": "0x00", "delay_ms": 0},
+          {"reg": "0xa1", "val": "0x04", "delay_ms": 0}
+        ],
+        "USB_AND_DP_FLIP": [
+          {"reg": "0x40", "val": "0xf0", "delay_ms": 0},
+          {"reg": "0x8d", "val": "0x01", "delay_ms": 0},
+          {"reg": "0x90", "val": "0x01", "delay_ms": 0},
+          {"reg": "0xa0", "val": "0x00", "delay_ms": 0},
+          {"reg": "0xa1", "val": "0x04", "delay_ms": 0}
+        ],
+        "USB_AND_DP_remove": [
+          {"reg": "0x40", "val": "0x80", "delay_ms": 0},
+          {"reg": "0xa0", "val": "0x02", "delay_ms": 0},
+          {"reg": "0x8d", "val": "0x00", "delay_ms": 0},
+          {"reg": "0x90", "val": "0x00", "delay_ms": 0},
+          {"reg": "0xa1", "val": "0x00", "delay_ms": 0}
+        ]
+      },
+      "mainline_ps5169_c_gap": {
+        "firmware_handoff_skips_tune_lfps": true,
+        "required_usb_lfps_regs": ["0x8d", "0x90"],
+        "required_dt_property": "parade,fine-tune-lfps-swing",
+        "soft_reset_reg": "0x9d"
+      },
+      "pm8150b_pdphy_and_dp_path": {
+        "pdphy_dt_node": "/soc/qcom,spmi@c440000/qcom,pm8150b@2/qcom,usb-pdphy@1700",
+        "pdphy_default_sink_caps_mv_ma": [[5000, 3000], [9000, 3000], [12000, 2250]],
+        "pd_revision": "3",
+        "typec_revision": "1.3",
+        "extcon_consumers": ["ssusb@a600000", "ssphy@88e8000", "qcom,dp_display@ae90000", "hq_redriver@28"],
+        "qmp_phy_mmio": "0x088e8000",
+        "qmp_phy_vdd_uv": 912000,
+        "dwc3_mmio": "0x0a600000",
+        "dwc3_max_speed": "super-speed-plus",
+        "dwc3_core_clk_hz": 200000000,
+        "dp_display_mmio": "0x0ae90000",
+        "dp_aux_switch_node": "/soc/i2c@894000/fsa4480@42",
+        "dp_usbplug_cc_tlmm_gpio": 65,
+        "dp_max_pclk_khz": 675000,
+        "dp_features": ["mst", "dsc", "fec", "widebus"],
+        "dp_aux_cfg_hex": ["2000", "2413", "28a4", "2c00", "300a", "3426", "380a", "3c03", "40b7", "4403"]
+      }
+    },
+    "ctn730_smb1396_and_wakeup_sources": {
+      "ctn730": {
+        "i2c_bus_addr": "0-0028",
+        "requires_i2c_func_i2c": true,
+        "wakeup_source_name": "ctn730",
+        "coordinates_with_touch_driver": true,
+        "notifier_symbols": [
+          "ctn730_notifier_register",
+          "ctn730_notifier_unregister",
+          "ctn730_notifier_call_chain",
+          "ctn730_drm_notifier_callback",
+          "ctn730_uevent"
+        ],
+        "enable_tlmm_gpio": 160,
+        "reset_tlmm_gpio": 84,
+        "irq_tlmm_gpio": 111
+      },
+      "dual_charger_smb5_and_smb1396": {
+        "smb5_fastchg_current_ma": 6000,
+        "smb5_fcc_max_ua": 6000000,
+        "smb5_fv_max_uv": 4490000,
+        "smb5_jeita_enabled": true,
+        "smb5_jeita_fv_uv": 4450000,
+        "smb5_jeita_fcc_ua": 3000000,
+        "smb5_temp_max_decidegc": 800,
+        "smb1396_power_supply_name": "charge_pump_master",
+        "smb1396_model_name": "SMB1398_V3",
+        "smb1396_chip_version": 3,
+        "smb1396_slave_charge_info": "smb1395b",
+        "smb1396_min_icl_ua": 1500000,
+        "smb1396_dt_min_ilim_ua": 750000,
+        "smb1396_parallel_input_mode": 1,
+        "smb1396_parallel_output_mode": 2
+      },
+      "suspend_and_wakeup_sources": {
+        "power_states": ["freeze", "mem"],
+        "mem_sleep_default": "deep",
+        "total_registered_wakeup_sources": 150,
+        "rpmh_masters": ["APSS", "ADSP", "CDSP", "SLPI", "SLPI_ISLAND"],
+        "system_sleep_modes": ["aosd", "cxsd", "ddr"],
+        "key_hardware_wakeup_sources": [
+          "c440000.qcom,spmi:qcom,pm8150@0:qcom,pm8150_rtc",
+          "alarmtimer",
+          "ctn730",
+          "lenovo_jeita",
+          "c440000.qcom,spmi:qcom,pm8150b@2:qcom,qpnp-smb5",
+          "charge_pump_master",
+          "888000.i2c:qcom,smb1396@34:qcom,div2_cp",
+          "usbpd0",
+          "soc:gpio_keys",
+          "event8",
+          "event9",
+          "qcom_rx_wakelock",
+          "bluetooth_timer"
+        ]
+      }
+    },
+    "round8_fixup_dts_overlay": {
+      "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+      "includes_base_dts": "sm8250-lenovo-tb371fc.dts",
+      "expected_panel_compatible": "lenovo,tb371fc-tianma-nt36532",
+      "expected_deleted_i2c15_nodes": ["typec-mux@1c", "amplifier@35", "amplifier@37"],
+      "expected_tfa9894_fixed_nodes": {
+        "0x35": {"label": "tfa9894_sec_r_fixed", "prefix": "Secondary Right", "reset_gpio": 117},
+        "0x37": {"label": "tfa9894_pri_r_fixed", "prefix": "Primary Right", "reset_gpio": 116}
+      },
+      "expected_ps5169_node": {
+        "bus": "&i2c9",
+        "reg": "0x28",
+        "compatibles": ["lenovo,tb371fc-ps5169", "parade,ps5169"],
+        "fine_tune_lfps_swing": true
+      },
+      "expected_camera_regulator_mins_uv": {
+        "vreg_l13a_3p0": 2800000,
+        "vreg_l7c_2p9": 2800000,
+        "vreg_l2c_1p2": 1100000
+      },
+      "expected_disabled_staged_nodes": ["ctn730_pen_charger", "smb1396_pmic", "rtc6226_fm", "backlight_a", "backlight_b"]
+    }
+  }
+}

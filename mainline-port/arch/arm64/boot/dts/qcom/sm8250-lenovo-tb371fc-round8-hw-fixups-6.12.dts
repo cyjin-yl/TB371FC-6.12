@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Lenovo Xiaoxin Pad Pro 12.7 TB371FC — Round 8 Hardware Fixup Candidate DTS (Linux 6.12)
+ *
+ * Strictly add-only overlay candidate over conservative `sm8250-lenovo-tb371fc.dts`
+ * consolidating the verified physical hardware deltas discovered in Round 7 (PR #67)
+ * and Round 8 read-only stock Android DT + kernel binary inspection (`4.19.157-perf+`):
+ *
+ *  1. Tianma NT36532 dual-DSI 3K 144 Hz panel (ro.boot.lcm_otp_info=04,
+ *     hw_info/lcm=panel-nt36532-dsi-vdo-tianma; 88-packet ON seq, HS OFF seq,
+ *     DSC 1.1 736x20, 144 Hz DCS 0xb3=0x00 vs 0x40 @30/60/120 Hz, 5.8 V LAB/IBB,
+ *     dual KTZ8866 backlight on &i2c5/@11 and &i2c11/@11 sharing GPIO 54/77/78).
+ *  2. Quad TFA9894 N1A1 smart amps (&i2c15): fixes the swapped 0x35/0x37 labels
+ *     from stock tfa98xx_QS.cnt (0x37=pri_r slot 1 GPIO 116 right-up,
+ *     0x35=sec_r slot 3 GPIO 117 right-down), records TLMM GPIO 71 HIGH = QS
+ *     (global GPIO 1171 = 1100 + 71), and defines PRI_TDM pins (GPIO 138..141).
+ *  3. Parade PS5169 USB3/DP redriver on &i2c9 (GENI SE9, 0xa84000, addr 0x28,
+ *     bound to `ssusb redriver hq` in stock), replacing the orphaned unbound
+ *     `onnn,nb7vpq904m` node at &i2c15/0x1c, with `parade,fine-tune-lfps-swing`
+ *     matching stock `ps5169_USB*_seq` writes to 0x8d=0x01 and 0x90=0x01.
+ *  4. Camera RPMh regulator minimum-voltage floors lowered to accommodate
+ *     rear O-Film S5K4H7 (`pm8150_l13` 2.8 V, `pm8150a_l7` 2.8 V) and front
+ *     TXD HI1339 (`pm8150a_l2` 1.1 V).
+ *  5. SPI14 Novatek NT36532 no-flash touch + AP500U active pen metadata
+ *     (`fw_ver=0x1A`, 60x40 matrix, 10x super-resolution 18400x29440,
+ *     `novatek_ts_tm_fw_6.bin`, rising-edge IRQ GPIO 68, reset GPIO 56).
+ *  6. Live-bound unported I2C companions staged disabled pending mainline drivers:
+ *     - NXP CTN730 wireless pen charger (&i2c1 @ 0x28, en=160, rst=84, irq=111)
+ *     - Qualcomm SMB1396 div2 charge pump (&i2c16 @ 0x34, PM8150B GPIO6 IRQ)
+ *     - Richwave RTC6226 FM radio (&i2c15 @ 0x64, fmint=51, bob 3.296V, s4a 1.8V)
+ *
+ * Non-claim: Static hardware fixup specification candidate only. Untested paths
+ * remain `status = "disabled"` until qualified via temporary `fastboot boot`.
+ * Never flash directly onto a stock boot slot.
+ */
+
+#include <dt-bindings/interrupt-controller/irq.h>
+#include "sm8250-lenovo-tb371fc.dts"
+
+/ {
+	model = "Lenovo Xiaoxin Pad Pro 12.7 TB371FC (Round 8 HW fixups 6.12 candidate)";
+};
+
+/*
+ * Fixup 4: Lower camera RPMh regulator floors to match stock live DT targets:
+ *   - vreg_l13a_3p0 (pm8150_l13): S5K4H7 cam_vana = 2.8 V (base min was 3.008 V)
+ *   - vreg_l7c_2p9  (pm8150a_l7): actuator0 cam_vaf = 2.8 V (base min was 2.856 V)
+ *   - vreg_l2c_1p2  (pm8150a_l2): HI1339 cam_vdig = 1.1 V (base min was 1.200 V)
+ */
+&vreg_l13a_3p0 {
+	regulator-min-microvolt = <2800000>;
+	regulator-max-microvolt = <3008000>;
+};
+
+&vreg_l7c_2p9 {
+	regulator-min-microvolt = <2800000>;
+	regulator-max-microvolt = <3104000>;
+};
+
+&vreg_l2c_1p2 {
+	regulator-min-microvolt = <1100000>;
+	regulator-max-microvolt = <1304000>;
+};
+
+/*
+ * Fixup 1: Tianma NT36532 dual-DSI 3K 144 Hz panel + dual KTZ8866 backlight.
+ * Note: 144 Hz mode requires DCS register 0xb3 = 0x00 (vs 0x40 at 30/60/120 Hz);
+ * stock supply table dsi_panel_pwr_supply_lab_ibb sets +/-5.8 V via pm8150l_lcdb.
+ */
+&i2c5 {
+	clock-frequency = <400000>;
+	status = "disabled";
+
+	backlight_a: backlight@11 {
+		compatible = "lenovo,tb371fc-ktz8866";
+		reg = <0x11>;
+		hwen-gpios = <&tlmm 54 GPIO_ACTIVE_HIGH>;
+		enp-gpios = <&tlmm 77 GPIO_ACTIVE_HIGH>;
+		enn-gpios = <&tlmm 78 GPIO_ACTIVE_HIGH>;
+		lenovo,primary-backlight;
+		status = "disabled";
+	};
+};
+
+&i2c11 {
+	clock-frequency = <400000>;
+	status = "disabled";
+
+	backlight_b: backlight@11 {
+		compatible = "lenovo,tb371fc-ktz8866";
+		reg = <0x11>;
+		status = "disabled";
+	};
+};
+
+&display_panel {
+	compatible = "lenovo,tb371fc-tianma-nt36532", "novatek,nt36523";
+	backlight = <&backlight_a>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&sde_te_active>, <&sde_bl_active>;
+	status = "disabled";
+};
+
+/*
+ * Fixup 2 & 3 & 6c: Remove orphaned NB7VPQ904M @0x1c, correct swapped TFA9894
+ * 0x35/0x37 labels (stock tfa98xx_QS.cnt; TLMM GPIO 71 HIGH = QS, LOW = YC),
+ * and stage Richwave RTC6226 FM radio @0x64 (disabled pending mainline driver).
+ */
+&i2c15 {
+	/delete-node/ typec-mux@1c;
+	/delete-node/ amplifier@35;
+	/delete-node/ amplifier@37;
+
+	tfa9894_sec_r_fixed: amplifier@35 {
+		compatible = "nxp,tfa9894";
+		reg = <0x35>;
+		#sound-dai-cells = <1>;
+		reset-gpios = <&tlmm 117 GPIO_ACTIVE_HIGH>;
+		reset-polarity = <1>;
+		sound-name-prefix = "Secondary Right";
+		status = "disabled";
+	};
+
+	tfa9894_pri_r_fixed: amplifier@37 {
+		compatible = "nxp,tfa9894";
+		reg = <0x37>;
+		#sound-dai-cells = <1>;
+		reset-gpios = <&tlmm 116 GPIO_ACTIVE_HIGH>;
+		reset-polarity = <1>;
+		sound-name-prefix = "Primary Right";
+		status = "disabled";
+	};
+
+	rtc6226_fm: fm-radio@64 {
+		compatible = "richwave,rtc6226";
+		reg = <0x64>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <51 IRQ_TYPE_EDGE_FALLING>;
+		vdd-supply = <&vreg_bob>;
+		vio-supply = <&vreg_s4a_1p8>;
+		status = "disabled";
+	};
+};
+
+/*
+ * Fixup 3: Fitted Parade PS5169 USB3/DP redriver on GENI SE9 (0xa84000, 0x28).
+ * Stock DT omits reset-gpios and vcc-supply; `ps5169_default_seq` uses I2C soft
+ * reset (0x9d=0x80, 10 ms, 0x9d=0x00) and `ps5169_USB*_seq` writes 0x8d/0x90=0x01.
+ */
+&i2c9 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	ps5169_redriver: typec-retimer@28 {
+		compatible = "lenovo,tb371fc-ps5169", "parade,ps5169";
+		reg = <0x28>;
+		orientation-switch;
+		retimer-switch;
+		parade,fine-tune-lfps-swing;
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+
+				ps5169_con_ss: endpoint {
+					remote-endpoint = <&pm8150b_typec_mux_in>;
+				};
+			};
+
+			port@1 {
+				reg = <1>;
+
+				ps5169_phy_ss: endpoint {
+					remote-endpoint = <&usb_1_qmpphy_out>;
+				};
+			};
+		};
+	};
+};
+
+&pm8150b_typec_mux_in {
+	remote-endpoint = <&ps5169_con_ss>;
+};
+
+&usb_1_qmpphy_out {
+	remote-endpoint = <&ps5169_phy_ss>;
+};
+
+/*
+ * Fixup 5: SPI14 Novatek NT36532 touch + AP500U pen (disabled pending boot test).
+ * Live stock: fw_ver=0x1A, 60x40 channels, 18400x29440 (10x super-res),
+ * irq GPIO 68 (0x2001 edge-rising), reset GPIO 56, Tianma fw novatek_ts_tm_fw_6.bin.
+ */
+&touchscreen {
+	interrupt-parent = <&tlmm>;
+	interrupts = <68 IRQ_TYPE_EDGE_RISING>;
+	status = "disabled";
+};
+
+/*
+ * Fixup 6a: NXP CTN730 wireless pen charger on GENI SE1 (&i2c1, 0x984000, 0x28).
+ * Uses TLMM GPIO 84 freed by PCIe1 wake remap to GPIO 81.
+ */
+&i2c1 {
+	ctn730_pen_charger: pen-charger@28 {
+		compatible = "nxp,ctn730";
+		reg = <0x28>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <111 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "nfc_irq";
+		enable-gpios = <&tlmm 160 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&tlmm 84 GPIO_ACTIVE_HIGH>;
+		wakeup-source;
+		status = "disabled";
+	};
+};
+
+/*
+ * Fixup 6b: Qualcomm SMB1396 divide-by-2 charge pump on GENI SE16 (&i2c16, 0x888000).
+ * Live stock reports SMB1398_V3 (chip_version=3, slave_charge_info=smb1395b),
+ * SPMI PM8150B GPIO 6 IRQ, periph-map <0x06 0x26 0x27>, min-ilim 750 mA.
+ */
+&i2c16 {
+	clock-frequency = <400000>;
+	status = "disabled";
+
+	smb1396_pmic: pmic@34 {
+		compatible = "qcom,smb1396", "qcom,i2c-pmic";
+		reg = <0x34>;
+		interrupt-parent = <&pm8150b_gpios>;
+		interrupts = <6 IRQ_TYPE_LEVEL_LOW>;
+		qcom,div2-cp-min-ilim-ua = <750000>;
+		status = "disabled";
+	};
+};
+
+&tlmm {
+	sde_te_active: sde-te-active-state {
+		pins = "gpio66";
+		function = "mdp_vsync";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	sde_bl_active: sde-bl-active-state {
+		pins = "gpio33", "gpio54", "gpio77", "gpio78";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	pri_tdm_active: pri-tdm-active-state {
+		sck-pins {
+			pins = "gpio138";
+			function = "mi2s0_sck";
+			drive-strength = <8>;
+			bias-disable;
+		};
+
+		din-pins {
+			pins = "gpio139";
+			function = "mi2s0_data0";
+			drive-strength = <8>;
+			bias-disable;
+		};
+
+		dout-pins {
+			pins = "gpio140";
+			function = "mi2s0_data1";
+			drive-strength = <8>;
+			bias-disable;
+		};
+
+		ws-pins {
+			pins = "gpio141";
+			function = "mi2s0_ws";
+			drive-strength = <8>;
+			bias-disable;
+		};
+	};
+
+	speaker_id_default: speaker-id-default-state {
+		/* TLMM GPIO 71 (Linux global 1171): 0 = YC, 1 = QS (physical unit = 1). */
+		pins = "gpio71";
+		function = "gpio";
+		bias-disable;
+		input-enable;
+	};
+};

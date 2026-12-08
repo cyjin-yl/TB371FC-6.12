@@ -1,0 +1,45 @@
+name: Round 8 HW fixups DTS, PS5169 sequences, NT36532 touch/pen & wakeup contract
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round8-hw-fixups-ps5169-touch-wake.yml'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'mainline-port/drivers/usb/typec/mux/ps5169.c'
+      - 'mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round8_hw_fixups*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round7_stock_dt_driver_contract.json'
+      - 'docs/research/2026-12-08/README-round8-hw-fixups-ps5169-touch-wake.md'
+  push:
+    paths:
+      - '.github/workflows/round8-hw-fixups-ps5169-touch-wake.yml'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts'
+      - 'mainline-port/drivers/usb/typec/mux/ps5169.c'
+      - 'mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round8_hw_fixups*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round7_stock_dt_driver_contract.json'
+      - 'docs/research/2026-12-08/README-round8-hw-fixups-ps5169-touch-wake.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round8-hw-fixups-ps5169-touch-wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run Round 8 hardware fixup DTS and stock analysis contract tests (standard + optimized)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round8_hw_fixups_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round8_hw_fixups_contract.py -v
+      - name: Verify strict add-only provenance against PR 62, PR 63, PR 64, PR 65, PR 66 and PR 67 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round8_hw_fixups_contract.py --verify-git-add-only
