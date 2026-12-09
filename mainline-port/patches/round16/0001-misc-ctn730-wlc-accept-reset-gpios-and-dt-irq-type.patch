@@ -1,0 +1,42 @@
+From: TB371FC Round 16 Bring-Up <research@tb371fc.local>
+Subject: [PATCH] misc: ctn730-wlc: accept standard reset-gpios and respect DT IRQ trigger
+
+Round 16 live `-M tb371fc` bring-up audit caught two DT integration mismatches
+in `drivers/misc/ctn730-wlc.c`:
+
+1. `ctn730_wlc_probe()` looked up `"rst"` (`rst-gpios`) whereas standard DT
+   bindings and `sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts` provide
+   `reset-gpios = <&tlmm 84 GPIO_ACTIVE_HIGH>`. Look up `"reset"` first and
+   fall back to `"rst"` for compatibility.
+2. `devm_request_threaded_irq()` hardcoded `IRQF_TRIGGER_RISING | IRQF_ONESHOT`,
+   conflicting with the active-high level IRQ (`IRQ_TYPE_LEVEL_HIGH`, TLMM 111)
+   declared in stock and Round 8 DT. Pass `IRQF_ONESHOT` so the OF interrupt
+   specifier controls trigger polarity cleanly.
+
+diff --git a/drivers/misc/ctn730-wlc.c b/drivers/misc/ctn730-wlc.c
+--- a/drivers/misc/ctn730-wlc.c
++++ b/drivers/misc/ctn730-wlc.c
+@@ -308,16 +308,21 @@ static int ctn730_wlc_probe(struct i2c_client *client)
+ 	ctx->enable_gpio = devm_gpiod_get(&client->dev, "enable", GPIOD_OUT_HIGH);
+ 	if (IS_ERR(ctx->enable_gpio))
+ 		return PTR_ERR(ctx->enable_gpio);
+-	ctx->rst_gpio = devm_gpiod_get_optional(&client->dev, "rst", GPIOD_OUT_LOW);
++	ctx->rst_gpio = devm_gpiod_get_optional(&client->dev, "reset", GPIOD_OUT_LOW);
+ 	if (IS_ERR(ctx->rst_gpio))
+ 		return PTR_ERR(ctx->rst_gpio);
++	if (!ctx->rst_gpio) {
++		ctx->rst_gpio = devm_gpiod_get_optional(&client->dev, "rst", GPIOD_OUT_LOW);
++		if (IS_ERR(ctx->rst_gpio))
++			return PTR_ERR(ctx->rst_gpio);
++	}
+ 	ctx->irq_gpio = devm_gpiod_get_optional(&client->dev, "interrupt", GPIOD_IN);
+ 	if (IS_ERR(ctx->irq_gpio))
+ 		return PTR_ERR(ctx->irq_gpio);
+ 
+ 	ret = devm_request_threaded_irq(&client->dev, client->irq, NULL,
+ 					ctn730_wlc_irq_thread,
+-					IRQF_TRIGGER_RISING | IRQF_ONESHOT,
++					IRQF_ONESHOT,
+ 					"ctn730-wlc", ctx);
+ 	if (ret)
+ 		return ret;

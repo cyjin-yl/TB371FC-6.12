@@ -1,0 +1,233 @@
+{
+  "schema": "tb371fc-round16-qemu-tb371fc-contract-v1",
+  "date": "2026-12-08",
+  "target_device": "Lenovo Xiaoxin Pad Pro 12.7 (TB371FC, SM8250 / kona)",
+  "target_kernel": "6.12.114-tb371fc-round16",
+  "upstream_base_anchor": {
+    "pr": "PR #75",
+    "commit": "e67e3a290da5dba3157a42292f1fae6b317a19bb"
+  },
+  "deliverable_sha256": {
+    "mainline-port/patches/round16/0001-misc-ctn730-wlc-accept-reset-gpios-and-dt-irq-type.patch": "40c8e570738496ebb255fee64e103cc21c801143ef50d7e494533058760bcb48",
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round16-complete-6.12.dts": "f579428a9db93aa47ef65cc2a4e6e7a864321a716116d1f527201826ab244bf7",
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round16-qemu-full-probe-6.12.dts": "5591fb9ad75d49834c6fc0010e0b35cefddebf77594bc6a85877155a389267e8",
+    "scripts/research/system-kernel/research7-rpmh-clock/round16-qemu-tb371fc-init.c": "eb1fc602cafc1e05ed0d602d48143e1a62f96ef2c9ca7f5a6b28d403f8aea0cc",
+    "docs/research/2026-12-08/evidence/round16-qemu-tb371fc-boot-serial.log": "5c0df045c7e3f316123a0127485b5569b597f45691e56d53b388c17149e20a83"
+  },
+  "round16_upstream_dtb_receipts": {
+    "complete_dts": {
+      "kernel_version": "6.12.114",
+      "dtb_name": "sm8250-lenovo-tb371fc-round16-complete-6.12.dtb",
+      "bytes": 138657,
+      "nodes": 1155,
+      "sha256": "fdd571ac907aa8fa11d5270a264a628bbc3941a01e1ee335639f71c23e539963",
+      "kbuild_dtc_warnings": 0,
+      "ramoops_collision_free": true,
+      "pm8150l_flash_channels": 2,
+      "usb_pd_max_mw": 27000
+    },
+    "qemu_full_probe_dts": {
+      "kernel_version": "6.12.114",
+      "dtb_name": "sm8250-lenovo-tb371fc-round16-qemu-full-probe-6.12.dtb",
+      "bytes": 138645,
+      "nodes": 1155,
+      "sha256": "ac453a5b4651f53d48dd11a8767a3ea1faddf6a2583af9669ca69478def15d05",
+      "kbuild_dtc_warnings": 0,
+      "ramoops_collision_free": true,
+      "pm8150l_flash_channels": 2,
+      "usb_pd_max_mw": 27000
+    }
+  },
+  "round16_kernel_and_signed_modules_receipt": {
+    "kernel_release": "6.12.114-tb371fc-round16",
+    "image_sha256": "e6d47285881c9ba549a006fb057cf0bb48f7e57e55511f5cffa51d89f05d4e91",
+    "module_signature_algorithm": "RSA-SHA512",
+    "signed_module_count": 11,
+    "modules": [
+      {
+        "name": "ctn730-wlc.ko",
+        "bytes": 17153,
+        "sha256": "7a671939badf8177c547f8a4e70a9310ddb9cb423c2f7c9df5ef9cf229c31b87",
+        "sig_marker": true
+      },
+      {
+        "name": "drm_display_helper.ko",
+        "bytes": 202697,
+        "sha256": "5d2c048badada174b83371d0665037824945378f06df251184a939453c06b46e",
+        "sig_marker": true
+      },
+      {
+        "name": "gt9772.ko",
+        "bytes": 12393,
+        "sha256": "c797278c19cc03ecd55247eacf4b27140e97d0f859c64b04d95d1952f2c84937",
+        "sig_marker": true
+      },
+      {
+        "name": "hi1339.ko",
+        "bytes": 14633,
+        "sha256": "b864bc3a4df624f51ebc5603598040e7b74f2cb6f1a5f85335d86b214d869142",
+        "sig_marker": true
+      },
+      {
+        "name": "nt36523_ts.ko",
+        "bytes": 74817,
+        "sha256": "3998d95f0745f524f670041324ee05ee2dfc74d4787ed6b724c5979f8a498704",
+        "sig_marker": true
+      },
+      {
+        "name": "panel-novatek-nt36523.ko",
+        "bytes": 123033,
+        "sha256": "2a34b43f5bc456d95482b61c10c7536cfee2d1779c9f2e713f0990565cb348d1",
+        "sig_marker": true
+      },
+      {
+        "name": "ps5169.ko",
+        "bytes": 19273,
+        "sha256": "366e40233fe8267b1a7c3221f2a03a377721e882a7e6f71b69431f9ebd1d76dc",
+        "sig_marker": true
+      },
+      {
+        "name": "s5k4h7.ko",
+        "bytes": 21857,
+        "sha256": "753b1848bd47e8a7d15dc746dd68799511dd64feb065ea12de281d0dd21b81bd",
+        "sig_marker": true
+      },
+      {
+        "name": "snd-soc-tfa98xx.ko",
+        "bytes": 187049,
+        "sha256": "8771296b817f8364b8013146a9cb3c1c497d4aa435af1e30b7dc2cbbd62f790f",
+        "sig_marker": true
+      },
+      {
+        "name": "tb371fc-ktz8866.ko",
+        "bytes": 11961,
+        "sha256": "303dd76dd102bb4eb2519802469ea1fadea25a7582ece0c326495d5cc711120d",
+        "sig_marker": true
+      },
+      {
+        "name": "v4l2-cci.ko",
+        "bytes": 8449,
+        "sha256": "8fb66c7672489045ffb821cac22682a591ae471a8c91bd37939dbc5cc3caecfe",
+        "sig_marker": true
+      }
+    ]
+  },
+  "qemu_tb371fc_live_boot_receipt": {
+    "qemu_machine": "tb371fc",
+    "qemu_version": "11.1.3 (qemu-tb371fc PR #123)",
+    "serial_log_path": "docs/research/2026-12-08/evidence/round16-qemu-tb371fc-boot-serial.log",
+    "serial_log_lines": 430,
+    "serial_log_bytes": 29136,
+    "serial_log_sha256": "5c0df045c7e3f316123a0127485b5569b597f45691e56d53b388c17149e20a83",
+    "reached_el0_pid1_init": true,
+    "clean_power_down": true,
+    "kernel_panics_oops_bugs": 0,
+    "kernel_warnings": 0,
+    "verified_probed_subsystems": [
+      "earlycon: qcom_geni0 at MMIO 0x0000000000a90000",
+      "ramoops@b0100000 (4096 KiB nomap)",
+      "arm-smmu 15000000.iommu (SMMUv2, 96 context banks)",
+      "spmi_pmic_arb c440000.spmi (PMIC arbiter v5)",
+      "rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000 (rtc0)",
+      "pm8941_pwrkey",
+      "pm8941_resin",
+      "gpio-keys",
+      "gpi 800000.dma-controller",
+      "gpi 900000.dma-controller",
+      "gpi a00000.dma-controller",
+      "X.509 compiled-in kernel signing key"
+    ],
+    "pm_rpmh_unlock_diagnostic": {
+      "required_kconfig": [
+        "CONFIG_PM=y",
+        "CONFIG_PM_SLEEP=y",
+        "CONFIG_PM_GENERIC_DOMAINS=y",
+        "CONFIG_PM_GENERIC_DOMAINS_OF=y",
+        "CONFIG_ARM_PSCI_CPUIDLE=y",
+        "CONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y"
+      ],
+      "unlocked_regulators_observed": [
+        "vreg_bob",
+        "vreg_s7c_0p35",
+        "vreg_s8c_1p4",
+        "vreg_l1c_1p8",
+        "vreg_l2c_1p2",
+        "vreg_l3c_0p8",
+        "vreg_l4c_1p8",
+        "vreg_l5c_1p8",
+        "vreg_l6c_2p9",
+        "vreg_l7c_2p9",
+        "vreg_l8c_1p8",
+        "vreg_l9c_2p7",
+        "vreg_l10c_3p0",
+        "vreg_l11c_3p1"
+      ],
+      "emulation_findings_closed_for_next_run": [
+        "epss_l3@18590000 (qcom_osm_l3_probe) hits synchronous external abort ESR 0x96000210 on unmodeled MMIO -> disabled via &epss_l3 { status = \"disabled\"; } in round16-qemu-full-probe-6.12.dts (or initcall_blacklist=osm_l3_driver_init).",
+        "qcom-gpu-cx-gdsc.boot-collapsed-reference=on triggers gdsc_toggle_logic WARN at drivers/clk/qcom/gdsc.c:185 -> set boot-collapsed-reference=off on QEMU command line."
+      ]
+    }
+  },
+  "sdcc2_camera_usb_closure": {
+    "sdhc_2": {
+      "mmio_hex": "0x8804000",
+      "vmmc_supply": "vreg_l9c_2p7",
+      "vqmmc_supply": "vreg_l6c_2p9",
+      "cd_gpio": 14,
+      "redriver_power_gpio": 75,
+      "bus_width": 4,
+      "max_frequency_hz": 201500000,
+      "uhs_modes": [
+        "sd-uhs-sdr12",
+        "sd-uhs-sdr25",
+        "sd-uhs-sdr50",
+        "sd-uhs-ddr50",
+        "sd-uhs-sdr104"
+      ]
+    },
+    "camera_subsystem": {
+      "camss_vdda_phy": "vreg_l5a_0p88",
+      "camss_vdda_pll": "vreg_l9a_1p2",
+      "rear_mclk_gpio": 94,
+      "front_mclk_gpio": 95,
+      "rear_eeprom_i2c_addr_hex": "0x50",
+      "rear_eeprom_compatible": "atmel,24c64"
+    },
+    "usb_1_dwc3": {
+      "mmio_hex": "0xa600000",
+      "maximum_speed": "super-speed-plus"
+    },
+    "backlight_hwen_fix": {
+      "regulator_name": "tb371fc-backlight-hwen",
+      "gpio": 54,
+      "consumers": [
+        "backlight_a",
+        "backlight_b"
+      ],
+      "sde_bl_active_pins": [
+        "gpio33",
+        "gpio77",
+        "gpio78"
+      ]
+    },
+    "ctn730_driver_fix": {
+      "patch_path": "mainline-port/patches/round16/0001-misc-ctn730-wlc-accept-reset-gpios-and-dt-irq-type.patch",
+      "reset_gpio_lookup_order": [
+        "reset",
+        "rst"
+      ],
+      "irq_flags": "IRQF_ONESHOT"
+    },
+    "ps5169_soft_reset_enabled": true
+  },
+  "scope_flags": {
+    "device_flashed_or_modified": false,
+    "booted_on_physical_tb371fc": false,
+    "full_9_bus_i2c_companion_probe_completed_in_qemu": false,
+    "sdcc2_card_io_tested_on_mainline": false,
+    "camera_streaming_tested_on_mainline": false,
+    "ctn730_wireless_charging_tested_on_physical_hardware": false,
+    "backlight_hardware_pwm_tested_on_physical_hardware": false,
+    "proprietary_firmware_blobs_committed": false
+  }
+}

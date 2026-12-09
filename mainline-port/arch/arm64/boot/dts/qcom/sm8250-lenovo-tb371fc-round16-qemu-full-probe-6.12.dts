@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Lenovo TB371FC Round 16 QEMU `-M tb371fc` Full-9-Bus Live-Probe Overlay.
+ *
+ * Stacks cleanly on `sm8250-lenovo-tb371fc-round16-complete-6.12.dts` and
+ * enables the emulated GENI I2C buses & companion peripherals provided by
+ * `qemu-tb371fc` PR #123 (`ctn730-reference`, `ktz8866-reference`,
+ * `tfa9894-reference`, `smb1396-reference`, alongside already-enabled
+ * `mm8013-reference`, `ps5169-reference` + `ps5169-stock-seq`,
+ * `kbd-hid-reference`, `dio4480-reference`, `adc5-reference`, `pmic-io`,
+ * `sdcc2-reference`, `usb-reference`, `pcie-reference`, `ufs-enabled`) so
+ * every real mainline Linux 6.12.114 driver can be probed live in one boot.
+ *
+ * Strictly for QEMU `-M tb371fc` validation; conservative physical hardware
+ * bring-up remains governed by `sm8250-lenovo-tb371fc-round16-complete-6.12.dts`.
+ */
+
+#include "sm8250-lenovo-tb371fc-round16-complete-6.12.dts"
+
+/ {
+	model = "Lenovo Xiaoxin Pad Pro 12.7 (TB371FC, Round 16 QEMU Full-9-Bus Probe)";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	/* Direct -dtb QEMU boot requires populated TB371FC 8 GiB RAM spans (ABL fills on hardware). */
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x0 0x3bb00000
+		       0x0 0xc0000000 0x1 0xc0000000>;
+	};
+};
+
+/* SE1 (&i2c1): enable NXP CTN730 wireless stylus charger @ 0x28 */
+&ctn730_pen_charger {
+	status = "okay";
+};
+
+/* SE5 (&i2c5) + SE11 (&i2c11): enable dual KTZ8866 backlight halves @ 0x11 */
+&i2c5 {
+	status = "okay";
+};
+
+&backlight_a {
+	status = "okay";
+};
+
+&i2c11 {
+	status = "okay";
+};
+
+&backlight_b {
+	status = "okay";
+};
+
+/* SE15 (&i2c15): enable quad NXP TFA9894 amplifiers @ 0x34..0x37 */
+&tfa9894_pri_l {
+	status = "okay";
+};
+
+&tfa9894_pri_r_fixed {
+	status = "okay";
+};
+
+&tfa9894_sec_l {
+	status = "okay";
+};
+
+&tfa9894_sec_r_fixed {
+	status = "okay";
+};
+
+/* SE16 (&i2c16): enable GENI SE16 bus + SMB1396 charge pump @ 0x34 */
+&i2c16 {
+	status = "okay";
+};
+
+&smb1396_pmic {
+	status = "okay";
+};
+
+/*
+ * Disable unmodeled EPSS L3 interconnect MMIO (`18590000`) on QEMU `-M tb371fc`
+ * PR #123 so `qcom_osm_l3_probe()` does not take synchronous external abort
+ * `ESR 0x96000210` once `CONFIG_PM_GENERIC_DOMAINS=y` +
+ * `CONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y` unlock `18200000.rsc` and `rpmhcc`.
+ */
+&epss_l3 {
+	status = "disabled";
+};

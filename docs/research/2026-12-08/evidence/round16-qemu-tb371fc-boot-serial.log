@@ -1,0 +1,430 @@
+Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+Linux version 6.12.114-tb371fc-round16 (tb371fc@builder) (aarch64-linux-gnu-gcc (GCC) 16.2.1 20260819 (Red Hat Cross 16.2.1-1), GNU ld version 2.46.1-1.fc44) #5 SMP Wed Dec  9 04:17:48 CST 2026
+Machine model: Lenovo Xiaoxin Pad Pro 12.7 (TB371FC, Round 16 QEMU Full-9-Bus Probe)
+earlycon: qcom_geni0 at MMIO 0x0000000000a90000 (options '')
+printk: legacy bootconsole [qcom_geni0] enabled
+printk: debug: skip boot console de-registration.
+OF: reserved mem: 0x00000000bbb00000..0x00000000bfffffff (70656 KiB) nomap non-reusable firmware-hole@bbb00000
+OF: reserved mem: 0x0000000080000000..0x00000000805fffff (6144 KiB) nomap non-reusable memory@80000000
+OF: reserved mem: 0x0000000080700000..0x000000008085ffff (1408 KiB) nomap non-reusable memory@80700000
+OF: reserved mem: 0x0000000080860000..0x000000008087ffff (128 KiB) nomap non-reusable memory@80860000
+OF: reserved mem: 0x0000000080900000..0x0000000080afffff (2048 KiB) nomap non-reusable memory@80900000
+OF: reserved mem: 0x0000000080b00000..0x0000000085dfffff (84992 KiB) nomap non-reusable memory@80b00000
+OF: reserved mem: 0x0000000086200000..0x00000000866fffff (5120 KiB) nomap non-reusable memory@86200000
+OF: reserved mem: 0x0000000086700000..0x00000000867fffff (1024 KiB) nomap non-reusable memory@86700000
+OF: reserved mem: 0x0000000086800000..0x000000008680ffff (64 KiB) nomap non-reusable memory@86800000
+OF: reserved mem: 0x0000000086810000..0x0000000086819fff (40 KiB) nomap non-reusable memory@86810000
+OF: reserved mem: 0x000000008681a000..0x000000008681bfff (8 KiB) nomap non-reusable memory@8681a000
+OF: reserved mem: 0x0000000086900000..0x0000000086dfffff (5120 KiB) nomap non-reusable memory@86900000
+OF: reserved mem: 0x0000000086e00000..0x00000000872fffff (5120 KiB) nomap non-reusable memory@86e00000
+OF: reserved mem: 0x0000000087300000..0x00000000877fffff (5120 KiB) nomap non-reusable memory@87300000
+OF: reserved mem: 0x0000000087800000..0x0000000088bfffff (20480 KiB) nomap non-reusable memory@87800000
+OF: reserved mem: 0x0000000088c00000..0x000000008a0fffff (21504 KiB) nomap non-reusable memory@88c00000
+OF: reserved mem: 0x000000008a100000..0x000000008bdfffff (29696 KiB) nomap non-reusable memory@8a100000
+OF: reserved mem: 0x000000008be00000..0x000000008befffff (1024 KiB) nomap non-reusable memory@8be00000
+OF: reserved mem: 0x000000008bf00000..0x00000000904fffff (71680 KiB) nomap non-reusable memory@8bf00000
+OF: reserved mem: 0x000000009c000000..0x000000009e2fffff (35840 KiB) nomap non-reusable memory@9c000000
+OF: reserved mem: 0x000000009e300000..0x000000009e300fff (4 KiB) nomap non-reusable dfps-data@9e300000
+OF: reserved mem: 0x00000000b0000000..0x00000000b007ffff (512 KiB) nomap non-reusable boot-log@b0000000
+OF: reserved mem: 0x00000000b0100000..0x00000000b04fffff (4096 KiB) nomap non-reusable ramoops@b0100000
+OF: reserved mem: 0x0000000080880000..0x0000000080893fff (80 KiB) nomap non-reusable memory@80880000
+Zone ranges:
+  DMA      [mem 0x0000000080000000-0x00000000ffffffff]
+  DMA32    empty
+  Normal   [mem 0x0000000100000000-0x000000027fffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000080000000-0x00000000805fffff]
+  node   0: [mem 0x0000000080600000-0x00000000806fffff]
+  node   0: [mem 0x0000000080700000-0x0000000080893fff]
+  node   0: [mem 0x0000000080894000-0x00000000808fffff]
+  node   0: [mem 0x0000000080900000-0x0000000085dfffff]
+  node   0: [mem 0x0000000085e00000-0x00000000861fffff]
+  node   0: [mem 0x0000000086200000-0x000000008681bfff]
+  node   0: [mem 0x000000008681c000-0x00000000868fffff]
+  node   0: [mem 0x0000000086900000-0x00000000904fffff]
+  node   0: [mem 0x0000000090500000-0x000000009bffffff]
+  node   0: [mem 0x000000009c000000-0x000000009e300fff]
+  node   0: [mem 0x000000009e301000-0x00000000afffffff]
+  node   0: [mem 0x00000000b0000000-0x00000000b007ffff]
+  node   0: [mem 0x00000000b0080000-0x00000000b00fffff]
+  node   0: [mem 0x00000000b0100000-0x00000000b04fffff]
+  node   0: [mem 0x00000000b0500000-0x00000000bbafffff]
+  node   0: [mem 0x00000000c0000000-0x000000027fffffff]
+Initmem setup node 0 [mem 0x0000000080000000-0x000000027fffffff]
+On node 0, zone DMA: 17664 pages in unavailable ranges
+psci: probing for conduit method from DT.
+psci: PSCIv1.1 detected in firmware.
+psci: Using standard PSCI v0.2 function IDs
+psci: Trusted OS migration not required
+psci: SMC Calling Convention v1.0
+percpu: Embedded 19 pages/cpu s37856 r8192 d31776 u77824
+Detected VIPT I-cache on CPU0
+CPU features: detected: GIC system register CPU interface
+CPU features: detected: Virtualization Host Extensions
+alternatives: applying boot alternatives
+Kernel command line: earlycon=qcom_geni,0xa90000 keep_bootcon console=ttyMSM0,115200n8 clk_ignore_unused clocksource.arm_arch_timer.evtstrm=0 cpuidle.off=1 rdinit=/init printk.devkmsg=on loglevel=7 panic=-1 nokaslr
+Unknown kernel command line parameters "nokaslr", will be passed to user space.
+Dentry cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+Inode-cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+Built 1 zonelists, mobility grouping on.  Total pages: 2079488
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+software IO TLB: area num 8.
+software IO TLB: mapped [mem 0x00000000fbfff000-0x00000000fffff000] (64MB)
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+rcu: Hierarchical RCU implementation.
+rcu: 	RCU event tracing is enabled.
+rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+GICv3: GIC: Using split EOI/Deactivate mode
+GICv3: 960 SPIs implemented
+GICv3: 0 Extended SPIs implemented
+Root IRQ handler: gic_handle_irq
+GICv3: GICv3 features: 16 PPIs
+GICv3: GICD_CTRL.DS=1, SCR_EL3.FIQ=0
+GICv3: CPU0: found redistributor 0 region 0:0x0000000017a60000
+rcu: srcu_init: Setting srcu_struct sizes based on contention.
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+arch_timer: cp15 and mmio timer(s) running at 19.20MHz (phys/virt).
+clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+Console: colour dummy device 80x25
+Calibrating delay loop (skipped), value calculated using timer frequency.. 38.40 BogoMIPS (lpj=76800)
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+Mountpoint-cache hash table entries: 16384 (order: 5, 131072 bytes, linear)
+rcu: Hierarchical SRCU implementation.
+rcu: 	Max phase no-delay instances is 1000.
+smp: Bringing up secondary CPUs ...
+Detected VIPT I-cache on CPU1
+GICv3: CPU1: found redistributor 100 region 0:0x0000000017a80000
+CPU1: Booted secondary processor 0x0000000100 [0x412fd050]
+Detected VIPT I-cache on CPU2
+GICv3: CPU2: found redistributor 200 region 0:0x0000000017aa0000
+CPU2: Booted secondary processor 0x0000000200 [0x412fd050]
+Detected VIPT I-cache on CPU3
+GICv3: CPU3: found redistributor 300 region 0:0x0000000017ac0000
+CPU3: Booted secondary processor 0x0000000300 [0x412fd050]
+CPU features: detected: Spectre-v4
+CPU features: detected: Spectre-BHB
+Detected VIPT I-cache on CPU4
+GICv3: CPU4: found redistributor 400 region 0:0x0000000017ae0000
+CPU4: Booted secondary processor 0x0000000400 [0x411fd0d0]
+Detected VIPT I-cache on CPU5
+GICv3: CPU5: found redistributor 500 region 0:0x0000000017b00000
+CPU5: Booted secondary processor 0x0000000500 [0x411fd0d0]
+Detected VIPT I-cache on CPU6
+GICv3: CPU6: found redistributor 600 region 0:0x0000000017b20000
+CPU6: Booted secondary processor 0x0000000600 [0x411fd0d0]
+Detected VIPT I-cache on CPU7
+GICv3: CPU7: found redistributor 700 region 0:0x0000000017b40000
+CPU7: Booted secondary processor 0x0000000700 [0x411fd0d0]
+smp: Brought up 1 node, 8 CPUs
+SMP: Total of 8 processors activated.
+CPU: All CPU(s) started at EL2
+CPU features: detected: 32-bit EL0 Support
+CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+CPU features: detected: CRC32 instructions
+CPU features: detected: RCpc load-acquire (LDAPR)
+CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+alternatives: applying system-wide alternatives
+Memory: 7789180K/8317952K available (5312K kernel code, 870K rwdata, 2236K rodata, 1600K init, 305K bss, 523412K reserved, 0K cma-reserved)
+devtmpfs: initialized
+futex hash table entries: 2048 (order: 5, 131072 bytes, linear)
+30128 pages in range for non-PLT usage
+521648 pages in range for PLT usage
+pinctrl core: initialized pinctrl subsystem
+DMA: preallocated 1024 KiB GFP_KERNEL pool for atomic allocations
+DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+thermal_sys: Registered thermal governor 'step_wise'
+ASID allocator initialised with 65536 entries
+/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector
+/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector
+/soc@0/ufshc@1d84000: Fixed dependency cycle(s) with /soc@0/phy@1d87000
+/soc@0/phy@1d87000: Fixed dependency cycle(s) with /soc@0/ufshc@1d84000
+/soc@0/stm@6002000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/tpdm@684c000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/funnel@6c2d000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/funnel@6005000
+/soc@0/funnel@6005000: Fixed dependency cycle(s) with /soc@0/tpda@6004000
+/soc@0/funnel@6005000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/stm@6002000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6005000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+/soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6b04000
+/soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/replicator@6b06000
+/soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etr@6048000
+/soc@0/etr@6048000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+/soc@0/tpdm@684c000: Fixed dependency cycle(s) with /soc@0/tpda@6004000
+/soc@0/funnel@6b04000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6b04000: Fixed dependency cycle(s) with /soc@0/etf@6b05000
+/soc@0/etf@6b05000: Fixed dependency cycle(s) with /soc@0/funnel@6b04000
+/soc@0/etf@6b05000: Fixed dependency cycle(s) with /soc@0/replicator@6b06000
+/soc@0/replicator@6b06000: Fixed dependency cycle(s) with /soc@0/etf@6b05000
+/soc@0/replicator@6b06000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+/soc@0/tpdm@6c08000: Fixed dependency cycle(s) with /soc@0/funnel@6c0b000
+/soc@0/funnel@6c0b000: Fixed dependency cycle(s) with /soc@0/tpdm@6c08000
+/soc@0/funnel@6c0b000: Fixed dependency cycle(s) with /soc@0/funnel@6c2d000
+/soc@0/funnel@6c2d000: Fixed dependency cycle(s) with /soc@0/funnel@6c0b000
+/soc@0/funnel@6c2d000: Fixed dependency cycle(s) with /soc@0/tpda@6004000
+/soc@0/etm@7040000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7140000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7240000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7340000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7440000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7540000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7640000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7740000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7740000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7640000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7540000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7440000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7340000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7240000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7140000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7040000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+/soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+/soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/displayport-controller@ae90000
+/soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000
+/soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28
+/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector
+/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/display-subsystem@ae00000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/displayport-controller@ae90000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/display-controller@ae01000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000
+/soc@0/clock-controller@af00000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000
+/soc@0/interrupt-controller@17a00000: Fixed dependency cycle(s) with /soc@0/interrupt-controller@17a00000
+/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector
+/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector
+/soc@0/ufshc@1d84000: Fixed dependency cycle(s) with /soc@0/phy@1d87000
+/soc@0/ufshc@1d84000: Fixed dependency cycle(s) with /soc@0/phy@1d87000
+/soc@0/phy@1d87000: Fixed dependency cycle(s) with /soc@0/ufshc@1d84000
+/soc@0/stm@6002000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/tpdm@684c000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/funnel@6c2d000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/funnel@6005000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/funnel@6005000
+/soc@0/funnel@6005000: Fixed dependency cycle(s) with /soc@0/tpda@6004000
+/soc@0/funnel@6005000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/funnel@6005000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/stm@6002000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/stm@6002000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6005000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+/soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6041000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6041000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6b04000
+/soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/replicator@6b06000
+/soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etr@6048000
+/soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/etr@6048000
+/soc@0/etr@6048000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/tpdm@684c000
+/soc@0/tpdm@684c000: Fixed dependency cycle(s) with /soc@0/tpda@6004000
+/soc@0/funnel@6045000: Fixed dependency cycle(s) with /soc@0/funnel@6b04000
+/soc@0/funnel@6b04000: Fixed dependency cycle(s) with /soc@0/funnel@6045000
+/soc@0/funnel@6b04000: Fixed dependency cycle(s) with /soc@0/etf@6b05000
+/soc@0/funnel@6b04000: Fixed dependency cycle(s) with /soc@0/etf@6b05000
+/soc@0/etf@6b05000: Fixed dependency cycle(s) with /soc@0/funnel@6b04000
+/soc@0/etf@6b05000: Fixed dependency cycle(s) with /soc@0/replicator@6b06000
+/soc@0/etf@6b05000: Fixed dependency cycle(s) with /soc@0/replicator@6b06000
+/soc@0/replicator@6046000: Fixed dependency cycle(s) with /soc@0/replicator@6b06000
+/soc@0/replicator@6b06000: Fixed dependency cycle(s) with /soc@0/etf@6b05000
+/soc@0/replicator@6b06000: Fixed dependency cycle(s) with /soc@0/replicator@6046000
+/soc@0/tpdm@6c08000: Fixed dependency cycle(s) with /soc@0/funnel@6c0b000
+/soc@0/tpdm@6c08000: Fixed dependency cycle(s) with /soc@0/funnel@6c0b000
+/soc@0/funnel@6c0b000: Fixed dependency cycle(s) with /soc@0/tpdm@6c08000
+/soc@0/funnel@6c0b000: Fixed dependency cycle(s) with /soc@0/funnel@6c2d000
+/soc@0/funnel@6c0b000: Fixed dependency cycle(s) with /soc@0/funnel@6c2d000
+/soc@0/tpda@6004000: Fixed dependency cycle(s) with /soc@0/funnel@6c2d000
+/soc@0/funnel@6c2d000: Fixed dependency cycle(s) with /soc@0/funnel@6c0b000
+/soc@0/funnel@6c2d000: Fixed dependency cycle(s) with /soc@0/tpda@6004000
+/soc@0/etm@7040000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7140000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7240000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7340000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7440000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7540000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7640000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7740000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7740000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7640000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7540000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7440000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7340000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7240000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7140000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/etm@7040000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7740000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7640000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7540000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7440000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7340000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7240000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7140000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/etm@7040000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+/soc@0/funnel@7800000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+/soc@0/funnel@6042000: Fixed dependency cycle(s) with /soc@0/funnel@7810000
+/soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@7800000
+/soc@0/funnel@7810000: Fixed dependency cycle(s) with /soc@0/funnel@6042000
+/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/displayport-controller@ae90000
+/soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000
+/soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28
+/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/spmi@c440000/pmic@2/typec@1500/connector
+/soc@0/usb@a6f8800/usb@a600000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/display-subsystem@ae00000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/displayport-controller@ae90000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/display-controller@ae01000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000
+/soc@0/display-subsystem@ae00000/displayport-controller@ae90000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/display-subsystem@ae00000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+/soc@0/clock-controller@af00000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000
+iommu: Default domain type: Translated
+iommu: DMA domain TLB invalidation policy: strict mode
+SCSI subsystem initialized
+usbcore: registered new interface driver usbfs
+usbcore: registered new interface driver hub
+usbcore: registered new device driver usb
+mc: Linux media interface: v0.10
+videodev: Linux video capture interface: v2.00
+qcom_scm: convention: smc legacy
+qcom_scm firmware:scm: failed to set download mode: -1
+Advanced Linux Sound Architecture Driver Initialized.
+vgaarb: loaded
+clocksource: Switched to clocksource arch_sys_counter
+PCI: CLS 0 bytes, default 64
+Unpacking initramfs...
+Initialise system trusted keyrings
+workingset: timestamp_bits=62 max_order=21 bucket_order=0
+Key type asymmetric registered
+Asymmetric key parser 'x509' registered
+Block layer SCSI generic (bsg) driver version 0.4 loaded (major 249)
+arm-smmu 15000000.iommu: probing hardware configuration...
+arm-smmu 15000000.iommu: SMMUv2 with:
+arm-smmu 15000000.iommu: 	stage 1 translation
+arm-smmu 15000000.iommu: 	address translation ops
+arm-smmu 15000000.iommu: 	coherent table walk
+arm-smmu 15000000.iommu: 	stream matching with 128 register groups
+arm-smmu 15000000.iommu: 	96 context banks (0 stage-2 only)
+arm-smmu 15000000.iommu: 	Supported page sizes: 0x40201000
+arm-smmu 15000000.iommu: 	Stage-1: 48-bit VA -> 48-bit IPA
+arm-smmu 15000000.iommu: 	preserved 0 boot mappings
+spmi_pmic_arb c440000.spmi: PMIC arbiter version v5 (0x50000000)
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@8c0000/i2c@894000/typec-mux@42
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28
+/soc@0/spmi@c440000/pmic@2/typec@1500/connector: Fixed dependency cycle(s) with /soc@0/usb@a6f8800/usb@a600000
+rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: registered as rtc0
+rtc-pm8xxx c440000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-01T00:00:00 UTC (0)
+i2c_dev: i2c /dev entries driver
+input: pm8941_pwrkey as /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:pwrkey/input/input0
+input: pm8941_resin as /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:resin/input/input1
+spmi spmi-0: failed to xlate sid = 0x0, periph = 0x35, irq = 0 rc = -19
+qcom-spmi-adc-tm5 c440000.spmi:pmic@0:adc-tm@3500: error -6: IRQ index 0 not found
+spmi spmi-0: failed to xlate sid = 0x2, periph = 0x35, irq = 0 rc = -19
+qcom-spmi-adc-tm5 c440000.spmi:pmic@2:adc-tm@3500: error -6: IRQ index 0 not found
+spmi spmi-0: failed to xlate sid = 0x4, periph = 0x35, irq = 0 rc = -19
+qcom-spmi-adc-tm5 c440000.spmi:pmic@4:adc-tm@3500: error -6: IRQ index 0 not found
+sdhci: Secure Digital Host Controller Interface driver
+sdhci: Copyright(c) Pierre Ossman
+sdhci-pltfm: SDHCI platform and OF driver helper
+usbcore: registered new interface driver usbhid
+usbhid: USB HID core driver
+Loading compiled-in X.509 certificates
+Loaded X.509 cert 'Build time autogenerated kernel key: e6d4adc6d7b231ddf2be6f66265b934cb2ae0d26'
+gpi 800000.dma-controller: Adding to iommu group 0
+gpi 900000.dma-controller: Adding to iommu group 1
+gpi a00000.dma-controller: Adding to iommu group 2
+input: gpio-keys as /devices/platform/gpio-keys/input/input2
+clk: Not disabling unused clocks
+ALSA device list:
+  No soundcards found.
+Warning: unable to open an initial console.
+Freeing unused kernel memory: 1600K
+Run /init as init process
+=== DEFERRED_DEVICES ===
+1d84000.ufshc	platform: wait for supplier /soc@0/rsc@18200000/regulators-0/smps4
+18590000.interconnect	platform: wait for supplier /soc@0/rsc@18200000/clock-controller
+6002000.stm	
+6004000.tpda	
+6005000.funnel	
+6041000.funnel	
+6042000.funnel	
+6045000.funnel	
+6046000.replicator	
+6048000.etr	
+684c000.tpdm	
+6b05000.etf	
+6b06000.replicator	
+6c08000.tpdm	
+6c0b000.funnel	
+6c2d000.funnel	
+7040000.etm	
+7140000.etm	
+7240000.etm	
+7340000.etm	
+7440000.etm	
+7540000.etm	
+7640000.etm	
+7740000.etm	
+7800000.funnel	
+7810000.funnel	
+8804000.mmc	platform: wait for supplier /soc@0/rsc@18200000/regulators-1/ldo6
+interconnect-qup-virt	
+1500000.interconnect	
+1620000.interconnect	
+163d000.interconnect	
+16e0000.interconnect	
+1700000.interconnect	
+1733000.interconnect	
+1740000.interconnect	
+90c0000.interconnect	
+9100000.interconnect	
+9990000.interconnect	
+18200000.rsc	platform: wait for supplier /psci/power-domain-cpu-cluster0
+18591000.cpufreq	platform: wait for supplier /soc@0/rsc@18200000/clock-controller
+100000.clock-controller	platform: wait for supplier /soc@0/rsc@18200000/clock-controller
+88e8000.phy	platform: wait for supplier /soc@0/rsc@18200000/regulators-0/ldo18
+1c06000.phy	platform: wait for supplier /soc@0/rsc@18200000/regulators-0/ldo9
+1d87000.phy	platform: wait for supplier /soc@0/rsc@18200000/regulators-0/ldo9
+af00000.clock-controller	platform: wait for supplier /soc@0/rsc@18200000/clock-controller
+3d90000.clock-controller	platform: wait for supplier /soc@0/rsc@18200000/clock-controller
+abf0000.clock-controller	platform: wait for supplier /soc@0/rsc@18200000/power-controller
+8c0000.geniqup	platform: supplier 100000.clock-controller not ready
+9c0000.geniqup	platform: supplier 100000.clock-controller not ready
+ac0000.geniqup	platform: supplier 100000.clock-controller not ready
+3da0000.iommu	platform: supplier 100000.clock-controller not ready
+a6f8800.usb	platform: supplier 1500000.interconnect not ready
+1c00000.pcie	platform: supplier 100000.clock-controller not ready
+arm-smmu 15000000.iommu: disabling translation
+qcom_scm firmware:scm: failed to set download mode: -1
+reboot: Power down

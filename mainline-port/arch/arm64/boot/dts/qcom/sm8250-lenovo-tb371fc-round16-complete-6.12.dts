@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Lenovo Xiaoxin Pad Pro 12.7 (TB371FC, SM8250 / kona) — Round 16 Complete DTS.
+ *
+ * Stacks strictly add-only on `sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dts`
+ * and closes the final remaining board peripherals plus real driver/DT fixes
+ * validated against stock DT and live Linux 6.12.114 `-M tb371fc` boot:
+ *
+ * 1. Shared KTZ8866 Backlight HWEN Regulator (`backlight_hwen`, TLMM GPIO 54):
+ *    - Fixes `0024-backlight-tb371fc-own-shared-hwen.patch` consumer lookup:
+ *      wires `hwen-supply = <&backlight_hwen>` onto BOTH `&backlight_a` (SE5)
+ *      and `&backlight_b` (SE11), and removes `gpio54` from `&sde_bl_active`.
+ * 2. PS5169 Round 8/9 I2C Soft-Reset (`parade,soft-reset`):
+ *    - Opts `&ps5169_redriver` into stock `0x9d=0x80 -> 10 ms -> 0x9d=0x00`
+ *      soft-reset alongside `parade,fine-tune-lfps-swing`.
+ * 3. SDCC2 microSD Controller (`&sdhc_2` @ `0x8804000`, missing in base..R15):
+ *    - Wires verified stock `vmmc-supply = <&vreg_l9c_2p7>` (PM8150A L9),
+ *      `vqmmc-supply = <&vreg_l6c_2p9>` (PM8150A L6), `cd-gpios` (TLMM 14),
+ *      `redriver-power-gpios` (TLMM 75, `0014-mmc-sdhci-msm`), 4-bit UHS-I
+ *      (SDR12/SDR25/SDR50/DDR50/SDR104, max 201.5 MHz), and SDC2 pinctrl.
+ * 4. Camera Subsystem (`&camss`, `&cci0_i2c0`, MCLK0/MCLK1 pinctrl):
+ *    - Wires `vdda-phy-supply = <&vreg_l5a_0p88>` & `vdda-pll-supply = <&vreg_l9a_1p2>`
+ *      on `&camss`, `cam_mclk0_active` (GPIO 94) on `camera_rear_s5k4h7`,
+ *      `cam_mclk1_active` (GPIO 95) on `camera_front_hi1339`, and rear
+ *      calibration EEPROM (`eeprom_rear: eeprom@50`) on `&cci0_i2c0`.
+ * 5. USB3 Dual-Role Completeness:
+ *    - Declares `maximum-speed = "super-speed-plus"` on `&usb_1_dwc3` matching
+ *      stock `ssusb@a600000/dwc3@a600000`.
+ */
+
+#include "sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dts"
+
+/ {
+	aliases {
+		serial0 = &uart12;
+	};
+
+	backlight_hwen: regulator-backlight-hwen {
+		compatible = "regulator-fixed";
+		regulator-name = "tb371fc-backlight-hwen";
+		pinctrl-names = "default";
+		pinctrl-0 = <&backlight_hwen_default>;
+		gpio = <&tlmm 54 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-boot-on;
+		regulator-always-on;
+		startup-delay-us = <150>;
+	};
+};
+
+&backlight_a {
+	/delete-property/ hwen-gpios;
+	hwen-supply = <&backlight_hwen>;
+};
+
+&backlight_b {
+	hwen-supply = <&backlight_hwen>;
+};
+
+&sde_bl_active {
+	pins = "gpio33", "gpio77", "gpio78";
+};
+
+&ps5169_redriver {
+	parade,soft-reset;
+};
+
+&camss {
+	vdda-phy-supply = <&vreg_l5a_0p88>;
+	vdda-pll-supply = <&vreg_l9a_1p2>;
+};
+
+&cci0_i2c0 {
+	/* Rear camera calibration EEPROM (stock qcom,eeprom0, 8-bit 0xa0 -> 7-bit 0x50). */
+	eeprom_rear: eeprom@50 {
+		compatible = "atmel,24c64";
+		reg = <0x50>;
+		vcc-supply = <&vreg_l5c_1p8>;
+		read-only;
+		status = "disabled";
+	};
+};
+
+&camera_rear_s5k4h7 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cam_mclk0_active>;
+};
+
+&camera_front_hi1339 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cam_mclk1_active>;
+};
+
+&sdhc_2 {
+	status = "okay";
+
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&tb371fc_sdc2_default>, <&tb371fc_sdc2_cd>, <&tb371fc_sdc2_pwr>;
+	pinctrl-1 = <&tb371fc_sdc2_sleep>, <&tb371fc_sdc2_cd>, <&tb371fc_sdc2_pwr>;
+
+	vmmc-supply = <&vreg_l9c_2p7>;
+	vqmmc-supply = <&vreg_l6c_2p9>;
+
+	cd-gpios = <&tlmm 14 GPIO_ACTIVE_HIGH>;
+	redriver-power-gpios = <&tlmm 75 GPIO_ACTIVE_HIGH>;
+
+	bus-width = <4>;
+	max-frequency = <201500000>;
+	sd-uhs-sdr12;
+	sd-uhs-sdr25;
+	sd-uhs-sdr50;
+	sd-uhs-ddr50;
+	sd-uhs-sdr104;
+	no-sdio;
+	no-mmc;
+};
+
+&usb_1_dwc3 {
+	maximum-speed = "super-speed-plus";
+};
+
+&tlmm {
+	backlight_hwen_default: backlight-hwen-default-state {
+		pins = "gpio54";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	cam_mclk0_active: cam-mclk0-active-state {
+		pins = "gpio94";
+		function = "cam_mclk";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_mclk1_active: cam-mclk1-active-state {
+		pins = "gpio95";
+		function = "cam_mclk";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	tb371fc_sdc2_default: tb371fc-sdc2-default-state {
+		clk-pins {
+			pins = "sdc2_clk";
+			drive-strength = <16>;
+			bias-disable;
+		};
+
+		cmd-pins {
+			pins = "sdc2_cmd";
+			drive-strength = <16>;
+			bias-pull-up;
+		};
+
+		data-pins {
+			pins = "sdc2_data";
+			drive-strength = <16>;
+			bias-pull-up;
+		};
+	};
+
+	tb371fc_sdc2_sleep: tb371fc-sdc2-sleep-state {
+		clk-pins {
+			pins = "sdc2_clk";
+			drive-strength = <2>;
+			bias-disable;
+		};
+
+		cmd-pins {
+			pins = "sdc2_cmd";
+			drive-strength = <2>;
+			bias-pull-up;
+		};
+
+		data-pins {
+			pins = "sdc2_data";
+			drive-strength = <2>;
+			bias-pull-up;
+		};
+	};
+
+	tb371fc_sdc2_cd: tb371fc-sdc2-cd-state {
+		pins = "gpio14";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-up;
+	};
+
+	tb371fc_sdc2_pwr: tb371fc-sdc2-pwr-state {
+		pins = "gpio75";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+};
