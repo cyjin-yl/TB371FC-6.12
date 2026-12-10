@@ -213,7 +213,10 @@ def check_profile_identity(nodes, strings, expected_profile):
     if component_only:
         require(nodes[FSA4480_NODE].get("status") == b"disabled\0", "component FSA probe must be isolated")
     else:
-        require(nodes[FSA4480_NODE].get("status") == b"okay\0", "main FSA4480 probe must remain enabled")
+        # DT's omitted status means okay; require the effective main profile
+        # state without inventing an extra property/delta from the R17 baseline.
+        require(nodes[FSA4480_NODE].get("status", b"okay\0") == b"okay\0",
+                "main FSA4480 probe must remain enabled")
     return profile[0], component_only
 
 

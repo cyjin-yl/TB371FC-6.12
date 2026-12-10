@@ -55,7 +55,8 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consum
 `/timer.interrupts` 四项改变；component profile 另允许禁用 FSA4480。
 `build.json` 同时记录 `round17-baseline.dtb`，运行时启动前复核其身份。
 请求的 profile/model 必须与 DTB 中的实际身份精确一致；主 profile 明确要求 FSA4480
-`status = "okay"`，component profile 明确要求 `status = "disabled"`。
+有效状态为 enabled（DT 省略 `status` 即 `okay`），component profile 明确要求
+`status = "disabled"`，不额外改变 baseline 的属性集合。
 保留的 panel 两组 pinctrl（TE GPIO66 与 BL GPIO33/77/78）也必须不变。
 专用 fixture 的 timer 四组中断声明对齐原厂 DT：
 `(1,13,0xff08),(1,14,0xff08),(1,11,0xff08),(1,12,0xff08)`。

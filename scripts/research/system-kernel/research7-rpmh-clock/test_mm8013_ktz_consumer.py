@@ -210,6 +210,13 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             consumer.check_profile_identity(nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"okay\0"),
                                             strings, consumer.COMPONENT_PROFILE)
         self.assertEqual(consumer.check_profile_identity(
+            nodes(consumer.PROFILE, consumer.MODEL, b"okay\0"), strings, consumer.PROFILE),
+            (consumer.PROFILE, False))
+        default_enabled = nodes(consumer.PROFILE, consumer.MODEL, b"okay\0")
+        del default_enabled[consumer.FSA4480_NODE]["status"]
+        self.assertEqual(consumer.check_profile_identity(default_enabled, strings, consumer.PROFILE),
+                         (consumer.PROFILE, False))
+        self.assertEqual(consumer.check_profile_identity(
             nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"disabled\0"), strings,
             consumer.COMPONENT_PROFILE), (consumer.COMPONENT_PROFILE, True))
 
