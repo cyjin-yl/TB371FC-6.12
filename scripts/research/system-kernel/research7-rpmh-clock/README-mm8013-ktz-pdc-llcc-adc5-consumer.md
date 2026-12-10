@@ -69,6 +69,14 @@ PID1 有界枚举实际 `iio:device*`，解析 symlink 后精确核对 IIO `of_n
 `name` 来自 `pdev->name`，只记录实际值，不拿它代替 driver 身份。两个 input 必须实际
 枚举到，两个 label 必须与固定 DT 一致。目录记录、路径、文件和 EOF 都有容量检查。
 
+目录打开使用目标 AArch64 ABI：`O_DIRECTORY=040000`（八进制，即0x4000），
+`O_CLOEXEC=02000000`。依据固定
+[AArch64 fcntl.h](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/arch/arm64/include/uapi/asm/fcntl.h?h=v6.12.114)，
+其完整SHA256为 `6d43602d5db08d4f4acda256ba09009c43b9d93b9283ad9dd75ce7c9dd2b6864`。
+0x10000 在该ABI是 `O_DIRECT`，会令不支持direct I/O的sysfs目录打开失败。
+普通回归测试用实际目录打开函数和不执行I/O的stub核验传出的目标flags，
+避免测试宿主的不同 `O_*` 编码代替guest合同。
+
 ## 每次转换的 IRQ 与静默观察
 
 [SPMI driver](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/spmi/spmi-pmic-arb.c?h=v6.12.114)

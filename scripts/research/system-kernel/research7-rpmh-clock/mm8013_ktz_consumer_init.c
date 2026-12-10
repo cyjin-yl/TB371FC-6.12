@@ -312,6 +312,11 @@ static void observe_llcc_reference(void)
 #define ADC5_QUIET_SAMPLES 10
 #define ADC5_SAMPLE_NS 10000000UL
 #define ADC5_EXPECTED_HWIRQ 0x03100012UL
+/* Linux v6.12.114 arch/arm64/include/uapi/asm/fcntl.h and asm-generic/fcntl.h.
+ * On AArch64, 0x10000 is O_DIRECT; directory opens require 040000 (0x4000).
+ */
+#define ADC5_ARM64_O_DIRECTORY 040000
+#define ADC5_ARM64_O_CLOEXEC 02000000
 _Static_assert(sizeof(unsigned long) == 8, "ADC5 receipt requires AArch64 LP64");
 
 struct adc5_dirent {
@@ -538,7 +543,7 @@ static long adc5_target(const char *dir, const char *leaf, char *raw, char *cano
 static long adc5_dir_open(struct adc5_directory *dir, const char *path)
 {
 	dir->at = dir->used = 0; dir->reads = 0;
-	dir->fd = open_path(path, O_RDONLY | 0x10000 | 0x80000);
+	dir->fd = open_path(path, O_RDONLY | ADC5_ARM64_O_DIRECTORY | ADC5_ARM64_O_CLOEXEC);
 	return dir->fd;
 }
 

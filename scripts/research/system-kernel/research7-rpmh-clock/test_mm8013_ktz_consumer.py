@@ -6,6 +6,8 @@ import copy
 import io
 import json
 import os
+import re
+import subprocess
 import struct
 from pathlib import Path
 import tempfile
@@ -830,6 +832,49 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         path.write_text(self._adc5_trace() if trace is None else trace)
         observed = consumer.validate_adc5_log(self._adc5_serial() if serial is None else serial)
         return consumer.validate_adc5_trace(path, observed)
+
+    def test_adc5_directory_open_uses_target_aarch64_flags(self):
+        # Exercise the actual portable directory-open function with an open_path
+        # stub. This never opens sysfs, invokes guest code, or uses host O_* ABI.
+        # Independent oracle: Linux v6.12.114 arch/arm64/include/uapi/asm/fcntl.h
+        # SHA256 6d43602d5db08d4f4acda256ba09009c43b9d93b9283ad9dd75ce7c9dd2b6864.
+        source = (consumer.HERE / "mm8013_ktz_consumer_init.c").read_text()
+        body = re.search(r"static long adc5_dir_open\([^)]*\)\n\{.*?^\}", source, re.M | re.S)
+        self.assertIsNotNone(body)
+        definitions = "\n".join(re.findall(r"^#define ADC5_ARM64_O_[A-Z_]+[^\n]*", source, re.M))
+        portable = """
+#include <string.h>
+#define O_RDONLY 0
+struct adc5_directory { long fd; unsigned long at, used; unsigned reads; };
+static long captured_flags;
+static const char *captured_path;
+static long open_path(const char *path, long flags)
+{
+    captured_path = path;
+    captured_flags = flags;
+    return 41;
+}
+""" + definitions + "\n" + body.group(0) + """
+int main(void)
+{
+    struct adc5_directory dir = { -1, 9, 11, 3 };
+    if (adc5_dir_open(&dir, "/sys/bus/iio/devices") != 41) return 1;
+    if (strcmp(captured_path, "/sys/bus/iio/devices")) return 2;
+    /* AArch64 DIRECTORY=040000, DIRECT=0200000, CLOEXEC=02000000. */
+    if (captured_flags != (040000 | 02000000)) return 3;
+    if (captured_flags & 0200000) return 4;
+    if (dir.fd != 41 || dir.at || dir.used || dir.reads) return 5;
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path, binary = Path(directory) / "directory-abi.c", Path(directory) / "directory-abi"
+            source_path.write_text(portable)
+            compiled = subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                       str(source_path), "-o", str(binary)], capture_output=True, timeout=30)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr.decode(errors="replace"))
+            result = subprocess.run([str(binary)], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 0, "directory open must use AArch64 DIRECTORY, never DIRECT")
 
     def test_adc5_serial_keeps_dynamic_iio_irq_and_per_conversion_counts(self):
         result = consumer.validate_adc5_log(self._adc5_serial())
