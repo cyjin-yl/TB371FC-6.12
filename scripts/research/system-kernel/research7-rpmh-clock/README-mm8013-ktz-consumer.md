@@ -34,6 +34,10 @@ PID1 在任何 I2C 或 brightness 写入前检查专用 QEMU DT 身份与内核 
 该身份约束用于防止把诊断 initramfs 误用于保留的真机配置；不声称它是安全隔离机制。
 本切片不读取或使用真机私有 dump，不需要重新构建内核、签名模块或取得签名私钥。
 
+独立的 `build --pdc-legacy` profile 进一步消费已有 PDC 软件模型，见
+[PDC legacy consumer](README-mm8013-ktz-pdc-consumer.md)。它有自己的 DT 身份、
+有界链接观察与 MMIO trace 验收，不改变这里两个历史 profile 或其 184 项序列。
+
 ## 可复现构建
 
 在云端隔离目录准备 Linux 6.12.114 的 DTS/include、`dtc`、AArch64 GCC 和 Python 3。
@@ -176,7 +180,7 @@ guard 不会改变实际执行内容。QEMU 先复制为 run 私有目录中的 
 `metadata_request_checks`，不把 25 条 marker 称为实际观测。
 不把生成的 Image、initramfs、DTB、日志、receipt 或 private dump 加入代码仓库。
 [CI](../../../../.github/workflows/mm8013-ktz-consumer.yml) 只执行拒绝错误结果的单元测试和
-两种输入构建；CI 构建通过不表示已完成 QEMU guest 检查。
+main、component、PDC legacy 三种输入构建；CI 构建通过不表示已完成 QEMU guest 检查。
 
 ## 尚未覆盖的边界
 

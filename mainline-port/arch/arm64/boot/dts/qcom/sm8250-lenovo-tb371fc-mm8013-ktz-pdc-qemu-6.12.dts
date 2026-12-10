@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Explicit QEMU legacy-PDC consumer. The launcher selects the unmeasured
+ * reference-version 0x20000; this is not a physical VERSION observation.
+ * Retain the main profile, sealed kernel/modules and CPU-idle restrictions.
+ */
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 PDC legacy QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-legacy-v1";
+	};
+	reserved-memory {
+		/delete-node/ qemu-pdc-shim@90000000;
+	};
+};
+
+&{/soc@0} {
+	/delete-node/ interrupt-controller@90000000;
+	pdc: interrupt-controller@b220000 {
+		compatible = "qcom,sm8250-pdc", "qcom,pdc";
+		reg = <0x0 0x0b220000 0x0 0x30000>,
+		      <0x0 0x17c000f0 0x0 0x60>;
+		qcom,pdc-ranges = <0 480 94>, <94 609 31>,
+				  <125 63 1>, <126 716 12>;
+		#interrupt-cells = <2>;
+		interrupt-parent = <&intc>;
+		interrupt-controller;
+	};
+};

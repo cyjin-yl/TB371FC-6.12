@@ -18,6 +18,7 @@ import lzma
 import os
 from pathlib import Path
 import re
+import resource
 import shutil
 import stat
 import struct
@@ -34,6 +35,16 @@ DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-qemu-6.12.dts"
 COMPONENT_PROFILE = "mm8013-ktz-component-v1"
 COMPONENT_MODEL = "Lenovo TB371FC MM8013 KTZ8866 QEMU component control v1"
 COMPONENT_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-component-qemu-6.12.dts"
+PDC_PROFILE = "mm8013-ktz-pdc-legacy-v1"
+PDC_MODEL = "Lenovo TB371FC MM8013 KTZ8866 PDC legacy QEMU consumer v1"
+PDC_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-qemu-6.12.dts"
+PDC_NODE = "/soc@0/interrupt-controller@b220000"
+PDC_OLD_NODE = "/soc@0/interrupt-controller@90000000"
+PDC_SHIM_NODE = "/reserved-memory/qemu-pdc-shim@90000000"
+PDC_MARKER = "TB371FC_PDC_LEGACY_V1 "
+PDC_REFERENCE_VERSION = 0x20000
+PDC_TRACE_MAX_BYTES = 64 * 1024 * 1024
+PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL, PDC_PROFILE: PDC_MODEL}
 FSA4480_NODE = "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42"
 INITRD_SHA = "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270"
 IMAGE_XZ_SHA = "4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede"
@@ -281,11 +292,11 @@ def effective_status(nodes, name):
 
 def check_profile_identity(nodes, strings, expected_profile):
     profile = strings(nodes["/chosen"]["tb371fc,qemu-consumer-profile"])
-    require(profile in ([PROFILE], [COMPONENT_PROFILE]), "profile marker differs")
+    require(len(profile) == 1 and profile[0] in PROFILE_MODELS, "profile marker differs")
     require(expected_profile is None or profile == [expected_profile],
             f"requested profile {expected_profile} differs from DTB profile {profile[0]}")
     component_only = profile == [COMPONENT_PROFILE]
-    require(strings(nodes["/"]["model"]) == [COMPONENT_MODEL if component_only else MODEL],
+    require(strings(nodes["/"]["model"]) == [PROFILE_MODELS[profile[0]]],
             "consumer model identity differs")
     fsa_status = effective_status(nodes, FSA4480_NODE)
     if component_only:
@@ -294,6 +305,90 @@ def check_profile_identity(nodes, strings, expected_profile):
         # DT's omitted status means okay; every ancestor must also enable it.
         require(fsa_status == "enabled", "main FSA4480 probe must remain enabled")
     return profile[0], component_only
+
+
+def pdc_comparison_nodes(nodes, before, strings):
+    """Normalize only the proved PDC node replacement and its typed references.
+
+    Every other node/property still participates in the existing exact diff.
+    This does not grant arbitrary phandle renumbering or IRQ/topology changes.
+    """
+    require(set(before) - set(nodes) == {PDC_OLD_NODE, PDC_SHIM_NODE} and
+            set(nodes) - set(before) == {PDC_NODE}, "PDC node replacement differs")
+    pack = lambda *values: struct.pack(">" + "I" * len(values), *values)
+    props, old = nodes[PDC_NODE], before[PDC_OLD_NODE]
+    require(old.get("reg") == pack(0, 0x808c0000, 0, 0x30000, 0, 0x17c000f0, 0, 0x60) and
+            before[PDC_SHIM_NODE].get("reg") == pack(0, 0x808c0000, 0, 0x30000) and
+            before[PDC_SHIM_NODE].get("no-map") == b"", "unexpected baseline PDC shim")
+    require(strings(props.get("compatible", b"")) == ["qcom,sm8250-pdc", "qcom,pdc"],
+            "PDC compatible differs")
+    require(props.get("reg") == pack(0, 0x0b220000, 0, 0x30000, 0, 0x17c000f0, 0, 0x60),
+            "PDC must use the two actual model windows")
+    require(props.get("qcom,pdc-ranges") == pack(0, 480, 94, 94, 609, 31, 125, 63, 1, 126, 716, 12),
+            "PDC pin/SPI ranges differ")
+    require(props.get("#interrupt-cells") == pack(2) and props.get("interrupt-controller") == b"",
+            "PDC IRQ domain shape differs")
+    require(effective_status(nodes, PDC_NODE) == "enabled", "PDC must be enabled")
+    require(set(props) == set(old), "PDC properties changed beyond reg/phandle")
+    def unique_phandles(tree):
+        result = {}
+        for name, values in tree.items():
+            if "phandle" not in values:
+                continue
+            require(len(values["phandle"]) == 4, "malformed phandle")
+            value = struct.unpack(">I", values["phandle"])[0]
+            require(value not in (0, 0xffffffff) and value not in result, "duplicate or invalid phandle")
+            result[value] = name
+        return result
+    unique_phandles(before)
+    phandles = unique_phandles(nodes)
+    old_id, new_id = struct.unpack(">I", old["phandle"])[0], struct.unpack(">I", props["phandle"])[0]
+    require(new_id != 0 and phandles[new_id] == PDC_NODE, "PDC phandle differs")
+    require(len(props["interrupt-parent"]) == 4 and
+            "arm,gic-v3" in strings(nodes[phandles[struct.unpack(">I", props["interrupt-parent"])[0]]]
+                                     .get("compatible", b"")), "PDC parent must remain the GIC")
+    spmi = [n for n, p in nodes.items() if "qcom,spmi-pmic-arb" in strings(p.get("compatible", b""))]
+    tlmm = [n for n, p in nodes.items() if "qcom,sm8250-pinctrl" in strings(p.get("compatible", b""))]
+    require(len(spmi) == len(tlmm) == 1, "PDC consumers differ")
+    require(nodes[spmi[0]].get("interrupts-extended") == pack(new_id, 1, 4),
+            "SPMI must retain PDC pin1 level-high")
+    require(nodes[tlmm[0]].get("wakeup-parent") == pack(new_id) and
+            nodes[tlmm[0]].get("post-init-providers") == pack(new_id), "TLMM PDC references differ")
+    normalized = {n: dict(p) for n, p in nodes.items()}
+    if old_id != new_id:
+        for name, p in normalized.items():
+            for key in ("interrupt-parent", "wakeup-parent", "post-init-providers"):
+                if key in p:
+                    raw = p[key]
+                    require(len(raw) % 4 == 0, "unaligned phandle property")
+                    cells = list(struct.unpack(">" + "I" * (len(raw) // 4), raw))
+                    p[key] = pack(*(old_id if x == new_id else x for x in cells))
+            if "interrupts-extended" in p:
+                raw = p["interrupts-extended"]
+                require(len(raw) % 4 == 0, "unaligned extended IRQ property")
+                cells = list(struct.unpack(">" + "I" * (len(raw) // 4), raw))
+                at = 0
+                while at < len(cells):
+                    provider = phandles.get(cells[at])
+                    require(provider is not None, "unknown extended IRQ provider")
+                    width = struct.unpack(">I", nodes[provider]["#interrupt-cells"])[0]
+                    require(at + width + 1 <= len(cells), "truncated extended IRQ spec")
+                    if cells[at] == new_id:
+                        cells[at] = old_id
+                    at += width + 1
+                p["interrupts-extended"] = pack(*cells)
+        normalized[PDC_NODE]["phandle"] = old["phandle"]
+    normalized[PDC_OLD_NODE] = normalized.pop(PDC_NODE)
+    normalized[PDC_OLD_NODE]["reg"] = old["reg"]
+    require(normalized[PDC_OLD_NODE] == old, "PDC property/reference changed beyond its main base")
+    normalized[PDC_SHIM_NODE] = dict(before[PDC_SHIM_NODE])
+    return normalized, {"node": PDC_NODE, "removed_nodes": [PDC_OLD_NODE, PDC_SHIM_NODE],
+                        "main_base": 0x0b220000, "main_bytes": 0x30000,
+                        "spi_type_base": 0x17c000f0, "spi_type_bytes": 0x60,
+                        "spmi_node": spmi[0], "spmi_pdc_pin": 1, "spmi_parent_spi": 481,
+                        "spmi_parent_intid": 513, "tlmm_node": tlmm[0],
+                        "reference_version": PDC_REFERENCE_VERSION,
+                        "physical_version_observed": False, "spi_type_window_consumed": False}
 
 
 def check_dtb(path, baseline=None, expected_profile=None):
@@ -318,13 +413,17 @@ def check_dtb(path, baseline=None, expected_profile=None):
                 f"Linux logical adapter {bus} no longer maps to the intended hardware SE")
         require(nodes[parent].get("status", b"okay\0") == b"okay\0" and
                 nodes[node].get("status", b"okay\0") == b"okay\0", "consumer or bus disabled")
-    delta, timer_cell_delta = [], []
+    delta, timer_cell_delta, pdc_contract = [], [], None
+    require(profile != PDC_PROFILE or baseline is not None, "PDC profile requires its baseline DTB")
     if baseline:
         before, _ = read_dtb(baseline)
-        require(before.keys() == nodes.keys(), "unexpected DT node inventory change")
+        compared = nodes
+        if profile == PDC_PROFILE:
+            compared, pdc_contract = pdc_comparison_nodes(nodes, before, strings)
+        require(before.keys() == compared.keys(), "unexpected DT node inventory change")
         for name in before:
-            for key in before[name].keys() | nodes[name].keys():
-                if before[name].get(key) != nodes[name].get(key):
+            for key in before[name].keys() | compared[name].keys():
+                if before[name].get(key) != compared[name].get(key):
                     delta.append((name, key))
         allowed = {("/", "model"), ("/chosen", "tb371fc,qemu-consumer-profile"),
                    (gate, "status"), ("/timer", "interrupts")}
@@ -335,7 +434,7 @@ def check_dtb(path, baseline=None, expected_profile=None):
         timer_cell_delta = [(i, old, new) for i, (old, new) in
                             enumerate(zip(old_timer_irqs, timer_irqs)) if old != new]
         require(timer_cell_delta == [(10, 10, 12)], "only HYP PPI10 to PPI12 may change; retain existing flags")
-    return {"hwen": hwen, "semantic_delta": sorted(delta), "pdc_ram_shim_retained": True,
+    result = {"hwen": hwen, "semantic_delta": sorted(delta), "pdc_ram_shim_retained": profile != PDC_PROFILE,
             "physical_gpio_or_irq_timing_verified": False, "fsa4480_probe_isolated": component_only,
             "hyp_timer_ppi": 12, "timer_declaration_source_sha256": STOCK_TIMER_PROPERTY_SHA,
             "timer_node": timers[0][0], "timer_interrupt_cells": list(timer_irqs),
@@ -343,13 +442,18 @@ def check_dtb(path, baseline=None, expected_profile=None):
             "timer_cell_delta": timer_cell_delta,
             "hyp_timer_qom_observed": False,
             "typec_qualified": False, "default_board_profile_qualified": False}
+    if pdc_contract is not None:
+        result["pdc_reference"] = pdc_contract
+    return result
 
 
 def build(args):
     out = output_dir(args.output)
-    profile = COMPONENT_PROFILE if args.component_only else PROFILE
-    model = COMPONENT_MODEL if args.component_only else MODEL
-    dts = COMPONENT_DTS if args.component_only else DTS
+    pdc_legacy = getattr(args, "pdc_legacy", False)
+    require(not (pdc_legacy and args.component_only), "PDC and component profiles are exclusive")
+    profile = PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
+    model = PROFILE_MODELS[profile]
+    dts = PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
     record = {"profile": profile, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": []}
     def run(name, command, env=None):
@@ -377,7 +481,8 @@ def build(args):
         require(sha(ktz) == KTZ_SHA and b"failed to enable shared HWEN gate" in ktz and
                 b"devm_regulator_get_enable_optional" in ktz, "sealed KTZ module lacks the genuine supplier path")
         require(len(expected_modules) == 15, "unexpected sealed module cohort")
-        run("compile-init", [args.cc, *args.cc_arg, "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
+        run("compile-init", [args.cc, *args.cc_arg, *(["-DCONSUMER_PDC_LEGACY=1"] if pdc_legacy else []),
+                             "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
                              f'-DCONSUMER_PROFILE="{profile}"', f'-DCONSUMER_MODEL="{model}"',
                              "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-pie",
                              "-nostdlib", "-static", "-no-pie", "-Wl,--build-id=none", "-Wl,-e,_start",
@@ -466,6 +571,134 @@ def validate_run_log(text):
     """Only a real boot banner plus the complete marker stream is a run pass."""
     require(BOOT_BANNER in text, "Linux boot banner not observed; marker-only logs are parser fixtures")
     return validate_log(text)
+
+
+def pdc_expected_steps():
+    return [("pdc-driver-link", 1), ("pdc-of-node", 1),
+            ("spmi-driver-link", 1), ("spmi-of-node", 1), ("complete", 0)]
+
+
+def validate_pdc_log(text):
+    rows = []
+    for line in text.splitlines():
+        if PDC_MARKER not in line:
+            continue
+        match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)",
+                             line.split(PDC_MARKER, 1)[1])
+        require(match is not None, "malformed or failing PDC guest marker")
+        name, actual, expected = match.groups()
+        require(int(actual) == int(expected), "PDC guest observation failed: " + name)
+        rows.append((name, int(actual)))
+    require(rows == pdc_expected_steps(), "missing, duplicated or reordered PDC observations")
+    return {"pdc_link_checks": 4, "pdc_metadata_checks": 1, "pdc_checks": len(rows),
+            "pdc_links_observed": True, "pdc_irq_delivery_verified": False,
+            "physical_pdc_wake_verified": False}
+
+
+def read_pdc_trace(path):
+    """Bound reads and describe the whole trace, including a failed run's log."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "PDC trace must be a regular file")
+        raw = stream.read(PDC_TRACE_MAX_BYTES + 1)
+    require(len(raw) <= PDC_TRACE_MAX_BYTES, "PDC trace exceeds the file budget")
+    return raw, {"sha256": sha(raw), "bytes": len(raw),
+                 "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
+                 "ends_with_newline": raw.endswith(b"\n"), "max_bytes": PDC_TRACE_MAX_BYTES}
+
+
+def validate_pdc_trace(path, file_limit=None):
+    """Verify the current model/6.12 legacy access contract, not silicon wake.
+
+    Trace writes precede the callback's return; this result is accepted only
+    together with the same successful guest's links, boot and 184 checks.
+    """
+    raw, trace_identity = read_pdc_trace(path)
+    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
+    require(0 < len(raw) < limit, "PDC trace missing, empty or size-limited")
+    require(raw.endswith(b"\n"), "PDC trace has an incomplete final line")
+    events, shutdown_lines = [], []
+    pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
+                         r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) "
+                         r"name 'qcom-pdc-registers'")
+    for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+        require(len(line) <= 4096, "PDC trace line exceeds the bounded format")
+        require("qcom-pdc:" not in line, "PDC model reported an unsupported access")
+        require("name 'qcom-pdc-spi-config'" not in line,
+                "SPI-type window access is outside this mainline consumer contract")
+        if "qemu_system_shutdown_request" in line:
+            require(line == "qemu_system_shutdown_request reason=6",
+                    "PDC trace must end in a guest-shutdown request")
+            shutdown_lines.append(number)
+        if "name 'qcom-pdc-registers'" not in line:
+            continue
+        match = pattern.fullmatch(line)
+        require(match is not None, "unrecognized PDC trace event format")
+        op, cpu, address, value, size = match.groups()
+        cpu, address, value, size = int(cpu), int(address, 16), int(value, 16), int(size)
+        require(0 <= cpu < 8 and size == 4 and value <= 0xffffffff,
+                "PDC evidence must be aligned DWORD accesses from a guest CPU")
+        require(address % 4 == 0, "unaligned PDC trace access")
+        events.append((op, cpu, address, value, number))
+        require(len(events) <= 4096, "PDC trace event budget exceeded")
+    require(len(events) >= 277, "PDC initialization trace is incomplete")
+    require(events[0][0] == "read" and events[0][2:4] == (0x0b221000, PDC_REFERENCE_VERSION),
+            "PDC reference VERSION read is absent or incorrect")
+    # Fresh legacy-model reset clears banks. Mainline disables each mapped pin.
+    for pin in range(138):
+        read, write = events[1 + pin * 2:3 + pin * 2]
+        address = 0x0b220010 + (pin // 32) * 4
+        require(read[0] == "read" and write[0] == "write" and read[1] == write[1] and
+                read[2:4] == write[2:4] == (address, 0),
+                "PDC initial legacy-bank disable sequence differs at pin " + str(pin))
+    reads, type_line, enable_line = {}, None, None
+    for op, cpu, address, value, line in events[277:]:
+        offset = address - 0x0b220000
+        if offset == 0x1000:
+            require(op == "read" and value == PDC_REFERENCE_VERSION, "unexpected PDC VERSION access")
+        elif 0x10 <= offset <= 0x20:
+            require(offset != 0x20 or not value & ~0x3ff, "out-of-range PDC enable bits")
+        elif 0x110 <= offset <= 0x334:
+            require(value in (0, 2, 4, 6, 7), "unsupported PDC trigger encoding")
+        else:
+            raise ValueError("unexpected PDC register offset in trace")
+        if op == "read":
+            reads[(cpu, address)] = value
+            continue
+        previous = reads.pop((cpu, address), None)
+        require(previous is not None, "PDC write lacks its guest read/modify/write observation")
+        if address == 0x0b220114 and value == ((previous & ~7) | 4):
+            type_line = line
+        if (address == 0x0b220010 and type_line is not None and
+                not previous & 2 and value == (previous | 2)):
+            enable_line = line
+    require(type_line is not None and enable_line is not None,
+            "SPMI PDC pin1 type/enable transition was not observed")
+    require(len(shutdown_lines) == 1 and shutdown_lines[0] > events[-1][4],
+            "PDC trace lacks a unique guest-shutdown tail after its final PDC access")
+    return {"trace": trace_identity, "pdc_mmio_events": len(events),
+            "guest_shutdown_trace_line": shutdown_lines[0], "trace_file_limit_bytes": limit,
+            "pdc_initial_disable_pins": 138, "pdc_reference_version": PDC_REFERENCE_VERSION,
+            "pdc_version_observed_on_physical_device": False,
+            "spmi_pin1_type_line": type_line, "spmi_pin1_enable_line": enable_line,
+            "pdc_model_initialization_observed": True, "spmi_pdc_configuration_observed": True,
+            "pdc_spi_type_window_consumed": False, "pdc_irq_delivery_verified": False}
+
+
+def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None):
+    require(profile in PROFILE_MODELS, "unknown runtime profile")
+    result = validate_run_log(text)
+    if profile == PDC_PROFILE:
+        links = validate_pdc_log(text)
+        require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
+        trace = validate_pdc_trace(pdc_trace, pdc_trace_limit)
+        result.update(links, pdc_mmio=trace, pdc_ram_shim_retained=False)
+    return result
+
+
+def pdc_trace_file_limit():
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    return min([PDC_TRACE_MAX_BYTES] + [x for x in (soft, hard) if x != resource.RLIM_INFINITY])
 
 
 def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_raw=None,
@@ -570,7 +803,9 @@ def verify_snapshots(snapshots):
                 "launch artifact bytes changed: " + name)
 
 
-def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None):
+def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None):
+    require(profile in PROFILE_MODELS, "unsupported command profile")
+    require((pdc_trace is not None) == (profile == PDC_PROFILE), "PDC profile requires its own trace output")
     # Bind the supplied QEMU-only DT to the stock-declared route. This is
     # the model's existing default, not the retained mainline fixture's PPI10.
     machine = ("tb371fc,hyp-timer-ppi=12,geni-i2c-enabled=on,ctn730-reference=on,ktz8866-reference=on,"
@@ -593,7 +828,12 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None):
             "-global", "qcom-sm8250-geni-hs.enabled-reference=on",
             "-global", "mm8013-reference.raw-samples=", "-display", "none", "-serial", "stdio",
             "-monitor", "none", "-no-reboot"]
-    if diagnostic_log:
+    if profile == PDC_PROFILE:
+        argv += ["-global", "qcom-pdc.reference-version=0x20000", "-d",
+                 "unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
+                 "trace:qemu_system_shutdown_request",
+                 "-D", str(pdc_trace)]
+    elif diagnostic_log:
         argv += ["-d", "unimp,guest_errors", "-D", str(diagnostic_log)]
     return argv
 
@@ -619,6 +859,7 @@ def run_guest(args):
               "host_hardware_forwarding": False}
     snapshots = {}
     executable = None
+    pdc_trace = None
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -629,7 +870,7 @@ def run_guest(args):
         build_record = json.loads((artifacts / "build.json").read_text())
         require(build_record.get("build_completed") is True, "successful separate build record required")
         profile = build_record["profile"]
-        require(profile in (PROFILE, COMPONENT_PROFILE), "build profile identity differs")
+        require(profile in PROFILE_MODELS, "build profile identity differs")
         record["profile"] = profile
         launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
         for name in launch_names:
@@ -656,9 +897,10 @@ def run_guest(args):
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
                                           expected_profile=profile)
+        pdc_trace = out / "pdc-mmio.log" if profile == PDC_PROFILE else None
         validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
                                  out / "qemu.log" if args.diagnostics else None,
-                                 artifact_paths=artifact_paths)
+                                 artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace)
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
         inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
@@ -669,18 +911,26 @@ def run_guest(args):
                       launch_binding=("QEMU executable and launch artifacts execute through "
                                       "/proc/self/fd descriptors passed with pass_fds; "
                                       "run-private copies retain the verified inodes"))
+        process_options = {}
+        if profile == PDC_PROFILE:
+            limit = pdc_trace_file_limit()
+            require(limit > 0, "existing file-size limit does not permit a PDC trace")
+            process_options["preexec_fn"] = lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+            record["pdc_trace_file_limit_bytes"] = limit
+            record["pdc_model_source"] = identity(qemu_source / "hw/intc/qcom-pdc.c")
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
             result = subprocess.run(argv, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout,
-                                    pass_fds=inherited_fds)
+                                    pass_fds=inherited_fds, **process_options)
         record["qemu_exit_code"] = result.returncode
         verify_snapshots({"qemu": executable})
         record["qemu_binary_unchanged"] = executable["identity"] == record["qemu"]
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
-        record.update(validate_run_log((out / "serial.log").read_text(errors="replace")))
+        record.update(validate_profile_run((out / "serial.log").read_text(errors="replace"), profile, pdc_trace,
+                                           record.get("pdc_trace_file_limit_bytes")))
     except subprocess.TimeoutExpired as exc:
         record["error"] = f"QEMU deadline exceeded after {args.timeout} seconds; no completion accepted"
         raise ValueError(record["error"]) from exc
@@ -688,6 +938,11 @@ def run_guest(args):
         record["error"] = str(exc)
         raise
     finally:
+        if pdc_trace is not None:
+            try:
+                _, record["pdc_trace_artifact"] = read_pdc_trace(pdc_trace)
+            except (OSError, ValueError) as exc:
+                record["pdc_trace_artifact"] = {"error": str(exc)}
         if (out / "serial.log").exists():
             record["serial"] = identity(out / "serial.log")
             serial = (out / "serial.log").read_text(errors="replace")
@@ -710,7 +965,9 @@ def main():
     p.add_argument("--cc", default="aarch64-linux-gnu-gcc")
     p.add_argument("--cc-arg", action="append", default=[])
     p.add_argument("--cpp", default="cpp")
-    p.add_argument("--component-only", action="store_true", help="explicit FSA4480-disabled comparison, never full-board acceptance")
+    profile_group = p.add_mutually_exclusive_group()
+    profile_group.add_argument("--component-only", action="store_true", help="explicit FSA4480-disabled comparison, never full-board acceptance")
+    profile_group.add_argument("--pdc-legacy", action="store_true", help="explicit legacy PDC model consumer; no physical version or wake qualification")
     p.add_argument("--output", type=Path, required=True)
     p.set_defaults(func=build)
     p = sub.add_parser("run")

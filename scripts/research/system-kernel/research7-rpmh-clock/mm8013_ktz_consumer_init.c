@@ -23,6 +23,9 @@ typedef unsigned long usize;
 #define CONSUMER_PROFILE "mm8013-ktz-v1"
 #define CONSUMER_MODEL "Lenovo TB371FC MM8013 KTZ8866 QEMU consumer v1"
 #endif
+#ifndef CONSUMER_PDC_LEGACY
+#define CONSUMER_PDC_LEGACY 0
+#endif
 
 struct timespec { long sec, nsec; };
 struct utsname { char sysname[65], nodename[65], release[65],
@@ -164,6 +167,70 @@ static void require_text(const char *step, const char *path, const char *text)
 	long n = read_file(path, buf, sizeof(buf));
 	check(step, n >= 0 && equal(buf, text), 1);
 }
+
+#if CONSUMER_PDC_LEGACY
+static void pdc_check(const char *step, long actual, long expected)
+{
+	output("TB371FC_PDC_LEGACY_V1 step="); output(step);
+	output(" actual="); number(actual);
+	output(" expected="); number(expected); output("\n");
+	if (actual != expected) {
+		output("TB371FC_PDC_LEGACY_V1 FAIL\n");
+		poweroff();
+	}
+}
+
+static int pdc_link_has_suffix(const char *path, const char *suffix)
+{
+	char target[256];
+	usize needed = length(suffix);
+	/* AArch64 readlinkat: no device getter, probe or register access. */
+	long n = S4(78, AT_FDCWD, path, target, sizeof(target));
+	/* readlinkat does not append NUL; a full buffer may be truncated. */
+	if (n <= 0 || (usize)n >= sizeof(target) || (usize)n < needed)
+		return 0;
+	for (usize i = 0; i < needed; i++)
+		if (target[(usize)n - needed + i] != suffix[i]) return 0;
+	return 1;
+}
+
+static void observe_pdc_legacy(void)
+{
+	static const struct {
+		const char *step, *path, *suffix;
+	} links[] = {
+		{"pdc-driver-link",
+		 "/sys/bus/platform/devices/b220000.interrupt-controller/driver",
+		 "/bus/platform/drivers/qcom_pdc"},
+		{"pdc-of-node",
+		 "/sys/bus/platform/devices/b220000.interrupt-controller/of_node",
+		 "/firmware/devicetree/base/soc@0/interrupt-controller@b220000"},
+		{"spmi-driver-link",
+		 "/sys/bus/platform/devices/c440000.spmi/driver",
+		 "/bus/platform/drivers/spmi_pmic_arb"},
+		{"spmi-of-node",
+		 "/sys/bus/platform/devices/c440000.spmi/of_node",
+		 "/firmware/devicetree/base/soc@0/spmi@c440000"},
+	};
+	int matches[sizeof(links) / sizeof(links[0])] = {0};
+	/* At most three seconds of requested guest sleep, also host-bounded.
+	 * Links may appear before probe completion. These observations neither
+	 * lock binding state nor establish IRQ delivery; the host must combine
+	 * them with this run's PDC MMIO trace and complete consumer sequence.
+	 */
+	for (unsigned attempt = 0; attempt < 300; attempt++) {
+		int all = 1;
+		for (usize i = 0; i < sizeof(links) / sizeof(links[0]); i++) {
+			matches[i] = pdc_link_has_suffix(links[i].path, links[i].suffix);
+			all &= matches[i];
+		}
+		if (all) break;
+		delay();
+	}
+	for (usize i = 0; i < sizeof(links) / sizeof(links[0]); i++)
+		pdc_check(links[i].step, matches[i], 1);
+}
+#endif
 
 static long read_number(const char *path)
 {
@@ -309,6 +376,9 @@ __attribute__((noreturn)) void _start(void)
 	check("aarch64", equal(u.machine, "aarch64"), 1);
 	require_text("qemu-profile", "/sys/firmware/devicetree/base/chosen/tb371fc,qemu-consumer-profile", CONSUMER_PROFILE);
 	require_text("qemu-model", "/sys/firmware/devicetree/base/model", CONSUMER_MODEL);
+#if CONSUMER_PDC_LEGACY
+	observe_pdc_legacy();
+#endif
 	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
 	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
 	require_text("mm-node-name", "/sys/bus/i2c/devices/3-0055/name", "mm8013\n");
@@ -330,6 +400,9 @@ __attribute__((noreturn)) void _start(void)
 	check("mm-still-unknown", read_register(mm, 0x55, 0x06, 2, &unused), -ENXIO);
 	batid_unknown(mm);
 	S1(57, mm); S1(57, a); S1(57, b);
+#if CONSUMER_PDC_LEGACY
+	pdc_check("complete", 0, 0);
+#endif
 	check("complete", 0, 0);
 	poweroff();
 }
