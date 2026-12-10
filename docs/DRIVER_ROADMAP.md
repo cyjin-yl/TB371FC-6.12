@@ -1,5 +1,98 @@
 # TB371FC driver roadmap: reuse upstream code, close board gaps
 
+## 2026-12-11：以完整硬件模型支撑 Linux 与 macOS 并行适配
+
+三个仓库共用 [QEMU 硬件契约](https://github.com/cyjin-yl/qemu-tb371fc/blob/tb371fc/tb371fc/docs/cross-project-hardware-contract.md)
+作为硬件语义、资料来源和跨系统验证的规范入口。
+本仓库负责 Linux 的 DTS、binding、驱动接入和发行版集成；
+QEMU 负责板上设备的软件模型；UniXNU 负责 XNU/IOKit 与 macOS 的系统集成。
+共享硬件事实和可重复输入，各系统分别提供自己的运行结果。
+本节更新后续执行方向；下文旧日期、旧构建位置和既有验收均保留为历史。
+
+### 完整模拟的实现目标
+
+“完整”指逐步覆盖目标板软件可观察的硬件行为：寄存器访问、状态转换、
+clock/reset/power 依赖、总线字节、DMA/IOMMU、IRQ、固件交互和恢复语义。
+每个设备明确已实现的范围、仍未知的行为和依据；尚未覆盖的部分仍是缺口。
+只有完成实际状态转换才能产生数据、完成位、fence 或中断。
+对当前模型不支持的操作明确报错或保留未完成状态，禁止构造正常结果。
+板级运行使用专用 TB371FC 构建、TCG 和仓库规定的启动 guard。
+图形与其他外设均由软件模拟；不得接入宿主 GPU/Vulkan、VFIO、host USB、
+宿主物理磁盘或其他硬件转发作为通过路径。
+数字时序假设须单列；完成这一目标不自动证明周期精确、模拟电路或真实功耗。
+
+### Linux 下一段接入：复用 MM8013 与双 KTZ8866
+
+[Round 17](research/2026-12-09/README-round17-pm-domains-and-full-9-bus-qemu-probe.md)
+固定了当时的 QEMU artifact、overlay、内核和回执，其 MM8013 未建模、
+KTZ8866 未绑定结论继续有效，不能用后来新增的模型追认该轮通过。
+后续应选择包含下列既有实现的明确 QEMU revision，再生成独立的 Linux 集成结果。
+
+| 接入项 | 应复用的模型契约 | Linux 需要完成的对应工作 |
+| --- | --- | --- |
+| MM8013 / GENI SE3 | [GENI SE3 与 MM8013](https://github.com/cyjin-yl/qemu-tb371fc/blob/tb371fc/tb371fc/docs/geni-i2c-mm8013.md)：真实 I2C 字节、little-endian word、repeated START、FIFO/SE-DMA 与 SMMU | 核对板级节点、实际 binding、寄存器读取与错误传播；验证 Linux 单位/符号转换与模型原始字的对应 |
+| 双 KTZ8866 / SE5、SE11 | [KTZ8866 数字端点](https://github.com/cyjin-yl/qemu-tb371fc/blob/tb371fc/tb371fc/docs/ktz8866-reference.md)：两个独立端点、共享 GPIO54 HWEN、寄存器锁存与复位 | 接好真实 pinctrl/supply 依赖，分别证明两端绑定、写入、readback 与亮度码锁存，继续检查 panel 的后续依赖 |
+
+这两个 profile 均按各自契约显式启用；它们的默认关闭行为保持独立可辨认。
+MM8013 未提供的 raw sample 必须保留 NACK，不能填入看似合理的 SOC、温度或电压。
+控制读回 UNKNOWN 与总线读取失败是两种结果，驱动不得将后者包装成有效测量。
+合成样本只验证转换与传输；真实采样仅对其采集时刻和条件有效。
+电量计能被读取，不等于充电器、热保护或电池动态已建模。
+
+KTZ8866 必须由 guest 的有效 GPIO54 输出、OE/mux 与 VIN 条件共同取得 HWEN。
+遵守契约的 150 微秒上电稳定时间，不能由 observer 提前置 ready 或补写寄存器。
+当前 profile 的虚拟 VIN 是显式数字供电假设；Linux supply graph 仍须独立解决。
+不得为消除 probe defer 填入 dummy supply 或悬空 phandle。
+两颗芯片的寄存器银行与已确认写入分别核对，不能将一端结果镜像成另一端通过。
+readback、锁存亮度码、backlight 注册和 panel probe 分开记录；
+它们均不能替代 DSI 包、DSC、实际 scanout、物理亮度或 LCD bias 的验证。
+
+### 接入验证顺序与错误边界
+
+1. 固定 QEMU source/binary、Linux Image/config/modules、DTB、initramfs/rootfs 与固件身份，
+   检查所选 profile 实际存在，并核对可复现的构建与启动命令。
+2. 先验证 adapter、端点与 driver binding，再验证端到端传输和消费端 readback。
+   模块加载成功、设备节点存在和 probe 返回成功分别保留其有限含义。
+3. 对已定义的缺失样本、错误地址、传输取消、clock loss 与 reset，
+   核对 Linux 错误返回、GENI 状态和端点状态；失败不能产生伪造的成功数据或完成 IRQ，
+   错误 IRQ 按各自硬件合同验证。
+4. 区分控制器复位、端点掉电、软件复位和整机复位：
+   按各模型契约保留已确认写入或恢复默认值，不能统一清零后宣称一致。
+5. 新运行记录实际覆盖项、失败项与未运行项；通过条件由独立来源或真机观察支持。
+   Linux 与测试同时复制同一张模型常量表，只能证明内部一致。
+
+同一套正常事务和生命周期向量可供 XNU 复用，Linux 与 XNU 各自提供消费端结果。
+QEMU 组件测试、Linux guest 集成、XNU guest 集成和物理平板验证分别计数。
+Android dump 中的 driver binding 是来源证据，不是 Linux/macOS 功能验收。
+本节没有新增运行，也不向 [native acceptance ledger](research/2026-11-23/acceptance.md)
+增加 passed；Round 17 和旧 ledger 的状态及证据边界均保持原样。
+
+### 板级身份与二进制来源
+
+对照以设备路径、MMIO 窗口、控制器实例、总线地址及父级连接为主键。
+DT phandle 是当前编译产物内的引用编号，不能跨 DTB 按数字直接配对。
+I2C adapter 编号随系统枚举变化，同地址的双背光也必须按所属 SE 区分。
+GIC SPI/硬件中断号与 Linux 分配的虚拟 IRQ 分开记录，并保留 interrupt-parent、
+trigger 和路由；数字不相等本身不能证明硬件接错。
+
+datasheet、Lenovo 公开包、上游/下游源码、近缘 SoC 和真机二进制分别标注来源。
+反汇编结论绑定设备/build、文件摘要、符号或偏移、读取范围与推导过程；
+同厂、同 SoC、相似函数或字符串不能自动升级为本机硬件事实。
+遵守 [SOURCE_PROVENANCE](SOURCE_PROVENANCE.md)，保留冲突与不确定项，
+确认权限与来源后再采集所需驱动、内核或固件，避免无关个人数据。
+原厂/Apple 二进制、私有 dump、反编译数据库、原始日志和运行回执放在仓库外。
+仓库保留源码、接口说明、可复现测试及公开资料引用；历史归档继续按原边界解读。
+
+### 云端执行与协同交付
+
+开发、交叉编译、镜像组装和 QEMU 测试均在已授权云端或 CI 执行。
+PVE 及其 VM/容器只承担薄层基础设施，不作为替代开发、构建或仿真环境。
+平板承担经授权的资料采集和物理对照验证；云端结果不自动触发刷写或重启。
+每个切片通过既有协调入口登记 owner、修改文件、依赖 revision 与验收范围，
+先复用其他 owner 已完成的模型，再提交 Linux binding/driver 的最小接入改动。
+PR 列出依赖、实际验证和剩余阻塞；统一协调入口使用相关 PR 的讨论。
+
+
 Original roadmap record: **2026-11-24, Asia/Shanghai**. Project evidence baseline:
 `ec42c48405eb3966ca2539e53d96d02a5e725059`.
 
