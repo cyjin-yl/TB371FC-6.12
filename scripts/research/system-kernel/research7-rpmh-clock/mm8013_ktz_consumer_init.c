@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Freestanding AArch64 PID1 for the explicit mm8013-ktz-v1 QEMU profile.
+ * Reuses the sealed Round 17 kernel and signed KTZ module. No battery
+ * samples or battery identity are invented. This is not a tablet init.
+ */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long usize;
+
+#define AT_FDCWD (-100)
+#define O_RDONLY 0
+#define O_WRONLY 1
+#define O_RDWR 2
+#define I2C_RDWR 0x0707
+#define I2C_M_RD 1
+/* Linux 6.12 i2c-qcom-geni maps its NACK IRQ to -ENXIO, unlike vendor 4.19. */
+#define ENXIO 6
+/* Sealed R17 module and mainline-port driver use 1200; old backport used 128. */
+#define KTZ_INITIAL_BRIGHTNESS 1200
+#ifndef CONSUMER_PROFILE
+#define CONSUMER_PROFILE "mm8013-ktz-v1"
+#define CONSUMER_MODEL "Lenovo TB371FC MM8013 KTZ8866 QEMU consumer v1"
+#endif
+
+struct timespec { long sec, nsec; };
+struct utsname { char sysname[65], nodename[65], release[65],
+	version[65], machine[65], domainname[65]; };
+struct i2c_msg { u16 addr, flags, len, pad; u8 *buf; };
+struct i2c_rdwr { struct i2c_msg *msgs; u32 nmsgs, pad; };
+
+static long syscall5(long n, long a, long b, long c, long d, long e)
+{
+	register long x8 __asm__("x8") = n;
+	register long x0 __asm__("x0") = a;
+	register long x1 __asm__("x1") = b;
+	register long x2 __asm__("x2") = c;
+	register long x3 __asm__("x3") = d;
+	register long x4 __asm__("x4") = e;
+	__asm__ volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1), "r"(x2),
+			 "r"(x3), "r"(x4) : "memory");
+	return x0;
+}
+#define S1(n, a) syscall5(n, (long)(a), 0, 0, 0, 0)
+#define S2(n, a, b) syscall5(n, (long)(a), (long)(b), 0, 0, 0)
+#define S3(n, a, b, c) syscall5(n, (long)(a), (long)(b), (long)(c), 0, 0)
+#define S4(n, a, b, c, d) syscall5(n, (long)(a), (long)(b), (long)(c), (long)(d), 0)
+#define S5(n, a, b, c, d, e) syscall5(n, (long)(a), (long)(b), (long)(c), (long)(d), (long)(e))
+
+static long console_fd = -1;
+static char line_buffer[256];
+static usize line_length;
+
+static usize length(const char *s)
+{
+	usize n = 0;
+	while (s[n]) n++;
+	return n;
+}
+
+static int equal(const char *a, const char *b)
+{
+	while (*a && *a == *b) { a++; b++; }
+	return *a == *b;
+}
+
+static void output(const char *s)
+{
+	while (*s) {
+		if (line_length >= sizeof(line_buffer)) return;
+		line_buffer[line_length++] = *s;
+		if (*s++ == '\n') {
+			usize at = 0;
+			while (at < line_length) {
+				long n = S3(64, console_fd, line_buffer + at, line_length - at);
+				if (n <= 0) return;
+				at += (usize)n;
+			}
+			line_length = 0;
+		}
+	}
+}
+
+static void number(long value)
+{
+	char text[24];
+	usize n = sizeof(text) - 1;
+	unsigned long magnitude = value < 0 ? 0UL - (unsigned long)value : (unsigned long)value;
+	text[n] = 0;
+	do { text[--n] = '0' + magnitude % 10; magnitude /= 10; } while (magnitude);
+	if (value < 0) text[--n] = '-';
+	output(text + n);
+}
+
+static void delay(void)
+{
+	struct timespec t = {0, 10000000};
+	S2(101, &t, 0);
+}
+
+static __attribute__((noreturn)) void poweroff(void)
+{
+	S4(142, 0xfee1deadU, 672274793U, 0x4321fedcU, 0);
+	for (;;) delay();
+}
+
+static void check(const char *step, long actual, long expected)
+{
+	output("TB371FC_MM8013_KTZ_V1 step="); output(step);
+	output(" actual="); number(actual);
+	output(" expected="); number(expected); output("\n");
+	if (actual != expected) {
+		output("TB371FC_MM8013_KTZ_V1 FAIL\n");
+		poweroff();
+	}
+}
+
+static long open_path(const char *path, long flags)
+{
+	return S4(56, AT_FDCWD, path, flags, 0);
+}
+
+static long read_file(const char *path, char *buf, usize cap)
+{
+	long fd = open_path(path, O_RDONLY);
+	if (fd < 0) return fd;
+	long n = S3(63, fd, buf, cap - 1);
+	S1(57, fd);
+	if (n >= 0) buf[n] = 0;
+	return n;
+}
+
+static long write_file(const char *path, const char *text)
+{
+	long fd = open_path(path, O_WRONLY);
+	if (fd < 0) return fd;
+	long n = S3(64, fd, text, length(text));
+	S1(57, fd);
+	return n;
+}
+
+static int path_exists(const char *path)
+{
+	long fd = open_path(path, O_RDONLY);
+	if (fd < 0) return 0;
+	S1(57, fd);
+	return 1;
+}
+
+static void wait_path(const char *path)
+{
+	/* 30 seconds of bounded guest time; host launcher also has a deadline. */
+	for (unsigned i = 0; i < 3000; i++) {
+		if (path_exists(path)) return;
+		delay();
+	}
+	check("wait-path", 0, 1);
+}
+
+static void require_text(const char *step, const char *path, const char *text)
+{
+	char buf[256];
+	long n = read_file(path, buf, sizeof(buf));
+	check(step, n >= 0 && equal(buf, text), 1);
+}
+
+static long read_number(const char *path)
+{
+	char buf[32];
+	long n = read_file(path, buf, sizeof(buf)), value = 0;
+	if (n <= 0) return n < 0 ? n : -1000;
+	for (long i = 0; i < n; i++) {
+		if (buf[i] == '\n' && i == n - 1) return value;
+		if (buf[i] < '0' || buf[i] > '9') return -1001;
+		value = value * 10 + buf[i] - '0';
+		if (value > 65535) return -1002;
+	}
+	return value;
+}
+
+static long transfer(long fd, struct i2c_msg *msgs, u32 count)
+{
+	struct i2c_rdwr request = {msgs, count, 0};
+	return S3(29, fd, I2C_RDWR, &request);
+}
+
+/* A failed transfer is an errno only; unread RX bytes are never evidence. */
+static long read_register(long fd, u16 addr, u8 reg, u16 bytes, u16 *value)
+{
+	u8 rx[2] = {0xa5, 0x5a};
+	struct i2c_msg msgs[2] = {
+		{addr, 0, 1, 0, &reg}, {addr, I2C_M_RD, bytes, 0, rx},
+	};
+	long rc = transfer(fd, msgs, 2);
+	if (rc == 2) *value = rx[0] | (bytes == 2 ? (u16)rx[1] << 8 : 0);
+	return rc;
+}
+
+static long write_word(long fd, u8 reg, u16 value)
+{
+	u8 tx[3] = {reg, value & 0xff, value >> 8};
+	struct i2c_msg msg = {0x55, 0, 3, 0, tx};
+	return transfer(fd, &msg, 1);
+}
+
+static void batid_unknown(long fd)
+{
+	u16 value = 0xffff;
+	check("mm-batid-command", write_word(fd, 0x00, 0x0008), 1);
+	check("mm-batid-read", read_register(fd, 0x55, 0x00, 2, &value), 2);
+	check("mm-batid-unknown", value, 0);
+}
+
+static void probe_mm8013(long fd)
+{
+	static const u8 unknown[] = {
+		0x06, 0x08, 0x0a, 0x0c, 0x0e, 0x12, 0x14, 0x16, 0x18,
+		0x1e, 0x2a, 0x2c, 0x30, 0x3c, 0x72, 0x74, 0x76, 0x78,
+	};
+	check("mm-driver-unbound", path_exists("/sys/bus/i2c/devices/3-0055/driver"), 0);
+	check("mm-power-supply-absent", path_exists("/sys/class/power_supply/mm8013"), 0);
+	batid_unknown(fd);
+	for (usize i = 0; i < sizeof(unknown); i++) {
+		u16 unused = 0xffff;
+		check("mm-unknown-register", unknown[i], unknown[i]);
+		check("mm-unknown-nack", read_register(fd, 0x55, unknown[i], 2, &unused), -ENXIO);
+	}
+	/* Invalid CONTROL must fail; a following valid command must recover. */
+	check("mm-invalid-control", write_word(fd, 0x00, 0x0007), -ENXIO);
+	batid_unknown(fd);
+	/* This is an explicit writable-latch exercise, not a battery sample. */
+	u16 value = 0xffff;
+	check("mm-charge-latch-write", write_word(fd, 0x30, 0x1162), 1);
+	check("mm-charge-latch-read", read_register(fd, 0x55, 0x30, 2, &value), 2);
+	check("mm-charge-latch-value", value, 0x1162);
+}
+
+static void ktz_readback(long fd, unsigned brightness)
+{
+	static const u8 registers[] = {0x04, 0x05, 0x08};
+	unsigned expected[] = {brightness & 7, brightness >> 3, brightness ? 0x7f : 0};
+	for (usize i = 0; i < sizeof(registers); i++) {
+		u16 value = 0xffff;
+		check("ktz-register-read", read_register(fd, 0x11, registers[i], 1, &value), 2);
+		check("ktz-register-value", value, expected[i]);
+	}
+}
+
+static void probe_ktz(long a, long b)
+{
+	static const struct { const char *text; unsigned value; } levels[] = {
+		{"0", 0}, {"1", 1}, {"512", 512}, {"1027", 1027},
+		{"2047", 2047}, {"128", 128},
+	};
+	const char *brightness = "/sys/class/backlight/tb371fc-panel-backlight/brightness";
+	check("ktz-max", read_number("/sys/class/backlight/tb371fc-panel-backlight/max_brightness"), 2047);
+	/* Module probe must initialize both halves before reporting binding. */
+	check("ktz-initial-brightness", read_number(brightness), KTZ_INITIAL_BRIGHTNESS);
+	ktz_readback(a, KTZ_INITIAL_BRIGHTNESS); ktz_readback(b, KTZ_INITIAL_BRIGHTNESS);
+	for (usize i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {
+		check("ktz-request", levels[i].value, levels[i].value);
+		check("ktz-sysfs-write", write_file(brightness, levels[i].text), length(levels[i].text));
+		check("ktz-sysfs-read", read_number(brightness), levels[i].value);
+		ktz_readback(a, levels[i].value); ktz_readback(b, levels[i].value);
+	}
+	check("ktz-invalid-brightness", write_file(brightness, "2048"), -22);
+	check("ktz-invalid-unchanged", read_number(brightness), 128);
+	ktz_readback(a, 128); ktz_readback(b, 128);
+}
+
+__attribute__((noreturn)) void _start(void)
+{
+	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
+	S5(40, "proc", "/proc", "proc", 0, 0);
+	S5(40, "sysfs", "/sys", "sysfs", 0, 0);
+	console_fd = open_path("/dev/ttyMSM0", O_WRONLY);
+	if (console_fd < 0) console_fd = open_path("/dev/console", O_WRONLY);
+	check("pid1", S1(172, 0), 1);
+	struct utsname u;
+	check("uname", S1(160, &u), 0);
+	check("kernel-release", equal(u.release, "6.12.114-tb371fc-round17"), 1);
+	check("aarch64", equal(u.machine, "aarch64"), 1);
+	require_text("qemu-profile", "/sys/firmware/devicetree/base/chosen/tb371fc,qemu-consumer-profile", CONSUMER_PROFILE);
+	require_text("qemu-model", "/sys/firmware/devicetree/base/model", CONSUMER_MODEL);
+	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
+	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
+	require_text("mm-node-name", "/sys/bus/i2c/devices/3-0055/name", "mm8013\n");
+	require_text("mm-compatible", "/sys/bus/i2c/devices/3-0055/of_node/compatible", "mitsumi,mm8013");
+	long module = open_path("/lib/modules/tb371fc-ktz8866.ko", O_RDONLY);
+	check("ktz-module-open", module >= 0, 1);
+	check("ktz-module-load", S3(273, module, "", 0), 0);
+	S1(57, module);
+	wait_path("/sys/bus/i2c/drivers/tb371fc-ktz8866/5-0011");
+	wait_path("/sys/bus/i2c/drivers/tb371fc-ktz8866/11-0011");
+	check("ktz5-bound", path_exists("/sys/bus/i2c/drivers/tb371fc-ktz8866/5-0011"), 1);
+	check("ktz11-bound", path_exists("/sys/bus/i2c/drivers/tb371fc-ktz8866/11-0011"), 1);
+	long mm = open_path("/dev/i2c-3", O_RDWR);
+	long a = open_path("/dev/i2c-5", O_RDWR), b = open_path("/dev/i2c-11", O_RDWR);
+	check("i2c-open", mm >= 0 && a >= 0 && b >= 0, 1);
+	probe_mm8013(mm);
+	probe_ktz(a, b);
+	u16 unused = 0xffff;
+	check("mm-still-unknown", read_register(mm, 0x55, 0x06, 2, &unused), -ENXIO);
+	batid_unknown(mm);
+	S1(57, mm); S1(57, a); S1(57, b);
+	check("complete", 0, 0);
+	poweroff();
+}
