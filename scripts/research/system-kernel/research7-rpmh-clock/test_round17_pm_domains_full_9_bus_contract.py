@@ -244,11 +244,13 @@ class TestRound17Contract(unittest.TestCase):
 
     def test_live_runtime_comparison_normalizes_only_trailing_whitespace(self) -> None:
         text = val.SERIAL_PATH.read_text(encoding="utf-8")
-        # Linux preserves the runner's historical trailing command-line space.
+        # Linux preserves the runner's historical trailing command-line space,
+        # and QEMU's live serial backend emits CRLF rather than the checked-in
+        # receipt's LF line endings.
         text = text.replace("clk_disable_unused\n", "clk_disable_unused \n", 1)
         with tempfile.TemporaryDirectory(prefix="tb371fc-r17-whitespace-") as td:
             path = pathlib.Path(td) / "serial.log"
-            path.write_text(text, encoding="utf-8")
+            path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
             report = val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
             self.assertEqual(report["modules_loaded"], 15)
             # Internal whitespace and all non-whitespace content remain exact.

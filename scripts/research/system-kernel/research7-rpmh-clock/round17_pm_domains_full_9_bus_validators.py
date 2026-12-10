@@ -234,6 +234,11 @@ def verify_qemu_receipts(
     path = live_serial_path if live_serial_path is not None else repo_root / probe["serial_log_path"]
     raw = path.read_bytes()
     text = raw.decode("utf-8")
+    if live_serial_path is not None:
+        # QEMU's serial backend emits CRLF. Live evidence is intentionally not
+        # hash-pinned, so normalize only line endings before semantic matching;
+        # the checked-in historical receipt remains byte-for-byte hash checked.
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
     r11.check_sanitized(text, str(path))
     sha = hashlib.sha256(raw).hexdigest()
     lines = text.splitlines()
