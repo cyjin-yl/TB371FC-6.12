@@ -28,7 +28,7 @@
     "tfa98xx_patch_path": "mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch",
     "tfa98xx_patch_sha256": "9d5ca9bf17c37601f17f0ea5271fe81b3f68fb2187a438a4244a76aba74745b7",
     "arch_config_path": "mainline-port/tb371fc-arch.config",
-    "arch_config_sha256": "9a4730f5c64e0fa6b1f89ea714b895e6ff51e55e0eb06683c5889db4cc23d712"
+    "arch_config_sha256": "55de09501ece60b477b537920205ab5b5499b778d3ff5fccdda87d0fcca81a5d"
   },
   "pil_squasher_real_stock_verification": {
     "byte_for_byte_elf_matches": [
