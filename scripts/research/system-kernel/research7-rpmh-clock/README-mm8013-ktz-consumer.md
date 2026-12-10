@@ -37,6 +37,8 @@ PID1 在任何 I2C 或 brightness 写入前检查专用 QEMU DT 身份与内核 
 独立的 `build --pdc-legacy` profile 进一步消费已有 PDC 软件模型，见
 [PDC legacy consumer](README-mm8013-ktz-pdc-consumer.md)。它有自己的 DT 身份、
 有界链接观察与 MMIO trace 验收，不改变这里两个历史 profile 或其 184 项序列。
+第四个 `build --llcc-reference` profile 在该基础上消费 LLCC 控制初始化，见
+[PDC + LLCC consumer](README-mm8013-ktz-pdc-llcc-consumer.md)，旧三个 profile 保持。
 
 ## 可复现构建
 
@@ -180,7 +182,7 @@ guard 不会改变实际执行内容。QEMU 先复制为 run 私有目录中的 
 `metadata_request_checks`，不把 25 条 marker 称为实际观测。
 不把生成的 Image、initramfs、DTB、日志、receipt 或 private dump 加入代码仓库。
 [CI](../../../../.github/workflows/mm8013-ktz-consumer.yml) 只执行拒绝错误结果的单元测试和
-main、component、PDC legacy 三种输入构建；CI 构建通过不表示已完成 QEMU guest 检查。
+main、component、PDC legacy、PDC + LLCC 四种输入构建；CI 构建通过不表示已完成 QEMU guest 检查。
 
 ## 尚未覆盖的边界
 

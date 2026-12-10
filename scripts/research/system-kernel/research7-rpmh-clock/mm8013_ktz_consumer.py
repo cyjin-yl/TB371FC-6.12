@@ -44,7 +44,38 @@ PDC_SHIM_NODE = "/reserved-memory/qemu-pdc-shim@90000000"
 PDC_MARKER = "TB371FC_PDC_LEGACY_V1 "
 PDC_REFERENCE_VERSION = 0x20000
 PDC_TRACE_MAX_BYTES = 64 * 1024 * 1024
-PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL, PDC_PROFILE: PDC_MODEL}
+LLCC_PROFILE = "mm8013-ktz-pdc-llcc-v1"
+LLCC_MODEL = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC QEMU consumer v1"
+LLCC_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-qemu-6.12.dts"
+LLCC_NODE = "/soc@0/system-cache-controller@9200000"
+LLCC_MARKER = "TB371FC_LLCC_REFERENCE_V1 "
+LLCC_SOURCE_SHA = "e7207a9dc7d2c545a4ebfc9e2987ab0a4b4b00fa48a613f00b06fe43c66aa2c3"
+PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE)
+PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL,
+                  PDC_PROFILE: PDC_MODEL, LLCC_PROFILE: LLCC_MODEL}
+# Linux v6.12.114 drivers/soc/qcom/llcc-qcom.c sm8250_data (whole-file SHA above).
+# Primary source: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/soc/qcom/llcc-qcom.c?h=v6.12.114
+# sid, max_cap KiB, priority, fixed_size, bonus_ways, res_ways, cache_mode,
+# retain_on_pc, activate_on_init, write_scid_en. All dis_cap/probe_target fields
+# are zero. SID17 is mainline VIDFW, between 16 and 22, not the vendor row order.
+LLCC_MAINLINE_ROWS = (
+    (1, 3072, 1, 1, 0xfff, 0, 0, 1, 1, 0),
+    (2, 512, 3, 1, 0xfff, 0, 0, 1, 0, 0),
+    (6, 1024, 1, 0, 0xfff, 0, 0, 0, 0, 0),
+    (10, 1024, 1, 0, 0xfff, 0, 0, 0, 0, 0),
+    (11, 1024, 1, 1, 0xfff, 0, 0, 1, 0, 0),
+    (12, 1024, 1, 0, 0xfff, 0, 0, 1, 0, 1),
+    (13, 1024, 1, 1, 0xfff, 0, 0, 0, 1, 0),
+    (15, 1024, 1, 0, 0xfff, 0, 0, 1, 0, 0),
+    (16, 3072, 1, 1, 0xfff, 0, 0, 1, 0, 0),
+    (17, 512, 1, 0, 0xfff, 0, 0, 1, 0, 0),
+    (22, 1024, 1, 1, 0xfff, 0, 0, 1, 0, 0),
+    (23, 3072, 1, 1, 0xfff, 0, 0, 1, 0, 0),
+    (24, 1024, 1, 0, 0xfff, 0, 0, 1, 0, 0),
+    (28, 256, 3, 1, 0xfff, 0, 0, 1, 0, 0),
+    (30, 128, 3, 0, 0, 3, 1, 1, 0, 0),
+    (31, 256, 1, 1, 0xfff, 0, 0, 0, 1, 0),
+)
 FSA4480_NODE = "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42"
 INITRD_SHA = "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270"
 IMAGE_XZ_SHA = "4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede"
@@ -414,11 +445,11 @@ def check_dtb(path, baseline=None, expected_profile=None):
         require(nodes[parent].get("status", b"okay\0") == b"okay\0" and
                 nodes[node].get("status", b"okay\0") == b"okay\0", "consumer or bus disabled")
     delta, timer_cell_delta, pdc_contract = [], [], None
-    require(profile != PDC_PROFILE or baseline is not None, "PDC profile requires its baseline DTB")
+    require(profile not in PDC_PROFILES or baseline is not None, "PDC profile requires its baseline DTB")
     if baseline:
         before, _ = read_dtb(baseline)
         compared = nodes
-        if profile == PDC_PROFILE:
+        if profile in PDC_PROFILES:
             compared, pdc_contract = pdc_comparison_nodes(nodes, before, strings)
         require(before.keys() == compared.keys(), "unexpected DT node inventory change")
         for name in before:
@@ -434,7 +465,7 @@ def check_dtb(path, baseline=None, expected_profile=None):
         timer_cell_delta = [(i, old, new) for i, (old, new) in
                             enumerate(zip(old_timer_irqs, timer_irqs)) if old != new]
         require(timer_cell_delta == [(10, 10, 12)], "only HYP PPI10 to PPI12 may change; retain existing flags")
-    result = {"hwen": hwen, "semantic_delta": sorted(delta), "pdc_ram_shim_retained": profile != PDC_PROFILE,
+    result = {"hwen": hwen, "semantic_delta": sorted(delta), "pdc_ram_shim_retained": profile not in PDC_PROFILES,
             "physical_gpio_or_irq_timing_verified": False, "fsa4480_probe_isolated": component_only,
             "hyp_timer_ppi": 12, "timer_declaration_source_sha256": STOCK_TIMER_PROPERTY_SHA,
             "timer_node": timers[0][0], "timer_interrupt_cells": list(timer_irqs),
@@ -444,16 +475,37 @@ def check_dtb(path, baseline=None, expected_profile=None):
             "typec_qualified": False, "default_board_profile_qualified": False}
     if pdc_contract is not None:
         result["pdc_reference"] = pdc_contract
+    if profile == LLCC_PROFILE:
+        result["llcc_reference"] = check_llcc_dtb(nodes, strings)
     return result
+
+
+def check_llcc_dtb(nodes, strings):
+    require(LLCC_NODE in nodes and effective_status(nodes, LLCC_NODE) == "enabled",
+            "LLCC node must remain enabled")
+    props = nodes[LLCC_NODE]
+    require(set(props) == {"compatible", "reg", "reg-names"}, "LLCC property inventory changed")
+    require(strings(props["compatible"]) == ["qcom,sm8250-llcc"], "LLCC compatible differs")
+    bases = (0x09200000, 0x09280000, 0x09300000, 0x09380000, 0x09600000)
+    require(props["reg"] == b"".join(struct.pack(">4I", 0, base, 0, 0x50000) for base in bases),
+            "LLCC bank/broadcast resources differ")
+    require(strings(props["reg-names"]) == ["llcc0_base", "llcc1_base", "llcc2_base", "llcc3_base",
+                                           "llcc_broadcast_base"], "LLCC resource names differ")
+    require(not any(n.startswith(LLCC_NODE + "/") for n in nodes), "LLCC DT children changed")
+    return {"node": LLCC_NODE, "bank_bases": list(bases[:4]), "broadcast_base": bases[4],
+            "resource_bytes_each": 0x50000, "dt_irq_present": False,
+            "physical_bank_count_measured": False, "hardware_version_known": False}
 
 
 def build(args):
     out = output_dir(args.output)
     pdc_legacy = getattr(args, "pdc_legacy", False)
-    require(not (pdc_legacy and args.component_only), "PDC and component profiles are exclusive")
-    profile = PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
+    llcc_reference = getattr(args, "llcc_reference", False)
+    require(sum(bool(x) for x in (pdc_legacy, llcc_reference, args.component_only)) <= 1,
+            "explicit consumer profiles are exclusive")
+    profile = LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
     model = PROFILE_MODELS[profile]
-    dts = PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
+    dts = LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
     record = {"profile": profile, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": []}
     def run(name, command, env=None):
@@ -481,7 +533,8 @@ def build(args):
         require(sha(ktz) == KTZ_SHA and b"failed to enable shared HWEN gate" in ktz and
                 b"devm_regulator_get_enable_optional" in ktz, "sealed KTZ module lacks the genuine supplier path")
         require(len(expected_modules) == 15, "unexpected sealed module cohort")
-        run("compile-init", [args.cc, *args.cc_arg, *(["-DCONSUMER_PDC_LEGACY=1"] if pdc_legacy else []),
+        run("compile-init", [args.cc, *args.cc_arg, *(["-DCONSUMER_PDC_LEGACY=1"] if profile in PDC_PROFILES else []),
+                             *(["-DCONSUMER_LLCC_REFERENCE=1"] if llcc_reference else []),
                              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
                              f'-DCONSUMER_PROFILE="{profile}"', f'-DCONSUMER_MODEL="{model}"',
                              "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-pie",
@@ -685,14 +738,156 @@ def validate_pdc_trace(path, file_limit=None):
             "pdc_spi_type_window_consumed": False, "pdc_irq_delivery_verified": False}
 
 
+def llcc_expected_steps():
+    return [("llcc-driver-link", 1), ("llcc-of-node", 1),
+            ("edac-child-parent", 1), ("edac-child-modalias", 1), ("complete", 0)]
+
+
+def validate_llcc_log(text):
+    rows = []
+    for line in text.splitlines():
+        if LLCC_MARKER not in line:
+            continue
+        match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)",
+                             line.split(LLCC_MARKER, 1)[1])
+        require(match is not None, "malformed or failing LLCC guest marker")
+        name, actual, expected = match.groups()
+        require(int(actual) == int(expected), "LLCC guest observation failed: " + name)
+        rows.append((name, int(actual)))
+    require(rows == llcc_expected_steps(), "missing, duplicated or reordered LLCC observations")
+    return {"llcc_metadata_observations": 4, "llcc_completion_markers": 1, "llcc_checks": len(rows),
+            "llcc_parent_and_child_metadata_observed": True, "llcc_edac_driver_bound": False}
+
+
+def llcc_expected_rows():
+    rows = []
+    for sid, capacity, priority, fixed, bonus, reserved, mode, retain, activate, wrsc in LLCC_MAINLINE_ROWS:
+        # _qcom_llcc_cfg_program(): explicit four-bank reference geometry.
+        attr1 = mode | fixed << 3 | priority << 4 | ((capacity * 1024 // 4) >> 6) << 16
+        attr0 = (reserved & 0xffff) | bonus << 16
+        rows.append({"sid": sid, "attr1": attr1, "attr0": attr0,
+                     "retain": retain, "activate": activate, "source_write_scid": wrsc})
+    return rows
+
+
+def llcc_trace_leaf(address):
+    """Match a physical address to the existing model's contiguous-word leaf.
+
+    Geometry follows the sparse model descriptors; programming values above
+    come independently from the fixed mainline table. A multiword leaf's name
+    contains its first word, not necessarily the current access's offset.
+    """
+    if 0x09600000 <= address < 0x09650000:
+        domain, offset, broadcast = "broadcast", address - 0x09600000, True
+    elif 0x09200000 <= address < 0x093d0000:
+        bank, offset = divmod(address - 0x09200000, 0x80000)
+        domain, broadcast = "bank" + str(bank), False
+    else:
+        return None
+    sids = [row[0] for row in LLCC_MAINLINE_ROWS]
+    words = {sid * 0x1000 + word for sid in sids for word in (0, 4)}
+    words.update(0x21000 + sid * 8 + word for sid in sids for word in (0, 4))
+    words.update((0x21f00, 0x21f04, 0x21f20, 0x3000c))
+    words.update((0x30000,) if broadcast else (0x20480, 0x41000))
+    require(offset % 4 == 0 and offset in words, "LLCC access is outside the sparse register leaves")
+    first = offset
+    while first - 4 in words:
+        first -= 4
+    return "qcom-sm8250-llcc." + domain + f".{first:05x}"
+
+
+def validate_llcc_trace(path, file_limit=None):
+    raw, trace_identity = read_pdc_trace(path)
+    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
+    require(0 < len(raw) < limit and raw.endswith(b"\n"), "LLCC trace missing, truncated or size-limited")
+    pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
+                         r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
+    events, shutdown = [], []
+    for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+        require(len(line) <= 4096, "LLCC trace line exceeds the bounded format")
+        if "qemu_system_shutdown_request" in line:
+            require(line == "qemu_system_shutdown_request reason=6", "LLCC trace has non-guest shutdown")
+            shutdown.append(line_number)
+        match = pattern.fullmatch(line)
+        if match is None:
+            require("qcom-sm8250-llcc" not in line, "LLCC model error or unrecognized trace event")
+            continue
+        op, cpu, address, value, size, name = match.groups()
+        cpu, address, value, size = int(cpu), int(address, 16), int(value, 16), int(size)
+        leaf = llcc_trace_leaf(address)
+        if leaf is None and "qcom-sm8250-llcc" not in name:
+            continue
+        require(leaf is not None and name == leaf, "LLCC trace leaf name/address mismatch")
+        require(0 <= cpu < 8 and size == 4 and value <= 0xffffffff,
+                "LLCC evidence must be guest CPU DWORD accesses")
+        events.append((op, cpu, address, value, line_number))
+        require(len(events) <= 4096, "LLCC trace event budget exceeded")
+
+    cursor = 0
+    def expect(op, address, value):
+        nonlocal cursor
+        require(cursor < len(events), "LLCC initialization trace is incomplete")
+        event = events[cursor]
+        require((event[0], event[2], event[3]) == (op, address, value),
+                f"LLCC source sequence differs at event {cursor}: expected {op} {address:#x}={value:#x}")
+        cursor += 1
+        return event
+
+    expect("read", 0x0923000c, 0x40000000)
+    expect("read", 0x09630000, 0)
+    pcb, activations = 0, []
+    rows = llcc_expected_rows()
+    for row in rows:
+        sid = row["sid"]
+        expect("write", 0x09621004 + sid * 8, row["attr1"])
+        expect("write", 0x09621000 + sid * 8, row["attr0"])
+        # These are regmap_update_bits operations, not unconditional writes.
+        expect("read", 0x09621f00, 0)
+        expect("read", 0x09621f04, pcb)
+        next_pcb = (pcb & ~(1 << sid)) | (row["retain"] << sid)
+        if next_pcb != pcb:
+            expect("write", 0x09621f04, next_pcb)
+        pcb = next_pcb
+        if row["activate"]:
+            trigger = expect("write", 0x09600000 + sid * 0x1000, 3)
+            expect("write", 0x09600000 + sid * 0x1000, 2)
+            count = 0
+            while True:
+                require(cursor < len(events), "LLCC activation status is absent")
+                event = events[cursor]
+                require(event[0] == "read" and event[2] == 0x09600004 + sid * 0x1000 and
+                        event[3] in (1, 2), "LLCC STATUS must be inactive 2 or actual active 1; zero is not success")
+                cursor += 1
+                count += 1
+                if event[3] == 1:
+                    activations.append({"sid": sid, "trigger_line": trigger[4], "active_line": event[4],
+                                        "status_reads": count, "final_observed_status": 1})
+                    break
+    # Consume the entire LLCC stream, including after all three initial activations.
+    # Later deactivation/configuration/status accesses cannot be silently ignored.
+    require(cursor == len(events), "extra LLCC access after the complete initialization sequence")
+    require(len(shutdown) == 1 and shutdown[0] > events[-1][4],
+            "LLCC trace lacks a unique guest-shutdown tail after its final access")
+    return {"trace": trace_identity, "trace_file_limit_bytes": limit, "llcc_mmio_events": len(events),
+            "mainline_source_sha256": LLCC_SOURCE_SHA, "configured_sids": [r["sid"] for r in rows],
+            "activations": activations, "final_programmed_cad": 0, "final_programmed_pcb": pcb,
+            "wrsc_access_observed": False, "reference_bank_count": 4, "reference_hw_info": 0,
+            "hardware_version_known": False, "physical_bank_count_measured": False,
+            "later_llcc_mmio_events": 0, "shutdown_state_readback_performed": False,
+            "guest_shutdown_trace_line": shutdown[0], "last_llcc_access_line": events[-1][4],
+            "cache_data_or_coherency_verified": False, "edac_irq_or_perf_verified": False}
+
+
 def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
     result = validate_run_log(text)
-    if profile == PDC_PROFILE:
+    if profile in PDC_PROFILES:
         links = validate_pdc_log(text)
         require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
         trace = validate_pdc_trace(pdc_trace, pdc_trace_limit)
         result.update(links, pdc_mmio=trace, pdc_ram_shim_retained=False)
+    if profile == LLCC_PROFILE:
+        result.update(validate_llcc_log(text), llcc_mmio=validate_llcc_trace(pdc_trace, pdc_trace_limit))
     return result
 
 
@@ -805,7 +1000,7 @@ def verify_snapshots(snapshots):
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
-    require((pdc_trace is not None) == (profile == PDC_PROFILE), "PDC profile requires its own trace output")
+    require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
     # Bind the supplied QEMU-only DT to the stock-declared route. This is
     # the model's existing default, not the retained mainline fixture's PPI10.
     machine = ("tb371fc,hyp-timer-ppi=12,geni-i2c-enabled=on,ctn730-reference=on,ktz8866-reference=on,"
@@ -818,6 +1013,8 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
               "gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,"
               "dwc3_qcom_driver_init,qpnp_tm_driver_init,sdhci_msm_driver_init,"
               "genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused")
+    if profile == LLCC_PROFILE:
+        append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
@@ -828,11 +1025,13 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             "-global", "qcom-sm8250-geni-hs.enabled-reference=on",
             "-global", "mm8013-reference.raw-samples=", "-display", "none", "-serial", "stdio",
             "-monitor", "none", "-no-reboot"]
-    if profile == PDC_PROFILE:
+    if profile in PDC_PROFILES:
         argv += ["-global", "qcom-pdc.reference-version=0x20000", "-d",
                  "unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
                  "trace:qemu_system_shutdown_request",
                  "-D", str(pdc_trace)]
+        if profile == LLCC_PROFILE:
+            argv += ["-global", "qcom-sm8250-llcc.enabled-reference=on"]
     elif diagnostic_log:
         argv += ["-d", "unimp,guest_errors", "-D", str(diagnostic_log)]
     return argv
@@ -897,7 +1096,7 @@ def run_guest(args):
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
                                           expected_profile=profile)
-        pdc_trace = out / "pdc-mmio.log" if profile == PDC_PROFILE else None
+        pdc_trace = out / "pdc-mmio.log" if profile in PDC_PROFILES else None
         validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
                                  out / "qemu.log" if args.diagnostics else None,
                                  artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace)
@@ -912,12 +1111,15 @@ def run_guest(args):
                                       "/proc/self/fd descriptors passed with pass_fds; "
                                       "run-private copies retain the verified inodes"))
         process_options = {}
-        if profile == PDC_PROFILE:
+        if profile in PDC_PROFILES:
             limit = pdc_trace_file_limit()
             require(limit > 0, "existing file-size limit does not permit a PDC trace")
             process_options["preexec_fn"] = lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
             record["pdc_trace_file_limit_bytes"] = limit
             record["pdc_model_source"] = identity(qemu_source / "hw/intc/qcom-pdc.c")
+            if profile == LLCC_PROFILE:
+                record["llcc_model_source"] = identity(qemu_source / "hw/misc/qcom-sm8250-llcc.c")
+                record["llcc_window_source"] = identity(qemu_source / "hw/misc/qcom-sm8250-llcc-data.inc")
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
@@ -968,6 +1170,7 @@ def main():
     profile_group = p.add_mutually_exclusive_group()
     profile_group.add_argument("--component-only", action="store_true", help="explicit FSA4480-disabled comparison, never full-board acceptance")
     profile_group.add_argument("--pdc-legacy", action="store_true", help="explicit legacy PDC model consumer; no physical version or wake qualification")
+    profile_group.add_argument("--llcc-reference", action="store_true", help="PDC plus explicit LLCC control reference; no cache/coherency/ECC qualification")
     p.add_argument("--output", type=Path, required=True)
     p.set_defaults(func=build)
     p = sub.add_parser("run")

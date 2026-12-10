@@ -26,6 +26,9 @@ typedef unsigned long usize;
 #ifndef CONSUMER_PDC_LEGACY
 #define CONSUMER_PDC_LEGACY 0
 #endif
+#ifndef CONSUMER_LLCC_REFERENCE
+#define CONSUMER_LLCC_REFERENCE 0
+#endif
 
 struct timespec { long sec, nsec; };
 struct utsname { char sysname[65], nodename[65], release[65],
@@ -179,7 +182,9 @@ static void pdc_check(const char *step, long actual, long expected)
 		poweroff();
 	}
 }
+#endif
 
+#if CONSUMER_PDC_LEGACY || CONSUMER_LLCC_REFERENCE
 static int pdc_link_has_suffix(const char *path, const char *suffix)
 {
 	char target[256];
@@ -193,7 +198,9 @@ static int pdc_link_has_suffix(const char *path, const char *suffix)
 		if (target[(usize)n - needed + i] != suffix[i]) return 0;
 	return 1;
 }
+#endif
 
+#if CONSUMER_PDC_LEGACY
 static void observe_pdc_legacy(void)
 {
 	static const struct {
@@ -229,6 +236,66 @@ static void observe_pdc_legacy(void)
 	}
 	for (usize i = 0; i < sizeof(links) / sizeof(links[0]); i++)
 		pdc_check(links[i].step, matches[i], 1);
+}
+#endif
+
+#if CONSUMER_LLCC_REFERENCE
+static void llcc_check(const char *step, long actual, long expected)
+{
+	output("TB371FC_LLCC_REFERENCE_V1 step="); output(step);
+	output(" actual="); number(actual);
+	output(" expected="); number(expected); output("\n");
+	if (actual != expected) {
+		output("TB371FC_LLCC_REFERENCE_V1 FAIL\n");
+		poweroff();
+	}
+}
+
+static int llcc_edac_modalias_matches(void)
+{
+	static const char expected[] = "platform:qcom_llcc_edac\n";
+	char buf[64], extra;
+	long fd = open_path("/sys/bus/platform/devices/qcom_llcc_edac/modalias", O_RDONLY);
+	if (fd < 0) return 0;
+	long n = S3(63, fd, buf, sizeof(buf));
+	long tail = S3(63, fd, &extra, 1);
+	S1(57, fd);
+	/* Require the entire attribute and EOF, including its final newline. */
+	if (n != (long)(sizeof(expected) - 1) || tail != 0) return 0;
+	for (usize i = 0; i < sizeof(expected) - 1; i++)
+		if (buf[i] != expected[i]) return 0;
+	return 1;
+}
+
+static void observe_llcc_reference(void)
+{
+	static const char *steps[] = {
+		"llcc-driver-link", "llcc-of-node",
+		"edac-child-parent", "edac-child-modalias",
+	};
+	int matches[4] = {0};
+	/* Re-read all four observations in each round; never accumulate prior
+	 * matches. At most three seconds of requested sleep, also host-bounded.
+	 * Child metadata follows the parent's configuration loop. It does not
+	 * establish EDAC binding, persistent probe state or slice activation;
+	 * the host must combine it with this run's LLCC MMIO trace.
+	 */
+	for (unsigned attempt = 0; attempt < 300; attempt++) {
+		matches[0] = pdc_link_has_suffix(
+			"/sys/bus/platform/devices/9200000.system-cache-controller/driver",
+			"/bus/platform/drivers/qcom-llcc");
+		matches[1] = pdc_link_has_suffix(
+			"/sys/bus/platform/devices/9200000.system-cache-controller/of_node",
+			"/firmware/devicetree/base/soc@0/system-cache-controller@9200000");
+		matches[2] = pdc_link_has_suffix(
+			"/sys/bus/platform/devices/qcom_llcc_edac",
+			"/9200000.system-cache-controller/qcom_llcc_edac");
+		matches[3] = llcc_edac_modalias_matches();
+		if (matches[0] && matches[1] && matches[2] && matches[3]) break;
+		delay();
+	}
+	for (usize i = 0; i < sizeof(steps) / sizeof(steps[0]); i++)
+		llcc_check(steps[i], matches[i], 1);
 }
 #endif
 
@@ -379,6 +446,9 @@ __attribute__((noreturn)) void _start(void)
 #if CONSUMER_PDC_LEGACY
 	observe_pdc_legacy();
 #endif
+#if CONSUMER_LLCC_REFERENCE
+	observe_llcc_reference();
+#endif
 	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
 	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
 	require_text("mm-node-name", "/sys/bus/i2c/devices/3-0055/name", "mm8013\n");
@@ -400,6 +470,9 @@ __attribute__((noreturn)) void _start(void)
 	check("mm-still-unknown", read_register(mm, 0x55, 0x06, 2, &unused), -ENXIO);
 	batid_unknown(mm);
 	S1(57, mm); S1(57, a); S1(57, b);
+#if CONSUMER_LLCC_REFERENCE
+	llcc_check("complete", 0, 0);
+#endif
 #if CONSUMER_PDC_LEGACY
 	pdc_check("complete", 0, 0);
 #endif

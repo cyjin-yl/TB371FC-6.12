@@ -528,6 +528,188 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             self.assertFalse(result["guest_checks_completed"])
             self.assertIn("error", result["pdc_trace_artifact"])
 
+    def _llcc_serial(self):
+        extra = [f"{consumer.LLCC_MARKER}step={name} actual={value} expected={value}"
+                 for name, value in consumer.llcc_expected_steps()]
+        return self._pdc_serial() + "\n" + "\n".join(extra)
+
+    def _llcc_trace(self):
+        # Fixed v6.12.114 sm8250_data/programming fixture. Leaf intervals are
+        # independently listed, so a per-word-name bug cannot self-validate.
+        attr_leaves = ((0x21008, 0x10), (0x21030, 8), (0x21050, 0x20),
+                       (0x21078, 0x18), (0x210b0, 0x18), (0x210e0, 8), (0x210f0, 0x10))
+        def event(op, address, value):
+            if address == 0x0923000c:
+                name = "qcom-sm8250-llcc.bank0.3000c"
+            else:
+                offset = address - 0x09600000
+                if offset < 0x20000:
+                    leaf = offset & ~0xfff
+                elif offset in (0x21f00, 0x21f04):
+                    leaf = 0x21f00
+                elif offset == 0x30000:
+                    leaf = offset
+                else:
+                    leaf = next(start for start, size in attr_leaves if start <= offset < start + size)
+                name = f"qcom-sm8250-llcc.broadcast.{leaf:05x}"
+            return (f"memory_region_ops_{op} cpu 0 mr 0x1234 addr 0x{address:x} "
+                    f"value 0x{value:x} size 4 name '{name}'")
+        rows = [event("read", 0x0923000c, 0x40000000), event("read", 0x09630000, 0)]
+        # SID17 precedes22 in the mainline source; zero CAD writes are omitted.
+        table = ((1, 0x30000018), (2, 0x08000038), (6, 0x10000010), (10, 0x10000010),
+                 (11, 0x10000018), (12, 0x10000010), (13, 0x10000018), (15, 0x10000010),
+                 (16, 0x30000018), (17, 0x08000010), (22, 0x10000018), (23, 0x30000018),
+                 (24, 0x10000010), (28, 0x04000038), (30, 0x02000031), (31, 0x04000018))
+        retained = {1, 2, 11, 12, 15, 16, 17, 22, 23, 24, 28, 30}
+        pcb = 0
+        for sid, attr1 in table:
+            rows += [event("write", 0x09621004 + sid * 8, attr1),
+                     event("write", 0x09621000 + sid * 8, 3 if sid == 30 else 0x0fff0000),
+                     event("read", 0x09621f00, 0), event("read", 0x09621f04, pcb)]
+            if sid in retained:
+                pcb |= 1 << sid
+                rows.append(event("write", 0x09621f04, pcb))
+            if sid in (1, 13, 31):
+                rows += [event("write", 0x09600000 + sid * 0x1000, 3),
+                         event("write", 0x09600000 + sid * 0x1000, 2),
+                         event("read", 0x09600004 + sid * 0x1000, 2),
+                         event("read", 0x09600004 + sid * 0x1000, 1)]
+        return "\n".join(rows + ["qemu_system_shutdown_request reason=6"]) + "\n"
+
+    def _combined_llcc_trace(self):
+        return "\n".join(self._pdc_trace().splitlines()[:-1]) + "\n" + self._llcc_trace()
+
+    def test_llcc_preserves_old_counts_and_adds_independent_metadata_and_status(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            path.write_text(self._combined_llcc_trace())
+            result = consumer.validate_profile_run(self._llcc_serial(), consumer.LLCC_PROFILE, path)
+            self.assertEqual((result["checks"], result["observations"], result["metadata_request_checks"]),
+                             (184, 159, 25))
+            self.assertEqual((result["pdc_checks"], result["llcc_checks"]), (5, 5))
+            self.assertEqual(result["llcc_metadata_observations"], 4)
+            self.assertEqual([a["sid"] for a in result["llcc_mmio"]["activations"]], [1, 13, 31])
+            self.assertTrue(all(a["final_observed_status"] == 1 for a in result["llcc_mmio"]["activations"]))
+            self.assertEqual(result["llcc_mmio"]["final_programmed_pcb"], 0x51c39806)
+            self.assertFalse(result["llcc_mmio"]["hardware_version_known"])
+            self.assertFalse(result["llcc_mmio"]["shutdown_state_readback_performed"])
+            self.assertFalse(result["llcc_edac_driver_bound"])
+
+    def test_llcc_command_removes_only_its_blacklist_entry(self):
+        old = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.PDC_PROFILE,
+                               pdc_trace=Path("output/trace"))
+        new = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.LLCC_PROFILE,
+                               pdc_trace=Path("output/trace"))
+        expected = list(old)
+        at = expected.index("-append") + 1
+        expected[at] = expected[at].replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=")
+        expected += ["-global", "qcom-sm8250-llcc.enabled-reference=on"]
+        self.assertEqual(new, expected)
+        for profile in (consumer.PROFILE, consumer.COMPONENT_PROFILE, consumer.PDC_PROFILE):
+            cmd = consumer.command(Path("qemu"), Path("inputs"), profile=profile,
+                                   pdc_trace=Path("trace") if profile == consumer.PDC_PROFILE else None)
+            self.assertIn("qcom_llcc_driver_init", cmd[cmd.index("-append") + 1])
+            self.assertNotIn("qcom-sm8250-llcc.enabled-reference=on", cmd)
+
+    def test_llcc_zero_status_and_later_mutation_cannot_pass(self):
+        valid = self._llcc_trace()
+        active = "addr 0x9601004 value 0x1"
+        rows = valid.splitlines()
+        variants = [valid.replace(active, "addr 0x9601004 value 0x0"),
+                    valid.replace(active, "addr 0x9601004 value 0x2"),
+                    valid.replace("addr 0x9601000 value 0x3", "addr 0x9601000 value 0x5"),
+                    "\n".join(rows[:-1] + [rows[2], rows[-1]]) + "\n",
+                    "\n".join(rows[:-1] + [rows[-3].replace("_read ", "_write ").replace("0x961f004", "0x961f000"), rows[-1]]) + "\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                path.write_text(raw)
+                with self.subTest(raw=raw[-250:]), self.assertRaises(ValueError):
+                    consumer.validate_llcc_trace(path)
+
+    def test_llcc_source_order_globals_and_full_tail_are_required(self):
+        valid = self._llcc_trace()
+        rows = valid.splitlines()
+        first = next(i for i, line in enumerate(rows) if "addr 0x962108c " in line)
+        last = next(i for i, line in enumerate(rows[first:], first) if "addr 0x96210b4 " in line)
+        vendor_order = rows[:first] + rows[last:-1] + rows[first:last] + rows[-1:]
+        variants = ["\n".join(vendor_order) + "\n", valid.replace("0x30000018", "0x30010018", 1),
+                    valid.replace("addr 0x9621f00 value 0x0", "addr 0x9621f00 value 0x2", 1),
+                    valid.replace("addr 0x9621f04 value 0x2", "addr 0x9621f04 value 0x0", 1),
+                    "\n".join(rows[:-1]) + "\n", valid.replace("reason=6", "reason=4"),
+                    valid + rows[-1] + "\n", rows[-1] + "\n" + "\n".join(rows[:-1]) + "\n",
+                    valid.rstrip("\n"), valid + "qcom-sm8250-llcc: rejected read\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                path.write_text(raw)
+                with self.subTest(raw=raw[-120:]), self.assertRaises(ValueError):
+                    consumer.validate_llcc_trace(path)
+            path.write_text(valid)
+            with self.assertRaises(ValueError):
+                consumer.validate_llcc_trace(path, file_limit=len(valid))
+
+    def test_llcc_trace_domains_and_contiguous_leaf_names_are_checked(self):
+        self.assertEqual(consumer.llcc_trace_leaf(0x0962100c), "qcom-sm8250-llcc.broadcast.21008")
+        self.assertEqual(consumer.llcc_trace_leaf(0x09621014), "qcom-sm8250-llcc.broadcast.21008")
+        self.assertEqual(consumer.llcc_trace_leaf(0x09601004), "qcom-sm8250-llcc.broadcast.01000")
+        self.assertEqual(consumer.llcc_trace_leaf(0x09621f04), "qcom-sm8250-llcc.broadcast.21f00")
+        valid = self._llcc_trace()
+        variants = [valid.replace("broadcast.21008", "broadcast.2100c", 1),
+                    valid.replace("addr 0x9630000", "addr 0x9230000"),
+                    valid.replace("bank0.3000c", "broadcast.3000c"),
+                    valid.replace("name 'qcom-sm8250-llcc.bank0.3000c'", "name 'unassigned'"),
+                    valid.replace("cpu 0", "cpu -1", 1), valid.replace("size 4", "size 8", 1)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                path.write_text(raw)
+                with self.subTest(raw=raw[:150]), self.assertRaises(ValueError):
+                    consumer.validate_llcc_trace(path)
+
+    def test_llcc_metadata_is_independent_and_strict(self):
+        valid = self._llcc_serial()
+        for changed in (valid.replace("llcc-of-node actual=1", "llcc-of-node actual=0"),
+                        valid.replace(consumer.LLCC_MARKER + "step=edac-child-parent", "wrong-prefix step=edac-child-parent"),
+                        valid + "\n" + consumer.LLCC_MARKER + "step=complete actual=0 expected=0",
+                        valid + "\n" + consumer.LLCC_MARKER + "FAIL"):
+            with self.assertRaises(ValueError):
+                consumer.validate_llcc_log(changed)
+
+    def test_llcc_missing_trace_after_pdc_validation_cannot_leave_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = self._run_fixture(Path(directory), self._llcc_serial())
+            build = json.loads((args.artifacts / "build.json").read_text())
+            build["profile"] = consumer.LLCC_PROFILE
+            (args.artifacts / "build.json").write_text(json.dumps(build))
+            for name in ("intc/qcom-pdc.c", "misc/qcom-sm8250-llcc.c", "misc/qcom-sm8250-llcc-data.inc"):
+                source = args.qemu_source / "hw" / name
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text("/* source identity fixture; never executed */\n")
+            with mock.patch.object(consumer, "validate_pdc_trace", return_value={}), self.assertRaises(OSError):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertFalse(record["guest_checks_completed"])
+            self.assertNotIn("llcc_mmio", record)
+
+    def test_llcc_dtb_requires_the_unchanged_five_resources(self):
+        pack = lambda *x: struct.pack(">" + "I" * len(x), *x)
+        bases = (0x09200000, 0x09280000, 0x09300000, 0x09380000, 0x09600000)
+        nodes = {"/": {}, "/soc@0": {}, consumer.LLCC_NODE: {
+            "compatible": b"qcom,sm8250-llcc\0",
+            "reg": b"".join(pack(0, base, 0, 0x50000) for base in bases),
+            "reg-names": b"llcc0_base\0llcc1_base\0llcc2_base\0llcc3_base\0llcc_broadcast_base\0"}}
+        strings = lambda raw: raw.rstrip(b"\0").decode().split("\0")
+        self.assertEqual(consumer.check_llcc_dtb(nodes, strings)["bank_bases"], list(bases[:4]))
+        variants = []
+        bad = copy.deepcopy(nodes); bad[consumer.LLCC_NODE]["interrupts"] = pack(0, 1, 4); variants.append(bad)
+        bad = copy.deepcopy(nodes); bad[consumer.LLCC_NODE]["reg"] = b"".join(pack(0, base, 0, 0x50000) for base in reversed(bases)); variants.append(bad)
+        bad = copy.deepcopy(nodes); bad["/soc@0"]["status"] = b"disabled\0"; variants.append(bad)
+        bad = copy.deepcopy(nodes); bad[consumer.LLCC_NODE + "/child"] = {}; variants.append(bad)
+        for bad in variants:
+            with self.assertRaises(ValueError):
+                consumer.check_llcc_dtb(bad, strings)
+
     def _pdc_nodes(self):
         pack = lambda *x: struct.pack(">" + "I" * len(x), *x)
         before = {"/": {}, "/soc@0": {}, "/reserved-memory": {},

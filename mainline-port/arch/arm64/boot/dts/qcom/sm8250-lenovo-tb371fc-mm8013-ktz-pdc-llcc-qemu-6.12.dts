@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* LLCC control consumer: keep the inherited LLCC resources and PDC contract.
+ * The launcher explicitly selects the LLCC reference; HW_INFO remains unknown.
+ */
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-llcc-v1";
+	};
+};
