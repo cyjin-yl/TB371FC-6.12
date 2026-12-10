@@ -16,6 +16,13 @@ if [[ ! -f "$LINUX_SRC/arch/arm64/boot/dts/qcom/sm8250.dtsi" ]]; then
     printf 'missing Linux SM8250 DTS includes: %s\n' "$LINUX_SRC" >&2
     exit 2
 fi
+# include/dt-bindings/input/linux-event-codes.h is a relative symlink to
+# ../../uapi/linux/input-event-codes.h.  Extracting only include/dt-bindings
+# leaves that symlink dangling and makes pm8150.dtsi -> input/input.h fail.
+if [[ ! -f "$LINUX_SRC/include/uapi/linux/input-event-codes.h" ]]; then
+    printf 'missing Linux UAPI input-event-codes.h (required by the dt-bindings input symlink): %s\n' "$LINUX_SRC" >&2
+    exit 2
+fi
 
 out_dir="$(dirname -- "$OUTPUT_DTB")"
 mkdir -p -- "$out_dir"

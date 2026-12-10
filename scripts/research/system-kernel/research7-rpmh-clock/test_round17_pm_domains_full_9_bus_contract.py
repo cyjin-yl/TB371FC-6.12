@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -186,6 +187,39 @@ class TestRound17Contract(unittest.TestCase):
     def test_provenance_anchors_cover_pr62_through_pr76(self) -> None:
         self.assertEqual(len(val.ADD_ONLY_ANCHORS), 15)
         self.assertEqual(val.ADD_ONLY_ANCHORS[-1], ("PR #76", "f6c1ef42ad0f8e8e35146557874106347e7b5ede"))
+
+    def test_dtb_builder_requires_uapi_input_event_code_symlink_target(self) -> None:
+        workflow = (val.REPO_ROOT / ".github/workflows/round17-pm-domains-full-9-bus-qemu-probe.yml").read_text(encoding="utf-8")
+        self.assertIn("linux-6.12.114/include/uapi/linux \\", workflow)
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-dtb-inputs-") as td:
+            root = pathlib.Path(td)
+            linux = root / "linux-6.12.114"
+            qcom = linux / "arch/arm64/boot/dts/qcom"
+            qcom.mkdir(parents=True)
+            (qcom / "sm8250.dtsi").write_text("/dts-v1/;\n", encoding="utf-8")
+            dtc = linux / "scripts/dtc/dtc"
+            dtc.parent.mkdir(parents=True)
+            dtc.write_text("#!/bin/sh\nexit 99\n", encoding="utf-8")
+            dtc.chmod(0o755)
+            bindings = linux / "include/dt-bindings/input"
+            bindings.mkdir(parents=True)
+            (bindings / "linux-event-codes.h").symlink_to("../../uapi/linux/input-event-codes.h")
+            env = os.environ.copy()
+            env.update(
+                LINUX_SRC=str(linux),
+                OUTPUT_DTB=str(root / "out.dtb"),
+                DTC=str(dtc),
+            )
+            proc = subprocess.run(
+                ["bash", str(HERE / "round17-build-dtb.sh")],
+                cwd=val.REPO_ROOT,
+                env=env,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("missing Linux UAPI input-event-codes.h", proc.stderr)
 
     def test_readme_separates_boot_probe_and_pm_and_cites_receipts(self) -> None:
         self.assertTrue(val.README_PATH.is_file())

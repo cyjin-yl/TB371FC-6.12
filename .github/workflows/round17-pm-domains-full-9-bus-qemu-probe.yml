@@ -41,6 +41,7 @@ jobs:
           tar -xJf "$RUNNER_TEMP/linux-6.12.114.tar.xz" -C "$RUNNER_TEMP" \
             linux-6.12.114/arch/arm64/boot/dts/qcom \
             linux-6.12.114/include/dt-bindings \
+            linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
           dtc_src="$RUNNER_TEMP/linux-6.12.114/scripts/dtc"
           (
