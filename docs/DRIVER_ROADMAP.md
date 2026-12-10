@@ -2,8 +2,8 @@
 
 ## 2026-12-11：以完整硬件模型支撑 Linux 与 macOS 并行适配
 
-三个仓库共用 [QEMU 硬件契约](https://github.com/cyjin-yl/qemu-tb371fc/blob/tb371fc/tb371fc/docs/cross-project-hardware-contract.md)
-作为硬件语义、资料来源和跨系统验证的规范入口。
+三个仓库共用 [QEMU 硬件契约](https://github.com/cyjin-yl/qemu-tb371fc/blob/14fbe6dbd583f208ddc7d881ef53d72dfa2fd538/tb371fc/docs/cross-project-hardware-contract.md)
+作为硬件语义、资料来源和跨系统验证的规范入口（固定草案版本；[QEMU #145](https://github.com/cyjin-yl/qemu-tb371fc/pull/145) 尚未合并，默认分支仍是旧合同）。
 本仓库负责 Linux 的 DTS、binding、驱动接入和发行版集成；
 QEMU 负责板上设备的软件模型；UniXNU 负责 XNU/IOKit 与 macOS 的系统集成。
 共享硬件事实和可重复输入，各系统分别提供自己的运行结果。
@@ -93,6 +93,8 @@ PVE 及其 VM/容器只承担薄层基础设施，不作为替代开发、构建
 PR 列出依赖、实际验证和剩余阻塞；统一协调入口使用相关 PR 的讨论。
 
 
+## 历史快照（2026-11-24）
+
 Original roadmap record: **2026-11-24, Asia/Shanghai**. Project evidence baseline:
 `ec42c48405eb3966ca2539e53d96d02a5e725059`.
 
@@ -102,12 +104,12 @@ Use the existing [44-case owner ledger](research/2026-11-23/acceptance.md) for
 results. The classifications below describe engineering work, not readiness
 to flash or a percentage of completed hardware.
 
-## Current continuation — 2026-11-26 (Asia/Shanghai)
+## Historical continuation — 2026-11-26 (Asia/Shanghai; superseded for next-work scheduling)
 
 This checkpoint uses `main` at
 `5c9431bb28327d41948049911cf8c13cb03264bb`. The original device matrix
-below preserves its 2026-11-24 evidence; use this checkpoint and the linked
-later receipts for the next work.
+below preserves its 2026-11-24 evidence. This checkpoint and the linked later
+receipts are historical evidence only; the 2026-12-11 section governs next work.
 
 Merged [PR19](https://github.com/cyjin-yl/TB371FC-6.12/pull/19) now includes
 [actual Nura R5 direct-root startup](research/2026-11-26/nura-r5-vm-result.md)
