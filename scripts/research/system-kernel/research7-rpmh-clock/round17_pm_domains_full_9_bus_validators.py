@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import lzma
 import pathlib
 import re
 import subprocess
@@ -50,18 +51,19 @@ MODULE_NAMES = {
     "s5k4h7.ko", "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
 }
 INITRAMFS_PATH = REPO_ROOT / "docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz"
+KERNEL_IMAGE_PATH = REPO_ROOT / "docs/research/2026-12-09/evidence/round17-Image.xz"
 
 
 def verify_deliverables(contract: dict[str, Any], repo_root: pathlib.Path) -> dict[str, str]:
     expected = contract.get("deliverable_sha256")
-    if not isinstance(expected, dict) or len(expected) != 10:
-        raise ValueError("deliverable_sha256 must list exactly 10 Round 17 deliverables")
+    if not isinstance(expected, dict) or len(expected) != 11:
+        raise ValueError("deliverable_sha256 must list exactly 11 Round 17 deliverables")
     actual = {}
     for rel, want in expected.items():
         path = repo_root / rel
         if not path.is_file():
             raise ValueError(f"Missing Round 17 deliverable: {rel}")
-        if not rel.endswith(".cpio.gz"):
+        if not rel.endswith((".cpio.gz", ".xz")):
             r11.check_sanitized(path.read_text(encoding="utf-8"), rel)
         got = hashlib.sha256(path.read_bytes()).hexdigest()
         if got != want:
@@ -174,6 +176,28 @@ def verify_module_receipt(contract: dict[str, Any], repo_root: pathlib.Path) -> 
         "initramfs_sha256": receipt["sha256"],
         "initramfs_pid1_sha256": receipt["pid1_sha256"],
         "initramfs_module_count": len(archived_modules),
+    }
+
+
+def verify_kernel_image_receipt(contract: dict[str, Any], repo_root: pathlib.Path) -> dict[str, Any]:
+    receipt = contract.get("kernel_image_receipt")
+    if not isinstance(receipt, dict) or receipt.get("path") != "docs/research/2026-12-09/evidence/round17-Image.xz":
+        raise ValueError("kernel_image_receipt must pin the checked-in Round 17 Image")
+    path = repo_root / receipt["path"]
+    compressed = path.read_bytes()
+    if len(compressed) != receipt["compressed_bytes"] or hashlib.sha256(compressed).hexdigest() != receipt["compressed_sha256"]:
+        raise ValueError("Round 17 kernel Image compressed bytes/SHA-256 do not match the contract")
+    image = lzma.decompress(compressed)
+    if len(image) != receipt["bytes"] or hashlib.sha256(image).hexdigest() != receipt["sha256"]:
+        raise ValueError("Round 17 kernel Image uncompressed bytes/SHA-256 do not match the contract")
+    if contract.get("kernel_release") != "6.12.114-tb371fc-round17" or contract["kernel_release"].encode() not in image:
+        raise ValueError("Round 17 kernel Image does not contain the contracted release identity")
+    return {
+        "compressed_path": receipt["path"],
+        "compressed_bytes": len(compressed),
+        "compressed_sha256": receipt["compressed_sha256"],
+        "bytes": len(image),
+        "sha256": receipt["sha256"],
     }
 
 
@@ -447,9 +471,10 @@ def validate_round17_contract(contract: dict[str, Any], repo_root: pathlib.Path)
     sha = verify_deliverables(contract, repo_root)
     config = verify_board_config_and_patch(repo_root)
     modules = verify_module_receipt(contract, repo_root)
+    kernel_image = verify_kernel_image_receipt(contract, repo_root)
     serial = verify_qemu_receipts(contract, repo_root)
     verify_qemu_overlay(repo_root)
-    return {"deliverables_verified": len(sha), "board_config": config, "modules": modules, "qemu": serial}
+    return {"deliverables_verified": len(sha), "board_config": config, "modules": modules, "kernel_image": kernel_image, "qemu": serial}
 
 
 def verify_live_probe(

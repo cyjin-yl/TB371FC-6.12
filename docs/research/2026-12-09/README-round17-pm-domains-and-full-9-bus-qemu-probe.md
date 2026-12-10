@@ -15,7 +15,7 @@ booted_on_physical_tb371fc: false
 
 历史 Linux 6.12.114 内核、模块与 initramfs 于 2026-12-09 在 CT102（PVE 宿主 `doesvm` 上的 LXC）`tank/hot/shenko-build/tb371fc-round17-20261209` 编译。该历史构建违反 owner 的“禁止在 PVE 宿主/CT102 上编译”规则，这里明确记录，不掩盖。
 
-后续 DTB、PID 1 与 initramfs 工作全部在 VM100 / `doesworkstation` 进行；历史 DTB/PID 1 构建通过 `$HOME/orca/tb-builds/with-heavy-slot.sh` 排队，最终 DTB 重跑与 QEMU probe 的临时产物放在 owner 批准的本地临时存储并在阶段结束后删除。没有在 CT102 重新编译内核。本轮沿用已构建的 Image 与 15 个签名模块，模块字节数与 SHA-256 同时绑定到 `evidence/round17-modules.tsv` 和已纳入仓库的 `evidence/round17-initramfs.cpio.gz`，校验器另核对 initramfs 整体哈希与 PID 1。板级 config 校验不再无条件放行修改，而是对照 PR #76 锚点，要求相对 base 仅追加固定六项 PM 配置块；Round 10 复用同一严格校验。详细哈希见 `evidence/round17-build-receipts.log`。
+后续 DTB、PID 1 与 initramfs 工作全部在 VM100 / `doesworkstation` 进行；历史 DTB/PID 1 构建通过 `$HOME/orca/tb-builds/with-heavy-slot.sh` 排队，最终 DTB 重跑与 QEMU probe 的临时产物放在 owner 批准的本地临时存储并在阶段结束后删除。没有在 CT102 重新编译内核。本轮沿用已构建的 Image 与 15 个签名模块；Image 以 `evidence/round17-Image.xz` 入库，同时绑定压缩包与解压后 38371336 字节 Image 的 SHA-256。模块字节数与 SHA-256 同时绑定到 `evidence/round17-modules.tsv` 和已纳入仓库的 `evidence/round17-initramfs.cpio.gz`，校验器另核对 initramfs 整体哈希与 PID 1。板级 config 校验不再无条件放行修改，而是对照 PR #76 锚点，要求相对 base 仅追加固定六项 PM 配置块；Round 10 复用同一严格校验。详细哈希见 `evidence/round17-build-receipts.log`。
 
 ## CONFIG_PM 与运行时证据
 
@@ -68,7 +68,7 @@ i2c-1, i2c-3, i2c-5, i2c-9, i2c-11, i2c-13, i2c-15, i2c-16, i2c-19
 
 ## 复现
 
-CI 会从固定 UniXNU PR #126 artifact run 下载 QEMU 11.1.3，核对二进制 SHA-256 与 `source-commit.txt`，用 Linux 6.12.114 自带 dtc 从当前 tree 构建 DTB 并核对 contract 哈希，然后使用当前 DTB、已哈希绑定的 initramfs 和 artifact 中的 Image 重跑 full-9-bus probe。构建脚本只在临时 overlay 中把三处历史兼容写法归一化：为 `zap-shader` 补回等价 label，把旧 DSI clock 宏替换为 SoC DTS 本身使用的索引 `0`/`1`，并恢复 final88 已知可启动构建对 `backlight_hwen` 的 `disabled` 状态；三处都要求精确匹配，未匹配即失败，不修改仓库中的基础 DTS。历史串口文件仍由 contract 的 bytes/SHA-256/lines 固定；CI 的新串口必须通过同一组语义校验。PDC 修正后的最终串口包含 `0x808c0000..0x808effff (192 KiB)` reservation，且不含 `invalid reg size`。
+CI 会从固定 UniXNU PR #126 artifact run 下载 QEMU 11.1.3，核对二进制 SHA-256 与 `source-commit.txt`，用 Linux 6.12.114 自带 dtc 从当前 tree 构建 DTB 并核对 contract 哈希，然后使用当前 DTB、已哈希绑定的 initramfs 和从入库 `evidence/round17-Image.xz` 解压且复核 SHA-256 的 Round 17 Image 重跑 full-9-bus probe。构建脚本只在临时 overlay 中把三处历史兼容写法归一化：为 `zap-shader` 补回等价 label，把旧 DSI clock 宏替换为 SoC DTS 本身使用的索引 `0`/`1`，并恢复 final88 已知可启动构建对 `backlight_hwen` 的 `disabled` 状态；三处都要求精确匹配，未匹配即失败，不修改仓库中的基础 DTS。历史串口文件仍由 contract 的 bytes/SHA-256/lines 固定；CI 的新串口必须通过同一组语义校验。PDC 修正后的最终串口包含 `0x808c0000..0x808effff (192 KiB)` reservation，且不含 `invalid reg size`。
 
 ```sh
 QEMU_BINARY=/path/to/qemu-system-aarch64 \

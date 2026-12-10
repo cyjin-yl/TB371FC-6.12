@@ -29,10 +29,11 @@ class TestRound17Contract(unittest.TestCase):
     def test_real_receipts_validate(self) -> None:
         r11.check_sanitized(self.raw, str(val.CONTRACT_PATH))
         report = val.validate_round17_contract(self.contract, val.REPO_ROOT)
-        self.assertEqual(report["deliverables_verified"], 10)
+        self.assertEqual(report["deliverables_verified"], 11)
         self.assertEqual(report["board_config"]["pm_config_options"], 6)
         self.assertEqual(report["modules"]["signed_module_count"], 15)
         self.assertEqual(report["modules"]["initramfs_module_count"], 15)
+        self.assertEqual(report["kernel_image"]["sha256"], "f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd")
         self.assertEqual(report["qemu"]["adapters"], val.EXPECTED_ADAPTERS)
         self.assertEqual(report["qemu"]["modules_loaded"], 15)
         self.assertEqual(report["qemu"]["taint"], 0)
@@ -65,6 +66,26 @@ class TestRound17Contract(unittest.TestCase):
         bad["full_9_bus_probe_receipt"]["companion_device_count"] = 11
         with self.assertRaisesRegex(ValueError, "companion count"):
             val.validate_round17_contract(bad, val.REPO_ROOT)
+
+    def test_rejects_kernel_image_hash_or_payload_tampering(self) -> None:
+        bad = copy.deepcopy(self.contract)
+        bad["kernel_image_receipt"]["compressed_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "kernel Image compressed bytes/SHA-256"):
+            val.verify_kernel_image_receipt(bad, val.REPO_ROOT)
+        bad = copy.deepcopy(self.contract)
+        bad["kernel_image_receipt"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "kernel Image uncompressed bytes/SHA-256"):
+            val.verify_kernel_image_receipt(bad, val.REPO_ROOT)
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-image-") as td:
+            root = pathlib.Path(td)
+            rel = self.contract["kernel_image_receipt"]["path"]
+            path = root / rel
+            path.parent.mkdir(parents=True)
+            payload = bytearray(val.KERNEL_IMAGE_PATH.read_bytes())
+            payload[-1] ^= 1
+            path.write_bytes(payload)
+            with self.assertRaisesRegex(ValueError, "kernel Image compressed bytes/SHA-256"):
+                val.verify_kernel_image_receipt(self.contract, root)
 
     def test_rejects_module_tsv_bytes_or_hash_mismatch(self) -> None:
         original_rows = (val.REPO_ROOT / "docs/research/2026-12-09/evidence/round17-modules.tsv").read_text(encoding="utf-8").splitlines()
@@ -232,6 +253,7 @@ class TestRound17Contract(unittest.TestCase):
             "round17-qemu-tb371fc-full-9-bus-serial.log",
             "round17-modules.tsv",
             "round17-initramfs.cpio.gz",
+            "round17-Image.xz",
             "round17-build-receipts.log",
             "15/15",
             "9/9",

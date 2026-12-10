@@ -5,6 +5,8 @@ Cross compiler: aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0
 Kernel release: 6.12.114-tb371fc-round17
 out/.config sha256: fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30
 Image sha256: f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd
+Image bytes: 38371336
+Checked-in compressed Image: docs/research/2026-12-09/evidence/round17-Image.xz (9984688 bytes; sha256 4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede)
 Round 16 complete DTB sha256: ab780ffd25153bf0e7ebdcfa5c8e98552f2d0388968337b52c22a7fbbab3e99b
 Round 16 QEMU full-probe DTB sha256: 659de18e0ff9f6f81479229a6161e701e64e0730775e3f097eef98a55bc07475
 Final PID 1 sha256: c66c4caf92b862d82c263e79eb5b377026cd7058d75fa5aea6d276ebe4600c1d

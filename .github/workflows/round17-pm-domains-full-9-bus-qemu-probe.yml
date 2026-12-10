@@ -77,7 +77,19 @@ jobs:
             --name tb371fc-public-gates-d42ef8a5f716f1167500ca469334d602bcb7cfae \
             --dir "$artifact_dir"
           test "$(cat "$artifact_dir/tb371fc-results/source-commit.txt")" = d42ef8a5f716f1167500ca469334d602bcb7cfae
+          test -f "$artifact_dir/tb371fc-results/qemu-version.txt"
           echo '5bb5a2f01e2ab3b761e909286e9126867a6643d37b7d8012c5ef3919b45f37b9  '"$artifact_dir/qemu-build/qemu-system-aarch64" | sha256sum -c -
+      - name: Expand and qualify pinned Round 17 kernel Image
+        run: |
+          set -euo pipefail
+          image_xz="$PWD/docs/research/2026-12-09/evidence/round17-Image.xz"
+          kernel_dir="$RUNNER_TEMP/round17-kernel"
+          test -f "$image_xz"
+          echo '4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede  '"$image_xz" | sha256sum -c -
+          mkdir -p "$kernel_dir"
+          xz -dc "$image_xz" > "$kernel_dir/Image"
+          test "$(stat -c %s "$kernel_dir/Image")" -eq 38371336
+          echo 'f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd  '"$kernel_dir/Image" | sha256sum -c -
       - name: Validate PM config, signed modules and real full-9-bus serial receipt
         env:
           PYTHONDONTWRITEBYTECODE: '1'
@@ -88,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           QEMU_BINARY="$RUNNER_TEMP/qemu-artifact/qemu-build/qemu-system-aarch64" \
-          KERNEL_IMAGE="$RUNNER_TEMP/qemu-artifact/tb371fc-results/Image" \
+          KERNEL_IMAGE="$RUNNER_TEMP/round17-kernel/Image" \
           QEMU_DTB="$RUNNER_TEMP/round17-current.dtb" \
           INITRAMFS="$PWD/docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz" \
           SERIAL_LOG="$RUNNER_TEMP/round17-live-serial.log" \
