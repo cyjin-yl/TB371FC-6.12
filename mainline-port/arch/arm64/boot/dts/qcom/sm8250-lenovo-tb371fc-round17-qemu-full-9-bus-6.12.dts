@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/*
+ * Round 17 QEMU-only full-9-bus companion probe overlay.
+ *
+ * Keep the Round 16 full-probe board description and peripherals. PR #126
+ * models the QUP version words through its HS UART at 0x9c0004 and its GENI
+ * I2C fallback at 0x8c0004. Child SE addresses stay unchanged. Nothing here
+ * may be flashed to a phone.
+ */
+#include "sm8250-lenovo-tb371fc-round16-qemu-full-probe-6.12.dts"
+
+/*
+ * PR #126 exposes wrapper 0's version word through the HS UART at 0x9c0004.
+ * Retain the upstream wrapper resource so Linux can read that modeled word.
+ */
+&qupv3_id_0 {
+	reg = <0x0 0x9c0000 0x0 0x6000>;
+};
+
+/* Only the QEMU HS UART version window is needed; do not probe Bluetooth UART. */
+&uart6 {
+	status = "disabled";
+};
+
+/*
+ * PDC MMIO is unmodeled. Keep its real Linux IRQ-domain implementation and
+ * DOMAIN_BUS_WAKEUP token (needed by TLMM's GPIO IRQ domain), but map its
+ * registers to dedicated reserved RAM. No physical wake IRQ is delivered in
+ * this I2C-focused QEMU run. This is not a hardware PDC binding.
+ */
+&{/soc@0} {
+	/delete-node/ interrupt-controller@b220000;
+	pdc: interrupt-controller@90000000 {
+		compatible = "qcom,sm8250-pdc", "qcom,pdc";
+		reg = <0x0 0x808c0000 0x0 0x4000>,
+		      <0x0 0x17c000f0 0x0 0x60>;
+		qcom,pdc-ranges = <0 480 94>, <94 609 31>,
+				  <125 63 1>, <126 716 12>;
+		#interrupt-cells = <2>;
+		interrupt-parent = <&intc>;
+		interrupt-controller;
+	};
+};
+
+/*
+ * QEMU's PSCI CPU_SUSPEND reference is sufficient for CPU PM domains,
+ * but entering its idle states stalls RCU/SRCU grace periods under TCG.
+ * Keep the PSCI PM-domain topology and disable only CPU idle-state entry.
+ */
+&LITTLE_CPU_SLEEP_0 { status = "disabled"; };
+&BIG_CPU_SLEEP_0 { status = "disabled"; };
+
+/ {
+	reserved-memory {
+		qemu_pdc_shim: qemu-pdc-shim@90000000 {
+			reg = <0x0 0x808c0000 0x0 0x4000>;
+			no-map;
+		};
+	};
+};
+
+/* SE4 has no companion device; the probe must cover exactly nine buses. */
+&i2c4 { status = "disabled"; };
+
+/*
+ * Force the GENI I2C provider edges after initcalls. This is QEMU-only: the
+ * modeled RPMh/PM-domain topology otherwise leaves these children waiting on
+ * fw_devlink even though all nine SE MMIO windows are present.
+ */
+&i2c1 { post-init-providers = <&qup_i2c1_default>; };
+&i2c3 { post-init-providers = <&qup_i2c3_default>; };
+&i2c5 { post-init-providers = <&qup_i2c5_default>; };
+&i2c9 { post-init-providers = <&qup_i2c9_default>; };
+&i2c11 { post-init-providers = <&qup_i2c11_default>; };
+&i2c13 { post-init-providers = <&qup_i2c13_default>; };
+&i2c15 { post-init-providers = <&qup_i2c15_default>; };
+&i2c16 { post-init-providers = <&qup_i2c16_default>; };
+&i2c19 { post-init-providers = <&qup_i2c19_default>; };
+
+/* The modeled GIC supplies the TLMM parent IRQ; PDC supplies only wake IRQs. */
+&tlmm {
+	interrupt-parent = <&intc>;
+	interrupts = <GIC_SPI 208 IRQ_TYPE_LEVEL_HIGH>;
+	post-init-providers = <&pdc>;
+};
+
+&ctn730_pen_charger {
+	status = "okay";
+	/* QEMU has no PDC wake delivery; avoid the SRCU wakeup-source path. */
+	/delete-property/ wakeup-source;
+};

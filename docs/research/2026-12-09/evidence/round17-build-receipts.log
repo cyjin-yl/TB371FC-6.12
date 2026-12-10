@@ -1,0 +1,29 @@
+Round 17 build receipt (historical kernel build: CT102 LXC on PVE host doesvm, tank/hot/shenko-build/tb371fc-round17-20261209)
+Kernel source: Linux 6.12.114 + existing Round 16 TB371FC source/patch stack
+Architecture: arm64
+Cross compiler: aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0
+Kernel release: 6.12.114-tb371fc-round17
+out/.config sha256: fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30
+Image sha256: f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd
+Round 16 complete DTB sha256: ab780ffd25153bf0e7ebdcfa5c8e98552f2d0388968337b52c22a7fbbab3e99b
+Round 16 QEMU full-probe DTB sha256: 659de18e0ff9f6f81479229a6161e701e64e0730775e3f097eef98a55bc07475
+Final PID 1 sha256: c66c4caf92b862d82c263e79eb5b377026cd7058d75fa5aea6d276ebe4600c1d
+Final signed-module initramfs sha256: 5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270
+Round 17 QEMU full-9-bus DTB sha256: 36017d1b84f630225c069d7a1a4789a0bfd1382026ce43a7c2b643c497c39f8d
+Module signature: RSA-SHA512 (15/15 sig_marker=true; see round17-modules.tsv)
+Build-modules2 log sha256: f49dc6f2c2fc03ffdfdc9fb5a4e650f0a9ec641115fd905e35a344b0d8bac071
+QEMU artifact source commit: d42ef8a5f716f1167500ca469334d602bcb7cfae
+QEMU artifact binary sha256: 5bb5a2f01e2ab3b761e909286e9126867a6643d37b7d8012c5ef3919b45f37b9
+QEMU version: 11.1.3
+Historical build host: CT102 LXC on the PVE host doesvm, under tank/hot/shenko-build/tb371fc-round17-20261209. This historical build violated the owner's no-heavy-work-on-PVE rule; it is recorded here rather than obscured.
+Build-policy correction: subsequent DTB/PID 1/initramfs work was performed on VM100 / doesworkstation under $HOME/orca/tb-builds/round17. Heavy builds use $HOME/orca/tb-builds/with-heavy-slot.sh; kernel builds are limited to -j8. The already-built Image, modules, initramfs and logs were reused; no kernel rebuild was needed.
+Final90 heavy-slot attempt 1: waiting from 2026-12-10T14:41:51+08:00 with inner timeout 1800s; stopped at 2026-12-10 15:11:56+08:00 by the outer background-task timeout before acquiring the slot; no build started.
+Final90 heavy-slot attempt 2: waiting from 2026-12-10T15:14:54+08:00 with inner timeout 7200s; acquired at 2026-12-10T15:56:21+08:00; PID 1 and initramfs completed successfully. Log: $HOME/orca/tb-builds/round17/final90-build.log
+Final91 CPU-affinity experiment: queued at 2026-12-10T16:20:28+08:00, never acquired the heavy slot, and was stopped without building. Its source changes were reverted; final evidence uses final90 PID 1/initramfs and the final88 DTB.
+Final QEMU serial source: $HOME/orca/tb-builds/round17/final90-no-hwen-serial.log
+Raw QEMU serial sha256: 922aae1931c4e6275e53a2163a5b72fff813ad64684dcac05d5b9371ed3e6f4c (56780 bytes)
+Checked-in serial copy: CRLF normalized to LF and trailing whitespace removed; its hash/bytes/lines are recorded in the contract.
+Final QEMU DTB source: $HOME/orca/tb-builds/round17/round17-overlay-final88.dtb
+QEMU execution host for this evidence: VM100 / doesworkstation (running the prebuilt QEMU artifact only)
+device_flashed_or_modified: false
+booted_on_physical_tb371fc: false

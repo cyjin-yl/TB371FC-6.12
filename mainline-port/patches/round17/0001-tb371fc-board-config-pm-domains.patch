@@ -1,0 +1,29 @@
+From: TB371FC Round 17 Hardware Bring-Up <research@tb371fc.local>
+Subject: [PATCH] tb371fc: enable PM domains and PSCI CPU-idle provider
+
+The SM8250 apps_rsc RPMh node consumes the PSCI cluster PM domain. Without
+these providers, 18200000.rsc defers and the PM8150-family regulators do not
+register. Enable the complete provider chain in the board configuration.
+
+This patch targets the repository board fragment, not a Linux source file.
+
+diff --git a/mainline-port/tb371fc-arch.config b/mainline-port/tb371fc-arch.config
+--- a/mainline-port/tb371fc-arch.config
++++ b/mainline-port/tb371fc-arch.config
+@@ -20,6 +20,16 @@ CONFIG_PANIC_ON_OOPS=y
+ CONFIG_PANIC_TIMEOUT=-1
+ CONFIG_QCOM_WDT=y
+
++# Runtime/CPU power management and PM-domain providers. The SM8250 apps_rsc
++# RPMh node consumes the PSCI cluster domain; without these providers its
++# regulators defer instead of registering on the live board.
++CONFIG_PM=y
++CONFIG_PM_SLEEP=y
++CONFIG_PM_GENERIC_DOMAINS=y
++CONFIG_PM_GENERIC_DOMAINS_OF=y
++CONFIG_ARM_PSCI_CPUIDLE=y
++CONFIG_ARM_PSCI_CPUIDLE_DOMAIN=y
++
+ # Qualcomm SM8250 platform
+ CONFIG_ARCH_QCOM=y
+ CONFIG_QCOM_RPMH=y

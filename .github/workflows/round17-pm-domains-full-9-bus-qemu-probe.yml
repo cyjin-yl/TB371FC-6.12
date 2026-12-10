@@ -1,0 +1,41 @@
+name: Round 17 PM domains and full-9-bus QEMU probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/round17-pm-domains-full-9-bus-qemu-probe.yml'
+      - 'mainline-port/tb371fc-arch.config'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/*round17*'
+      - 'mainline-port/patches/round17/**'
+      - 'docs/research/2026-12-09/**'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round17*'
+  push:
+    paths:
+      - '.github/workflows/round17-pm-domains-full-9-bus-qemu-probe.yml'
+      - 'mainline-port/tb371fc-arch.config'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/*round17*'
+      - 'mainline-port/patches/round17/**'
+      - 'docs/research/2026-12-09/**'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*round17*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round17-pm-domains-full-9-bus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate PM config, signed modules and real full-9-bus serial receipt
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round17_pm_domains_full_9_bus_contract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round17_pm_domains_full_9_bus_contract.py -v
+      - name: Verify add-only provenance against PR 62 through PR 76 anchors
+        run: |
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round17_pm_domains_full_9_bus_contract.py --verify-git-add-only
