@@ -58,7 +58,7 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consum
 `bf9ac0fd504ad3785fd1532d5f0d666bf38a85376bd671d488a6338ee21521bf`。
 启动器明确选择与 QEMU 既有默认一致的 `hyp-timer-ppi=12`，并验证全部 cells；
 保留的通用主线/R17 DT 第四项 PPI10 不被改写。
-当前 R17 输入的 flags 本来就是 `0xff08`，本切片仅改第 10 个 cell 的 10→12，
+当前 R17 输入的 flags 本来就是 `0xff08`，本切片仅改 `cell[10]`（从 0 计数，即第 11 个 cell）的 10→12，
 不添加或规范化 CPU-mask 高位；生成属性 hash 与来源声明 hash 分别记录。
 这是原厂 DT 声明与软件模型的一致性要求，**不是实测真机 CNTHP IRQ wiring**。
 PPI10 曾用于区分 timer 路由问题的显式诊断，其运行记录不能升级为真机修复。
