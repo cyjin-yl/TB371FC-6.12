@@ -6,8 +6,9 @@
 配置访问。它不更改原 main/component profile、R17 DT 构建器、内核、15 个签名模块、
 timer/HWEN 合同或旧 184 项输出序列。
 
-本提交的本地验证只包括普通单元测试、DT 差分和输入构建。新 profile 的真实 guest
-运行必须使用自己的运行回执；原 main profile 的 184 项成功不能代替它。
+普通单元测试、DT 差分和输入构建只能验证各自范围，不能证明 guest 已运行。
+新 profile 的每次真实 guest 运行须保留自己的输入、源码、QEMU 与完整日志回执；
+原 main profile 的 184 项成功不能代替它。
 
 ## 明确的模型选择
 
