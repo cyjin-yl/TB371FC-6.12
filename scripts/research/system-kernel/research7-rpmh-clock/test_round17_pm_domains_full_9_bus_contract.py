@@ -6,8 +6,12 @@ from __future__ import annotations
 import copy
 import json
 import pathlib
+import re
+import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -24,9 +28,10 @@ class TestRound17Contract(unittest.TestCase):
     def test_real_receipts_validate(self) -> None:
         r11.check_sanitized(self.raw, str(val.CONTRACT_PATH))
         report = val.validate_round17_contract(self.contract, val.REPO_ROOT)
-        self.assertEqual(report["deliverables_verified"], 8)
+        self.assertEqual(report["deliverables_verified"], 10)
         self.assertEqual(report["board_config"]["pm_config_options"], 6)
         self.assertEqual(report["modules"]["signed_module_count"], 15)
+        self.assertEqual(report["modules"]["initramfs_module_count"], 15)
         self.assertEqual(report["qemu"]["adapters"], val.EXPECTED_ADAPTERS)
         self.assertEqual(report["qemu"]["modules_loaded"], 15)
         self.assertEqual(report["qemu"]["taint"], 0)
@@ -50,6 +55,134 @@ class TestRound17Contract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "serial log hash"):
             val.validate_round17_contract(bad, val.REPO_ROOT)
 
+    def test_rejects_initramfs_hash_and_companion_count_tampering(self) -> None:
+        bad = copy.deepcopy(self.contract)
+        bad["initramfs_receipt"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "initramfs whole-archive"):
+            val.validate_round17_contract(bad, val.REPO_ROOT)
+        bad = copy.deepcopy(self.contract)
+        bad["full_9_bus_probe_receipt"]["companion_device_count"] = 11
+        with self.assertRaisesRegex(ValueError, "companion count"):
+            val.validate_round17_contract(bad, val.REPO_ROOT)
+
+    def test_rejects_module_tsv_bytes_or_hash_mismatch(self) -> None:
+        original_rows = (val.REPO_ROOT / "docs/research/2026-12-09/evidence/round17-modules.tsv").read_text(encoding="utf-8").splitlines()
+        for field_index in (1, 2):
+            with self.subTest(field=("bytes", "sha256")[field_index - 1]):
+                with tempfile.TemporaryDirectory(prefix="tb371fc-r17-modules-") as td:
+                    root = pathlib.Path(td)
+                    evidence = root / "docs/research/2026-12-09/evidence"
+                    evidence.mkdir(parents=True)
+                    (evidence / "round17-initramfs.cpio.gz").write_bytes(val.INITRAMFS_PATH.read_bytes())
+                    rows = list(original_rows)
+                    fields = rows[1].split("\t")
+                    fields[field_index] = str(int(fields[1]) + 1) if field_index == 1 else "0" * 64
+                    rows[1] = "\t".join(fields)
+                    (evidence / "round17-modules.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "bytes/SHA-256 mismatch"):
+                        val.verify_module_receipt(self.contract, root)
+
+    def test_rejects_runtime_hash_and_contract_metadata_tampering(self) -> None:
+        bad = copy.deepcopy(self.contract)
+        bad["deliverable_sha256"]["docs/research/2026-12-09/evidence/round17-pm-runtime.log"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+            val.validate_round17_contract(bad, val.REPO_ROOT)
+        bad = copy.deepcopy(self.contract)
+        bad["base_commit"] = "0" * 40
+        with self.assertRaisesRegex(ValueError, "base_commit"):
+            val.validate_round17_contract(bad, val.REPO_ROOT)
+        bad = copy.deepcopy(self.contract)
+        bad["qemu_artifact"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "qemu_artifact metadata"):
+            val.validate_round17_contract(bad, val.REPO_ROOT)
+
+    def test_live_serial_path_uses_same_semantic_checks(self) -> None:
+        report = val.verify_qemu_receipts(
+            self.contract,
+            val.REPO_ROOT,
+            live_serial_path=val.SERIAL_PATH,
+        )
+        self.assertEqual(report["adapters"], val.EXPECTED_ADAPTERS)
+        self.assertEqual(report["modules_loaded"], 15)
+
+    def test_live_runtime_comparison_ignores_only_timestamps(self) -> None:
+        text = val.SERIAL_PATH.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-live-") as td:
+            path = pathlib.Path(td) / "serial.log"
+            path.write_text(re.sub(r"\[    4\.658067\]", "[ 9999.000000]", text, count=1), encoding="utf-8")
+            report = val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+            self.assertEqual(report["modules_loaded"], 15)
+            path.write_text(text.replace("vreg_s4a_1p8: Setting", "vreg_s4a_1p8: Corrupted", 1), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "runtime evidence"):
+                val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+
+    def test_rejects_serial_with_removed_companions_and_rewritten_count(self) -> None:
+        text = val.SERIAL_PATH.read_text(encoding="utf-8")
+        companion_names = set(re.findall(r"TB371FC_R17_CLASS i2c-device ([0-9]+-[0-9a-f]{4})\s*$", text, re.MULTILINE))
+        self.assertEqual(len(companion_names), 12)
+        for name in sorted(companion_names)[:4]:
+            text = re.sub(rf"^.*TB371FC_R17_CLASS i2c-device {name}\s*$\n?", "", text, flags=re.MULTILINE)
+        text = text.replace("TB371FC_R17_I2C_DEVICE_COUNT=21", "TB371FC_R17_I2C_DEVICE_COUNT=17")
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-companions-") as td:
+            path = pathlib.Path(td) / "serial.log"
+            path.write_text(text, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Expected 12 companion devices"):
+                val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+
+    def test_rejects_runtime_deferred_line_even_with_updated_hash(self) -> None:
+        serial_rel = self.contract["full_9_bus_probe_receipt"]["serial_log_path"]
+        runtime_rel = self.contract["pm_rpmh_regulator_receipt"]["runtime_evidence"]
+        serial = (val.REPO_ROOT / serial_rel).read_text(encoding="utf-8")
+        runtime = (val.REPO_ROOT / runtime_rel).read_text(encoding="utf-8")
+        runtime += "/soc@0/rsc@18200000: probe deferred (-517)\n"
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-runtime-") as td:
+            root = pathlib.Path(td)
+            (root / serial_rel).parent.mkdir(parents=True)
+            (root / serial_rel).write_text(serial, encoding="utf-8")
+            (root / runtime_rel).write_text(runtime, encoding="utf-8")
+            contract = copy.deepcopy(self.contract)
+            contract["deliverable_sha256"][runtime_rel] = val.hashlib.sha256(runtime.encode()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "runtime evidence is not a subset"):
+                val.verify_qemu_receipts(contract, root, live_serial_path=root / serial_rel)
+
+    def test_rejects_added_i2c_disable_and_obsolete_pdc_mapping(self) -> None:
+        overlay = val.QEMU_DTS_PATH.read_text(encoding="utf-8")
+        base = (val.QEMU_DTS_PATH.parent / "sm8250-lenovo-tb371fc-round16-qemu-full-probe-6.12.dts").read_text(encoding="utf-8")
+        run_sh = (val.REPO_ROOT / val.RUN_SH_PATH.relative_to(val.REPO_ROOT)).read_text(encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "must not disable required I2C adapter"):
+            val.verify_qemu_overlay_text(overlay + '\n&i2c19 { status = "disabled"; };\n', base, run_sh)
+        with self.assertRaisesRegex(ValueError, "obsolete 0x4000-byte mapping"):
+            val.verify_qemu_overlay_text(overlay.replace("0x30000", "0x4000"), base, run_sh)
+
+    def test_rejects_false_ktz8866_binding_claim(self) -> None:
+        text = val.SERIAL_PATH.read_text(encoding="utf-8")
+        text += "tb371fc_ktz8866 5-0011: registered primary TB371FC backlight half\n"
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-ktz-") as td:
+            path = pathlib.Path(td) / "serial.log"
+            path.write_text(text, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "must not claim a registered backlight"):
+                val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+
+    def test_board_config_delta_rejects_unrelated_edits(self) -> None:
+        base = subprocess.check_output(
+            ["git", "-C", str(val.REPO_ROOT), "show", f"{val.BASE_COMMIT}:mainline-port/tb371fc-arch.config"],
+            text=True,
+        )
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-config-") as td:
+            root = pathlib.Path(td)
+            path = root / "mainline-port/tb371fc-arch.config"
+            path.parent.mkdir(parents=True)
+            path.write_text(base + val.board_provenance.PM_CONFIG_BLOCK + "CONFIG_UNRELATED=y\n", encoding="utf-8")
+            with mock.patch.object(val.board_provenance.subprocess, "run") as run:
+                run.return_value = subprocess.CompletedProcess([], 0, stdout=base, stderr="")
+                with self.assertRaisesRegex(ValueError, "only append"):
+                    val.board_provenance.verify_round17_board_config_delta(root)
+            path.write_text((base + val.board_provenance.PM_CONFIG_BLOCK).replace("CONFIG_ARCH_QCOM=y\n", "", 1), encoding="utf-8")
+            with mock.patch.object(val.board_provenance.subprocess, "run") as run:
+                run.return_value = subprocess.CompletedProcess([], 0, stdout=base, stderr="")
+                with self.assertRaisesRegex(ValueError, "only append"):
+                    val.board_provenance.verify_round17_board_config_delta(root)
+
     def test_provenance_anchors_cover_pr62_through_pr76(self) -> None:
         self.assertEqual(len(val.ADD_ONLY_ANCHORS), 15)
         self.assertEqual(val.ADD_ONLY_ANCHORS[-1], ("PR #76", "f6c1ef42ad0f8e8e35146557874106347e7b5ede"))
@@ -64,6 +197,7 @@ class TestRound17Contract(unittest.TestCase):
             "round17-pm-runtime.log",
             "round17-qemu-tb371fc-full-9-bus-serial.log",
             "round17-modules.tsv",
+            "round17-initramfs.cpio.gz",
             "round17-build-receipts.log",
             "15/15",
             "9/9",

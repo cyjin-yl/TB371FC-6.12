@@ -1,57 +1,57 @@
 [    0.000000] Kernel command line: console=ttyMSM0,115200 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init loglevel=7 initcall_blacklist=qcom_llcc_driver_init,tsens_driver_init,disp_cc_sm8250_driver_init,gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,dwc3_qcom_driver_init,qpnp_tm_driver_init,sdhci_msm_driver_init,genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused
-[    4.658067] cpuidle: using governor menu
-[    4.958450] CPUidle PSCI: Initialized CPU PM domain topology using PC mode
-[    5.694919] /soc@0/rsc@18200000/regulators-0: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps5
-[    5.695508] /soc@0/rsc@18200000/regulators-0: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps6
-[    5.697922] /soc@0/rsc@18200000/regulators-1: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-1/bob
-[    5.698297] /soc@0/rsc@18200000/regulators-1: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-1/smps8
-[    5.698656] /soc@0/rsc@18200000/regulators-1: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps4
-[    7.975529] vreg_s4a_1p8: Setting 1800000-1920000uV
-[    8.114790] vreg_s5a_1p9: Setting 1904000-2040000uV
-[    8.175751] vreg_bob: Setting 3032000-3960000uV
-[    8.279098] vreg_s6a_0p95: Setting 952000-1128000uV
-[    8.375773] vreg_s7c_0p35: Setting 348000-1000000uV
-[    8.478754] vreg_l2a_3p1: Setting 3072000-3072000uV
-[    8.481048] vreg_s8c_1p4: Setting 1352000-1400000uV
-[    8.483883] vreg_l3a_0p93: Setting 928000-928000uV
-[    8.576878] vreg_l1c_1p8: Setting 1800000-1800000uV
-[    8.581416] vreg_l5a_0p88: Setting 880000-880000uV
-[    8.675443] vreg_l2c_1p2: Setting 1104000-1304000uV
-[    8.678553] vreg_l6a_1p2: Setting 1200000-1200000uV
-[    8.776309] vreg_l3c_0p8: Setting 800000-1200000uV
-[    8.780215] vreg_l7a_1p7: Setting 1704000-1800000uV
-[    8.875185] vreg_l4c_1p8: Setting 1800000-2800000uV
-[    8.877920] vreg_l9a_1p2: Setting 1200000-1200000uV
-[    8.976031] vreg_l5c_1p8: Setting 1800000-2800000uV
-[    8.978830] vreg_l10a_1p8: Setting 1800000-2960000uV
-[    8.980739] vreg_l6c_2p9: Setting 1800000-2960000uV
-[    8.982438] vreg_l12a_1p8: Setting 1800000-1800000uV
-[    8.983644] vreg_l7c_2p9: Setting 2800000-3104000uV
-[    8.985228] vreg_l13a_3p0: Setting 2800000-3008000uV
-[    8.987690] vreg_l8c_1p8: Setting 1800000-1800000uV
-[    8.989559] vreg_l9c_2p7: Setting 2704000-2960000uV
-[    8.990656] vreg_l14a_1p8: Setting 1800000-1880000uV
-[    8.992824] vreg_l10c_3p0: Setting 3000000-3312000uV
-[    8.994136] vreg_l15a_1p8: Setting 1800000-1800000uV
-[    8.995752] vreg_l11c_3p1: Setting 3104000-3304000uV
-[    9.074390] vreg_l16a_3p0: Setting 3024000-3304000uV
-[    9.080456] vreg_l17a_2p5: Setting 2496000-3008000uV
-[    9.083334] vreg_l18a_0p8: Setting 800000-920000uV
-[   15.069590] vreg_s1f_1p2: Setting 1200000-1200000uV
-[   15.069590] vreg_s1f_1p2: Setting 1200000-1200000uV
-[   15.074636] vreg_s2f_0p5: Setting 512000-1088000uV
-[   15.074636] vreg_s2f_0p5: Setting 512000-1088000uV
-[   15.112095] vreg_l1f_1p1: Setting 1104000-1200000uV
-[   15.112095] vreg_l1f_1p1: Setting 1104000-1200000uV
-[   15.124489] vreg_l2f_1p2: Setting 1200000-1200000uV
-[   15.124489] vreg_l2f_1p2: Setting 1200000-1200000uV
-[   15.247820] vreg_l3f_1p1: Setting 1056000-1200000uV
-[   15.247820] vreg_l3f_1p1: Setting 1056000-1200000uV
-[   15.449909] vreg_l4f_1p1: Setting 1096000-1304000uV
-[   15.449909] vreg_l4f_1p1: Setting 1096000-1304000uV
-[   15.453266] vreg_l5f_2p8: Setting 2800000-3000000uV
-[   15.453266] vreg_l5f_2p8: Setting 2800000-3000000uV
-[   15.460135] vreg_l6f_2p8: Setting 2800000-3000000uV
-[   15.460135] vreg_l6f_2p8: Setting 2800000-3000000uV
-[   15.466343] vreg_l7f_1p8: Setting 1800000-1800000uV
-[   15.466343] vreg_l7f_1p8: Setting 1800000-1800000uV
+[    1.017786] cpuidle: using governor menu
+[    1.114865] CPUidle PSCI: Initialized CPU PM domain topology using PC mode
+[    1.496963] /soc@0/rsc@18200000/regulators-0: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps5
+[    1.497389] /soc@0/rsc@18200000/regulators-0: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps6
+[    1.499099] /soc@0/rsc@18200000/regulators-1: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-1/bob
+[    1.499412] /soc@0/rsc@18200000/regulators-1: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-1/smps8
+[    1.499735] /soc@0/rsc@18200000/regulators-1: Fixed dependency cycle(s) with /soc@0/rsc@18200000/regulators-0/smps4
+[    3.215172] vreg_s4a_1p8: Setting 1800000-1920000uV
+[    3.221237] vreg_s5a_1p9: Setting 1904000-2040000uV
+[    3.222413] vreg_bob: Setting 3032000-3960000uV
+[    3.224776] vreg_s6a_0p95: Setting 952000-1128000uV
+[    3.226645] vreg_s7c_0p35: Setting 348000-1000000uV
+[    3.229122] vreg_l2a_3p1: Setting 3072000-3072000uV
+[    3.230155] vreg_s8c_1p4: Setting 1352000-1400000uV
+[    3.232284] vreg_l3a_0p93: Setting 928000-928000uV
+[    3.233439] vreg_l1c_1p8: Setting 1800000-1800000uV
+[    3.235152] vreg_l5a_0p88: Setting 880000-880000uV
+[    3.236189] vreg_l2c_1p2: Setting 1104000-1304000uV
+[    3.238131] vreg_l6a_1p2: Setting 1200000-1200000uV
+[    3.239242] vreg_l3c_0p8: Setting 800000-1200000uV
+[    3.240959] vreg_l7a_1p7: Setting 1704000-1800000uV
+[    3.242080] vreg_l4c_1p8: Setting 1800000-2800000uV
+[    3.243873] vreg_l9a_1p2: Setting 1200000-1200000uV
+[    3.245055] vreg_l5c_1p8: Setting 1800000-2800000uV
+[    3.246750] vreg_l10a_1p8: Setting 1800000-2960000uV
+[    3.248005] vreg_l6c_2p9: Setting 1800000-2960000uV
+[    3.249745] vreg_l12a_1p8: Setting 1800000-1800000uV
+[    3.250879] vreg_l7c_2p9: Setting 2800000-3104000uV
+[    3.252705] vreg_l13a_3p0: Setting 2800000-3008000uV
+[    3.253919] vreg_l8c_1p8: Setting 1800000-1800000uV
+[    3.255944] vreg_l9c_2p7: Setting 2704000-2960000uV
+[    3.356616] vreg_l14a_1p8: Setting 1800000-1880000uV
+[    3.357992] vreg_l10c_3p0: Setting 3000000-3312000uV
+[    3.360110] vreg_l15a_1p8: Setting 1800000-1800000uV
+[    3.361356] vreg_l11c_3p1: Setting 3104000-3304000uV
+[    3.363267] vreg_l16a_3p0: Setting 3024000-3304000uV
+[    3.367605] vreg_l17a_2p5: Setting 2496000-3008000uV
+[    3.369338] vreg_l18a_0p8: Setting 800000-920000uV
+[   16.700949] vreg_s1f_1p2: Setting 1200000-1200000uV
+[   16.700949] vreg_s1f_1p2: Setting 1200000-1200000uV
+[   17.074465] vreg_s2f_0p5: Setting 512000-1088000uV
+[   17.074465] vreg_s2f_0p5: Setting 512000-1088000uV
+[   17.373808] vreg_l1f_1p1: Setting 1104000-1200000uV
+[   17.373808] vreg_l1f_1p1: Setting 1104000-1200000uV
+[   17.376456] vreg_l2f_1p2: Setting 1200000-1200000uV
+[   17.376456] vreg_l2f_1p2: Setting 1200000-1200000uV
+[   17.387529] vreg_l3f_1p1: Setting 1056000-1200000uV
+[   17.387529] vreg_l3f_1p1: Setting 1056000-1200000uV
+[   17.573967] vreg_l4f_1p1: Setting 1096000-1304000uV
+[   17.573967] vreg_l4f_1p1: Setting 1096000-1304000uV
+[   17.674397] vreg_l5f_2p8: Setting 2800000-3000000uV
+[   17.674397] vreg_l5f_2p8: Setting 2800000-3000000uV
+[   17.774024] vreg_l6f_2p8: Setting 2800000-3000000uV
+[   17.774024] vreg_l6f_2p8: Setting 2800000-3000000uV
+[   17.873993] vreg_l7f_1p8: Setting 1800000-1800000uV
+[   17.873993] vreg_l7f_1p8: Setting 1800000-1800000uV

@@ -26,6 +26,7 @@ README_PATH = REPO_ROOT / "docs/research/2026-12-08/README-round10-fw-pipeline-d
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import round9_dtb_and_patches_validators as r9
+import round17_board_config_provenance as board_provenance
 
 ADD_ONLY_ANCHORS = (
     ("PR #62", "6a88659f20eb8243d2a6459ce092137213af6bd7"),
@@ -476,8 +477,9 @@ def verify_git_add_only_provenance(repo_root: pathlib.Path = REPO_ROOT) -> None:
         for line in diff_out:
             status, _, path = line.partition("\t")
             if status == "M" and path == "mainline-port/tb371fc-arch.config":
-                # Round 17 intentionally extends this board fragment; its
-                # Round 10 contract anchor is refreshed in the same change.
+                # Round 17 may only append its six PM options to the PR #76
+                # base; every other board-config edit remains prohibited.
+                board_provenance.verify_round17_board_config_delta(repo_root)
                 continue
             if status != "A":
                 raise ValueError(

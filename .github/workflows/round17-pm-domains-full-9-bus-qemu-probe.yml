@@ -19,10 +19,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   round17-pm-domains-full-9-bus:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,12 +31,69 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Build current DTB with pinned Linux 6.12.114 dtc
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz \
+            -o "$RUNNER_TEMP/linux-6.12.114.tar.xz"
+          echo '7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3  '"$RUNNER_TEMP/linux-6.12.114.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/linux-6.12.114.tar.xz" -C "$RUNNER_TEMP" \
+            linux-6.12.114/arch/arm64/boot/dts/qcom \
+            linux-6.12.114/include/dt-bindings \
+            linux-6.12.114/scripts/dtc
+          dtc_src="$RUNNER_TEMP/linux-6.12.114/scripts/dtc"
+          (
+            cd "$dtc_src"
+            flex -o dtc-lexer.lex.c -L dtc-lexer.l
+            bison -o dtc-parser.tab.c --defines=dtc-parser.tab.h -t -l dtc-parser.y
+            gcc -O2 -I. -Ilibfdt -DNO_YAML -o dtc \
+              dtc.c flattree.c fstree.c data.c livetree.c treesource.c srcpos.c checks.c util.c \
+              dtc-lexer.lex.c dtc-parser.tab.c libfdt/fdt.c libfdt/fdt_ro.c libfdt/fdt_wip.c \
+              libfdt/fdt_sw.c libfdt/fdt_rw.c libfdt/fdt_strerror.c libfdt/fdt_empty_tree.c \
+              libfdt/fdt_addresses.c libfdt/fdt_overlay.c
+          )
+          LINUX_SRC="$RUNNER_TEMP/linux-6.12.114" \
+          OUTPUT_DTB="$RUNNER_TEMP/round17-current.dtb" \
+            scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh
+          python3 -B - "$RUNNER_TEMP/round17-current.dtb" <<'PY'
+          import hashlib, json, pathlib, sys
+          contract = json.loads(pathlib.Path("scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round17_pm_domains_full_9_bus_contract.json").read_text())
+          got = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
+          want = contract["full_9_bus_probe_receipt"]["qemu_dtb_sha256"]
+          if got != want:
+              raise SystemExit(f"current DTB SHA-256 mismatch: expected {want}, got {got}")
+          print(f"OK: current Round 17 DTB SHA-256 {got}")
+          PY
+      - name: Download and qualify fixed QEMU CI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_dir="$RUNNER_TEMP/qemu-artifact"
+          gh run download 48245975851 \
+            --repo cyjin-yl/qemu-tb371fc \
+            --name tb371fc-public-gates-d42ef8a5f716f1167500ca469334d602bcb7cfae \
+            --dir "$artifact_dir"
+          test "$(cat "$artifact_dir/tb371fc-results/source-commit.txt")" = d42ef8a5f716f1167500ca469334d602bcb7cfae
+          echo '5bb5a2f01e2ab3b761e909286e9126867a6643d37b7d8012c5ef3919b45f37b9  '"$artifact_dir/qemu-build/qemu-system-aarch64" | sha256sum -c -
       - name: Validate PM config, signed modules and real full-9-bus serial receipt
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_round17_pm_domains_full_9_bus_contract.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round17_pm_domains_full_9_bus_contract.py -v
+      - name: Run current-tree full-9-bus probe on fixed QEMU artifact
+        run: |
+          set -euo pipefail
+          QEMU_BINARY="$RUNNER_TEMP/qemu-artifact/qemu-build/qemu-system-aarch64" \
+          KERNEL_IMAGE="$RUNNER_TEMP/qemu-artifact/tb371fc-results/Image" \
+          QEMU_DTB="$RUNNER_TEMP/round17-current.dtb" \
+          INITRAMFS="$PWD/docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz" \
+          SERIAL_LOG="$RUNNER_TEMP/round17-live-serial.log" \
+            scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-run.sh
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/round17_pm_domains_full_9_bus_validators.py \
+            --verify-live-log "$RUNNER_TEMP/round17-live-serial.log" "$RUNNER_TEMP/qemu-artifact"
       - name: Verify add-only provenance against PR 62 through PR 76 anchors
         run: |
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_round17_pm_domains_full_9_bus_contract.py --verify-git-add-only

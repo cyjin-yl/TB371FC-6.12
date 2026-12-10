@@ -15,9 +15,9 @@
   },
   "full_9_bus_probe_receipt": {
     "serial_log_path": "docs/research/2026-12-09/evidence/round17-qemu-tb371fc-full-9-bus-serial.log",
-    "serial_log_sha256": "bd91661a6ec2b730bf2c2dd91e92a476387933e50fa60449df7f147324984a9d",
-    "serial_log_bytes": 55975,
-    "serial_log_lines": 795,
+    "serial_log_sha256": "e6578b648550b86ec15e2186aa54ab41b79a89f29235b2f9d1457497475c4082",
+    "serial_log_bytes": 55537,
+    "serial_log_lines": 790,
     "adapter_count": 9,
     "companion_device_count": 12,
     "module_count": 15,
@@ -29,8 +29,8 @@
       "i2c 15-0037 driver=tfa98xx"
     ],
     "mm8013_status": "not_modeled_in_qemu_artifact",
-    "ktz8866_status": "probe_failed_enodev_hwen_unmodeled",
-    "qemu_dtb_sha256": "36017d1b84f630225c069d7a1a4789a0bfd1382026ce43a7c2b643c497c39f8d",
+    "ktz8866_status": "not_bound_hwen_supply_disabled",
+    "qemu_dtb_sha256": "3cb38c61b987e706e9365d01ecc5b095d8954518c69d1545565562ab507fac68",
     "full_9_bus_i2c_companion_probe_completed_in_qemu": true
   },
   "pm_rpmh_regulator_receipt": {
@@ -46,6 +46,12 @@
       "vreg_l5c_1p8"
     ]
   },
+  "initramfs_receipt": {
+    "path": "docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz",
+    "bytes": 2029424,
+    "sha256": "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270",
+    "pid1_sha256": "c66c4caf92b862d82c263e79eb5b377026cd7058d75fa5aea6d276ebe4600c1d"
+  },
   "scope_flags": {
     "device_flashed_or_modified": false,
     "booted_on_physical_tb371fc": false,
@@ -57,11 +63,13 @@
   "deliverable_sha256": {
     "mainline-port/tb371fc-arch.config": "55de09501ece60b477b537920205ab5b5499b778d3ff5fccdda87d0fcca81a5d",
     "mainline-port/patches/round17/0001-tb371fc-board-config-pm-domains.patch": "b1a63ca749c835117042214e70dc9960690c5dfc5d3dc62ab5ae2f8683c279dd",
-    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round17-qemu-full-9-bus-6.12.dts": "b45b00c2cb962d252f35f331455428ec39b01c81d0e5dd73127a2864150dd432",
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round17-qemu-full-9-bus-6.12.dts": "643507129d41f57604420f668d0bd39f7dd95d9f3229feefe7be957f42f892c8",
     "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-tb371fc-init.c": "2ad30ba57d36f76b935979b56f1df1eab68297e07e1f54560ae9c4e2bb22ab9b",
     "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-run.sh": "b5b0b6e6e1c9cab874020d62f4a5a803e976162932a1baefaa4429b23ac195ea",
     "docs/research/2026-12-09/evidence/round17-config-pm.log": "3da9999511996256747bcb6bf057a06778f2de088fc28837630d5d794cee95f7",
     "docs/research/2026-12-09/evidence/round17-modules.tsv": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96",
-    "docs/research/2026-12-09/evidence/round17-build-receipts.log": "12fd303ebe5d966562dcc7416c7a03accb0193f7dd3efc81b94e3c7318c69140"
+    "docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz": "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270",
+    "docs/research/2026-12-09/evidence/round17-pm-runtime.log": "916295a09ca44c90bf41f23983c87251c793b64a5bc3c54b7173f9c805d4e63f",
+    "docs/research/2026-12-09/evidence/round17-build-receipts.log": "1b406cc376007e072d04a29a91cf5b9168c29833780292f4959233e277d47daf"
   }
 }

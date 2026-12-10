@@ -32,7 +32,7 @@
 	/delete-node/ interrupt-controller@b220000;
 	pdc: interrupt-controller@90000000 {
 		compatible = "qcom,sm8250-pdc", "qcom,pdc";
-		reg = <0x0 0x808c0000 0x0 0x4000>,
+		reg = <0x0 0x808c0000 0x0 0x30000>,
 		      <0x0 0x17c000f0 0x0 0x60>;
 		qcom,pdc-ranges = <0 480 94>, <94 609 31>,
 				  <125 63 1>, <126 716 12>;
@@ -53,7 +53,7 @@
 / {
 	reserved-memory {
 		qemu_pdc_shim: qemu-pdc-shim@90000000 {
-			reg = <0x0 0x808c0000 0x0 0x4000>;
+			reg = <0x0 0x808c0000 0x0 0x30000>;
 			no-map;
 		};
 	};
