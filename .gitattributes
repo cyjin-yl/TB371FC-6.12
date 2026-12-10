@@ -1,7 +1,5 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
-docs/research/2026-12-09/evidence/round17-Image.xz binary
-docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz binary
 # Preserve exact serial evidence bytes; its SHA-256 covers original CR/LF.
 docs/research/2026-11-23/evidence/kernel-qemu-*.log -text
 docs/research/2026-11-23/evidence/research2-display-qemu.log -text

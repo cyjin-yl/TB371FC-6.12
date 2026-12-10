@@ -242,6 +242,93 @@ class TestRound17Contract(unittest.TestCase):
             self.assertEqual(proc.returncode, 2, proc.stderr)
             self.assertIn("missing Linux UAPI input-event-codes.h", proc.stderr)
 
+    def test_live_runtime_comparison_normalizes_only_trailing_whitespace(self) -> None:
+        text = val.SERIAL_PATH.read_text(encoding="utf-8")
+        # Linux preserves the runner's historical trailing command-line space.
+        text = text.replace("clk_disable_unused\n", "clk_disable_unused \n", 1)
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-whitespace-") as td:
+            path = pathlib.Path(td) / "serial.log"
+            path.write_text(text, encoding="utf-8")
+            report = val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+            self.assertEqual(report["modules_loaded"], 15)
+            # Internal whitespace and all non-whitespace content remain exact.
+            text = text.replace("clk_disable_unused \n", "clk_disable_unused  loglevel=6\n", 1)
+            path.write_text(text, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "runtime evidence is not a subset"):
+                val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+
+    def test_rejects_failed_smb1396_or_ctn730_readbacks(self) -> None:
+        text = val.SERIAL_PATH.read_text(encoding="utf-8")
+        cases = (
+            ("TB371FC_R17_SMB1396 rc=2 id=0x0901", "TB371FC_R17_SMB1396 rc=2 id=0x0000", "SMB1396 readback"),
+            ("TB371FC_R17_SMB1396 rc=2 id=0x0901", "TB371FC_R17_SMB1396 rc=2", "SMB1396 readback"),
+            ("TB371FC_R17_CTN730_PSY_STATUS=Discharging", "TB371FC_R17_CTN730_PSY_STATUS=(err -5)", "CTN730 power-supply status"),
+        )
+        for old, new, error in cases:
+            with self.subTest(receipt=new):
+                mutated = text.replace(old, new, 1)
+                self.assertNotEqual(mutated, text)
+                with tempfile.TemporaryDirectory(prefix="tb371fc-r17-peripheral-") as td:
+                    path = pathlib.Path(td) / "serial.log"
+                    path.write_text(mutated, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, error):
+                        val.verify_qemu_receipts(self.contract, val.REPO_ROOT, live_serial_path=path)
+
+    def test_qemu_runner_rejects_non_executable_artifact(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="tb371fc-r17-exec-") as td:
+            root = pathlib.Path(td)
+            qemu = root / "qemu-system-aarch64"
+            qemu.write_bytes(b"not executable\n")
+            qemu.chmod(0o644)
+            paths = []
+            for name in ("Image", "probe.dtb", "initramfs.cpio.gz"):
+                path = root / name
+                path.write_bytes(b"placeholder\n")
+                paths.append(path)
+            env = os.environ.copy()
+            env.update(
+                QEMU_BINARY=str(qemu),
+                KERNEL_IMAGE=str(paths[0]),
+                QEMU_DTB=str(paths[1]),
+                INITRAMFS=str(paths[2]),
+                SERIAL_LOG=str(root / "serial.log"),
+            )
+            proc = subprocess.run(
+                ["bash", str(HERE / "round17-qemu-run.sh")],
+                cwd=val.REPO_ROOT,
+                env=env,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("QEMU binary is not executable", proc.stderr)
+
+    def test_ci_qualifies_qemu_dependencies_and_restores_execute_bit(self) -> None:
+        workflow = (val.REPO_ROOT / ".github/workflows/round17-pm-domains-full-9-bus-qemu-probe.yml").read_text(encoding="utf-8")
+        self.assertIn("sudo apt-get install -y libfdt1", workflow)
+        self.assertIn('chmod 0755 "$artifact_dir/qemu-build/qemu-system-aarch64"', workflow)
+        self.assertIn('test -x "$artifact_dir/qemu-build/qemu-system-aarch64"', workflow)
+        self.assertIn("unresolved shared libraries", workflow)
+        self.assertLess(workflow.index("sha256sum -c -", workflow.index("qemu-build/qemu-system-aarch64")), workflow.index("chmod 0755"))
+
+    def test_binary_attributes_are_scoped_to_new_evidence_file(self) -> None:
+        root = val.REPO_ROOT
+        nested = root / "docs/research/2026-12-09/evidence/.gitattributes"
+        self.assertTrue(nested.is_file())
+        attrs = nested.read_text(encoding="utf-8")
+        self.assertIn("round17-Image.xz binary", attrs)
+        self.assertIn("round17-initramfs.cpio.gz binary", attrs)
+        root_attrs = (root / ".gitattributes").read_text(encoding="utf-8")
+        self.assertNotIn("round17-Image.xz", root_attrs)
+        self.assertNotIn("round17-initramfs.cpio.gz", root_attrs)
+        for name in ("round17-Image.xz", "round17-initramfs.cpio.gz"):
+            got = subprocess.check_output(
+                ["git", "-C", str(root), "check-attr", "binary", "--", f"docs/research/2026-12-09/evidence/{name}"],
+                text=True,
+            )
+            self.assertIn(": binary: set", got)
+
     def test_readme_separates_boot_probe_and_pm_and_cites_receipts(self) -> None:
         self.assertTrue(val.README_PATH.is_file())
         readme = val.README_PATH.read_text(encoding="utf-8")

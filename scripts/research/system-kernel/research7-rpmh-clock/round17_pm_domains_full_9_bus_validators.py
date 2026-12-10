@@ -209,8 +209,12 @@ def verify_runtime_evidence(runtime: str, serial: str, *, live_serial: bool = Fa
         # exact subset requirement for the hash-pinned checked-in receipt, but
         # compare live evidence modulo only the leading kernel timestamp.
         timestamp = re.compile(r"^\[\s*[0-9]+\.[0-9]+\] ")
-        runtime_lines = [timestamp.sub("", line) for line in runtime_lines]
-        serial_lines = [timestamp.sub("", line) for line in serial_lines]
+        # QEMU's generated kernel command line can retain trailing spaces that
+        # the checked-in, whitespace-trimmed receipt does not have. Normalize
+        # trailing whitespace only for the live comparison; all other content,
+        # including internal whitespace, must remain an exact subset match.
+        runtime_lines = [timestamp.sub("", line).rstrip() for line in runtime_lines]
+        serial_lines = [timestamp.sub("", line).rstrip() for line in serial_lines]
     if not runtime_lines or any(line not in serial_lines for line in runtime_lines):
         raise ValueError("Round 17 PM runtime evidence is not a subset of the main serial log")
     for token in ("cpuidle: using governor menu", "CPUidle PSCI: Initialized CPU PM domain topology", "vreg_s4a_1p8: Setting"):
@@ -302,12 +306,20 @@ def verify_qemu_receipts(
         raise ValueError("Probe did not observe /proc/sys/kernel/tainted == 0")
     for token in (
         "TB371FC_R17_MM8013_NOT_MODELED artifact=d42ef8a5",
-        "TB371FC_R17_SMB1396 rc=2 id=0x",
         "TB371FC_R17_BACKLIGHT_BRIGHTNESS=(err -2)",
-        "TB371FC_R17_CTN730_PSY_STATUS=",
     ):
         if token not in text:
             raise ValueError(f"Missing live peripheral receipt: {token}")
+    # Pin the successful readback values, not merely their prefixes. A failed
+    # ioctl/open/status read must not satisfy the peripheral evidence gate.
+    peripheral_results = {
+        "SMB1396": re.findall(r"^TB371FC_R17_SMB1396 rc=(-?[0-9]+) id=(0x[0-9a-f]{4})$", text, re.MULTILINE),
+        "CTN730_PSY_STATUS": re.findall(r"^TB371FC_R17_CTN730_PSY_STATUS=(.*)$", text, re.MULTILINE),
+    }
+    if peripheral_results["SMB1396"] != [("2", "0x0901")]:
+        raise ValueError(f"SMB1396 readback must succeed with id=0x0901: {peripheral_results['SMB1396']}")
+    if peripheral_results["CTN730_PSY_STATUS"] != ["Discharging"]:
+        raise ValueError(f"CTN730 power-supply status readback failed: {peripheral_results['CTN730_PSY_STATUS']}")
     if probe["mm8013_status"] != "not_modeled_in_qemu_artifact":
         raise ValueError("MM8013 status overclaims the QEMU artifact")
     if probe["ktz8866_status"] != "not_bound_hwen_supply_disabled":

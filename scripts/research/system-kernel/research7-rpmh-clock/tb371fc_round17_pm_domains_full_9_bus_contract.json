@@ -72,7 +72,7 @@
     "mainline-port/patches/round17/0001-tb371fc-board-config-pm-domains.patch": "b1a63ca749c835117042214e70dc9960690c5dfc5d3dc62ab5ae2f8683c279dd",
     "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round17-qemu-full-9-bus-6.12.dts": "643507129d41f57604420f668d0bd39f7dd95d9f3229feefe7be957f42f892c8",
     "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-tb371fc-init.c": "2ad30ba57d36f76b935979b56f1df1eab68297e07e1f54560ae9c4e2bb22ab9b",
-    "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-run.sh": "b5b0b6e6e1c9cab874020d62f4a5a803e976162932a1baefaa4429b23ac195ea",
+    "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-run.sh": "a324183dd5b34b63e035d98c89710f1bba07a6a22153802791751e95d08a559c",
     "docs/research/2026-12-09/evidence/round17-config-pm.log": "3da9999511996256747bcb6bf057a06778f2de088fc28837630d5d794cee95f7",
     "docs/research/2026-12-09/evidence/round17-modules.tsv": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96",
     "docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz": "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270",

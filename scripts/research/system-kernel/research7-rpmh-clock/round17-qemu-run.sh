@@ -16,7 +16,18 @@ for path in "$QEMU_BINARY" "$KERNEL_IMAGE" "$QEMU_DTB" "$INITRAMFS"; do
         exit 2
     fi
 done
+# GitHub artifact downloads normalize permissions to 0644. The workflow
+# restores +x after checking the pinned SHA-256; fail early if a caller did not.
+if [[ ! -x "$QEMU_BINARY" ]]; then
+    printf 'QEMU binary is not executable: %s\n' "$QEMU_BINARY" >&2
+    exit 2
+fi
 mkdir -p -- "$(dirname -- "$SERIAL_LOG")"
+
+append="console=ttyMSM0,115200 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init loglevel=7 initcall_blacklist=qcom_llcc_driver_init,tsens_driver_init,disp_cc_sm8250_driver_init,gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,dwc3_qcom_driver_init,qpnp_tm_driver_init,sdhci_msm_driver_init,genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused"
+if [[ -n "${QEMU_EXTRA_APPEND:-}" ]]; then
+    append+=" $QEMU_EXTRA_APPEND"
+fi
 
 cmd=(
     "$QEMU_BINARY"
@@ -34,7 +45,7 @@ cmd=(
     # adapters and PM domains remain intact.
     # keep_bootcon avoids the QEMU-only earlycon unregister_console_locked()
     # -> synchronize_srcu() deadlock while deferred GENI probes register ttyMSM0.
-    -append "console=ttyMSM0,115200 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init loglevel=7 initcall_blacklist=qcom_llcc_driver_init,tsens_driver_init,disp_cc_sm8250_driver_init,gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,dwc3_qcom_driver_init,qpnp_tm_driver_init,sdhci_msm_driver_init,genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused ${QEMU_EXTRA_APPEND:-}"
+    -append "$append"
     -global qcom-gpu-cx-gdsc.boot-collapsed-reference=off
     -global dio4480-reference.firmware-powered=on
     # The HS UART reference profile publishes wrapper 0's version word at

@@ -71,6 +71,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libfdt1
           artifact_dir="$RUNNER_TEMP/qemu-artifact"
           gh run download 48245975851 \
             --repo cyjin-yl/qemu-tb371fc \
@@ -79,6 +81,14 @@ jobs:
           test "$(cat "$artifact_dir/tb371fc-results/source-commit.txt")" = d42ef8a5f716f1167500ca469334d602bcb7cfae
           test -f "$artifact_dir/tb371fc-results/qemu-version.txt"
           echo '5bb5a2f01e2ab3b761e909286e9126867a6643d37b7d8012c5ef3919b45f37b9  '"$artifact_dir/qemu-build/qemu-system-aarch64" | sha256sum -c -
+          # upload-artifact/download-artifact normalize files to 0644.
+          chmod 0755 "$artifact_dir/qemu-build/qemu-system-aarch64"
+          test -x "$artifact_dir/qemu-build/qemu-system-aarch64"
+          if ldd "$artifact_dir/qemu-build/qemu-system-aarch64" | grep -q 'not found'; then
+            echo 'fixed QEMU artifact has unresolved shared libraries' >&2
+            ldd "$artifact_dir/qemu-build/qemu-system-aarch64" >&2
+            exit 2
+          fi
       - name: Expand and qualify pinned Round 17 kernel Image
         run: |
           set -euo pipefail
