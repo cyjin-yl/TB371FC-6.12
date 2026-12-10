@@ -4,7 +4,11 @@ Original strategy record: **2026-11-24, Asia/Shanghai**. Reviewed project snapsh
 `ec42c48405eb3966ca2539e53d96d02a5e725059` on
 `research/reproducible-build-gpu-20261123`.
 
-## Current checkpoint — 2026-11-26 (Asia/Shanghai)
+## Current execution direction — 2026-12-11 (Asia/Shanghai)
+
+Follow the [2026-12-11 driver roadmap](DRIVER_ROADMAP.md#2026-12-11以完整硬件模型支撑-linux-与-macos-并行适配): reuse the existing MM8013 and dual KTZ8866 QEMU profiles and verify the Linux consumer, in parallel with XNU. All development, builds and research QEMU run in authorized cloud environments or CI, not PVE or local VMs/CTs. Previous board-handoff gaps remain open where not independently closed; they are not the exclusive next-work queue.
+
+## Historical checkpoint — 2026-11-26 (Asia/Shanghai)
 
 This continuation uses `main` at
 `5c9431bb28327d41948049911cf8c13cb03264bb`, including merged
@@ -26,11 +30,8 @@ The current gap is the final board entry, memory/load contract and reachable
 recovery path. Nura additionally needs its dedicated root-loader if that route
 is selected; this does not reopen Fedora's completed generic-VM switch-root.
 
-The [current continuation in the driver roadmap](DRIVER_ROADMAP.md#current-continuation--2026-11-26-asiashanghai)
-narrows the next simulated work to a checked second-stage load layout and
-board handoff. Continue in isolated host/VM environments: **do not flash,
-change partitions or boot slots, alter the boot chain, or reboot the physical
-tablet as part of this continuation**.
+The [historical continuation in the driver roadmap](DRIVER_ROADMAP.md#historical-continuation--2026-11-26-asiashanghai-superseded-for-next-work-scheduling)
+recorded a checked second-stage load layout and board handoff as the next work at that time. The 2026-12-11 direction above supersedes that scheduling decision without granting any new pass. **Do not flash, change partitions or boot slots, alter the boot chain, or reboot the physical tablet as part of this continuation.**
 
 ## Recommendation
 
