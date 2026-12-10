@@ -316,6 +316,95 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"disabled\0"), strings,
             consumer.COMPONENT_PROFILE), (consumer.COMPONENT_PROFILE, True))
 
+    def _artifact_contract(self):
+        # Synthetic identity only: no executable, build or guest result follows.
+        return {"schema": consumer.QEMU_CONTRACT_SCHEMA, "repository": "cyjin-yl/qemu-tb371fc",
+                "source_commit": "1" * 40, "source_tree": "2" * 40,
+                "qemu_sha256": consumer.sha(b"new-qemu"), "qemu_bytes": 8,
+                "board_sha256": consumer.sha(b"new-board"), "model_only_sha256": consumer.MODEL_ONLY_SHA}
+
+    def test_explicit_artifact_contract_is_bound_to_its_complete_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "artifact.json"
+            raw = (json.dumps(self._artifact_contract()) + "\n").encode()
+            path.write_bytes(raw)
+            selected = consumer.read_qemu_contract(path, consumer.sha(raw))
+            self.assertEqual(selected, {"sha256": consumer.sha(raw), "bytes": len(raw),
+                                        "contract": self._artifact_contract()})
+            for digest in (None, "", "0" * 64, consumer.sha(raw)[:-1]):
+                with self.subTest(digest=digest), self.assertRaises(ValueError):
+                    consumer.read_qemu_contract(path, digest)
+            path.write_bytes(raw + b" ")
+            with self.assertRaisesRegex(ValueError, "SHA256 differs"):
+                consumer.read_qemu_contract(path, consumer.sha(raw))
+
+    def test_artifact_contract_rejects_ambiguous_or_overbroad_identities(self):
+        good = self._artifact_contract()
+        invalid = [dict(good, repository="another/qemu"), dict(good, schema="other-v1"),
+                   dict(good, qemu_bytes=True), dict(good, qemu_bytes=8.0), dict(good, qemu_bytes=0),
+                   dict(good, source_commit="HEAD"), dict(good, source_tree="short"),
+                   dict(good, qemu_sha256="0" * 63), dict(good, board_sha256="0" * 40),
+                   dict(good, model_only_sha256="0" * 64), dict(good, allow_any=True),
+                   {k: v for k, v in good.items() if k != "source_tree"}]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "artifact.json"
+            for i, payload in enumerate(invalid):
+                raw = json.dumps(payload).encode()
+                path.write_bytes(raw)
+                with self.subTest(case=i), self.assertRaises(ValueError):
+                    consumer.read_qemu_contract(path, consumer.sha(raw))
+            raw = (json.dumps(good)[:-1] + ',"qemu_bytes":8}').encode()
+            path.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                consumer.read_qemu_contract(path, consumer.sha(raw))
+            raw = json.dumps(good).encode() + b" " * 16385
+            path.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, "16 KiB"):
+                consumer.read_qemu_contract(path, consumer.sha(raw))
+
+    def test_new_artifact_matches_elf_size_board_commit_tree_and_fixed_guard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            qemu, source = root / "qemu", root / "source"
+            guard, board = source / "tb371fc/scripts/model_only.py", source / "hw/arm/lenovo-tb371fc.c"
+            guard.parent.mkdir(parents=True)
+            board.parent.mkdir(parents=True)
+            qemu.write_bytes(b"new-qemu")
+            board.write_bytes(b"new-board")
+            guard.write_bytes(b"fixed-guard-fixture")
+            with mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.sha(guard.read_bytes())):
+                contract = self._artifact_contract()
+                raw = json.dumps(contract).encode()
+                path = root / "artifact.json"
+                path.write_bytes(raw)
+                selected = consumer.read_qemu_contract(path, consumer.sha(raw))
+                def git_revision(argv, **kwargs):
+                    self.assertEqual(argv[:4], ["git", "-C", str(source), "rev-parse"])
+                    return SimpleNamespace(stdout=contract["source_tree" if argv[-1] == "HEAD^{tree}" else
+                                                           "source_commit"] + "\n")
+                with mock.patch.object(consumer.subprocess, "run", side_effect=git_revision):
+                    result = consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
+                    self.assertEqual(result["qemu_source_tree"], contract["source_tree"])
+                    self.assertEqual(result["qemu_artifact_contract"], selected)
+                    for key, value in (("qemu_sha256", "0" * 64), ("qemu_bytes", 9),
+                                       ("board_sha256", "0" * 64), ("source_commit", "3" * 40),
+                                       ("source_tree", "4" * 40)):
+                        wrong = dict(selected, contract=dict(contract, **{key: value}))
+                        with self.subTest(field=key), self.assertRaises(ValueError):
+                            consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=wrong)
+                    guard.write_bytes(b"changed-guard")
+                    with self.assertRaisesRegex(ValueError, "canonical model-only"):
+                        consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
+
+    def test_artifact_contract_options_must_be_paired_before_any_launch(self):
+        for path, digest in ((Path("unused.json"), None), (None, "0" * 64), (None, "")):
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
+                args = self._run_fixture(Path(directory), consumer.BOOT_BANNER + "\n" + "\n".join(self.lines))
+                args.qemu_contract, args.qemu_contract_sha256 = path, digest
+                with self.assertRaisesRegex(ValueError, "required together"):
+                    consumer.run_guest(args)
+                self.assertFalse(json.loads((args.output / "run.json").read_text())["guest_checks_completed"])
+
     def test_fsa_effective_status_includes_disabled_parent_bus(self):
         def nodes(profile, model, fsa):
             result = {"/": {"model": model.encode() + b"\0"},
