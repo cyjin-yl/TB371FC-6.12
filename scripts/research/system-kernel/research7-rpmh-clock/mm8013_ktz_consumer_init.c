@@ -247,6 +247,31 @@ static void ktz_readback(long fd, unsigned brightness)
 	}
 }
 
+static int ktz_initial_value(long fd, u8 reg, unsigned expected)
+{
+	u16 value = 0xffff;
+	return read_register(fd, 0x11, reg, 1, &value) == 2 && value == expected;
+}
+
+static void wait_ktz_initial(long a, long b)
+{
+	static const u8 registers[] = {0x04, 0x05, 0x08};
+	unsigned expected[] = {KTZ_INITIAL_BRIGHTNESS & 7,
+		KTZ_INITIAL_BRIGHTNESS >> 3, 0x7f};
+	/* The driver link is created before probe; poll both devices for the
+	 * actual programmed state, then collect fresh one-shot evidence below. */
+	for (unsigned attempt = 0; attempt < 3000; attempt++) {
+		int ready = 1;
+		for (usize i = 0; i < sizeof(registers); i++) {
+			if (!ktz_initial_value(a, registers[i], expected[i]) ||
+			    !ktz_initial_value(b, registers[i], expected[i])) ready = 0;
+		}
+		if (ready) return;
+		delay();
+	}
+	check("wait-ktz-initial", 0, 1);
+}
+
 static void probe_ktz(long a, long b)
 {
 	static const struct { const char *text; unsigned value; } levels[] = {
@@ -254,8 +279,9 @@ static void probe_ktz(long a, long b)
 		{"2047", 2047}, {"128", 128},
 	};
 	const char *brightness = "/sys/class/backlight/tb371fc-panel-backlight/brightness";
+	wait_ktz_initial(a, b);
 	check("ktz-max", read_number("/sys/class/backlight/tb371fc-panel-backlight/max_brightness"), 2047);
-	/* Module probe must initialize both halves before reporting binding. */
+	/* The bounded poll above is only a readiness barrier, not the receipt. */
 	check("ktz-initial-brightness", read_number(brightness), KTZ_INITIAL_BRIGHTNESS);
 	ktz_readback(a, KTZ_INITIAL_BRIGHTNESS); ktz_readback(b, KTZ_INITIAL_BRIGHTNESS);
 	for (usize i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {

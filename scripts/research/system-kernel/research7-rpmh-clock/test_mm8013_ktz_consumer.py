@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Negative acceptance tests; generated marker strings are not guest evidence."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 import mm8013_ktz_consumer as consumer
 
@@ -15,6 +22,8 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         # Synthetic parser fixture only. It must not populate runtime receipts.
         result = consumer.validate_log("\n".join(self.lines))
         self.assertTrue(result["guest_checks_completed"])
+        self.assertEqual((result["checks"], result["observations"], result["metadata_request_checks"]),
+                         (184, 159, 25))
         self.assertFalse(result["mm8013_power_supply_bound"])
         self.assertFalse(result["mm8013_samples_injected"])
         self.assertFalse(result["gpio54_settle_time_measured"])
@@ -62,9 +71,147 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 consumer.validate_log(log + "\n" + fault)
 
-    def test_boot_exit_without_pid1_is_rejected(self):
-        with self.assertRaises(ValueError):
-            consumer.validate_log("Booting Linux on physical CPU\nreboot: Power down\n")
+    def test_run_requires_boot_banner_before_parser_acceptance(self):
+        with self.assertRaisesRegex(ValueError, "boot banner"):
+            consumer.validate_run_log("\n".join(self.lines))
+        accepted = consumer.validate_run_log(consumer.BOOT_BANNER + "\n" + "\n".join(self.lines))
+        self.assertTrue(accepted["guest_checks_completed"])
+
+    def _run_fixture(self, root, serial, replace_source=False):
+        artifacts, source, run_out = root / "artifacts", root / "qemu-source", root / "run"
+        artifacts.mkdir()
+        source.mkdir()
+        qemu = root / "qemu-system-aarch64"
+        qemu.write_bytes(b"not executed")
+        guard = source / "tb371fc/scripts/model_only.py"
+        guard.parent.mkdir(parents=True)
+        guard.write_text("# pinned guard fixture\n")
+        names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+        for name in names:
+            (artifacts / name).write_bytes(name.encode())
+        build = {"build_completed": True, "profile": consumer.PROFILE,
+                 "artifacts": {name: consumer.identity(artifacts / name) for name in names}}
+        (artifacts / "build.json").write_text(json.dumps(build))
+        args = SimpleNamespace(output=run_out, artifacts=artifacts, qemu=qemu,
+                               qemu_source=source, timeout=5, diagnostics=False)
+        def fake_run(argv, stdout, **kwargs):
+            if replace_source:
+                # Simulate a boundary replacement after the launch copies were made.
+                (artifacts / "consumer.dtb").write_bytes(b"replaced after snapshot")
+            stdout.write(serial)
+            return SimpleNamespace(returncode=0)
+        patches = [mock.patch.object(consumer, "IMAGE_SHA", consumer.sha(b"Image")),
+                   mock.patch.object(consumer, "check_dtb", return_value={}),
+                   mock.patch.object(consumer, "verify_qemu_identity", return_value={
+                       "qemu": consumer.identity(qemu), "model_only_guard": consumer.identity(guard),
+                       "qemu_board_source": {"sha256": "fixture", "bytes": 1},
+                       "qemu_source_commit": consumer.QEMU_SOURCE_COMMIT}),
+                   mock.patch.object(consumer, "load", return_value=SimpleNamespace(validate_command=lambda argv: None)),
+                   mock.patch.object(consumer.subprocess, "run", side_effect=fake_run)]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+        return args
+
+    def test_run_level_marker_only_success_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = self._run_fixture(Path(directory), "\n".join(self.lines))
+            with self.assertRaisesRegex(ValueError, "boot banner"):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertFalse(record["guest_checks_completed"])
+            self.assertFalse(record["guest_kernel_boot_observed"])
+
+    def test_launch_copies_survive_source_replacement_at_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(Path(directory), serial, replace_source=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertTrue(record["guest_checks_completed"])
+            self.assertEqual((args.output / "launch-artifacts/consumer.dtb").read_bytes(), b"consumer.dtb")
+            self.assertNotEqual(args.artifacts.joinpath("consumer.dtb").read_bytes(), b"consumer.dtb")
+
+    def test_launch_copy_path_replacement_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            expected = {}
+            for name in ("Image", "initramfs.cpio.gz", "consumer.dtb"):
+                (artifacts / name).write_bytes(name.encode())
+                expected[name] = consumer.identity(artifacts / name)
+            out = root / "run"
+            out.mkdir()
+            snapshots = consumer.snapshot_artifacts(artifacts, out, expected)
+            try:
+                snapshots["Image"]["path"].unlink()
+                snapshots["Image"]["path"].write_bytes(b"Image")
+                with self.assertRaisesRegex(ValueError, "replaced"):
+                    consumer.verify_snapshots(snapshots)
+            finally:
+                for item in snapshots.values():
+                    consumer.os.close(item["fd"])
+
+    def test_pinned_qemu_source_guard_and_artifact_are_enforced(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            qemu, source, guard = root / "qemu", root / "source", root / "source/tb371fc/scripts/model_only.py"
+            guard.parent.mkdir(parents=True)
+            board = source / "hw/arm/lenovo-tb371fc.c"
+            board.parent.mkdir(parents=True)
+            qemu.write_bytes(b"qemu")
+            guard.write_bytes(b"guard")
+            board.write_bytes(b"board")
+            identities = [(consumer, "QEMU_SHA", consumer.identity(qemu)["sha256"]),
+                          (consumer, "MODEL_ONLY_SHA", consumer.identity(guard)["sha256"]),
+                          (consumer, "QEMU_BOARD_SHA", consumer.identity(board)["sha256"])]
+            correct = {name: digest for _, name, digest in identities}
+            with contextlib.ExitStack() as stack:
+                for name, digest in correct.items():
+                    stack.enter_context(mock.patch.object(consumer, name, digest))
+                stack.enter_context(mock.patch.object(consumer.subprocess, "run", return_value=SimpleNamespace(
+                    stdout=consumer.QEMU_SOURCE_COMMIT + "\n")))
+                result = consumer.verify_qemu_identity(qemu, source, guard)
+                self.assertEqual(result["qemu_source_commit"], consumer.QEMU_SOURCE_COMMIT)
+            for name in ("QEMU_SHA", "MODEL_ONLY_SHA", "QEMU_BOARD_SHA"):
+                wrong = dict(correct, **{name: "0" * 64})
+                with contextlib.ExitStack() as stack:
+                    for key, digest in wrong.items():
+                        stack.enter_context(mock.patch.object(consumer, key, digest))
+                    stack.enter_context(mock.patch.object(consumer.subprocess, "run", return_value=SimpleNamespace(
+                        stdout=consumer.QEMU_SOURCE_COMMIT + "\n")))
+                    with self.assertRaises(ValueError):
+                        consumer.verify_qemu_identity(qemu, source, guard)
+            with mock.patch.object(consumer, "QEMU_SHA", consumer.identity(qemu)["sha256"]), \
+                 mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.identity(guard)["sha256"]), \
+                 mock.patch.object(consumer, "QEMU_BOARD_SHA", consumer.identity(board)["sha256"]), \
+                 mock.patch.object(consumer.subprocess, "run", return_value=SimpleNamespace(stdout="0" * 40 + "\n")), \
+                 self.assertRaisesRegex(ValueError, "source commit"):
+                consumer.verify_qemu_identity(qemu, source, guard)
+
+    def test_requested_profile_and_model_are_exact(self):
+        def nodes(profile, model, fsa):
+            return {"/": {"model": model.encode() + b"\0"},
+                    "/chosen": {"tb371fc,qemu-consumer-profile": profile.encode() + b"\0"},
+                    consumer.FSA4480_NODE: {"status": fsa}}
+        def strings(raw):
+            return raw.rstrip(b"\0").decode().split("\0")
+        with self.assertRaisesRegex(ValueError, "requested profile"):
+            consumer.check_profile_identity(nodes(consumer.PROFILE, consumer.MODEL, b"okay\0"), strings,
+                                            consumer.COMPONENT_PROFILE)
+        with self.assertRaisesRegex(ValueError, "model identity"):
+            consumer.check_profile_identity(nodes(consumer.PROFILE, "wrong", b"okay\0"), strings, consumer.PROFILE)
+        with self.assertRaisesRegex(ValueError, "must remain enabled"):
+            consumer.check_profile_identity(nodes(consumer.PROFILE, consumer.MODEL, b"disabled\0"), strings,
+                                            consumer.PROFILE)
+        with self.assertRaisesRegex(ValueError, "must be isolated"):
+            consumer.check_profile_identity(nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"okay\0"),
+                                            strings, consumer.COMPONENT_PROFILE)
+        self.assertEqual(consumer.check_profile_identity(
+            nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"disabled\0"), strings,
+            consumer.COMPONENT_PROFILE), (consumer.COMPONENT_PROFILE, True))
 
 
 if __name__ == "__main__":

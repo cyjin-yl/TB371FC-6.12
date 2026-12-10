@@ -4,12 +4,20 @@ on:
     paths:
       - '.github/workflows/mm8013-ktz-consumer.yml'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
+      - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc*.dts'
+      - 'docs/research/2026-12-09/evidence/round17-*'
   push:
     paths:
       - '.github/workflows/mm8013-ktz-consumer.yml'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
+      - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
+      - 'mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc*.dts'
+      - 'docs/research/2026-12-09/evidence/round17-*'
   workflow_dispatch:
 permissions:
   contents: read

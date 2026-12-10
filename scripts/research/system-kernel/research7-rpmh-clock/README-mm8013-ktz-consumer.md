@@ -27,6 +27,8 @@
   sysfs 写入 0、1、512、1027、2047、128，并分别从两条 I2C 总线回读寄存器
   `0x04/0x05/0x08`。越界 brightness 2048 必须失败且硬件值保持不变。
   初始值按保留的主线驱动与该签名模块校验为 1200；不能套用旧 backports 副本的 128。
+  driver binding link 在 probe 完成前就可能存在，因此 PID1 有界轮询两片的
+  `0x04/0x05/0x08`，待两组都编码为 1200 后才重新采集一次初始值与寄存器证据。
 
 PID1 在任何 I2C 或 brightness 写入前检查专用 QEMU DT 身份与内核 release。
 该身份约束用于防止把诊断 initramfs 误用于保留的真机配置；不声称它是安全隔离机制。
@@ -50,7 +52,10 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consum
 `build` 校验原 Image/initramfs/module hashes，替换归档中唯一 `/init`，逐项确认
 其他文件、设备条目和 15 个模块字节不变。它构建专用 DT，并与现场重建的原 R17 DT
 进行完整属性差分，只允许 model、chosen profile、`backlight_hwen.status` 和
-`/timer.interrupts` 四项改变。
+`/timer.interrupts` 四项改变；component profile 另允许禁用 FSA4480。
+`build.json` 同时记录 `round17-baseline.dtb`，运行时启动前复核其身份。
+请求的 profile/model 必须与 DTB 中的实际身份精确一致；主 profile 明确要求 FSA4480
+`status = "okay"`，component profile 明确要求 `status = "disabled"`。
 保留的 panel 两组 pinctrl（TE GPIO66 与 BL GPIO33/77/78）也必须不变。
 专用 fixture 的 timer 四组中断声明对齐原厂 DT：
 `(1,13,0xff08),(1,14,0xff08),(1,11,0xff08),(1,12,0xff08)`。
@@ -72,6 +77,35 @@ PPI10 曾用于区分 timer 路由问题的显式诊断，其运行记录不能�
 探测当作 Type-C 修复，也不替代保留 FSA 探测的原 profile。两种 profile 的 PID1
 编译身份互不匹配，不能互换 initramfs 使身份检查失效。
 
+## 固定 QEMU 与 canonical guard 获取
+
+运行固定使用 joint checkpoint `242faf8b00acb1c0b5e07626ce9a6f1bada28e84`（QEMU
+[#146](https://github.com/cyjin-yl/qemu-tb371fc/pull/146) 的已发布提交）。
+该提交尚未合并到 `tb371fc` 基线，因此不能从基线分支寻找 guard；使用以下精确 checkout：
+
+```sh
+git init /cloud/qemu-tb371fc
+git -C /cloud/qemu-tb371fc remote add origin https://github.com/cyjin-yl/qemu-tb371fc.git
+git -C /cloud/qemu-tb371fc fetch --depth=1 origin 242faf8b00acb1c0b5e07626ce9a6f1bada28e84
+git -C /cloud/qemu-tb371fc checkout --detach 242faf8b00acb1c0b5e07626ce9a6f1bada28e84
+test "$(git -C /cloud/qemu-tb371fc rev-parse HEAD)" = 242faf8b00acb1c0b5e07626ce9a6f1bada28e84
+sha256sum /cloud/qemu-tb371fc/tb371fc/scripts/model_only.py /cloud/qemu-tb371fc/hw/arm/lenovo-tb371fc.c
+```
+
+guard 与板级源码 SHA256 分别固定为
+`6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad` 和
+`ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c`。
+将此前已构建、来自该 source commit 的授权 QEMU 二进制复制为
+`/cloud/qemu-build/qemu-system-aarch64`，并校验 artifact digest：
+
+```sh
+test "$(sha256sum /cloud/qemu-build/qemu-system-aarch64 | cut -d' ' -f1)" = \
+  86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc
+```
+
+启动器会拒绝不同 QEMU digest、source commit、guard 或板级源码；PR 中没有公开二进制
+下载地址，不以重新编译或替换 guard 绕过该绑定。
+
 ## 运行与判定
 
 ```sh
@@ -81,15 +115,22 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consum
 python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_consumer.py -v
 ```
 
-启动器必须先执行 QEMU canonical `tb371fc/scripts/model_only.py` 的命令校验，
+启动器必须先执行固定 QEMU canonical `tb371fc/scripts/model_only.py` 的命令校验，
 使用 TCG、无默认设备/用户配置、仅 stdio 串口、文件形式的内核/DT/initramfs。
+`Image`、`initramfs.cpio.gz`、`consumer.dtb` 与 baseline DTB 在运行前复核 build receipt，
+再复制为 run 私有目录中的 0400 文件并保留稳定 fd；QEMU 只收到这些副本路径，运行后
+再次核对 inode 与字节，原始 artifacts 路径的启动边界替换不会改变本次启动身份。
 它不请求 QMP/QTest socket；这不是更换某个被拒绝测试的 transport。
 若执行环境拒绝当前所需操作，保留失败，不绕过访问控制。
 `--diagnostics` 仅增加 kernel `initcall_debug` 与 QEMU MMIO 错误日志。
 
-退出码为 0 不能单独构成成功；还需按顺序出现全部 PID1 检查，任何丢失、重复、
-数值错误、guest FAIL 或 kernel fault 都会失败。单元测试中的 marker 文本仅用于
-测试拒绝错误结果的逻辑，不是运行证据。实际构建/串口结果写入指定的新目录，
+退出码为 0 不能单独构成成功；串口必须实际出现 `Booting Linux on physical CPU`，
+还需按顺序出现全部 PID1 检查，任何丢失、重复、数值错误、guest FAIL 或 kernel fault
+都会失败。marker-only 日志只可用于 parser 单测，运行路径明确拒绝。
+184 条有序检查由 **159 条实际 observations** 与 **25 条 metadata/request checks** 组成；
+后者是 18 条 unknown-register 编号、6 条 brightness request 和 1 条 completion marker，
+不单独读取 guest/硬件状态。receipt 分别记录 `observations` 与
+`metadata_request_checks`，不把 25 条 marker 称为实际观测。
 不把生成的 Image、initramfs、DTB、日志、receipt 或 private dump 加入代码仓库。
 [CI](../../../../.github/workflows/mm8013-ktz-consumer.yml) 只执行拒绝错误结果的单元测试和
 两种输入构建；CI 构建通过不表示已完成 QEMU guest 检查。

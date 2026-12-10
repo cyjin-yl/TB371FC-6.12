@@ -39,6 +39,14 @@ IMAGE_SHA = "f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd"
 KTZ_SHA = "213aee1fdec7f877684f0ffed2a7fd7f584c57a6c6580dca7f85f5a1325c6d10"
 STOCK_TIMER_PROPERTY_SHA = "bf9ac0fd504ad3785fd1532d5f0d666bf38a85376bd671d488a6338ee21521bf"
 MARKER = "TB371FC_MM8013_KTZ_V1 "
+BOOT_BANNER = "Booting Linux on physical CPU"
+# Exact QEMU and model-only guard from the published joint checkpoint.  The
+# guard is not present on the tb371fc baseline branch; see the README checkout.
+QEMU_SHA = "86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc"
+QEMU_SOURCE_COMMIT = "242faf8b00acb1c0b5e07626ce9a6f1bada28e84"
+MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+QEMU_BOARD_SHA = "ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c"
+METADATA_STEPS = {"mm-unknown-register", "ktz-request", "complete"}
 
 
 def require(ok, message):
@@ -194,18 +202,27 @@ def audit_hwen(nodes, strings):
             "panel_pin_groups": panel_pins}
 
 
-def check_dtb(path, baseline=None):
-    nodes, strings = read_dtb(path)
-    hwen = audit_hwen(nodes, strings)
-    gate = hwen["shared_gate"]
-    require(nodes[gate].get("status") == b"okay\0", "HWEN supplier is disabled")
+def check_profile_identity(nodes, strings, expected_profile):
     profile = strings(nodes["/chosen"]["tb371fc,qemu-consumer-profile"])
     require(profile in ([PROFILE], [COMPONENT_PROFILE]), "profile marker differs")
+    require(expected_profile is None or profile == [expected_profile],
+            f"requested profile {expected_profile} differs from DTB profile {profile[0]}")
     component_only = profile == [COMPONENT_PROFILE]
     require(strings(nodes["/"]["model"]) == [COMPONENT_MODEL if component_only else MODEL],
             "consumer model identity differs")
     if component_only:
         require(nodes[FSA4480_NODE].get("status") == b"disabled\0", "component FSA probe must be isolated")
+    else:
+        require(nodes[FSA4480_NODE].get("status") == b"okay\0", "main FSA4480 probe must remain enabled")
+    return profile[0], component_only
+
+
+def check_dtb(path, baseline=None, expected_profile=None):
+    nodes, strings = read_dtb(path)
+    hwen = audit_hwen(nodes, strings)
+    gate = hwen["shared_gate"]
+    require(nodes[gate].get("status") == b"okay\0", "HWEN supplier is disabled")
+    profile, component_only = check_profile_identity(nodes, strings, expected_profile)
     timers = [(n, p) for n, p in nodes.items() if "arm,armv8-timer" in strings(p.get("compatible", b""))]
     require(len(timers) == 1 and len(timers[0][1]["interrupts"]) == 48, "expected four architected timer PPIs")
     timer_irqs = struct.unpack(">12I", timers[0][1]["interrupts"])
@@ -304,12 +321,14 @@ def build(args):
                                "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
                                overlay / dts, "-o", out / "consumer.dts.pp"])
         run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o", out / "consumer.dtb", out / "consumer.dts.pp"])
-        record["dt_contract"] = check_dtb(out / "consumer.dtb", out / "round17-baseline.dtb")
+        record["dt_contract"] = check_dtb(out / "consumer.dtb", out / "round17-baseline.dtb",
+                                          expected_profile=profile)
         record["inputs"] = {"round17_kernel": IMAGE_SHA, "round17_initramfs": INITRD_SHA,
                             "ktz_module": KTZ_SHA, "modules_preserved": len(expected_modules),
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
                             "dts_source": identity(overlay / dts)}
-        record["artifacts"] = {name: identity(out / name) for name in ("Image", "init", "initramfs.cpio.gz", "consumer.dtb")}
+        record["artifacts"] = {name: identity(out / name) for name in
+                               ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -355,10 +374,71 @@ def validate_log(text):
         rows.append((name, int(actual)))
     require(rows == expected_steps(), "missing, reordered, duplicated or incorrect guest observations")
     require(not re.search(r"Kernel panic|Oops:|BUG:|Internal error:", text), "kernel fault present")
-    return {"guest_checks_completed": True, "checks": len(rows), "mm8013_samples_injected": False,
+    return {"guest_checks_completed": True, "checks": len(rows),
+            "observations": sum(name not in METADATA_STEPS for name, _ in rows),
+            "metadata_request_checks": sum(name in METADATA_STEPS for name, _ in rows),
+            "mm8013_samples_injected": False,
             "mm8013_power_supply_bound": False, "physical_hardware_tested": False,
             "gpio54_settle_time_measured": False, "pdc_ram_shim_retained": True,
             "reset_or_suspend_verified": False, "panel_optical_output_verified": False}
+
+
+def validate_run_log(text):
+    """Only a real boot banner plus the complete marker stream is a run pass."""
+    require(BOOT_BANNER in text, "Linux boot banner not observed; marker-only logs are parser fixtures")
+    return validate_log(text)
+
+
+def verify_qemu_identity(qemu, qemu_source, guard_path):
+    """Reject a different executable, source checkout, board file or guard."""
+    identities = {"qemu": identity(qemu), "model_only_guard": identity(guard_path),
+                  "qemu_board_source": identity(qemu_source / "hw/arm/lenovo-tb371fc.c")}
+    require(identities["qemu"]["sha256"] == QEMU_SHA, "QEMU artifact digest differs from pinned checkpoint")
+    require(identities["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
+            "canonical model-only guard digest differs from pinned checkpoint")
+    require(identities["qemu_board_source"]["sha256"] == QEMU_BOARD_SHA,
+            "QEMU TB371FC board source differs from pinned checkpoint")
+    commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
+                            check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+    require(commit == QEMU_SOURCE_COMMIT, "QEMU source commit differs from pinned checkpoint")
+    return dict(identities, qemu_source_commit=commit)
+
+
+def snapshot_artifacts(source, out, expected):
+    """Copy launch inputs into a run-private directory and retain stable fds.
+
+    The private copies (0400 in a 0700 directory) are the bytes handed to QEMU;
+    the descriptors bind our subsequent checks to the copied inodes even if a
+    path is replaced.  Source files are never passed directly to QEMU.
+    """
+    launch = out / "launch-artifacts"
+    launch.mkdir(mode=0o700)
+    snapshots = {}
+    for name, wanted in expected.items():
+        require(identity(source / name) == wanted, "build artifact changed: " + name)
+        target = launch / name
+        with (source / name).open("rb") as src, target.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
+        target.chmod(0o400)
+        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+        snapshots[name] = {"path": target, "fd": fd, "expected": wanted,
+                           "identity": os.fstat(fd)}
+    return snapshots
+
+
+def verify_snapshots(snapshots):
+    for name, item in snapshots.items():
+        path, fd = item["path"], item["fd"]
+        st = path.stat(follow_symlinks=False)
+        opened = os.fstat(fd)
+        require((st.st_dev, st.st_ino) == (opened.st_dev, opened.st_ino),
+                "launch artifact path was replaced: " + name)
+        with os.fdopen(os.dup(fd), "rb") as stream:
+            stream.seek(0)
+            raw = stream.read()
+        item["identity"] = {"sha256": sha(raw), "bytes": len(raw)}
+        require(item["identity"]["sha256"] == item["expected"]["sha256"],
+                "launch artifact bytes changed: " + name)
 
 
 def command(qemu, artifacts, diagnostic_log=None):
@@ -393,21 +473,32 @@ def run_guest(args):
     record = {"guest_checks_completed": False, "guest_kernel_boot_observed": False,
               "guest_pid1_observed": False,
               "host_hardware_forwarding": False}
+    snapshots = {}
     try:
         build_record = json.loads((artifacts / "build.json").read_text())
         require(build_record.get("build_completed") is True, "successful separate build record required")
-        record["profile"] = build_record["profile"]
-        for name in ("Image", "initramfs.cpio.gz", "consumer.dtb"):
+        profile = build_record["profile"]
+        require(profile in (PROFILE, COMPONENT_PROFILE), "build profile identity differs")
+        record["profile"] = profile
+        launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+        for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
-        record["dt_contract"] = check_dtb(artifacts / "consumer.dtb", artifacts / "round17-baseline.dtb")
         guard_path = args.qemu_source.resolve() / "tb371fc/scripts/model_only.py"
+        record.update(verify_qemu_identity(args.qemu.resolve(), args.qemu_source.resolve(), guard_path))
         guard = load("consumer_model_only", guard_path)
-        argv = command(args.qemu.resolve(), artifacts, out / "qemu.log" if args.diagnostics else None)
+        snapshots = snapshot_artifacts(artifacts, out, {name: build_record["artifacts"][name]
+                                                        for name in launch_names})
+        verify_snapshots(snapshots)
+        launch = snapshots["Image"]["path"].parent
+        record["dt_contract"] = check_dtb(launch / "consumer.dtb", launch / "round17-baseline.dtb",
+                                          expected_profile=profile)
+        argv = command(args.qemu.resolve(), launch,
+                       out / "qemu.log" if args.diagnostics else None)
         guard.validate_command(argv)
-        record.update(argv=argv, qemu=identity(args.qemu), model_only_guard=identity(guard_path),
-                      artifacts=build_record["artifacts"])
-        record["qemu_board_source"] = identity(args.qemu_source / "hw/arm/lenovo-tb371fc.c")
+        record.update(argv=argv, artifacts=build_record["artifacts"],
+                      launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
+                      launch_binding="run-private immutable copies with retained stable descriptors")
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
@@ -415,8 +506,9 @@ def run_guest(args):
         record["qemu_exit_code"] = result.returncode
         record["qemu_binary_unchanged"] = identity(args.qemu) == record["qemu"]
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
+        verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
-        record.update(validate_log((out / "serial.log").read_text(errors="replace")))
+        record.update(validate_run_log((out / "serial.log").read_text(errors="replace")))
     except subprocess.TimeoutExpired as exc:
         record["error"] = f"QEMU deadline exceeded after {args.timeout} seconds; no completion accepted"
         raise ValueError(record["error"]) from exc
@@ -427,8 +519,10 @@ def run_guest(args):
         if (out / "serial.log").exists():
             record["serial"] = identity(out / "serial.log")
             serial = (out / "serial.log").read_text(errors="replace")
-            record["guest_kernel_boot_observed"] = "Booting Linux on physical CPU" in serial
+            record["guest_kernel_boot_observed"] = BOOT_BANNER in serial
             record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in serial
+        for item in snapshots.values():
+            os.close(item["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, indent=2))
 
