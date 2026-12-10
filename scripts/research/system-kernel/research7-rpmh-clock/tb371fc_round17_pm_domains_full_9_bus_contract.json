@@ -1,0 +1,83 @@
+{
+  "schema": "tb371fc-round17-pm-domains-full-9-bus-contract-v1",
+  "base_commit": "f6c1ef42ad0f8e8e35146557874106347e7b5ede",
+  "kernel_release": "6.12.114-tb371fc-round17",
+  "qemu_artifact": {
+    "commit": "d42ef8a5f716f1167500ca469334d602bcb7cfae",
+    "version": "11.1.3",
+    "sha256": "5bb5a2f01e2ab3b761e909286e9126867a6643d37b7d8012c5ef3919b45f37b9",
+    "machine": "tb371fc"
+  },
+  "boot_receipt": {
+    "reached_el0_pid1_init": true,
+    "clean_power_down": true,
+    "kernel_release": "6.12.114-tb371fc-round17"
+  },
+  "full_9_bus_probe_receipt": {
+    "serial_log_path": "docs/research/2026-12-09/evidence/round17-qemu-tb371fc-full-9-bus-serial.log",
+    "serial_log_sha256": "e6578b648550b86ec15e2186aa54ab41b79a89f29235b2f9d1457497475c4082",
+    "serial_log_bytes": 55537,
+    "serial_log_lines": 790,
+    "adapter_count": 9,
+    "companion_device_count": 12,
+    "module_count": 15,
+    "required_companion_bindings": [
+      "i2c 1-0028 driver=ctn730-wlc",
+      "i2c 15-0034 driver=tfa98xx",
+      "i2c 15-0035 driver=tfa98xx",
+      "i2c 15-0036 driver=tfa98xx",
+      "i2c 15-0037 driver=tfa98xx"
+    ],
+    "mm8013_status": "not_modeled_in_qemu_artifact",
+    "ktz8866_status": "not_bound_hwen_supply_disabled",
+    "qemu_dtb_sha256": "3cb38c61b987e706e9365d01ecc5b095d8954518c69d1545565562ab507fac68",
+    "full_9_bus_i2c_companion_probe_completed_in_qemu": true
+  },
+  "pm_rpmh_regulator_receipt": {
+    "config_evidence": "docs/research/2026-12-09/evidence/round17-config-pm.log",
+    "runtime_evidence": "docs/research/2026-12-09/evidence/round17-pm-runtime.log",
+    "rsc_deferred_probe": false,
+    "regulators_observed": [
+      "vreg_s4a_1p8",
+      "vreg_s5a_1p9",
+      "vreg_bob",
+      "vreg_l1c_1p8",
+      "vreg_l12a_1p8",
+      "vreg_l5c_1p8"
+    ]
+  },
+  "initramfs_receipt": {
+    "path": "docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz",
+    "bytes": 2029424,
+    "sha256": "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270",
+    "pid1_sha256": "c66c4caf92b862d82c263e79eb5b377026cd7058d75fa5aea6d276ebe4600c1d"
+  },
+  "kernel_image_receipt": {
+    "path": "docs/research/2026-12-09/evidence/round17-Image.xz",
+    "compressed_bytes": 9984688,
+    "compressed_sha256": "4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede",
+    "bytes": 38371336,
+    "sha256": "f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd"
+  },
+  "scope_flags": {
+    "device_flashed_or_modified": false,
+    "booted_on_physical_tb371fc": false,
+    "physical_pdc_wake_irq_verified": false,
+    "all_companion_devices_bound": false,
+    "mm8013_register_readback": false,
+    "full_9_bus_i2c_companion_probe_completed_in_qemu": true
+  },
+  "deliverable_sha256": {
+    "mainline-port/tb371fc-arch.config": "55de09501ece60b477b537920205ab5b5499b778d3ff5fccdda87d0fcca81a5d",
+    "mainline-port/patches/round17/0001-tb371fc-board-config-pm-domains.patch": "b1a63ca749c835117042214e70dc9960690c5dfc5d3dc62ab5ae2f8683c279dd",
+    "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round17-qemu-full-9-bus-6.12.dts": "643507129d41f57604420f668d0bd39f7dd95d9f3229feefe7be957f42f892c8",
+    "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-tb371fc-init.c": "2ad30ba57d36f76b935979b56f1df1eab68297e07e1f54560ae9c4e2bb22ab9b",
+    "scripts/research/system-kernel/research7-rpmh-clock/round17-qemu-run.sh": "a324183dd5b34b63e035d98c89710f1bba07a6a22153802791751e95d08a559c",
+    "docs/research/2026-12-09/evidence/round17-config-pm.log": "3da9999511996256747bcb6bf057a06778f2de088fc28837630d5d794cee95f7",
+    "docs/research/2026-12-09/evidence/round17-modules.tsv": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96",
+    "docs/research/2026-12-09/evidence/round17-initramfs.cpio.gz": "5c4bafc9819e858aa0df468dc5aef65c425247f0ba78774e9bd4f5c54d7ca270",
+    "docs/research/2026-12-09/evidence/round17-Image.xz": "4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede",
+    "docs/research/2026-12-09/evidence/round17-pm-runtime.log": "916295a09ca44c90bf41f23983c87251c793b64a5bc3c54b7173f9c805d4e63f",
+    "docs/research/2026-12-09/evidence/round17-build-receipts.log": "4396b7187fada65e42ff90191691330a62efb03912c0c3aa0b6da1ee35ab8306"
+  }
+}
