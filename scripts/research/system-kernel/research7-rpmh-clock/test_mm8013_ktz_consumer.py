@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Negative acceptance tests; generated marker strings are not guest evidence."""
 import contextlib
+import copy
 import io
 import json
 import os
+import struct
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -425,6 +427,149 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         component[parent]["status"] = b"disabled\0"
         self.assertEqual(consumer.check_profile_identity(component, strings, consumer.COMPONENT_PROFILE),
                          (consumer.COMPONENT_PROFILE, True))
+
+    def _pdc_serial(self):
+        extra = [f"{consumer.PDC_MARKER}step={name} actual={value} expected={value}"
+                 for name, value in consumer.pdc_expected_steps()]
+        return consumer.BOOT_BANNER + "\n" + "\n".join(self.lines + extra)
+
+    def _pdc_trace(self):
+        def event(op, address, value):
+            return (f"memory_region_ops_{op} cpu 0 mr 0x1234 addr 0x{address:x} "
+                    f"value 0x{value:x} size 4 name 'qcom-pdc-registers'")
+        rows = [event("read", 0x0b221000, 0x20000)]
+        for pin in range(138):
+            addr = 0x0b220010 + pin // 32 * 4
+            rows += [event("read", addr, 0), event("write", addr, 0)]
+        rows += [event("read", 0x0b220114, 0), event("write", 0x0b220114, 4),
+                 event("read", 0x0b220010, 0x10), event("write", 0x0b220010, 0x12),
+                 "qemu_system_shutdown_request reason=6"]
+        return "\n".join(rows) + "\n"
+
+    def test_pdc_profile_keeps_original_counts_and_requires_separate_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / "pdc.log"
+            trace.write_text(self._pdc_trace())
+            result = consumer.validate_profile_run(self._pdc_serial(), consumer.PDC_PROFILE, trace)
+            self.assertEqual((result["checks"], result["observations"], result["metadata_request_checks"]),
+                             (184, 159, 25))
+            self.assertEqual(result["pdc_checks"], 5)
+            self.assertFalse(result["pdc_ram_shim_retained"])
+            self.assertFalse(result["pdc_irq_delivery_verified"])
+            self.assertEqual(result["pdc_mmio"]["pdc_initial_disable_pins"], 138)
+            self.assertEqual(result["pdc_mmio"]["trace"]["line_count"], 282)
+            self.assertEqual(result["pdc_mmio"]["trace"]["sha256"], consumer.sha(trace.read_bytes()))
+            self.assertEqual(result["pdc_mmio"]["guest_shutdown_trace_line"], 282)
+            with self.assertRaises(ValueError):
+                consumer.validate_profile_run(self._pdc_serial(), consumer.PDC_PROFILE)
+            with self.assertRaises(ValueError):
+                consumer.validate_profile_run(consumer.BOOT_BANNER + "\n" + "\n".join(self.lines),
+                                              consumer.PDC_PROFILE, trace)
+
+    def test_pdc_rejects_incomplete_or_wrong_domain_trace(self):
+        valid = self._pdc_trace()
+        rows = valid.splitlines()
+        variants = ["\n".join(rows[1:]) + "\n", "\n".join(rows[:277]) + "\n",
+                    "\n".join(rows[:-1]) + "\n",
+                    valid.replace("reason=6", "reason=4"), valid + rows[-1] + "\n",
+                    rows[-1] + "\n" + "\n".join(rows[:-1]) + "\n",
+                    valid.replace("cpu 0", "cpu -1", 1), valid.replace("size 4", "size 8", 1),
+                    valid.replace("value 0x20000", "value 0x30200", 1), valid.rstrip("\n"),
+                    valid.replace("addr 0xb220114", "addr 0xb220118"),
+                    valid + "qcom-pdc: unsupported read offset 0x1234\n",
+                    valid + "memory_region_ops_read cpu 0 mr 0x1 addr 0x17c000f0 value 0x0 size 4 name 'qcom-pdc-spi-config'\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                with self.subTest(trace=raw[-120:]):
+                    path.write_text(raw)
+                    with self.assertRaises(ValueError):
+                        consumer.validate_pdc_trace(path)
+            path.write_text(valid)
+            with mock.patch.object(consumer, "PDC_TRACE_MAX_BYTES", 32), self.assertRaises(ValueError):
+                consumer.validate_pdc_trace(path)
+            with self.assertRaises(ValueError):
+                consumer.validate_pdc_trace(path, file_limit=len(valid))
+
+    def test_pdc_marker_sequence_is_independent_and_strict(self):
+        valid = self._pdc_serial()
+        for changed in (valid.replace("pdc-driver-link actual=1", "pdc-driver-link actual=0"),
+                        valid + "\n" + consumer.PDC_MARKER + "step=complete actual=0 expected=0",
+                        valid + "\n" + consumer.PDC_MARKER + "FAIL"):
+            with self.subTest(changed=changed[-120:]), self.assertRaises(ValueError):
+                consumer.validate_pdc_log(changed)
+
+    def test_pdc_command_is_explicit_and_old_commands_do_not_gain_reference(self):
+        old = consumer.command(Path("qemu"), Path("inputs"))
+        self.assertNotIn("qcom-pdc.reference-version=0x20000", old)
+        argv = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.PDC_PROFILE,
+                                pdc_trace=Path("output/pdc-mmio.log"))
+        self.assertIn("qcom-pdc.reference-version=0x20000", argv)
+        self.assertIn("trace:memory_region_ops_read", argv[argv.index("-d") + 1])
+        self.assertIn("trace:qemu_system_shutdown_request", argv[argv.index("-d") + 1])
+        self.assertEqual(argv[argv.index("-D") + 1], "output/pdc-mmio.log")
+        self.assertEqual(argv[argv.index("-accel") + 1], "tcg,thread=single")
+        self.assertFalse(any(value in argv for value in ("-qmp", "-qtest", "-gdb")))
+        with self.assertRaises(ValueError):
+            consumer.command(Path("qemu"), Path("inputs"), profile=consumer.PDC_PROFILE)
+
+    def test_pdc_missing_trace_cannot_leave_a_success_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = self._run_fixture(Path(directory), self._pdc_serial())
+            build = json.loads((args.artifacts / "build.json").read_text())
+            build["profile"] = consumer.PDC_PROFILE
+            (args.artifacts / "build.json").write_text(json.dumps(build))
+            source = args.qemu_source / "hw/intc/qcom-pdc.c"
+            source.parent.mkdir(parents=True)
+            source.write_text("/* identity-only test fixture; never executed */\n")
+            with self.assertRaises(OSError):
+                consumer.run_guest(args)
+            result = json.loads((args.output / "run.json").read_text())
+            self.assertFalse(result["guest_checks_completed"])
+            self.assertIn("error", result["pdc_trace_artifact"])
+
+    def _pdc_nodes(self):
+        pack = lambda *x: struct.pack(">" + "I" * len(x), *x)
+        before = {"/": {}, "/soc@0": {}, "/reserved-memory": {},
+                  "/soc@0/intc": {"compatible": b"arm,gic-v3\0", "phandle": pack(2), "#interrupt-cells": pack(3)},
+                  "/soc@0/clock": {"phandle": pack(11)},
+                  consumer.PDC_OLD_NODE: {"compatible": b"qcom,sm8250-pdc\0qcom,pdc\0",
+                    "reg": pack(0, 0x808c0000, 0, 0x30000, 0, 0x17c000f0, 0, 0x60),
+                    "qcom,pdc-ranges": pack(0, 480, 94, 94, 609, 31, 125, 63, 1, 126, 716, 12),
+                    "#interrupt-cells": pack(2), "interrupt-parent": pack(2), "interrupt-controller": b"", "phandle": pack(1)},
+                  consumer.PDC_SHIM_NODE: {"reg": pack(0, 0x808c0000, 0, 0x30000), "no-map": b""},
+                  "/soc@0/spmi": {"compatible": b"qcom,spmi-pmic-arb\0", "interrupts-extended": pack(1, 1, 4)},
+                  "/soc@0/tlmm": {"compatible": b"qcom,sm8250-pinctrl\0", "wakeup-parent": pack(1), "post-init-providers": pack(1)},
+                  "/soc@0/usb": {"interrupts-extended": pack(2, 0, 3, 4, 1, 17, 4)}}
+        after = copy.deepcopy(before)
+        after[consumer.PDC_NODE] = after.pop(consumer.PDC_OLD_NODE)
+        del after[consumer.PDC_SHIM_NODE]
+        after[consumer.PDC_NODE]["reg"] = pack(0, 0x0b220000, 0, 0x30000, 0, 0x17c000f0, 0, 0x60)
+        after[consumer.PDC_NODE]["phandle"] = pack(3)
+        after["/soc@0/spmi"]["interrupts-extended"] = pack(3, 1, 4)
+        after["/soc@0/tlmm"].update({"wakeup-parent": pack(3), "post-init-providers": pack(3)})
+        after["/soc@0/usb"]["interrupts-extended"] = pack(2, 0, 3, 4, 3, 17, 4)
+        strings = lambda raw: raw.rstrip(b"\0").decode().split("\0") if raw else []
+        return before, after, strings
+
+    def test_pdc_dt_typed_references_preserve_non_provider_irq_cells(self):
+        before, after, strings = self._pdc_nodes()
+        normalized, contract = consumer.pdc_comparison_nodes(after, before, strings)
+        self.assertEqual(normalized, before)
+        self.assertEqual(contract["spmi_parent_intid"], 513)
+        self.assertFalse(contract["physical_version_observed"])
+
+    def test_pdc_dt_rejects_aliases_wrong_mapping_and_extra_nodes(self):
+        before, after, strings = self._pdc_nodes()
+        variants = []
+        bad = copy.deepcopy(after); bad[consumer.PDC_NODE]["phandle"] = struct.pack(">I", 11); variants.append(bad)
+        bad = copy.deepcopy(after); bad[consumer.PDC_NODE]["phandle"] = b"\0\1"; variants.append(bad)
+        bad = copy.deepcopy(after); bad[consumer.PDC_NODE]["reg"] = before[consumer.PDC_OLD_NODE]["reg"]; variants.append(bad)
+        bad = copy.deepcopy(after); bad["/soc@0/spmi"]["interrupts-extended"] = struct.pack(">III", 3, 2, 4); variants.append(bad)
+        bad = copy.deepcopy(after); bad["/new-unrelated-node"] = {}; variants.append(bad)
+        for value in variants:
+            with self.subTest(nodes=value), self.assertRaises(ValueError):
+                consumer.pdc_comparison_nodes(value, before, strings)
 
 
 if __name__ == "__main__":
