@@ -29,6 +29,9 @@ typedef unsigned long usize;
 #ifndef CONSUMER_LLCC_REFERENCE
 #define CONSUMER_LLCC_REFERENCE 0
 #endif
+#ifndef CONSUMER_ADC5_EVENTS
+#define CONSUMER_ADC5_EVENTS 0
+#endif
 
 struct timespec { long sec, nsec; };
 struct utsname { char sysname[65], nodename[65], release[65],
@@ -299,6 +302,605 @@ static void observe_llcc_reference(void)
 }
 #endif
 
+#if CONSUMER_ADC5_EVENTS
+/* This opt-in QEMU consumer performs two real processed-input conversions.
+ * Metadata and /proc observations alone do not establish IRQ completion:
+ * the host also rejects STATUS1 polling and checks this run's SPMI/GIC trace.
+ */
+#define ADC5_PATH_CAP 512
+#define ADC5_MAX_CPUS 64
+#define ADC5_QUIET_SAMPLES 10
+#define ADC5_SAMPLE_NS 10000000UL
+#define ADC5_EXPECTED_HWIRQ 0x03100012UL
+_Static_assert(sizeof(unsigned long) == 8, "ADC5 receipt requires AArch64 LP64");
+
+struct adc5_dirent {
+	unsigned long ino;
+	long off;
+	u16 reclen;
+	u8 type;
+	char name[];
+};
+_Static_assert(__builtin_offsetof(struct adc5_dirent, name) == 19,
+	       "Linux getdents64 record layout");
+struct adc5_directory {
+	long fd;
+	usize at, used;
+	unsigned reads;
+	u8 buf[4096] __attribute__((aligned(8)));
+};
+struct adc5_identity {
+	char entry[64], name[128];
+	char path[ADC5_PATH_CAP], parent[ADC5_PATH_CAP];
+	char link[ADC5_PATH_CAP], of_node[ADC5_PATH_CAP];
+	char driver[ADC5_PATH_CAP], parent_node[ADC5_PATH_CAP];
+};
+struct adc5_irq_snapshot {
+	unsigned long start_ns, end_ns, virq, hwirq, total;
+	unsigned cpus;
+	unsigned long cpu[ADC5_MAX_CPUS], count[ADC5_MAX_CPUS];
+};
+static const char adc5_node[] =
+	"/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@0/adc@3100";
+static const char *adc5_attrs[] = {
+	"in_voltage_ref_gnd_input", "in_voltage_vref_1p25_input",
+	"in_voltage_ref_gnd_label", "in_voltage_vref_1p25_label",
+};
+static char adc5_line[1024], adc5_proc[128 * 1024];
+static usize adc5_line_used;
+static struct adc5_irq_snapshot adc5_snapshots[23];
+
+static __attribute__((noreturn)) void adc5_output_failure(void)
+{
+	output("TB371FC_ADC5_EVENTS_V1 FAIL\n");
+	poweroff();
+}
+
+static void adc5_append(const char *s)
+{
+	while (*s) {
+		if (adc5_line_used == sizeof(adc5_line)) adc5_output_failure();
+		adc5_line[adc5_line_used++] = *s++;
+	}
+}
+
+static void adc5_unsigned(unsigned long value)
+{
+	char text[24];
+	usize n = sizeof(text) - 1;
+	text[n] = 0;
+	do { text[--n] = '0' + value % 10; value /= 10; } while (value);
+	adc5_append(text + n);
+}
+
+static void adc5_begin(const char *key, const char *value)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_ADC5_EVENTS_V1 ");
+	adc5_append(key); adc5_append("="); adc5_append(value);
+}
+
+static void adc5_field(const char *key, const char *value)
+{
+	/* Unambiguous one-line tokens; paths are preserved, never truncated. */
+	if (!*value) adc5_output_failure();
+	for (const char *p = value; *p; p++)
+		if ((u8)*p <= 32 || (u8)*p >= 127 || *p == '=')
+			adc5_output_failure();
+	adc5_append(" "); adc5_append(key); adc5_append("="); adc5_append(value);
+}
+
+static void adc5_integer(const char *key, unsigned long value)
+{
+	adc5_append(" "); adc5_append(key); adc5_append("="); adc5_unsigned(value);
+}
+
+static void adc5_signed(const char *key, long value)
+{
+	adc5_append(" "); adc5_append(key); adc5_append("=");
+	if (value < 0) adc5_append("-");
+	adc5_unsigned(value < 0 ? 0UL - (unsigned long)value : (unsigned long)value);
+}
+
+static void adc5_end(void)
+{
+	adc5_append("\n");
+	usize at = 0;
+	for (unsigned calls = 0; at < adc5_line_used && calls < 128; calls++) {
+		long n = S3(64, console_fd, adc5_line + at, adc5_line_used - at);
+		if (n == -4) continue;
+		if (n <= 0 || (usize)n > adc5_line_used - at) adc5_output_failure();
+		at += (usize)n;
+	}
+	if (at != adc5_line_used) adc5_output_failure();
+}
+
+static __attribute__((noreturn)) void adc5_abort(const char *step, long code)
+{
+	adc5_begin("record", "error"); adc5_field("step", step);
+	adc5_signed("code", code); adc5_end();
+	adc5_output_failure();
+}
+
+static void adc5_check(const char *step, long actual, long expected)
+{
+	adc5_begin("step", step); adc5_signed("actual", actual);
+	adc5_signed("expected", expected); adc5_end();
+	if (actual != expected) adc5_output_failure();
+}
+
+static void adc5_metadata(const char *key, const char *value)
+{
+	adc5_begin("record", "metadata"); adc5_field("key", key);
+	adc5_field("value", value); adc5_end();
+}
+
+static int adc5_copy(char *dst, usize cap, const char *src)
+{
+	usize n = length(src);
+	if (n >= cap) return 0;
+	for (usize i = 0; i <= n; i++) dst[i] = src[i];
+	return 1;
+}
+
+static int adc5_path(char *dst, const char *dir, const char *leaf)
+{
+	usize a = length(dir), b = length(leaf);
+	if (a + b + 2 > ADC5_PATH_CAP) return 0;
+	for (usize i = 0; i < a; i++) dst[i] = dir[i];
+	dst[a++] = '/';
+	for (usize i = 0; i <= b; i++) dst[a + i] = leaf[i];
+	return 1;
+}
+
+static int adc5_prefix(const char *text, const char *prefix)
+{
+	while (*prefix) if (*text++ != *prefix++) return 0;
+	return 1;
+}
+
+static int adc5_normalize(const char *dir, const char *target, char *out)
+{
+	const char *parts[2] = {target[0] == '/' ? "/" : dir, target};
+	usize used = 1;
+	out[0] = '/'; out[1] = 0;
+	for (unsigned part = 0; part < 2; part++) {
+		const char *p = parts[part];
+		if (part == 0 && *p != '/') return 0;
+		while (*p) {
+			while (*p == '/') p++;
+			const char *first = p;
+			while (*p && *p != '/') {
+				if ((u8)*p <= 32 || (u8)*p >= 127 || *p == '=') return 0;
+				p++;
+			}
+			usize n = (usize)(p - first);
+			if (!n || (n == 1 && first[0] == '.')) continue;
+			if (n == 2 && first[0] == '.' && first[1] == '.') {
+				if (used == 1) return 0;
+				while (used > 1 && out[used - 1] != '/') used--;
+				if (used > 1) used--;
+			} else {
+				if (used + n + 2 > ADC5_PATH_CAP) return 0;
+				if (used > 1) out[used++] = '/';
+				for (usize i = 0; i < n; i++) out[used++] = first[i];
+			}
+			out[used] = 0;
+		}
+	}
+	return 1;
+}
+
+static long adc5_read_all(const char *path, char *buf, usize cap)
+{
+	long fd = open_path(path, O_RDONLY);
+	if (fd < 0) return fd;
+	usize used = 0;
+	long result = -7;
+	for (unsigned calls = 0; calls < 256; calls++) {
+		char extra;
+		usize room = cap - 1 - used;
+		long n = S3(63, fd, room ? buf + used : &extra, room ? room : 1);
+		if (n == -4) continue;
+		if (n < 0) { result = n; break; }
+		if (!n) { buf[used] = 0; result = (long)used; break; }
+		if (!room || (usize)n > room) break;
+		used += (usize)n;
+	}
+	long closed = S1(57, fd);
+	return result >= 0 && closed < 0 ? closed : result;
+}
+
+static long adc5_read_link(const char *path, char *target)
+{
+	for (unsigned calls = 0; calls < 64; calls++) {
+		long n = S4(78, AT_FDCWD, path, target, ADC5_PATH_CAP);
+		if (n == -4) continue;
+		if (n <= 0) return n < 0 ? n : -22;
+		if ((usize)n >= ADC5_PATH_CAP) return -7;
+		for (long i = 0; i < n; i++)
+			if ((u8)target[i] <= 32 || (u8)target[i] >= 127 || target[i] == '=') return -22;
+		target[n] = 0;
+		return n;
+	}
+	return -4;
+}
+
+static long adc5_target(const char *dir, const char *leaf, char *raw, char *canonical)
+{
+	char path[ADC5_PATH_CAP];
+	if (!adc5_path(path, dir, leaf)) return -7;
+	long n = adc5_read_link(path, raw);
+	if (n < 0) return n;
+	return adc5_normalize(dir, raw, canonical) ? 1 : -22;
+}
+
+static long adc5_dir_open(struct adc5_directory *dir, const char *path)
+{
+	dir->at = dir->used = 0; dir->reads = 0;
+	dir->fd = open_path(path, O_RDONLY | 0x10000 | 0x80000);
+	return dir->fd;
+}
+
+static long adc5_dir_next(struct adc5_directory *dir, char *name, usize cap)
+{
+	while (dir->at == dir->used) {
+		if (dir->reads++ == 64) return -7;
+		long n = S3(61, dir->fd, dir->buf, sizeof(dir->buf));
+		if (n == -4) continue;
+		if (n <= 0) return n;
+		if ((usize)n > sizeof(dir->buf)) return -7;
+		dir->at = 0; dir->used = (usize)n;
+	}
+	usize remaining = dir->used - dir->at;
+	if (remaining < 20) return -22;
+	const struct adc5_dirent *entry = (const struct adc5_dirent *)(dir->buf + dir->at);
+	if (entry->reclen < 20 || entry->reclen > remaining || (entry->reclen & 7)) return -22;
+	usize n = 0, room = entry->reclen - 19;
+	while (n < room && entry->name[n]) n++;
+	if (!n || n == room || n >= cap) return -7;
+	for (usize i = 0; i <= n; i++) name[i] = entry->name[i];
+	dir->at += entry->reclen;
+	return 1;
+}
+
+static int adc5_iio_entry(const char *name)
+{
+	if (!adc5_prefix(name, "iio:device")) return 0;
+	const char *p = name + 10;
+	if (!*p) return 0;
+	for (; *p; p++) if (*p < '0' || *p > '9') return 0;
+	return 1;
+}
+
+static long adc5_find_iio(struct adc5_identity *id)
+{
+	const char *root = "/sys/bus/iio/devices";
+	struct adc5_directory dir;
+	long rc = adc5_dir_open(&dir, root);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	char entry[256], link[ADC5_PATH_CAP], path[ADC5_PATH_CAP];
+	char raw[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+	unsigned found = 0;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (!adc5_iio_entry(entry)) continue;
+		rc = adc5_target(root, entry, link, path);
+		if (rc < 0) break;
+		usize a = length(path), b = length(entry);
+		if (!adc5_prefix(path, "/sys/devices/") || a <= b ||
+		    path[a - b - 1] != '/' || !equal(path + a - b, entry)) { rc = -22; break; }
+		rc = adc5_target(path, "of_node", raw, node);
+		if (rc == -2) continue;
+		if (rc < 0) break;
+		if (!equal(node, adc5_node)) continue;
+		if (found++) { rc = -17; break; }
+		if (!adc5_copy(id->entry, sizeof(id->entry), entry) ||
+		    !adc5_copy(id->path, sizeof(id->path), path) ||
+		    !adc5_copy(id->link, sizeof(id->link), link) ||
+		    !adc5_copy(id->of_node, sizeof(id->of_node), raw) ||
+		    !adc5_copy(id->parent, sizeof(id->parent), path)) { rc = -7; break; }
+		id->parent[a - b - 1] = 0;
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	if (!found) return 0;
+	rc = adc5_target(id->parent, "driver", id->driver, node);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	if (!equal(node, "/sys/bus/platform/drivers/qcom-spmi-adc5")) return -22;
+	rc = adc5_target(id->parent, "of_node", id->parent_node, node);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	if (!equal(node, adc5_node)) return -22;
+	if (!adc5_path(path, id->path, "name")) return -7;
+	rc = adc5_read_all(path, id->name, sizeof(id->name));
+	if (rc <= 1 || id->name[rc - 1] != '\n') return rc < 0 ? rc : -22;
+	id->name[--rc] = 0;
+	for (long i = 0; i < rc; i++)
+		if ((u8)id->name[i] <= 32 || (u8)id->name[i] >= 127 || id->name[i] == '=') return -22;
+	return 1;
+}
+
+static long adc5_references(const struct adc5_identity *id)
+{
+	struct adc5_directory dir;
+	long rc = adc5_dir_open(&dir, id->path);
+	long closed;
+	if (rc < 0) return rc;
+	char entry[256];
+	unsigned seen = 0;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		for (unsigned i = 0; i < 4; i++) if (equal(entry, adc5_attrs[i])) {
+			if (seen & (1U << i)) { rc = -17; goto done; }
+			seen |= 1U << i;
+		}
+	}
+done:
+	closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	if (seen != 15) return -2;
+	const char *labels[] = {"ref_gnd\n", "vref_1p25\n"};
+	for (unsigned i = 0; i < 2; i++) {
+		char path[ADC5_PATH_CAP], label[64];
+		if (!adc5_path(path, id->path, adc5_attrs[i + 2])) return -7;
+		rc = adc5_read_all(path, label, sizeof(label));
+		if (rc < 0) return rc;
+		if ((usize)rc != length(labels[i]) || !equal(label, labels[i])) return -22;
+	}
+	return 1;
+}
+
+static unsigned long adc5_now(void)
+{
+	struct timespec t;
+	long rc = S2(113, 1, &t);
+	if (rc != 0) adc5_abort("clock-monotonic", rc);
+	if (t.sec < 0 || t.nsec < 0 || t.nsec >= 1000000000L ||
+	    (unsigned long)t.sec > (~0UL - (unsigned long)t.nsec) / 1000000000UL)
+		adc5_abort("clock-range", -75);
+	return (unsigned long)t.sec * 1000000000UL + (unsigned long)t.nsec;
+}
+
+static unsigned long adc5_sleep_sample(unsigned long earliest)
+{
+	unsigned long start = adc5_now();
+	if (start < earliest) adc5_abort("clock-regressed", -22);
+	if (start > ~0UL - ADC5_SAMPLE_NS) adc5_abort("sleep-overflow", -75);
+	unsigned long deadline = start + ADC5_SAMPLE_NS, previous = start;
+	for (unsigned calls = 0; calls < 64; calls++) {
+		unsigned long now = adc5_now();
+		if (now < previous) adc5_abort("clock-regressed", -22);
+		if (now >= deadline) return deadline;
+		previous = now;
+		unsigned long remaining = deadline - now;
+		struct timespec t = {(long)(remaining / 1000000000UL),
+			(long)(remaining % 1000000000UL)};
+		long rc = S2(101, &t, 0);
+		if (rc != 0 && rc != -4) adc5_abort("quiet-sleep", rc);
+	}
+	adc5_abort("quiet-sleep-bounded", -4);
+}
+
+static int adc5_space(char c) { return c == ' ' || c == '\t'; }
+
+static int adc5_word(const char **cursor, const char *end, const char **word, usize *size)
+{
+	const char *p = *cursor;
+	while (p < end && adc5_space(*p)) p++;
+	*word = p;
+	while (p < end && !adc5_space(*p)) p++;
+	*size = (usize)(p - *word); *cursor = p;
+	return *size != 0;
+}
+
+static int adc5_word_is(const char *word, usize size, const char *text)
+{
+	if (size != length(text)) return 0;
+	for (usize i = 0; i < size; i++) if (word[i] != text[i]) return 0;
+	return 1;
+}
+
+static int adc5_decimal(const char *word, usize size, unsigned long limit, unsigned long *value)
+{
+	if (!size) return 0;
+	unsigned long result = 0;
+	for (usize i = 0; i < size; i++) {
+		if (word[i] < '0' || word[i] > '9') return 0;
+		unsigned long digit = (unsigned long)(word[i] - '0');
+		if (digit > limit || result > (limit - digit) / 10) return 0;
+		result = result * 10 + digit;
+	}
+	*value = result; return 1;
+}
+
+static int adc5_number_word(const char **cursor, const char *end, unsigned long limit,
+			    unsigned long *value)
+{
+	const char *word; usize size;
+	return adc5_word(cursor, end, &word, &size) && adc5_decimal(word, size, limit, value);
+}
+
+static int adc5_irq_row(const char *p, const char *end, struct adc5_irq_snapshot *snapshot)
+{
+	const char *word; usize size;
+	unsigned long virq, hwirq, counts[ADC5_MAX_CPUS], total = 0;
+	if (!adc5_word(&p, end, &word, &size)) return 0;
+	/* Architecture summary lines are not numbered IRQ rows. */
+	if (word[0] < '0' || word[0] > '9') return 0;
+	if (size < 2 || word[size - 1] != ':' ||
+	    !adc5_decimal(word, size - 1, 0xffffffffUL, &virq)) return -22;
+	for (unsigned i = 0; i < snapshot->cpus; i++) {
+		if (!adc5_number_word(&p, end, 0xffffffffUL, &counts[i]) ||
+		    total > ~0UL - counts[i]) return -75;
+		total += counts[i];
+	}
+	if (!adc5_word(&p, end, &word, &size)) return -22;
+	if (!adc5_word_is(word, size, "pmic_arb")) return 0;
+	if (!adc5_number_word(&p, end, 0xffffffffUL, &hwirq) ||
+	    !adc5_word(&p, end, &word, &size)) return -22;
+	int edge = adc5_word_is(word, size, "Edge");
+	if (!adc5_word(&p, end, &word, &size)) return -22;
+	if (!adc5_word_is(word, size, "pm-adc5")) return 0;
+	if (adc5_word(&p, end, &word, &size)) return -22;
+	unsigned long sid = (hwirq >> 28) & 15, periph = (hwirq >> 20) & 255;
+	unsigned long bit = (hwirq >> 16) & 7, apid = hwirq & 1023;
+	if (sid != 0 || periph != 0x31 || bit != 0) return 0;
+	if (!edge || hwirq != ((sid << 28) | (periph << 20) | (bit << 16) | apid)) return -22;
+	snapshot->virq = virq; snapshot->hwirq = hwirq; snapshot->total = total;
+	for (unsigned i = 0; i < snapshot->cpus; i++) snapshot->count[i] = counts[i];
+	return 1;
+}
+
+static void adc5_read_irq(struct adc5_irq_snapshot *snapshot)
+{
+	snapshot->start_ns = adc5_now();
+	long n = adc5_read_all("/proc/interrupts", adc5_proc, sizeof(adc5_proc));
+	if (n <= 0) adc5_abort("interrupts-read-eof", n < 0 ? n : -22);
+	for (long i = 0; i < n; i++)
+		if (((u8)adc5_proc[i] < 32 && adc5_proc[i] != '\n' && adc5_proc[i] != '\t') ||
+		    (u8)adc5_proc[i] >= 127) adc5_abort("interrupts-text", -22);
+	const char *p = adc5_proc, *end = adc5_proc + n, *line = p;
+	while (line < end && *line != '\n') line++;
+	if (line == end) adc5_abort("interrupts-header", -22);
+	snapshot->cpus = 0;
+	const char *word; usize size;
+	while (adc5_word(&p, line, &word, &size)) {
+		unsigned long cpu;
+		if (snapshot->cpus == ADC5_MAX_CPUS || size <= 3 ||
+		    word[0] != 'C' || word[1] != 'P' || word[2] != 'U' ||
+		    !adc5_decimal(word + 3, size - 3, 0xffffffffUL, &cpu) ||
+		    (snapshot->cpus && cpu <= snapshot->cpu[snapshot->cpus - 1]))
+			adc5_abort("interrupts-cpu-header", -22);
+		snapshot->cpu[snapshot->cpus++] = cpu;
+	}
+	if (!snapshot->cpus) adc5_abort("interrupts-cpu-empty", -22);
+	unsigned found = 0;
+	p = line + 1;
+	while (p < end) {
+		line = p;
+		while (line < end && *line != '\n') line++;
+		if (line == end) adc5_abort("interrupts-line-eof", -22);
+		int rc = adc5_irq_row(p, line, snapshot);
+		if (rc < 0) adc5_abort("interrupts-row", rc);
+		if (rc && found++) adc5_abort("interrupts-row-duplicate", -17);
+		p = line + 1;
+	}
+	if (!found) adc5_abort("interrupts-row-missing", -2);
+	snapshot->end_ns = adc5_now();
+	if (snapshot->end_ns < snapshot->start_ns) adc5_abort("clock-regressed", -22);
+}
+
+static void adc5_emit_irq(const char *phase, unsigned sample, const struct adc5_irq_snapshot *s)
+{
+	adc5_begin("record", "irq"); adc5_field("phase", phase);
+	adc5_integer("sample", sample); adc5_integer("start_ns", s->start_ns);
+	adc5_integer("end_ns", s->end_ns); adc5_integer("virq", s->virq);
+	adc5_integer("hwirq", s->hwirq); adc5_integer("sid", (s->hwirq >> 28) & 15);
+	adc5_integer("periph", (s->hwirq >> 20) & 255);
+	adc5_integer("irq", (s->hwirq >> 16) & 7); adc5_integer("apid", s->hwirq & 1023);
+	adc5_integer("cpus", s->cpus); adc5_integer("total", s->total); adc5_end();
+	for (unsigned i = 0; i < s->cpus; i++) {
+		adc5_begin("record", "irq-cpu"); adc5_field("phase", phase);
+		adc5_integer("sample", sample); adc5_integer("cpu", s->cpu[i]);
+		adc5_integer("count", s->count[i]); adc5_end();
+	}
+}
+
+static int adc5_irq_delta(const struct adc5_irq_snapshot *before,
+			  const struct adc5_irq_snapshot *after, unsigned long delta)
+{
+	if (before->virq != after->virq || before->hwirq != after->hwirq ||
+	    before->cpus != after->cpus || after->start_ns < before->end_ns ||
+	    before->total > ~0UL - delta || after->total != before->total + delta) return 0;
+	for (unsigned i = 0; i < before->cpus; i++)
+		if (before->cpu[i] != after->cpu[i] || after->count[i] < before->count[i] ||
+		    (delta == 0 && after->count[i] != before->count[i])) return 0;
+	return 1;
+}
+
+static int adc5_quiet(const char *phase, unsigned first,
+		      const struct adc5_irq_snapshot *anchor)
+{
+	const struct adc5_irq_snapshot *previous = anchor;
+	for (unsigned i = 0; i < ADC5_QUIET_SAMPLES; i++) {
+		unsigned long deadline = adc5_sleep_sample(previous->end_ns);
+		struct adc5_irq_snapshot *current = &adc5_snapshots[first + i];
+		adc5_read_irq(current); adc5_emit_irq(phase, i + 1, current);
+		if (current->start_ns < deadline) adc5_abort("clock-regressed", -22);
+		if (!adc5_irq_delta(previous, current, 0)) return 0;
+		previous = current;
+	}
+	return previous->end_ns >= anchor->end_ns &&
+		previous->end_ns - anchor->end_ns >= ADC5_QUIET_SAMPLES * ADC5_SAMPLE_NS;
+}
+
+static void adc5_convert(const struct adc5_identity *id, unsigned seq,
+			 const struct adc5_irq_snapshot *before,
+			 struct adc5_irq_snapshot *after)
+{
+	const char *values[] = {"0\n", "1250021\n"};
+	const char *value_steps[] = {"ref0-value", "ref1-value"};
+	const char *irq_steps[] = {"ref0-irq-delta", "ref1-irq-delta"};
+	const char *phases[] = {"ref0-after", "ref1-after"};
+	const long expected[] = {0, 1250021};
+	char path[ADC5_PATH_CAP], value[64];
+	if (seq > 1 || !adc5_path(path, id->path, adc5_attrs[seq])) adc5_abort("input-path", -22);
+	unsigned long start = adc5_now();
+	if (start < before->end_ns) adc5_abort("clock-regressed", -22);
+	adc5_begin("record", "conversion-begin"); adc5_integer("seq", seq);
+	adc5_integer("channel", seq); adc5_integer("mono_ns", start); adc5_end();
+	/* One open/read-to-EOF only. Reading _input invokes the real ADC driver;
+	 * the EOF check on this same descriptor is not a second conversion.
+	 */
+	long n = adc5_read_all(path, value, sizeof(value));
+	if (n < 0) adc5_abort("processed-input-read", n);
+	unsigned long finish = adc5_now();
+	if (finish < start) adc5_abort("clock-regressed", -22);
+	adc5_begin("record", "value"); adc5_integer("seq", seq);
+	adc5_integer("channel", seq); adc5_integer("mono_ns", finish);
+	adc5_integer("bytes", (unsigned long)n); adc5_append(" text_hex=");
+	static const char digits[] = "0123456789abcdef";
+	for (long i = 0; i < n; i++) {
+		char byte[3] = {digits[(u8)value[i] >> 4], digits[(u8)value[i] & 15], 0};
+		adc5_append(byte);
+	}
+	adc5_end();
+	int exact = (usize)n == length(values[seq]) && equal(value, values[seq]);
+	adc5_check(value_steps[seq], exact ? expected[seq] : -1000, expected[seq]);
+	adc5_read_irq(after); adc5_emit_irq(phases[seq], 0, after);
+	if (after->start_ns < finish) adc5_abort("clock-regressed", -22);
+	adc5_check(irq_steps[seq], adc5_irq_delta(before, after, 1), 1);
+}
+
+static void observe_adc5_events(void)
+{
+	struct adc5_identity id;
+	long rc = 0;
+	for (unsigned attempt = 0; attempt < 300; attempt++) {
+		rc = adc5_find_iio(&id);
+		if (rc < 0) adc5_abort("iio-discovery", rc);
+		if (rc == 1) break;
+		delay();
+	}
+	adc5_check("iio-identity", rc, 1);
+	adc5_metadata("iio-device", id.entry); adc5_metadata("iio-name", id.name);
+	adc5_metadata("iio-link", id.link); adc5_metadata("iio-of-node", id.of_node);
+	adc5_metadata("parent-driver", id.driver); adc5_metadata("parent-of-node", id.parent_node);
+	rc = adc5_references(&id);
+	if (rc < 0) adc5_abort("reference-attributes", rc);
+	adc5_check("reference-attributes", rc, 1);
+	adc5_metadata("ref0-attribute", adc5_attrs[0]); adc5_metadata("ref1-attribute", adc5_attrs[1]);
+	adc5_metadata("ref0-label", "ref_gnd"); adc5_metadata("ref1-label", "vref_1p25");
+	adc5_read_irq(&adc5_snapshots[0]); adc5_emit_irq("baseline", 0, &adc5_snapshots[0]);
+	/* APID 0x12 is the fixed QEMU profile's map, not a silicon constant. */
+	adc5_check("irq-identity", adc5_snapshots[0].hwirq == ADC5_EXPECTED_HWIRQ, 1);
+	adc5_check("baseline-quiet", adc5_quiet("baseline-quiet", 1, &adc5_snapshots[0]), 1);
+	adc5_convert(&id, 0, &adc5_snapshots[10], &adc5_snapshots[11]);
+	adc5_convert(&id, 1, &adc5_snapshots[11], &adc5_snapshots[12]);
+	adc5_check("final-quiet", adc5_quiet("final-quiet", 13, &adc5_snapshots[12]), 1);
+}
+#endif
+
 static long read_number(const char *path)
 {
 	char buf[32];
@@ -449,6 +1051,9 @@ __attribute__((noreturn)) void _start(void)
 #if CONSUMER_LLCC_REFERENCE
 	observe_llcc_reference();
 #endif
+#if CONSUMER_ADC5_EVENTS
+	observe_adc5_events();
+#endif
 	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
 	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
 	require_text("mm-node-name", "/sys/bus/i2c/devices/3-0055/name", "mm8013\n");
@@ -470,6 +1075,9 @@ __attribute__((noreturn)) void _start(void)
 	check("mm-still-unknown", read_register(mm, 0x55, 0x06, 2, &unused), -ENXIO);
 	batid_unknown(mm);
 	S1(57, mm); S1(57, a); S1(57, b);
+#if CONSUMER_ADC5_EVENTS
+	adc5_check("complete", 0, 0);
+#endif
 #if CONSUMER_LLCC_REFERENCE
 	llcc_check("complete", 0, 0);
 #endif

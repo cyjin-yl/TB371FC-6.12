@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* ADC5 event consumer: all resources and channels remain inherited.
+ * The two reference conversions are requested through the mainline IIO driver.
+ */
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 events QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-llcc-adc5-events-v1";
+	};
+};
