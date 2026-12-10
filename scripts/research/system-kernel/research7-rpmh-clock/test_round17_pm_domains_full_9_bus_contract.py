@@ -248,6 +248,9 @@ class TestRound17Contract(unittest.TestCase):
         # and QEMU's live serial backend emits CRLF rather than the checked-in
         # receipt's LF line endings.
         text = text.replace("clk_disable_unused\n", "clk_disable_unused \n", 1)
+        # dump_line_file() can leave the sysfs value's trailing space before
+        # the receipt newline; it is formatting, not a failed status value.
+        text = text.replace("TB371FC_R17_CTN730_PSY_STATUS=Discharging\n", "TB371FC_R17_CTN730_PSY_STATUS=Discharging \n", 1)
         with tempfile.TemporaryDirectory(prefix="tb371fc-r17-whitespace-") as td:
             path = pathlib.Path(td) / "serial.log"
             path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))

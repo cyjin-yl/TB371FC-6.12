@@ -318,8 +318,8 @@ def verify_qemu_receipts(
     # Pin the successful readback values, not merely their prefixes. A failed
     # ioctl/open/status read must not satisfy the peripheral evidence gate.
     peripheral_results = {
-        "SMB1396": re.findall(r"^TB371FC_R17_SMB1396 rc=(-?[0-9]+) id=(0x[0-9a-f]{4})$", text, re.MULTILINE),
-        "CTN730_PSY_STATUS": re.findall(r"^TB371FC_R17_CTN730_PSY_STATUS=(.*)$", text, re.MULTILINE),
+        "SMB1396": re.findall(r"^TB371FC_R17_SMB1396 rc=(-?[0-9]+) id=(0x[0-9a-f]{4})[ \t]*$", text, re.MULTILINE),
+        "CTN730_PSY_STATUS": [value.rstrip(" \t") for value in re.findall(r"^TB371FC_R17_CTN730_PSY_STATUS=(.*)$", text, re.MULTILINE)],
     }
     if peripheral_results["SMB1396"] != [("2", "0x0901")]:
         raise ValueError(f"SMB1396 readback must succeed with id=0x0901: {peripheral_results['SMB1396']}")
