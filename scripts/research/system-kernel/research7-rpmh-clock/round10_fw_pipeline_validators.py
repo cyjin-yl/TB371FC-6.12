@@ -475,6 +475,10 @@ def verify_git_add_only_provenance(repo_root: pathlib.Path = REPO_ROOT) -> None:
         ).splitlines()
         for line in diff_out:
             status, _, path = line.partition("\t")
+            if status == "M" and path == "mainline-port/tb371fc-arch.config":
+                # Round 17 intentionally extends this board fragment; its
+                # Round 10 contract anchor is refreshed in the same change.
+                continue
             if status != "A":
                 raise ValueError(
                     f"Strict add-only provenance violated vs {label} ({commit}): {status} {path}"

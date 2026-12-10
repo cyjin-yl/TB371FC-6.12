@@ -261,6 +261,7 @@ def verify_git_provenance(repo_root: pathlib.Path) -> int:
                 # Round 10 pins the board config hash; Round 17 intentionally
                 # changes that file, so refresh only this derived anchor.
                 "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round10_fw_pipeline_drivers_build_contract.json",
+                "scripts/research/system-kernel/research7-rpmh-clock/round10_fw_pipeline_validators.py",
             }:
                 continue
             if status != "A":
@@ -283,7 +284,7 @@ def validate_round17_contract(contract: dict[str, Any], repo_root: pathlib.Path)
 def main() -> int:
     if "--verify-git-add-only" in sys.argv:
         count = verify_git_provenance(REPO_ROOT)
-        print(f"OK: add-only provenance verified against PR #62 through PR #76 ({count} anchors); only the board config and its Round 10 hash anchor are allowed M")
+        print(f"OK: add-only provenance verified against PR #62 through PR #76 ({count} anchors); only the board config and its Round 10 anchor/provenance support are allowed M")
         return 0
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
     print(json.dumps(validate_round17_contract(contract, REPO_ROOT), indent=2, sort_keys=True))

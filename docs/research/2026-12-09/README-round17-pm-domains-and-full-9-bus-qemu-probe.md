@@ -15,7 +15,7 @@ booted_on_physical_tb371fc: false
 
 历史 Linux 6.12.114 内核、模块与 initramfs 于 2026-12-09 在 CT102（PVE 宿主 `doesvm` 上的 LXC）`tank/hot/shenko-build/tb371fc-round17-20261209` 编译。该历史构建违反 owner 的“禁止在 PVE 宿主/CT102 上编译”规则，这里明确记录，不掩盖。
 
-后续 DTB、PID 1 与 initramfs 工作全部在 VM100 / `doesworkstation` 的 `$HOME/orca/tb-builds/round17/` 下进行，编译前通过 `$HOME/orca/tb-builds/with-heavy-slot.sh` 排队；没有在 CT102 重新编译内核，也没有把新产物写入 `tank/hot`。本轮沿用已构建的 Image 与 15 个签名模块，模块哈希见 `evidence/round17-modules.tsv`。Round 10 contract 中 pin 的板级 config SHA-256 同步更新为本次六项 PM 配置后的哈希；除此之外不修改既有交付物。详细哈希见 `evidence/round17-build-receipts.log`。
+后续 DTB、PID 1 与 initramfs 工作全部在 VM100 / `doesworkstation` 的 `$HOME/orca/tb-builds/round17/` 下进行，编译前通过 `$HOME/orca/tb-builds/with-heavy-slot.sh` 排队；没有在 CT102 重新编译内核，也没有把新产物写入 `tank/hot`。本轮沿用已构建的 Image 与 15 个签名模块，模块哈希见 `evidence/round17-modules.tsv`。Round 10 contract 中 pin 的板级 config SHA-256 同步更新为本次六项 PM 配置后的哈希，Round 10 provenance 校验也允许这一项有意的 config 修改；除此之外不修改既有交付物。详细哈希见 `evidence/round17-build-receipts.log`。
 
 ## CONFIG_PM 与运行时证据
 
