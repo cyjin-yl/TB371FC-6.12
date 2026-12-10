@@ -22,6 +22,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from types import ModuleType
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
@@ -67,6 +68,21 @@ def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def read_verified_bytes(path):
+    """Read one file through a no-follow descriptor, never reopening its path."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as stream:
+        return stream.read()
+
+
+def load_guard(name, raw, path):
+    """Execute exactly the guard bytes whose digest was already verified."""
+    module = ModuleType(name)
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
     return module
 
 
@@ -202,6 +218,21 @@ def audit_hwen(nodes, strings):
             "panel_pin_groups": panel_pins}
 
 
+def effective_status(nodes, name):
+    """Resolve DT status along the complete node-to-root ancestor chain."""
+    parts = name.strip("/").split("/") if name != "/" else []
+    ancestors = ["/"] + ["/" + "/".join(parts[:i]) for i in range(1, len(parts) + 1)]
+    statuses = []
+    for ancestor in ancestors:
+        require(ancestor in nodes, "missing ancestor while resolving DT status: " + ancestor)
+        statuses.append(nodes[ancestor].get("status", b"okay\0"))
+    if b"disabled\0" in statuses:
+        return "disabled"
+    if all(status in (b"okay\0", b"ok\0") for status in statuses):
+        return "enabled"
+    return "invalid"
+
+
 def check_profile_identity(nodes, strings, expected_profile):
     profile = strings(nodes["/chosen"]["tb371fc,qemu-consumer-profile"])
     require(profile in ([PROFILE], [COMPONENT_PROFILE]), "profile marker differs")
@@ -210,13 +241,12 @@ def check_profile_identity(nodes, strings, expected_profile):
     component_only = profile == [COMPONENT_PROFILE]
     require(strings(nodes["/"]["model"]) == [COMPONENT_MODEL if component_only else MODEL],
             "consumer model identity differs")
+    fsa_status = effective_status(nodes, FSA4480_NODE)
     if component_only:
-        require(nodes[FSA4480_NODE].get("status") == b"disabled\0", "component FSA probe must be isolated")
+        require(fsa_status == "disabled", "component FSA probe must be isolated")
     else:
-        # DT's omitted status means okay; require the effective main profile
-        # state without inventing an extra property/delta from the R17 baseline.
-        require(nodes[FSA4480_NODE].get("status", b"okay\0") == b"okay\0",
-                "main FSA4480 probe must remain enabled")
+        # DT's omitted status means okay; every ancestor must also enable it.
+        require(fsa_status == "enabled", "main FSA4480 probe must remain enabled")
     return profile[0], component_only
 
 
@@ -392,10 +422,19 @@ def validate_run_log(text):
     return validate_log(text)
 
 
-def verify_qemu_identity(qemu, qemu_source, guard_path):
-    """Reject a different executable, source checkout, board file or guard."""
-    identities = {"qemu": identity(qemu), "model_only_guard": identity(guard_path),
-                  "qemu_board_source": identity(qemu_source / "hw/arm/lenovo-tb371fc.c")}
+def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_raw=None):
+    """Reject a different executable, source checkout, board file or guard.
+
+    The run path supplies bytes already read from its private executable fd and
+    a single guard read, so verification and execution cannot select different
+    file versions.  The optional path reads keep this helper useful in isolation.
+    """
+    qemu_raw = read_verified_bytes(qemu) if qemu_raw is None else qemu_raw
+    guard_raw = read_verified_bytes(guard_path) if guard_raw is None else guard_raw
+    board_raw = read_verified_bytes(qemu_source / "hw/arm/lenovo-tb371fc.c")
+    identities = {"qemu": {"sha256": sha(qemu_raw), "bytes": len(qemu_raw)},
+                  "model_only_guard": {"sha256": sha(guard_raw), "bytes": len(guard_raw)},
+                  "qemu_board_source": {"sha256": sha(board_raw), "bytes": len(board_raw)}}
     require(identities["qemu"]["sha256"] == QEMU_SHA, "QEMU artifact digest differs from pinned checkpoint")
     require(identities["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
             "canonical model-only guard digest differs from pinned checkpoint")
@@ -407,26 +446,55 @@ def verify_qemu_identity(qemu, qemu_source, guard_path):
     return dict(identities, qemu_source_commit=commit)
 
 
+def descriptor_path(fd):
+    return f"/proc/self/fd/{fd}"
+
+
+def fd_bytes(fd):
+    with os.fdopen(os.dup(fd), "rb") as stream:
+        stream.seek(0)
+        return stream.read()
+
+
+def snapshot_file(source, target, mode):
+    """Copy one source into a private target and retain its no-follow fd."""
+    with source.open("rb") as src, target.open("xb") as dst:
+        shutil.copyfileobj(src, dst)
+    target.chmod(mode)
+    return os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+
+
 def snapshot_artifacts(source, out, expected):
     """Copy launch inputs into a run-private directory and retain stable fds.
 
-    The private copies (0400 in a 0700 directory) are the bytes handed to QEMU;
-    the descriptors bind our subsequent checks to the copied inodes even if a
-    path is replaced.  Source files are never passed directly to QEMU.
+    QEMU opens descriptor paths, not these mutable directory entries.  The
+    descriptors therefore bind execution and later checks to the copied inodes
+    even if a path is replaced and restored around the subprocess boundary.
     """
     launch = out / "launch-artifacts"
     launch.mkdir(mode=0o700)
     snapshots = {}
-    for name, wanted in expected.items():
-        require(identity(source / name) == wanted, "build artifact changed: " + name)
-        target = launch / name
-        with (source / name).open("rb") as src, target.open("xb") as dst:
-            shutil.copyfileobj(src, dst)
-        target.chmod(0o400)
-        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
-        snapshots[name] = {"path": target, "fd": fd, "expected": wanted,
-                           "identity": os.fstat(fd)}
+    try:
+        for name, wanted in expected.items():
+            require(identity(source / name) == wanted, "build artifact changed: " + name)
+            target = launch / name
+            fd = snapshot_file(source / name, target, 0o400)
+            snapshots[name] = {"path": target, "fd": fd, "expected": wanted,
+                               "identity": os.fstat(fd)}
+    except Exception:
+        for item in snapshots.values():
+            os.close(item["fd"])
+        raise
     return snapshots
+
+
+def snapshot_qemu(source, out):
+    """Privately copy the executable before validating and executing those bytes."""
+    executable_dir = out / "executable"
+    executable_dir.mkdir(mode=0o700)
+    target = executable_dir / "qemu"
+    fd = snapshot_file(source, target, 0o500)
+    return {"path": target, "fd": fd, "identity": os.fstat(fd)}
 
 
 def verify_snapshots(snapshots):
@@ -435,16 +503,14 @@ def verify_snapshots(snapshots):
         st = path.stat(follow_symlinks=False)
         opened = os.fstat(fd)
         require((st.st_dev, st.st_ino) == (opened.st_dev, opened.st_ino),
-                "launch artifact path was replaced: " + name)
-        with os.fdopen(os.dup(fd), "rb") as stream:
-            stream.seek(0)
-            raw = stream.read()
+                "snapshot path was replaced: " + name)
+        raw = fd_bytes(fd)
         item["identity"] = {"sha256": sha(raw), "bytes": len(raw)}
         require(item["identity"]["sha256"] == item["expected"]["sha256"],
                 "launch artifact bytes changed: " + name)
 
 
-def command(qemu, artifacts, diagnostic_log=None):
+def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None):
     # Bind the supplied QEMU-only DT to the stock-declared route. This is
     # the model's existing default, not the retained mainline fixture's PPI10.
     machine = ("tb371fc,hyp-timer-ppi=12,geni-i2c-enabled=on,ctn730-reference=on,ktz8866-reference=on,"
@@ -459,9 +525,10 @@ def command(qemu, artifacts, diagnostic_log=None):
               "genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused")
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
+    paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
     argv = [str(qemu), "-machine", machine, "-accel", "tcg,thread=single", "-smp", "8", "-m", "8G",
-            "-kernel", str(artifacts / "Image"), "-dtb", str(artifacts / "consumer.dtb"),
-            "-initrd", str(artifacts / "initramfs.cpio.gz"), "-append", append,
+            "-kernel", str(paths["Image"]), "-dtb", str(paths["consumer.dtb"]),
+            "-initrd", str(paths["initramfs.cpio.gz"]), "-append", append,
             "-global", "qcom-gpu-cx-gdsc.boot-collapsed-reference=off",
             "-global", "qcom-sm8250-geni-hs.enabled-reference=on",
             "-global", "mm8013-reference.raw-samples=", "-display", "none", "-serial", "stdio",
@@ -471,12 +538,27 @@ def command(qemu, artifacts, diagnostic_log=None):
     return argv
 
 
+def bind_command_descriptors(argv, executable, snapshots):
+    """Substitute validated private paths with their already-bound descriptors."""
+    bound = list(argv)
+    require(bound[0] == str(executable["path"]), "guard changed the validated QEMU executable")
+    bound[0] = descriptor_path(executable["fd"])
+    for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"),
+                       ("-initrd", "initramfs.cpio.gz")):
+        at = bound.index(flag)
+        require(bound[at + 1] == str(snapshots[name]["path"]),
+                "guard changed the validated launch input: " + name)
+        bound[at + 1] = descriptor_path(snapshots[name]["fd"])
+    return bound
+
+
 def run_guest(args):
     out, artifacts = output_dir(args.output), args.artifacts.resolve()
     record = {"guest_checks_completed": False, "guest_kernel_boot_observed": False,
               "guest_pid1_observed": False,
               "host_hardware_forwarding": False}
     snapshots = {}
+    executable = None
     try:
         build_record = json.loads((artifacts / "build.json").read_text())
         require(build_record.get("build_completed") is True, "successful separate build record required")
@@ -487,27 +569,47 @@ def run_guest(args):
         for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
-        guard_path = args.qemu_source.resolve() / "tb371fc/scripts/model_only.py"
-        record.update(verify_qemu_identity(args.qemu.resolve(), args.qemu_source.resolve(), guard_path))
-        guard = load("consumer_model_only", guard_path)
+
+        # Copy first, then validate and execute only the retained private fd.
+        executable = snapshot_qemu(args.qemu.resolve(), out)
+        qemu_raw = fd_bytes(executable["fd"])
+        qemu_source = args.qemu_source.resolve()
+        guard_path = qemu_source / "tb371fc/scripts/model_only.py"
+        guard_raw = read_verified_bytes(guard_path)
+        record.update(verify_qemu_identity(executable["path"], qemu_source, guard_path,
+                                           qemu_raw=qemu_raw, guard_raw=guard_raw))
+        executable["expected"] = record["qemu"]
+        verify_snapshots({"qemu": executable})
+        guard = load_guard("consumer_model_only", guard_raw, guard_path)
+
         snapshots = snapshot_artifacts(artifacts, out, {name: build_record["artifacts"][name]
                                                         for name in launch_names})
         verify_snapshots(snapshots)
-        launch = snapshots["Image"]["path"].parent
-        record["dt_contract"] = check_dtb(launch / "consumer.dtb", launch / "round17-baseline.dtb",
+        artifact_paths = {name: item["path"] for name, item in snapshots.items()}
+        checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
+        record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
                                           expected_profile=profile)
-        argv = command(args.qemu.resolve(), launch,
-                       out / "qemu.log" if args.diagnostics else None)
-        guard.validate_command(argv)
-        record.update(argv=argv, artifacts=build_record["artifacts"],
+        validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
+                                 out / "qemu.log" if args.diagnostics else None,
+                                 artifact_paths=artifact_paths)
+        guard.validate_command(validated_argv)
+        argv = bind_command_descriptors(validated_argv, executable, snapshots)
+        inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
+        record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
-                      launch_binding="run-private immutable copies with retained stable descriptors")
+                      launch_fds={name: item["fd"] for name, item in snapshots.items()},
+                      qemu_fd=executable["fd"],
+                      launch_binding=("QEMU executable and launch artifacts execute through "
+                                      "/proc/self/fd descriptors passed with pass_fds; "
+                                      "run-private copies retain the verified inodes"))
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
-            result = subprocess.run(argv, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout)
+            result = subprocess.run(argv, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout,
+                                    pass_fds=inherited_fds)
         record["qemu_exit_code"] = result.returncode
-        record["qemu_binary_unchanged"] = identity(args.qemu) == record["qemu"]
+        verify_snapshots({"qemu": executable})
+        record["qemu_binary_unchanged"] = executable["identity"] == record["qemu"]
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
@@ -526,6 +628,8 @@ def run_guest(args):
             record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in serial
         for item in snapshots.values():
             os.close(item["fd"])
+        if executable is not None:
+            os.close(executable["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, indent=2))
 

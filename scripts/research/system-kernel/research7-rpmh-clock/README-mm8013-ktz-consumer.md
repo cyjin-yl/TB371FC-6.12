@@ -76,7 +76,9 @@ PPI10 曾用于区分 timer 路由问题的显式诊断，其运行记录不能�
 `mm8013-ktz-component-v1`，另加一项允许的 DT 差分：禁用非目标的 FSA4480
 `typec-mux@42` 探测。该对照不补造 DIO4480 的 VCC/ENN 电源 handoff，不能把跳过
 探测当作 Type-C 修复，也不替代保留 FSA 探测的原 profile。两种 profile 的 PID1
-编译身份互不匹配，不能互换 initramfs 使身份检查失效。
+编译身份互不匹配，不能互换 initramfs 使身份检查失效。FSA4480 的有效状态沿该节点到根
+的全部祖先计算：主 profile 要求整条链均未禁用，component profile 要求链中至少一处
+明确 `status = "disabled"`；省略 `status` 仍按 DT 默认 `okay` 处理。
 
 ## 固定 QEMU 与 canonical guard 获取
 
@@ -118,9 +120,15 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_c
 
 启动器必须先执行固定 QEMU canonical `tb371fc/scripts/model_only.py` 的命令校验，
 使用 TCG、无默认设备/用户配置、仅 stdio 串口、文件形式的内核/DT/initramfs。
+guard 字节只读取一次，校验后直接从同一份内存字节创建 module；校验与导入之间替换源
+guard 不会改变实际执行内容。QEMU 先复制为 run 私有目录中的 0500 文件，校验并保留 fd；
 `Image`、`initramfs.cpio.gz`、`consumer.dtb` 与 baseline DTB 在运行前复核 build receipt，
-再复制为 run 私有目录中的 0400 文件并保留稳定 fd；QEMU 只收到这些副本路径，运行后
-再次核对 inode 与字节，原始 artifacts 路径的启动边界替换不会改变本次启动身份。
+再复制为 run 私有目录中的 0400 文件并保留稳定 fd。canonical guard 先校验 run 私有普通
+路径组成的命令，再把 QEMU 可执行文件和三个启动输入等价替换为 `/proc/self/fd/<fd>`，
+并以 `pass_fds` 继承；这样既保留 guard 对普通文件与启动参数的限制，也让 QEMU 实际
+打开已验证的 inode。运行后再次核对 inode 与字节。即使目录项在 subprocess 边界被替换、
+读取替代字节再恢复原 inode，实际执行仍绑定已验证的 fd；receipt 同时记录 guard 校验的
+命令与实际 descriptor 命令，其 digest 来自实际执行副本，而不是恢复后的源路径。
 它不请求 QMP/QTest socket；这不是更换某个被拒绝测试的 transport。
 若执行环境拒绝当前所需操作，保留失败，不绕过访问控制。
 `--diagnostics` 仅增加 kernel `initcall_debug` 与 QEMU MMIO 错误日志。

@@ -4,6 +4,7 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -77,7 +78,21 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         accepted = consumer.validate_run_log(consumer.BOOT_BANNER + "\n" + "\n".join(self.lines))
         self.assertTrue(accepted["guest_checks_completed"])
 
-    def _run_fixture(self, root, serial, replace_source=False):
+    def _read_across_path_replacement(self, target):
+        """Read through target while its directory entry is replaced and restored."""
+        target = Path(target)
+        actual = Path(os.readlink(target)) if str(target).startswith("/proc/self/fd/") else target
+        saved = actual.with_name(actual.name + ".boundary-backup")
+        os.replace(actual, saved)
+        try:
+            actual.write_bytes(b"replacement at subprocess boundary")
+            return target.read_bytes()
+        finally:
+            actual.unlink(missing_ok=True)
+            os.replace(saved, actual)
+
+    def _run_fixture(self, root, serial, replace_source=False, replace_launch_paths=False,
+                     replace_qemu_path=False, replace_guard=False):
         artifacts, source, run_out = root / "artifacts", root / "qemu-source", root / "run"
         artifacts.mkdir()
         source.mkdir()
@@ -85,7 +100,11 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         qemu.write_bytes(b"not executed")
         guard = source / "tb371fc/scripts/model_only.py"
         guard.parent.mkdir(parents=True)
-        guard.write_text("# pinned guard fixture\n")
+        validation_marker = root / "guard-validated"
+        guard.write_text("# pinned guard fixture\n" if not replace_guard else
+                         "from pathlib import Path\n"
+                         "def validate_command(argv):\n"
+                         f"    Path({str(validation_marker)!r}).write_text('validated')\n")
         names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
         for name in names:
             (artifacts / name).write_bytes(name.encode())
@@ -94,7 +113,23 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         (artifacts / "build.json").write_text(json.dumps(build))
         args = SimpleNamespace(output=run_out, artifacts=artifacts, qemu=qemu,
                                qemu_source=source, timeout=5, diagnostics=False)
+        observations = {}
+        args.boundary_observations = observations
+        original_guard_identity = consumer.identity(guard)
+        def fake_verify(*verify_args, **verify_kwargs):
+            if replace_guard:
+                # The run path must have captured the verified bytes already.
+                guard.write_bytes(b"def validate_command(argv):\n    pass\n")
+            return {"qemu": consumer.identity(qemu), "model_only_guard": original_guard_identity,
+                    "qemu_board_source": {"sha256": "fixture", "bytes": 1},
+                    "qemu_source_commit": consumer.QEMU_SOURCE_COMMIT}
         def fake_run(argv, stdout, **kwargs):
+            if replace_launch_paths:
+                for flag in ("-kernel", "-dtb", "-initrd"):
+                    observations[flag] = self._read_across_path_replacement(argv[argv.index(flag) + 1])
+            if replace_qemu_path:
+                observations["qemu"] = self._read_across_path_replacement(argv[0])
+            observations["pass_fds"] = kwargs.get("pass_fds")
             if replace_source:
                 # Simulate a boundary replacement after the launch copies were made.
                 (artifacts / "consumer.dtb").write_bytes(b"replaced after snapshot")
@@ -102,12 +137,14 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             return SimpleNamespace(returncode=0)
         patches = [mock.patch.object(consumer, "IMAGE_SHA", consumer.sha(b"Image")),
                    mock.patch.object(consumer, "check_dtb", return_value={}),
-                   mock.patch.object(consumer, "verify_qemu_identity", return_value={
-                       "qemu": consumer.identity(qemu), "model_only_guard": consumer.identity(guard),
-                       "qemu_board_source": {"sha256": "fixture", "bytes": 1},
-                       "qemu_source_commit": consumer.QEMU_SOURCE_COMMIT}),
-                   mock.patch.object(consumer, "load", return_value=SimpleNamespace(validate_command=lambda argv: None)),
+                   mock.patch.object(consumer, "verify_qemu_identity", side_effect=fake_verify),
                    mock.patch.object(consumer.subprocess, "run", side_effect=fake_run)]
+        if not replace_guard:
+            def validate_fixture(argv):
+                self.assertFalse(any(str(value).startswith("/proc/self/fd/") for value in argv))
+                argv[1:1] = [flag for flag in ("-no-user-config", "-nodefaults") if flag not in argv]
+            patches.append(mock.patch.object(
+                consumer, "load_guard", return_value=SimpleNamespace(validate_command=validate_fixture)))
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)
@@ -132,6 +169,61 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             self.assertTrue(record["guest_checks_completed"])
             self.assertEqual((args.output / "launch-artifacts/consumer.dtb").read_bytes(), b"consumer.dtb")
             self.assertNotEqual(args.artifacts.joinpath("consumer.dtb").read_bytes(), b"consumer.dtb")
+
+    def test_launch_descriptors_survive_path_replacement_at_subprocess_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(Path(directory), serial, replace_launch_paths=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertEqual(args.boundary_observations["-kernel"], b"Image")
+            self.assertEqual(args.boundary_observations["-dtb"], b"consumer.dtb")
+            self.assertEqual(args.boundary_observations["-initrd"], b"initramfs.cpio.gz")
+            for flag in ("-kernel", "-dtb", "-initrd"):
+                self.assertTrue(record["argv"][record["argv"].index(flag) + 1].startswith("/proc/self/fd/"))
+            self.assertEqual(set(args.boundary_observations["pass_fds"]),
+                             {record["qemu_fd"], *record["launch_fds"].values()})
+
+    def test_guard_insertions_survive_descriptor_binding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(Path(directory), serial)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertIn("-no-user-config", record["guard_validated_argv"])
+            self.assertIn("-nodefaults", record["guard_validated_argv"])
+            self.assertEqual(record["argv"][1:3], ["-no-user-config", "-nodefaults"])
+            self.assertTrue(record["argv"][0].startswith("/proc/self/fd/"))
+            self.assertFalse(str(record["guard_validated_argv"][0]).startswith("/proc/self/fd/"))
+
+    def test_qemu_descriptor_survives_executable_path_replacement_at_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(Path(directory), serial, replace_qemu_path=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertEqual(args.boundary_observations["qemu"], b"not executed")
+            self.assertTrue(record["argv"][0].startswith("/proc/self/fd/"))
+            self.assertIn(record["qemu_fd"], args.boundary_observations["pass_fds"])
+            self.assertEqual(record["qemu"]["sha256"], consumer.sha(b"not executed"))
+            self.assertTrue(record["qemu_binary_unchanged"])
+
+    def test_guard_executes_the_verified_bytes_after_source_replacement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(root, serial, replace_guard=True)
+            guard = args.qemu_source / "tb371fc/scripts/model_only.py"
+            expected = consumer.identity(guard)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertEqual((root / "guard-validated").read_text(), "validated")
+            self.assertEqual(record["model_only_guard"], expected)
+            self.assertNotEqual(consumer.identity(guard), expected)
 
     def test_launch_copy_path_replacement_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -193,9 +285,13 @@ class ConsumerAcceptanceTests(unittest.TestCase):
 
     def test_requested_profile_and_model_are_exact(self):
         def nodes(profile, model, fsa):
-            return {"/": {"model": model.encode() + b"\0"},
-                    "/chosen": {"tb371fc,qemu-consumer-profile": profile.encode() + b"\0"},
-                    consumer.FSA4480_NODE: {"status": fsa}}
+            result = {"/": {"model": model.encode() + b"\0"},
+                      "/chosen": {"tb371fc,qemu-consumer-profile": profile.encode() + b"\0"}}
+            parts = consumer.FSA4480_NODE.strip("/").split("/")
+            for i in range(1, len(parts) + 1):
+                result["/" + "/".join(parts[:i])] = {}
+            result[consumer.FSA4480_NODE]["status"] = fsa
+            return result
         def strings(raw):
             return raw.rstrip(b"\0").decode().split("\0")
         with self.assertRaisesRegex(ValueError, "requested profile"):
@@ -219,6 +315,27 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         self.assertEqual(consumer.check_profile_identity(
             nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"disabled\0"), strings,
             consumer.COMPONENT_PROFILE), (consumer.COMPONENT_PROFILE, True))
+
+    def test_fsa_effective_status_includes_disabled_parent_bus(self):
+        def nodes(profile, model, fsa):
+            result = {"/": {"model": model.encode() + b"\0"},
+                      "/chosen": {"tb371fc,qemu-consumer-profile": profile.encode() + b"\0"}}
+            parts = consumer.FSA4480_NODE.strip("/").split("/")
+            for i in range(1, len(parts) + 1):
+                result["/" + "/".join(parts[:i])] = {}
+            result[consumer.FSA4480_NODE]["status"] = fsa
+            return result
+        def strings(raw):
+            return raw.rstrip(b"\0").decode().split("\0")
+        parent = consumer.FSA4480_NODE.rsplit("/", 1)[0]
+        main = nodes(consumer.PROFILE, consumer.MODEL, b"okay\0")
+        main[parent]["status"] = b"disabled\0"
+        with self.assertRaisesRegex(ValueError, "must remain enabled"):
+            consumer.check_profile_identity(main, strings, consumer.PROFILE)
+        component = nodes(consumer.COMPONENT_PROFILE, consumer.COMPONENT_MODEL, b"okay\0")
+        component[parent]["status"] = b"disabled\0"
+        self.assertEqual(consumer.check_profile_identity(component, strings, consumer.COMPONENT_PROFILE),
+                         (consumer.COMPONENT_PROFILE, True))
 
 
 if __name__ == "__main__":
