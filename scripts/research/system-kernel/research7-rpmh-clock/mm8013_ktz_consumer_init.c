@@ -2258,7 +2258,7 @@ static long ufs_find_block(const char *hci, char *block, char *scsi, char *devic
 	return found == 1 ? 1 : 0;
 }
 
-static int ufs_dma_strict(const char *hci, char *group)
+static int ufs_default_dma_strict(const char *hci, char *group)
 {
 	char raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], mode[16];
 	if (adc5_target(hci, "iommu_group", raw, group) != 1 ||
@@ -2281,8 +2281,8 @@ static void observe_ufs_reference(void)
 {
 	static const char *names[] = {
 		"hci_bound", "phy_bound", "block_parent", "scsi_lun0",
-		"iommu_dma_strict", "block_open", "sector_bytes", "capacity_bytes",
-		"direct_write_bytes", "flush_rc", "direct_read_equal", "close_rc",
+		"iommu_default_dma_strict", "block_open", "sector_bytes", "capacity_bytes",
+		"direct_write_bytes", "fsync_rc", "direct_read_equal", "close_rc",
 		"reopen_equal", "final_close_rc",
 	};
 	static const long expected[] = {
@@ -2315,7 +2315,7 @@ static void observe_ufs_reference(void)
 	                                "/qcom-qmp-ufs-phy");
 	actual[2] = found == 1;
 	actual[3] = found == 1 && ufs_lun_zero(scsi);
-	actual[4] = ufs_dma_strict(hci, group);
+	actual[4] = ufs_default_dma_strict(hci, group);
 	if (!actual[0] || !actual[1] || !actual[2] || !actual[3] || !actual[4]) goto done;
 	fd = open_path(device, O_RDWR | UFS_ARM64_O_DIRECT | UFS_ARM64_O_CLOEXEC);
 	actual[5] = fd >= 0 ? 1 : fd;

@@ -134,6 +134,8 @@ QMP 父选项与 UFS PHY、ARM_SMMU 和默认 strict DMA 全为 built-in。
 模块形式的 QMP UFS 不能依靠这份只装载既有 KTZ 模块的 PID1 自行闭合；
 本扩展不添加或绕过模块签名，也不改变原十五模块集合。
 config 声明仅是前置条件，实际 IOMMU group 的 `type` 仍必须读到 `DMA`。
+这里观测的是默认 domain 类型；本片未逐笔观测 DMA 交易，不能单凭该字段
+证明每笔请求都完成地址转换。对应字段名是 `iommu_default_dma_strict`。
 
 每次运行在新的仓库外运行目录中独占创建 `ufs-reference-lun0.raw`：
 64 MiB、全零、LUN0。它是明确的合成存储输入，不含 stock 分区或六 LUN 内容。
@@ -144,10 +146,13 @@ mapping 代替真实 Linux SMMU 设置。
 
 新 PID1 在核对原 profile/model 后、原 CPUFreq 采样之前执行十四项独立检查：
 HCI/PHY binding；由真实 sysfs 链确认 HCI→SCSI LUN0→block 归属；
-strict DMA group；块设备打开；4096-byte 逻辑块与 64 MiB 容量；
+默认 strict DMA domain 类型；块设备打开；4096-byte 逻辑块与 64 MiB 容量；
 32 KiB 对齐 direct write、fsync、direct read，以及 close/reopen 后再次读回。
 它通过既有完整 printk record 接口写出四条身份、十四条检查和一条结果。
 UFS 失败会输出实际有限结果并继续原设备观测，不把 CPUFreq 失败改成成功。
+`fsync_rc` 只记录真实 fsync 系统调用返回值。Linux 可以在无 writeback cache
+或设备不支持该操作时把空 flush 完成为成功，因此它不证明已发送
+SYNCHRONIZE CACHE，也不证明物理持久性；本片不改变 cache mode 或添加这项资格。
 
 数据通路复用固定 QEMU
 [ufs-guest.c](https://github.com/cyjin-yl/qemu-tb371fc/blob/ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa/tb371fc/tests/ufs-guest.c)

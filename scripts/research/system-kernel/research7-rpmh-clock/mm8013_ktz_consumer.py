@@ -1194,9 +1194,9 @@ UFS_IO_OFFSET = 4 * 1024 * 1024
 UFS_IO_BYTES = 32768
 UFS_CHECKS = (
     ("hci_bound", 1), ("phy_bound", 1), ("block_parent", 1), ("scsi_lun0", 1),
-    ("iommu_dma_strict", 1), ("block_open", 1), ("sector_bytes", 4096),
+    ("iommu_default_dma_strict", 1), ("block_open", 1), ("sector_bytes", 4096),
     ("capacity_bytes", UFS_DISK_BYTES), ("direct_write_bytes", UFS_IO_BYTES),
-    ("flush_rc", 0), ("direct_read_equal", 1), ("close_rc", 0),
+    ("fsync_rc", 0), ("direct_read_equal", 1), ("close_rc", 0),
     ("reopen_equal", 1), ("final_close_rc", 0),
 )
 UFS_CONFIG_KEYS = (

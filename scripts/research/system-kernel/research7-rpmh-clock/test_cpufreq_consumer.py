@@ -653,9 +653,9 @@ def ufs_serial_fixture(failed=None):
         "record=identity name=iommu_group path=/sys/kernel/iommu_groups/7",
     ]
     checks = (("hci_bound", 1), ("phy_bound", 1), ("block_parent", 1), ("scsi_lun0", 1),
-              ("iommu_dma_strict", 1), ("block_open", 1), ("sector_bytes", 4096),
+              ("iommu_default_dma_strict", 1), ("block_open", 1), ("sector_bytes", 4096),
               ("capacity_bytes", 67108864), ("direct_write_bytes", 32768),
-              ("flush_rc", 0), ("direct_read_equal", 1), ("close_rc", 0),
+              ("fsync_rc", 0), ("direct_read_equal", 1), ("close_rc", 0),
               ("reopen_equal", 1), ("final_close_rc", 0))
     for name, expected in checks:
         actual = -5 if name == failed else expected
@@ -740,7 +740,7 @@ class UfsReferenceContractTests(unittest.TestCase):
         parsed = consumer.validate_ufs_reference_log(good)
         self.assertTrue(parsed["checks_passed"])
         self.assertEqual(parsed["check_count"], 14)
-        failed = consumer.validate_ufs_reference_log(ufs_serial_fixture("flush_rc"))
+        failed = consumer.validate_ufs_reference_log(ufs_serial_fixture("fsync_rc"))
         self.assertFalse(failed["checks_passed"])
         self.assertEqual(failed["failure_count"], 1)
         for raw in (good.rsplit(b"\n", 2)[0] + b"\n",
