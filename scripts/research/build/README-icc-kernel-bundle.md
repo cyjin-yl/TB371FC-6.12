@@ -220,13 +220,23 @@ The fixed [init/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/init/Kco
 contains a separate UAPI_HEADER_TEST dependency on CC_CAN_LINK outside the
 sample menu. [samples/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/samples/Kconfig)
 and [samples/connector/Makefile](https://github.com/gregkh/linux/blob/v6.12.114/samples/connector/Makefile)
-contain the other recorded exact references. CC_CAN_LINK_STATIC is defined
-in init/Kconfig; similarly named UM symbols are distinct. Before installing
-binutils, the full assembled source is checked against the fixed dependency
+contain the other recorded configuration/build references. The raw-symbol
+inventory also includes the single comment in
+[usr/include/Makefile:12](https://github.com/gregkh/linux/blob/v6.12.114/usr/include/Makefile#L12);
+it is not another functional consumer. CC_CAN_LINK_STATIC is defined in
+init/Kconfig; similarly named UM symbols are distinct. Before installing
+binutils, the full assembled source is checked against eight fixed dependency
 file hashes and scanned for both exact symbols across all retained regular
-files. A new consumer/reference, changed source or different reference
-inventory fails before configuration. The recipe records those source
-hashes, line numbers and symbols.
+files, including comments. A new consumer/reference, changed source or
+different reference inventory fails before configuration. The recipe records
+those source hashes, line numbers and symbols.
+
+[Run 48746440083](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48746440083)
+completed 69 normal and 69 optimized tests and the source-only assembly, then
+rejected that comment during the full-source reference scan because its
+exact entry was missing. Binutils installation, configuration and kernel
+compilation had not started. The correction adds the eighth fixed file and
+its line 12 reference; the scanner and all configuration guards are unchanged.
 
 The fixed [lib/Kconfig.debug](https://github.com/gregkh/linux/blob/v6.12.114/lib/Kconfig.debug)
 provides the BTF and compression dependencies. The baseline and effective

@@ -177,6 +177,11 @@
         "bytes": 166,
         "sha256": "f7adbb3ca747604e365f268ec5acddf877d2e599193f03f6d8ebb550f7d0330d",
         "url": "https://github.com/gregkh/linux/blob/v6.12.114/scripts/cc-can-link.sh"
+      },
+      "usr/include/Makefile": {
+        "bytes": 3114,
+        "sha256": "4bc5cacec0312ef5bf032e42c3db37fd8e6e46634781dfd5d4b34f8fd135b401",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/usr/include/Makefile"
       }
     },
     "cc_link_references": {
@@ -259,6 +264,12 @@
       "samples/connector/Makefile": [
         {
           "line": 4,
+          "symbol": "CC_CAN_LINK"
+        }
+      ],
+      "usr/include/Makefile": [
+        {
+          "line": 12,
           "symbol": "CC_CAN_LINK"
         }
       ]
