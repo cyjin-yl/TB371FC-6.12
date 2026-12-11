@@ -340,7 +340,8 @@ class UsbReferenceContractTests(unittest.TestCase):
             self.assertEqual(report["error"], "strict L3 fixture rejection")
 
     def test_actual_run_control_flow_retains_usb_after_strict_cpu_failure(self):
-        # Only the subprocess boundary is simulated. No QEMU/guest/module runs.
+        # Mock source/DT/payload/retention gates and the subprocess boundary.
+        # This checks failure-path bookkeeping, not real input or guest qualification.
         raw = serial_fixture(self.plan, self.pin)
         old = existing.ConsumerAcceptanceTests(); old.setUp()
         self.addCleanup(old.doCleanups)
