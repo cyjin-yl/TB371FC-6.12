@@ -6,6 +6,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*adc5*declarations*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*tsens*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*cpufreq*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -17,6 +18,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*adc5*declarations*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*tsens*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*cpufreq*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -39,6 +41,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_adc5_dt_declarations.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
@@ -84,3 +88,48 @@ jobs:
             --tsens-reference-temperature-millicelsius 25000 \
             --tsens-reference-boot-enable-mask 0xffff \
             --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-tsens-build"
+
+      - name: Compile ninth PID1 and DT only; no qualified icc1 bundle or guest
+        run: |
+          set -euo pipefail
+          cpufreq_dir="$RUNNER_TEMP/cpufreq-source-only"
+          mkdir "$cpufreq_dir"
+          aarch64-linux-gnu-gcc \
+            -DCONSUMER_PDC_LEGACY=1 -DCONSUMER_LLCC_REFERENCE=1 \
+            -DCONSUMER_ADC5_MULTI_EVENTS=1 -DCONSUMER_ADC5_28_INVENTORY=1 \
+            -DCONSUMER_TSENS_REFERENCE=1 -DCONSUMER_CPUFREQ_REFERENCE=1 \
+            -DCONSUMER_TSENS_REFERENCE_VERSION=0x20030000 \
+            -DCONSUMER_TSENS_REFERENCE_TEMPERATURE=25000 \
+            -DCONSUMER_TSENS_REFERENCE_BOOT_MASK=0xffff \
+            '-DCONSUMER_PROFILE="mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"' \
+            '-DCONSUMER_MODEL="Lenovo TB371FC ADC28 TSENS CPUFreq SO01 and L3 DF01 synthetic reference QEMU consumer v1"' \
+            -Os -std=c11 -Wall -Wextra -Werror -ffreestanding -fno-builtin \
+            -fno-stack-protector -fno-pie -nostdlib -static -no-pie \
+            -Wl,--build-id=none -Wl,-e,_start \
+            scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c \
+            -o "$cpufreq_dir/init-source-only"
+          cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
+            -DCONSUMER_TSENS_REFERENCE_VERSION=0x20030000 \
+            -DCONSUMER_TSENS_REFERENCE_TEMPERATURE=25000 \
+            -DCONSUMER_TSENS_REFERENCE_BOOT_MASK=0xffff \
+            -I"$RUNNER_TEMP/linux-6.12.114/scripts/dtc/include-prefixes" \
+            -I"$RUNNER_TEMP/linux-6.12.114/include" \
+            -I"$RUNNER_TEMP/linux-6.12.114/arch/arm64/boot/dts/qcom" \
+            -I"$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-tsens-build/overlay" \
+            "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-tsens-build/overlay/sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts" \
+            -o "$cpufreq_dir/consumer.dts.pp"
+          dtc -I dts -O dtb -o "$cpufreq_dir/consumer-source-only.dtb" "$cpufreq_dir/consumer.dts.pp"
+          python3 -B - "$cpufreq_dir/consumer-source-only.dtb" \
+            "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-tsens-build/round17-baseline.dtb" \
+            "$RUNNER_TEMP/linux-6.12.114" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, "scripts/research/system-kernel/research7-rpmh-clock")
+          import mm8013_ktz_consumer as consumer
+          source_identity = consumer.cpufreq_dt_sources(Path(sys.argv[3]))
+          result = consumer.check_dtb(Path(sys.argv[1]), Path(sys.argv[2]), consumer.CPUFREQ_PROFILE)
+          print(json.dumps({"source_only_compiled": True, "qualified_icc1_bundle": False,
+                            "runnable_inputs_built": False, "guest_started": False,
+                            "dt_contract": result, "dt_sources": source_identity}, sort_keys=True))
+          PY

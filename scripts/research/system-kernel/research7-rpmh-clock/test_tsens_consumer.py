@@ -361,7 +361,9 @@ class TsensConsumerContractTests(unittest.TestCase):
                      "-global", "qcom-tsens24xx.reference-temperature-millicelsius=25000",
                      "-global", "qcom-tsens24xx.reference-boot-enable-mask=65535"]
         self.assertEqual(new, expected)
-        for profile in tuple(consumer.PROFILE_MODELS)[:-1]:
+        for profile in (consumer.PROFILE, consumer.COMPONENT_PROFILE, consumer.PDC_PROFILE,
+                        consumer.LLCC_PROFILE, consumer.ADC5_PROFILE, consumer.ADC5_MULTI_PROFILE,
+                        consumer.ADC5_28_PROFILE):
             legacy = consumer.command(Path("qemu"), Path("inputs"), profile=profile,
                                       pdc_trace=Path("trace") if profile in consumer.PDC_PROFILES else None)
             self.assertIn(" keep_bootcon ", legacy[legacy.index("-append") + 1])

@@ -1,0 +1,643 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Ordinary CPUFreq reference contract fixtures. Never a guest or device test."""
+import copy
+import gzip
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest import mock
+
+import mm8013_ktz_consumer as consumer
+import test_tsens_consumer as tsens
+import test_mm8013_ktz_consumer as existing
+
+
+# Independently transcribed SO01/DF01 and Linux v6.12.114 source values.
+RATES = ((403200, 518400, 614400, 691200), (710400, 825600, 940800, 1056000),
+         (844800, 960000, 1075200, 1190400))
+LVALS = ((21, 27, 32, 36), (37, 43, 49, 55), (44, 50, 56, 62))
+SEQUENCE = ((0, 3), (0, 0), (1, 3), (1, 0), (2, 3), (2, 0))
+MARKER = "TB371FC_CPUFREQ_REFERENCE_V1 "
+OPP_ROWS = (
+    (
+        (300000000, 800000, 9600000),
+        (403200000, 800000, 9600000),
+        (518400000, 800000, 16588800),
+        (614400000, 800000, 16588800),
+        (691200000, 800000, 19660800),
+        (787200000, 1804000, 19660800),
+        (883200000, 1804000, 23347200),
+        (979200000, 1804000, 26419200),
+        (1075200000, 1804000, 29491200),
+        (1171200000, 1804000, 32563200),
+        (1248000000, 1804000, 36249600),
+        (1344000000, 2188000, 36249600),
+        (1420800000, 2188000, 39321600),
+        (1516800000, 3072000, 42393600),
+        (1612800000, 3072000, 42393600),
+        (1708800000, 4068000, 42393600),
+        (1804800000, 4068000, 42393600),
+    ),
+    (
+        (710400000, 1804000, 19660800),
+        (825600000, 2188000, 23347200),
+        (940800000, 2188000, 26419200),
+        (1056000000, 3072000, 26419200),
+        (1171200000, 3072000, 29491200),
+        (1286400000, 4068000, 29491200),
+        (1382400000, 4068000, 32563200),
+        (1478400000, 4068000, 32563200),
+        (1574400000, 5412000, 39321600),
+        (1670400000, 5412000, 42393600),
+        (1766400000, 5412000, 45465600),
+        (1862400000, 6220000, 45465600),
+        (1958400000, 6220000, 48537600),
+        (2054400000, 7216000, 48537600),
+        (2150400000, 7216000, 51609600),
+        (2246400000, 7216000, 51609600),
+        (2342400000, 8368000, 51609600),
+        (2419200000, 8368000, 51609600),
+    ),
+    (
+        (844800000, 2188000, 19660800),
+        (960000000, 2188000, 26419200),
+        (1075200000, 3072000, 26419200),
+        (1190400000, 3072000, 29491200),
+        (1305600000, 4068000, 32563200),
+        (1401600000, 4068000, 32563200),
+        (1516800000, 4068000, 36249600),
+        (1632000000, 5412000, 39321600),
+        (1747200000, 5412000, 42393600),
+        (1862400000, 6220000, 45465600),
+        (1977600000, 6220000, 48537600),
+        (2073600000, 7216000, 48537600),
+        (2169600000, 7216000, 51609600),
+        (2265600000, 7216000, 51609600),
+        (2361600000, 8368000, 51609600),
+        (2457600000, 8368000, 51609600),
+        (2553600000, 8368000, 51609600),
+        (2649600000, 8368000, 51609600),
+        (2745600000, 8368000, 51609600),
+        (2841600000, 8368000, 51609600),
+        (3091200000, 8368000, 51609600),
+    ),
+)
+
+
+def words(*values):
+    return struct.pack(">" + str(len(values)) + "I", *values)
+
+
+def strings(raw):
+    return raw.rstrip(b"\0").decode("ascii").split("\0") if raw else []
+
+
+def dt_nodes():
+    freq, l3, gem, mc = 90, 91, 92, 93
+    nodes = {"/": {}, "/soc@0": {}, "/cpus": {}, "/chosen": {
+        "tb371fc,qemu-cpufreq-reference-provenance": b"synthetic\0",
+        "tb371fc,qemu-cpufreq-reference-lut-identity": words(0x534f3031),
+        "tb371fc,qemu-cpufreq-reference-dcvs-control": words(0),
+        "tb371fc,qemu-cpufreq-reference-xo-hz": words(19200000),
+        "tb371fc,qemu-cpufreq-reference-l3-lut-identity": words(0x44463031)}}
+    nodes["/soc@0/cpufreq@18591000"] = {
+        "compatible": b"qcom,sm8250-cpufreq-epss\0qcom,cpufreq-epss\0",
+        "reg": words(0, 0x18591000, 0, 0x1000, 0, 0x18592000, 0, 0x1000, 0, 0x18593000, 0, 0x1000),
+        "reg-names": b"freq-domain0\0freq-domain1\0freq-domain2\0",
+        "interrupts": words(0, 30, 4, 0, 31, 4, 0, 19, 4),
+        "interrupt-names": b"dcvsh-irq-0\0dcvsh-irq-1\0dcvsh-irq-2\0",
+        "#freq-domain-cells": words(1), "#clock-cells": words(1),
+        "clocks": words(10, 0, 11, 0), "clock-names": b"xo\0alternate\0", "phandle": words(freq)}
+    nodes["/soc@0/interconnect@18590000"] = {
+        "compatible": b"qcom,sm8250-epss-l3\0qcom,epss-l3\0",
+        "reg": words(0, 0x18590000, 0, 0x1000), "#interconnect-cells": words(1),
+        "clocks": words(10, 0, 11, 0), "clock-names": b"xo\0alternate\0", "phandle": words(l3)}
+    for base, compatible, phandle in ((0x9100000, "qcom,sm8250-gem-noc", gem),
+                                      (0x163d000, "qcom,sm8250-mc-virt", mc)):
+        nodes[f"/soc@0/interconnect@{base:x}"] = {"compatible": compatible.encode() + b"\0",
+                                                "#interconnect-cells": words(2), "phandle": words(phandle)}
+    for domain, first in enumerate((0, 4, 7)):
+        table, oph = f"/opp-table-cpu{first}", 100 + first
+        nodes[table] = {"compatible": b"operating-points-v2\0", "opp-shared": b"", "phandle": words(oph)}
+        for hz, ddr, cache in OPP_ROWS[domain]:
+            nodes[f"{table}/opp-{hz}"] = {"opp-hz": struct.pack(">Q", hz), "opp-peak-kBps": words(ddr, cache)}
+        for cpu in ((0, 1, 2, 3), (4, 5, 6), (7,))[domain]:
+            node = "/cpus/cpu@" + (format(cpu << 8, "x") if cpu else "0")
+            nodes[node] = {"qcom,freq-domain": words(freq, domain), "clocks": words(freq, domain),
+                           "operating-points-v2": words(oph),
+                           "interconnects": words(gem, 2, 0, mc, 1, 0, l3, 0, l3, 1)}
+    return nodes
+
+
+def serial_fixture():
+    rows = []
+    def emit(kind, **fields):
+        rows.append(MARKER + "record=" + kind + " " + " ".join(f"{k}={v}" for k, v in fields.items()))
+    emit("configuration", provenance="synthetic", lut=0x534f3031, l3_lut=0x44463031, xo_hz=19200000, dcvs=0)
+    for role, name, driver, phandle in (
+        ("cpufreq", "cpufreq@18591000", "qcom-cpufreq-hw", 90),
+        ("l3", "interconnect@18590000", "osm-l3", 91)):
+        address, kind = name.split("@")[1], name.split("@")[0]
+        emit("provider", role=role, path=f"/sys/devices/platform/soc@0/{address}.{kind}",
+             node="/sys/firmware/devicetree/base/soc@0/" + name,
+             driver="/sys/bus/platform/drivers/" + driver, phandle=phandle)
+    for domain, first in enumerate((0, 4, 7)):
+        emit("policy", domain=domain, policy=first, related_mask=(15, 112, 128)[domain],
+             affected_mask=(15, 112, 128)[domain], driver="qcom-cpufreq-hw", governor="performance",
+             min_hw=RATES[domain][0], max_hw=RATES[domain][3])
+        for index, khz in enumerate(RATES[domain]):
+            emit("frequency", domain=domain, index=index, khz=khz)
+        emit("icc", domain=domain, cpu=first, freq_phandle=90, opp_phandle=100 + first,
+             gem_phandle=92, mc_phandle=93, l3_phandle=91)
+    now = 1000000
+    for domain in range(3):
+        emit("prepared", domain=domain, minimum=RATES[domain][0], maximum=RATES[domain][0],
+             actual=RATES[domain][0], started_ns=now, completed_ns=now + 10, polls=1)
+        now += 100
+    for seq, (domain, index) in enumerate(SEQUENCE):
+        emit("begin", seq=seq, domain=domain, index=index, khz=RATES[domain][index], started_ns=now)
+        emit("transition", seq=seq, domain=domain, index=index, minimum=RATES[domain][index],
+             maximum=RATES[domain][index], actual=RATES[domain][index], completed_ns=now + 10, polls=1)
+        for peer in range(3):
+            wanted = RATES[peer][index if peer == domain else 0]
+            emit("feedback", seq=seq, domain=peer, minimum=wanted, maximum=wanted, actual=wanted)
+        now += 100
+    emit("complete", policies=3, frequencies=12, transitions=6, feedback=18)
+    return "\n".join(rows) + "\n"
+
+
+def mmio(op, address, value, leaf, cpu=0, size=4):
+    return (f"memory_region_ops_{op} cpu {cpu} mr 0x1234 addr 0x{address:x} "
+            f"value 0x{value:x} size {size} name '{leaf}'")
+
+
+def trace_fixture():
+    rows = [mmio("read", 0x18590000, 1, "qcom-devfreq-fw-enable")]
+    for row, lval in enumerate((16, 32, 64, 96, 96)):
+        rows.append(mmio("read", 0x18590100 + row * 4, (1 << 30) | lval, "qcom-devfreq-fw-frequency-table"))
+    # Legal, explicitly unselected initialization floor. It must not satisfy
+    # one of the later selected ICC requests.
+    rows.append(mmio("write", 0x18590320, 3, "qcom-devfreq-fw-performance"))
+    for domain in range(3):
+        base = 0x18591000 + domain * 0x1000
+        rows.append(mmio("read", base, 1, "qcom-cpufreq-hw-epss-enable"))
+        rows.append(mmio("read", base + 0xb0, 0, "qcom-cpufreq-hw-epss-dcvs-control"))
+        for row in range(5):
+            rows.append(mmio("read", base + 0x100 + row * 4,
+                             (1 << 30) | (4 << 16) | LVALS[domain][min(row, 3)],
+                             "qcom-cpufreq-hw-epss-frequency-lut"))
+            rows.append(mmio("read", base + 0x200 + row * 4, (750, 800, 900, 1000)[min(row, 3)],
+                             "qcom-cpufreq-hw-epss-voltage-lut"))
+        rows.append(mmio("read", base + 0x20, LVALS[domain][0], "qcom-cpufreq-hw-epss-domain-state"))
+    state = [0, 0, 0]
+    for seq, (domain, index) in enumerate(SEQUENCE):
+        state[domain] = index
+        rows.append(mmio("write", 0x18591320 + domain * 0x1000, index,
+                         "qcom-cpufreq-hw-epss-performance-state", seq % 8))
+        rows.append(mmio("write", 0x18590320, (1, 1, 2, 1, 2, 1)[seq], "qcom-devfreq-fw-performance", seq % 8))
+        for peer in range(3):
+            rows.append(mmio("read", 0x18591020 + peer * 0x1000, LVALS[peer][state[peer]],
+                             "qcom-cpufreq-hw-epss-domain-state", (seq + peer) % 8))
+    rows.append("qemu_system_shutdown_request reason=6")
+    return ("\n".join(rows) + "\n").encode()
+
+
+def bundle_fixture(root):
+    # Synthetic file-format fixture only: signatures are deliberately not
+    # cryptographic proofs. The consumer separately reports reliance on the
+    # externally pinned producer's signature verification.
+    config = b"\n".join((
+        b"CONFIG_MODULES=y", b"CONFIG_MODULE_SIG=y", b"CONFIG_MODULE_SIG_ALL=y",
+        b"CONFIG_MODULE_SIG_FORCE=y", b"CONFIG_MODULE_SIG_SHA512=y",
+        b'CONFIG_MODULE_SIG_HASH="sha512"', b"CONFIG_MODULE_SIG_KEY_TYPE_RSA=y",
+        b'CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"', b"# CONFIG_MODULE_COMPRESS is not set",
+        b"# CONFIG_MODVERSIONS is not set", b"# CONFIG_MODULE_FORCE_LOAD is not set",
+        b'CONFIG_LOCALVERSION="-tb371fc-icc1"', b"# CONFIG_LOCALVERSION_AUTO is not set",
+        b'CONFIG_SYSTEM_TRUSTED_KEYS=""', b"CONFIG_INTERCONNECT_QCOM_OSM_L3=y",
+        b"CONFIG_ARM_QCOM_CPUFREQ_HW=y", b"CONFIG_CPU_FREQ=y",
+        b"CONFIG_CPU_FREQ_GOV_PERFORMANCE=y", b"CONFIG_IKCONFIG=y")) + b"\n"
+    cert = b"SYNTHETIC-FORMAT-ONLY-CERTIFICATE-" * 12
+    image = bytearray(64); image[56:60] = b"ARMd"
+    image = bytes(image) + cert + b"IKCFG_ST" + gzip.compress(config, mtime=0) + b"IKCFG_ED"
+    payloads = {"Image": image, "config": config, "signing-certificate.der": cert,
+                "Module.symvers": b"fixture\n", "modules.order": b"fixture\n",
+                "modules.builtin": b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"}
+    names = ("aux-bridge.ko", "ctn730-wlc.ko", "drm.ko", "drm_display_helper.ko",
+             "drm_kms_helper.ko", "drm_panel_orientation_quirks.ko", "gt9772.ko", "hi1339.ko",
+             "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko", "s5k4h7.ko",
+             "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko")
+    modules = []
+    def identity(raw):
+        return {"bytes": len(raw), "sha256": consumer.sha(raw), "mode": "0644"}
+    for name in names:
+        vermagic = "6.12.114-tb371fc-icc1 SMP preempt mod_unload aarch64"
+        header = bytearray(64); header[:6] = b"\x7fELF\x02\x01"
+        struct.pack_into("<HH", header, 16, 1, 183)
+        body = bytes(header) + b"vermagic=" + vermagic.encode() + b"\0" + name.encode() + b"\0"
+        if name == "tb371fc-ktz8866.ko":
+            body += b"failed to enable shared HWEN gate\0devm_regulator_get_enable_optional\0"
+        signature = b"synthetic-detached-format-fixture-" + name.encode()
+        raw = body + signature + bytes((0, 0, 2, 0, 0, 0, 0, 0)) + struct.pack(">I", len(signature))
+        raw += b"~Module signature appended~\n"
+        payloads["modules/" + name] = raw
+        modules.append({"filename": name, "name": name[:-3].replace("-", "_"),
+                        "installed_path": "kernel/fixtures/" + name,
+                        "identity": identity(raw), "installed_identity": identity(raw),
+                        "depends": [], "vermagic": vermagic, "signature": {
+                            "sig_id": "PKCS#7", "hash": "sha512", "signer": "synthetic", "key_id": "fixture",
+                            "detached_bytes": len(signature), "detached_sha256": consumer.sha(signature),
+                            "verified_with_exact_generated_certificate": True}})
+    # The producer records an identity of modules.dep, not a per-module map.
+    # This synthetic text is not added to the 21 public payloads.
+    dep_text = "".join(row["installed_path"] + ":\n" for row in modules).encode("ascii")
+    record = {"schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
+              "physical_or_guest_qualification": False, "kernel_release": "6.12.114-tb371fc-icc1",
+              "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
+              "producer": {"commit": "1" * 40, "tree": "2" * 40, "tracked_status": "", "files": {}},
+              "key_policy": {"new_default_kbuild_key": True, "public_certificate_in_Image_once": True,
+                             "private_key_uploaded": False}, "private_key_removed": True,
+              "modules": modules, "public_files": {n: identity(d) for n, d in payloads.items()},
+              "generated_certificate": identity(cert), "config_delta": {
+                  "CONFIG_INTERCONNECT_QCOM_OSM_L3": {"from": "m", "to": "y"},
+                  "CONFIG_LOCALVERSION": {"from": '"-tb371fc-round17"', "to": '"-tb371fc-icc1"' }},
+              "source_only_preflight": {"bytes": 1, "sha256": "3" * 64, "mode": "0644"},
+              "source_only_inventory_sha256": "4" * 64,
+              "dependency_closure": {"installed_count": 15, "selected_count": 15,
+                                     "modinfo_and_depmod_closure": True,
+                                     "modules_dep": identity(dep_text)}}
+    (root / "modules").mkdir()
+    for name, data in payloads.items():
+        (root / name).write_bytes(data); (root / name).chmod(0o644)
+    manifest = (json.dumps(record, sort_keys=True) + "\n").encode()
+    (root / "bundle.json").write_bytes(manifest)
+    return record, consumer.sha(manifest)
+
+
+class CpufreqConsumerContractTests(unittest.TestCase):
+    def setUp(self):
+        self.dt = consumer.check_cpufreq_dtb(dt_nodes(), strings)
+        self.serial = consumer.validate_cpufreq_log(serial_fixture(), self.dt)
+
+    def test_typed_dt_keeps_three_domains_and_dual_icc_edges(self):
+        self.assertEqual([row["mask"] for row in self.dt["domains"]], [15, 112, 128])
+        self.assertEqual([row["mainline_opp_count"] for row in self.dt["domains"]], [17, 18, 21])
+        self.assertEqual(self.dt["cpu0_interconnect_cells"], [92, 2, 0, 93, 1, 0, 91, 0, 91, 1])
+        self.assertEqual(self.dt["l3_performance_offset"], 0x320)
+        self.assertFalse(self.dt["physical_lut_or_voltage_verified"])
+
+    def test_dt_missing_lmh_irq_generic_l3_and_opp_mismatch_are_rejected(self):
+        cases = (
+            ("/soc@0/cpufreq@18591000", "interrupts", words(0, 30, 4, 0, 31, 4)),
+            ("/soc@0/interconnect@18590000", "compatible", b"qcom,epss-l3\0"),
+            ("/soc@0/interconnect@9100000", "status", b"disabled\0"),
+            ("/cpus/cpu@0", "interconnects", words(91, 0, 91, 1)),
+            ("/cpus/cpu@400", "qcom,freq-domain", words(90, 0)),
+            ("/opp-table-cpu4/opp-1056000000", "opp-peak-kBps", words(3072000, 1)),
+            ("/chosen", "tb371fc,qemu-cpufreq-reference-dcvs-control", words(1)),
+            ("/chosen", "tb371fc,qemu-cpufreq-reference-lut-identity", words(0x584f3031)),
+        )
+        for node, key, value in cases:
+            nodes = dt_nodes(); nodes[node][key] = value
+            with self.subTest(node=node, key=key), self.assertRaises(ValueError):
+                consumer.check_cpufreq_dtb(nodes, strings)
+
+    def test_dt_duplicate_phandle_and_boost_row_are_rejected(self):
+        for mutation in ("phandle", "boost"):
+            nodes = dt_nodes()
+            if mutation == "phandle":
+                nodes["/soc@0/interconnect@18590000"]["phandle"] = words(90)
+            else:
+                nodes["/opp-table-cpu0/opp-691200000"]["turbo-mode"] = b""
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                consumer.check_cpufreq_dtb(nodes, strings)
+
+    def test_serial_observes_55_records_and_six_bounded_transitions(self):
+        self.assertEqual((self.serial["records"], self.serial["transition_count"],
+                          self.serial["feedback_count"]), (55, 6, 18))
+        self.assertEqual([(row["domain"], row["index"]) for row in self.serial["transitions"]], list(SEQUENCE))
+        self.assertFalse(self.serial["physical_dvfs_verified"])
+        prefixed = "\n".join("[   12.123456] " + line for line in serial_fixture().splitlines()) + "\n"
+        observed = consumer.validate_cpufreq_log(prefixed, self.dt)
+        self.assertEqual(observed, self.serial)
+
+    def test_serial_mask_frequency_feedback_and_governor_mismatch_fail(self):
+        changes = (
+            ("related_mask=112", "related_mask=15"),
+            ("index=1 khz=518400", "index=1 khz=518401"),
+            ("governor=performance", "governor=powersave"),
+            ("actual=1190400", "actual=844800"),
+            ("opp_phandle=104", "opp_phandle=100"),
+            ("freq_phandle=90", "freq_phandle=91"),
+            ("polls=1", "polls=202"),
+        )
+        for old, new in changes:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                consumer.validate_cpufreq_log(serial_fixture().replace(old, new, 1), self.dt)
+
+    def test_serial_duplicates_split_markers_and_incomplete_tail_fail(self):
+        rows = serial_fixture().splitlines()
+        candidates = ("\n".join(rows[:-1]) + "\n", "\n".join(rows + [rows[-1]]) + "\n",
+                      serial_fixture().replace("record=prepared domain=0", "record=prepared\n domain=0", 1),
+                      serial_fixture().replace(MARKER, "prefix " + MARKER, 1),
+                      serial_fixture().replace("completed_ns=1000010", "completed_ns=4000000011", 1))
+        for text in candidates:
+            with self.subTest(length=len(text)), self.assertRaises(ValueError):
+                consumer.validate_cpufreq_log(text, self.dt)
+
+    def test_trace_requires_request_vote_and_all_three_actual_getters(self):
+        result = consumer.validate_cpufreq_trace(Path("unused"), self.serial, snapshot=trace_fixture())
+        self.assertEqual(result["selected_transition_count"], 6)
+        self.assertEqual([row["l3_index"] for row in result["selected"]], [1, 1, 2, 1, 2, 1])
+        self.assertEqual([len(row["domain_state_feedback"]) for row in result["selected"]], [3] * 6)
+        self.assertEqual(result["unselected_l3_indices"], [3])
+        self.assertFalse(result["effective_l3_clock_verified"])
+        self.assertFalse(result["ddr_traffic_verified"])
+        self.assertFalse(result["lmh_irq_delivery_verified"])
+
+    def test_perf_echo_cannot_substitute_for_domain_state(self):
+        rows = trace_fixture().decode().splitlines()
+        raw = ("\n".join(line for line in rows if "domain-state" not in line) + "\n").encode()
+        with self.assertRaises(ValueError):
+            consumer.validate_cpufreq_trace(Path("unused"), self.serial, snapshot=raw)
+
+    def test_missing_selected_icc_vote_cannot_use_boot_floor(self):
+        rows = trace_fixture().decode().splitlines()
+        raw = ("\n".join(line for line in rows if not (
+            "qcom-devfreq-fw-performance" in line and "value 0x3 " not in line)) + "\n").encode()
+        with self.assertRaisesRegex(ValueError, "L3 request"):
+            consumer.validate_cpufreq_trace(Path("unused"), self.serial, snapshot=raw)
+
+    def test_unresolved_sync_floor_does_not_pass_selected_requests(self):
+        raw = trace_fixture().decode()
+        rows = []
+        for line in raw.splitlines():
+            if "qcom-devfreq-fw-performance" in line:
+                line = line.replace("value 0x1 ", "value 0x3 ").replace("value 0x2 ", "value 0x3 ")
+            rows.append(line)
+        with self.assertRaisesRegex(ValueError, "sync floor"):
+            consumer.validate_cpufreq_trace(Path("unused"), self.serial,
+                                            snapshot=("\n".join(rows) + "\n").encode())
+
+    def test_wrong_domain_state_dcvs_width_and_sparse_address_fail(self):
+        changes = (
+            ("addr 0x18591020 value 0x15 ", "addr 0x18591020 value 0x0 "),
+            ("addr 0x185910b0 value 0x0 ", "addr 0x185910b0 value 0x1 "),
+            ("addr 0x18591320 ", "addr 0x18591324 "),
+            ("addr 0x18590320 ", "addr 0x18590090 "),
+            ("size 4 name 'qcom-cpufreq-hw-epss-enable'", "size 2 name 'qcom-cpufreq-hw-epss-enable'"),
+            ("value 0x40040015 ", "value 0x40010015 "),
+        )
+        for old, new in changes:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                consumer.validate_cpufreq_trace(Path("unused"), self.serial,
+                                                snapshot=trace_fixture().replace(old.encode(), new.encode(), 1))
+
+    def test_selected_peer_getter_missing_is_not_isolated_success(self):
+        rows = trace_fixture().decode().splitlines()
+        first_request = next(i for i, row in enumerate(rows) if "memory_region_ops_write" in row and
+                             "qcom-cpufreq-hw-epss-performance-state" in row)
+        target = next(i for i in range(first_request + 1, len(rows))
+                      if "addr 0x18593020 " in rows[i])
+        del rows[target]
+        with self.assertRaisesRegex(ValueError, "every domain"):
+            consumer.validate_cpufreq_trace(Path("unused"), self.serial,
+                                            snapshot=("\n".join(rows) + "\n").encode())
+
+    def test_extra_request_irq_and_post_shutdown_event_fail(self):
+        raw = trace_fixture()
+        extra = mmio("write", 0x18591320, 0, "qcom-cpufreq-hw-epss-performance-state").encode() + b"\n"
+        candidates = (
+            raw.replace(b"qemu_system_shutdown_request", extra + b"qemu_system_shutdown_request"),
+            raw.replace(b"qemu_system_shutdown_request", b"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x0 value 0x3e\nqemu_system_shutdown_request"),
+            raw + mmio("read", 0x1000, 0, "unrelated").encode() + b"\n",
+        )
+        for candidate in candidates:
+            with self.subTest(size=len(candidate)), self.assertRaises(ValueError):
+                consumer.validate_cpufreq_trace(Path("unused"), self.serial, snapshot=candidate)
+
+    def test_new_profile_shares_one_trace_snapshot_with_all_retained_domains(self):
+        old = existing.ConsumerAcceptanceTests(); old.setUp()
+        serial = (old._adc5_28_serial() + "\n" + tsens.serial_fixture() + "\n" +
+                  serial_fixture() + "Linux version 6.12.114-tb371fc-icc1 fixture\n")
+        raw = ("\n".join(old._combined_llcc_trace().splitlines()[:-1]) + "\n" +
+               "\n".join(old._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3}).splitlines()[:-1]) + "\n" +
+               "\n".join(tsens.trace_fixture().splitlines()[:-1]) + "\n").encode() + trace_fixture()
+        dt = consumer.check_tsens_dtb(tsens.dt_nodes(), tsens.strings)
+        with mock.patch.object(consumer, "read_pdc_trace", return_value=(
+                raw, consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES))) as reader:
+            result = consumer.validate_profile_run(serial, consumer.CPUFREQ_PROFILE, Path("unused"),
+                tsens_configuration=tsens.CONFIG, tsens_dt_contract=dt, cpufreq_dt_contract=self.dt)
+        self.assertEqual(reader.call_count, 1)
+        self.assertEqual(result["checks"], 184)
+        self.assertEqual(result["cpufreq_reference"]["transition_count"], 6)
+        for key in ("pdc_mmio", "llcc_mmio", "adc5_multi_event_trace", "adc5_28_probe_trace",
+                    "tsens_reference_trace", "cpufreq_reference_trace"):
+            self.assertEqual(result[key]["trace"]["sha256"], consumer.sha(raw))
+
+    def test_old_kernel_banner_or_cpu_marker_on_old_profile_cannot_qualify(self):
+        with self.assertRaises(ValueError):
+            consumer.validate_profile_run(consumer.BOOT_BANNER + "\n" + serial_fixture(),
+                                          consumer.TSENS_PROFILE)
+        with self.assertRaises(ValueError):
+            consumer.validate_profile_run(serial_fixture(), consumer.CPUFREQ_PROFILE)
+
+    def test_new_launch_only_adds_explicit_so01_df01_reference_globals(self):
+        old = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.TSENS_PROFILE,
+                               pdc_trace=Path("trace"), tsens_configuration=tsens.CONFIG)
+        new = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.CPUFREQ_PROFILE,
+                               pdc_trace=Path("trace"), tsens_configuration=tsens.CONFIG)
+        self.assertEqual(new, old + [
+            "-global", "qcom-cpufreq-hw-epss.enabled-reference=on",
+            "-global", "qcom-cpufreq-hw-epss.reference-lut-identity=0x534f3031",
+            "-global", "qcom-cpufreq-hw-epss.reference-dcvs-control=0",
+            "-global", "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+            "-global", "qcom-devfreq-fw.enabled-reference=on",
+            "-global", "qcom-devfreq-fw.reference-boot-perf-index=0"])
+        with self.assertRaises(ValueError):
+            consumer.command(Path("qemu"), Path("inputs"), profile=consumer.CPUFREQ_PROFILE, pdc_trace=Path("trace"))
+
+    def test_external_bundle_pin_is_required_before_any_file_or_process(self):
+        with mock.patch.object(consumer, "read_observation_snapshot",
+                               side_effect=AssertionError("no input read permitted")), \
+             mock.patch.object(consumer.subprocess, "run", side_effect=AssertionError("no process permitted")):
+            for directory, pin in ((None, None), (Path("unavailable"), None), (None, "a" * 64),
+                                   (Path("unavailable"), "unknown")):
+                with self.subTest(pin=pin), self.assertRaises(ValueError):
+                    consumer.read_cpufreq_bundle(directory, pin)
+
+    def test_complete_bundle_format_records_producer_signature_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); _, pin = bundle_fixture(root)
+            summary, raw = consumer.read_cpufreq_bundle(root, pin)
+            self.assertEqual(summary["new_signed_module_count"], 15)
+            self.assertEqual(summary["old_modules_reused"], 0)
+            self.assertTrue(summary["producer_signature_verification"])
+            self.assertFalse(summary["consumer_cryptographic_reverification"])
+            self.assertFalse(summary["physical_or_guest_qualification"])
+            consumer.verify_cpufreq_bundle_retained(root, raw)
+
+    def test_original_modes_are_distinct_from_public_copy_byte_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, _ = bundle_fixture(Path(tmp))
+        record["generated_certificate"]["mode"] = "0600"
+        for row in record["modules"]:
+            row["installed_identity"]["mode"] = "0755"
+        self.assertEqual(consumer.cpufreq_bundle_record(record), record["public_files"])
+        for role in ("certificate", "installed_module"):
+            for key, value in (("bytes", True), ("bytes", 1), ("sha256", "0" * 64),
+                               ("mode", "invalid"), ("mode", 644)):
+                candidate = copy.deepcopy(record)
+                original = (candidate["generated_certificate"] if role == "certificate" else
+                            candidate["modules"][0]["installed_identity"])
+                original[key] = value
+                with self.subTest(role=role, key=key, value=value), self.assertRaises(ValueError):
+                    consumer.cpufreq_bundle_record(candidate)
+        for name in ("signing-certificate.der", "modules/aux-bridge.ko"):
+            candidate = copy.deepcopy(record)
+            candidate["public_files"][name]["mode"] = "0755"
+            with self.subTest(public_file=name), self.assertRaises(ValueError):
+                consumer.cpufreq_bundle_record(candidate)
+        candidate = copy.deepcopy(record)
+        candidate["modules"][0]["identity"]["mode"] = "0755"
+        with self.assertRaises(ValueError):
+            consumer.cpufreq_bundle_record(candidate)
+
+    def test_modules_dep_identity_preserves_producer_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); record, pin = bundle_fixture(root)
+            dep_text = "".join("kernel/fixtures/" + row["filename"] + ":\n"
+                               for row in record["modules"]).encode("ascii")
+            self.assertEqual(record["dependency_closure"]["modules_dep"],
+                             {"bytes": len(dep_text), "sha256": consumer.sha(dep_text), "mode": "0644"})
+            summary, raw = consumer.read_cpufreq_bundle(root, pin)
+            self.assertTrue(summary["producer_dependency_closure_verification"])
+            self.assertFalse(summary["consumer_dependency_graph_reverification"])
+            self.assertNotIn("modules.dep", raw)
+            self.assertEqual(len(raw), 22)
+        # The original depmod file mode is not the public-copy mode contract.
+        record["dependency_closure"]["modules_dep"]["mode"] = "0600"
+        self.assertEqual(consumer.cpufreq_bundle_record(record), record["public_files"])
+
+    def test_modules_dep_identity_requires_exact_typed_nonempty_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, _ = bundle_fixture(Path(tmp))
+        valid = record["dependency_closure"]["modules_dep"]
+        invalid = [None, [], {}, {"module.ko": []},
+                   {key: value for key, value in valid.items() if key != "mode"},
+                   {**valid, "extra": 0}]
+        for key, values in (
+                ("bytes", (False, True, 0, -1, "1", 1.5, 128 * 1024 * 1024 + 1)),
+                ("sha256", ("", "a" * 63, "A" * 64, "z" * 64, None, 1)),
+                ("mode", ("", "644", "0o644", "8888", "06444", 644, None))):
+            invalid.extend({**valid, key: value} for value in values)
+        for index, identity in enumerate(invalid):
+            candidate = copy.deepcopy(record)
+            candidate["dependency_closure"]["modules_dep"] = identity
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                consumer.cpufreq_bundle_record(candidate)
+
+    def test_bundle_roots_are_direct_before_read_or_retention_walk(self):
+        for symlink, directory in ((True, True), (True, False), (False, False)):
+            with self.subTest(symlink=symlink, directory=directory), \
+                 mock.patch.object(consumer.Path, "is_symlink", return_value=symlink), \
+                 mock.patch.object(consumer.Path, "is_dir", return_value=directory), \
+                 mock.patch.object(consumer.Path, "rglob",
+                                   side_effect=AssertionError("root must be checked before traversal")), \
+                 mock.patch.object(consumer, "read_observation_snapshot",
+                                   side_effect=AssertionError("root must be checked before payload read")), \
+                 mock.patch.object(consumer, "verify_retained_observation",
+                                   side_effect=AssertionError("root must be checked before retained payload read")):
+                with self.assertRaisesRegex(ValueError, "root must be a direct directory"):
+                    consumer.read_cpufreq_bundle(Path("ordinary-root-fixture"), "a" * 64)
+                with self.assertRaisesRegex(ValueError, "root must be a direct directory"):
+                    consumer.verify_cpufreq_bundle_retained(Path("ordinary-root-fixture"), {})
+
+    def test_bundle_flags_release_closure_and_signing_policy_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, _ = bundle_fixture(Path(tmp))
+        cases = []
+        for key, value in (("qualified_bundle", False), ("qualified_bundle", 1),
+                           ("physical_or_guest_qualification", True), ("kernel_release", "6.12.114-tb371fc-round17"),
+                           ("private_key_removed", False)):
+            candidate = copy.deepcopy(record); candidate[key] = value; cases.append(candidate)
+        candidate = copy.deepcopy(record); candidate["key_policy"]["private_key_uploaded"] = True; cases.append(candidate)
+        candidate = copy.deepcopy(record); candidate["dependency_closure"]["selected_count"] = 14; cases.append(candidate)
+        candidate = copy.deepcopy(record); candidate["modules"][0]["depends"] = ["not_in_bundle"]; cases.append(candidate)
+        candidate = copy.deepcopy(record); candidate["modules"][0]["signature"]["verified_with_exact_generated_certificate"] = False; cases.append(candidate)
+        candidate = copy.deepcopy(record); candidate["modules"][0]["vermagic"] = "6.12.114-tb371fc-round17"; cases.append(candidate)
+        for index, candidate in enumerate(cases):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                consumer.cpufreq_bundle_record(candidate)
+
+    def test_bundle_payload_changes_missing_files_and_unknown_leaf_fail(self):
+        for mutation in ("changed", "missing", "extra"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp); _, pin = bundle_fixture(root)
+                if mutation == "changed":
+                    (root / "modules/drm.ko").write_bytes(b"wrong cohort")
+                elif mutation == "missing":
+                    (root / "modules/drm.ko").unlink()
+                else:
+                    (root / "unexpected.pem").write_bytes(b"not accepted")
+                with self.subTest(mutation=mutation), self.assertRaises((ValueError, OSError)):
+                    consumer.read_cpufreq_bundle(root, pin)
+
+    def test_kernel_config_cannot_disable_forced_signing_or_builtin_dependencies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); bundle_fixture(root); config = (root / "config").read_bytes()
+        for key in ("CONFIG_MODULE_SIG_FORCE", "CONFIG_MODULE_SIG_ALL",
+                    "CONFIG_INTERCONNECT_QCOM_OSM_L3", "CONFIG_ARM_QCOM_CPUFREQ_HW",
+                    "CONFIG_CPU_FREQ_GOV_PERFORMANCE"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                consumer.cpufreq_config(config.replace((key + "=y").encode(), (key + "=m").encode()))
+
+    def test_explicit_uncompressed_kernel_module_policy_is_required(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); bundle_fixture(root); config = (root / "config").read_bytes()
+        for replacement in (b"CONFIG_MODULE_COMPRESS=y", b"CONFIG_MODULE_COMPRESS_NONE=y"):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                consumer.cpufreq_config(config.replace(b"# CONFIG_MODULE_COMPRESS is not set", replacement))
+
+    def test_retained_bundle_missing_or_changed_is_not_requalified(self):
+        for remove in (False, True):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp); _, pin = bundle_fixture(root)
+                _, raw = consumer.read_cpufreq_bundle(root, pin)
+                if remove:
+                    (root / "bundle.json").unlink()
+                else:
+                    (root / "bundle.json").write_bytes(b"{}")
+                with self.subTest(remove=remove), self.assertRaises((ValueError, OSError)):
+                    consumer.verify_cpufreq_bundle_retained(root, raw)
+
+    def test_old_image_identity_cannot_be_used_as_icc1(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); _, pin = bundle_fixture(root)
+            with mock.patch.object(consumer, "IMAGE_SHA", consumer.sha((root / "Image").read_bytes())), \
+                 self.assertRaisesRegex(ValueError, "new AArch64"):
+                consumer.read_cpufreq_bundle(root, pin)
+
+    def test_archive_replaces_every_old_module_and_preserves_other_entries(self):
+        compressed = (consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes()
+        self.assertEqual(consumer.sha(compressed), consumer.INITRD_SHA)
+        original = gzip.decompress(compressed)
+        modules = {name: ("new-abi-fixture-" + name).encode() for name in consumer.CPUFREQ_MODULES}
+        output = consumer.replace_cpufreq_payloads(original, b"new-pid1-fixture", modules)
+        before, after = consumer.parse_newc(original), consumer.parse_newc(output)
+        changed = {"init"} | {"lib/modules/" + name for name in modules}
+        self.assertEqual([(n, f, d) for n, f, d in before if n not in changed],
+                         [(n, f, d) for n, f, d in after if n not in changed])
+        actual = {n: d for n, _, d in after}
+        self.assertEqual(actual["init"], b"new-pid1-fixture")
+        for name, raw in modules.items():
+            self.assertEqual(actual["lib/modules/" + name], raw)
+        del modules["drm.ko"]
+        with self.assertRaises(ValueError):
+            consumer.replace_cpufreq_payloads(original, b"init", modules)
+
+
+if __name__ == "__main__":
+    unittest.main()
