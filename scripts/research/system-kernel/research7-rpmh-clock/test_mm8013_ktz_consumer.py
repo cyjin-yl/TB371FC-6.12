@@ -1231,6 +1231,488 @@ int main(void)
             with self.subTest(nodes=value), self.assertRaises(ValueError):
                 consumer.pdc_comparison_nodes(value, before, strings)
 
+    def _adc5_multi_serial(self, *, delta_overrides=None, deliveries=(3, 4, 6, 1, 2, 7)):
+        # Entirely authored text: no guest, IIO getter or interrupt is executed.
+        endpoints = ((0, 18, 0x03100012, 173, 7),
+                     (2, 16, 0x23100010, 281, 12),
+                     (4, 19, 0x43100013, 92, 3))
+        sequence = ((0, 0), (0, 1), (2, 0), (2, 1), (4, 0), (4, 1))
+        rows, counts = [], {sid: [10 * (sid + 1) + cpu for cpu in range(8)]
+                            for sid, _, _, _, _ in endpoints}
+        def line(text):
+            rows.append(consumer.ADC5_MULTI_MARKER + text)
+        def check(name, value):
+            line(f"step={name} actual={value} expected={value}")
+        for sid, _, _, _, number in endpoints:
+            device = (f"/sys/devices/platform/soc@0/c440000.spmi/spmi-0/0-0{sid}/"
+                      f"0-0{sid}:adc@3100/iio:device{number}")
+            parent = os.path.dirname(device)
+            node = f"/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@{sid}/adc@3100"
+            metadata = {"iio-device": f"iio:device{number}", "iio-name": f"0-0{sid}:adc@3100",
+                        "iio-link": os.path.relpath(device, "/sys/bus/iio/devices"),
+                        "iio-of-node": os.path.relpath(node, device),
+                        "parent-driver": os.path.relpath("/sys/bus/platform/drivers/qcom-spmi-adc5", parent),
+                        "parent-of-node": os.path.relpath(node, parent)}
+            check(f"sid{sid}-iio-identity", 1)
+            for key, value in metadata.items():
+                line(f"record=metadata sid={sid} key={key} value={value}")
+            check(f"sid{sid}-reference-attributes", 1)
+            for key, value in (("ref0-attribute", "in_voltage_ref_gnd_input"),
+                               ("ref1-attribute", "in_voltage_vref_1p25_input"),
+                               ("ref0-label", "ref_gnd"), ("ref1-label", "vref_1p25")):
+                line(f"record=metadata sid={sid} key={key} value={value}")
+        clock = 1000000000
+        def snapshot(number, phase, sample):
+            nonlocal clock
+            start = clock
+            clock += 1000
+            line(f"record=snapshot id={number} phase={phase} sample={sample} "
+                 f"start_ns={start} end_ns={clock} cpus=8 endpoints=3")
+            for sid, apid, hwirq, virq, _ in endpoints:
+                line(f"record=irq snapshot={number} sid={sid} virq={virq} hwirq={hwirq} "
+                     f"periph=49 irq=0 apid={apid} total={sum(counts[sid])}")
+                for cpu, count in enumerate(counts[sid]):
+                    line(f"record=irq-cpu snapshot={number} sid={sid} cpu={cpu} count={count}")
+        snapshot(0, "baseline", 0)
+        for sid, _, _, _, _ in endpoints:
+            check(f"sid{sid}-irq-identity", 1)
+        for sample in range(1, 11):
+            clock += 10000000
+            snapshot(sample, "baseline-quiet", sample)
+        check("baseline-quiet", 1)
+        for seq, (sid, channel) in enumerate(sequence):
+            clock += 1000
+            line(f"record=conversion-begin seq={seq} sid={sid} channel={channel} mono_ns={clock}")
+            clock += 200000
+            value = 0 if channel == 0 else 1250021
+            raw = f"{value}\n".encode()
+            line(f"record=value seq={seq} sid={sid} channel={channel} mono_ns={clock} "
+                 f"bytes={len(raw)} text_hex={raw.hex()}")
+            check(f"sid{sid}-ref{channel}-value", value)
+            changes = (delta_overrides or {}).get(seq, {sid: {deliveries[seq]: 1}})
+            for changed_sid, cpus in changes.items():
+                for cpu, amount in cpus.items():
+                    counts[changed_sid][cpu] += amount
+            clock += 1000
+            snapshot(11 + seq, "conversion-after", seq)
+            check(f"sid{sid}-ref{channel}-irq-delta", 1)
+            check(f"sid{sid}-ref{channel}-peer-quiet", 1)
+        for sample in range(1, 11):
+            clock += 10000000
+            snapshot(16 + sample, "final-quiet", sample)
+        check("final-quiet", 1)
+        check("complete", 0)
+        return self._llcc_serial() + "\n" + "\n".join(rows) + "\n"
+
+    def _adc5_multi_trace(self, *, split=True, poll=False, data_before_finish=True,
+                          unrelated=True, non_selected=None, mutation=None):
+        # Synthetic parser fixture, never a model/guest execution receipt.
+        endpoints = ((0, 18), (2, 16), (4, 19))
+        sequence = ((0, 0), (0, 1), (2, 0), (2, 1), (4, 0), (4, 1))
+        apids = dict(endpoints)
+        deliveries = (3, 4, 6, 1, 2, 7)
+        rows, previous = [], {apid: [0] * 6 for _, apid in endpoints}
+        def event(op, address, value, label, cpu=0):
+            rows.append(f"memory_region_ops_{op} cpu {cpu} mr 0x1234 addr 0x{address:x} "
+                        f"value 0x{value:x} size 4 name 'qcom-spmi-pmic-arb/{label}'")
+        def tx(apid, write, offset, data, cpu=0, wdata_apid=None):
+            base, label = ((0x0c600000 + apid * 0x10000, "chnls") if write else
+                           (0x0e600000 + apid * 0x80, "obsrvr"))
+            packed = bytes(data) + bytes((-len(data)) % 4)
+            if write:
+                destination = base if wdata_apid is None else 0x0c600000 + wdata_apid * 0x10000
+                for index in range(0, len(packed), 4):
+                    event("write", destination + 0x10 + index,
+                          int.from_bytes(packed[index:index + 4], "little"), label, cpu)
+            event("write", base, (0 if write else 1 << 27) | offset << 4 | (len(data) - 1), label, cpu)
+            event("read", base + 8, 0, label, cpu)
+            event("read", base + 8, 1, label, cpu)
+            if not write:
+                for index in range(0, len(packed), 4):
+                    event("read", base + 0x18 + index,
+                          int.from_bytes(packed[index:index + 4], "little"), label, cpu)
+        def gic(name, register, direction, value, cpu):
+            rows.append(f"{name} GICv3 {register} {direction} cpu 0x{cpu << 8:x} value 0x{value:x}")
+        def iar(cpu):
+            gic("gicv3_icc_iar1_read", "ICC_IAR1", "read", 513, cpu)
+            if split:
+                gic("gicv3_icc_eoir_write", "ICC_EOIR1", "write", 513, cpu)
+        def finish(cpu):
+            if split:
+                gic("gicv3_icc_dir_write", "ICC_DIR", "write", 513, cpu)
+            else:
+                gic("gicv3_icc_eoir_write", "ICC_EOIR1", "write", 513, cpu)
+        for cpu in range(8):
+            gic("gicv3_icc_ctlr_write", "ICC_CTLR", "write", 2 if split else 0, cpu)
+        for sid, apid in endpoints:
+            event("read", 0x0c440900 + 4 * apid, 0x01000000 | ((sid << 8 | 0x31) << 8), "core")
+            event("read", 0x0c40a700 + 4 * apid, 0, "cnfg")
+            event("write", 0x0c600100 + apid * 0x10000, 1, "chnls")
+            tx(apid, False, 0x11, [0, 0, 0])
+            tx(apid, True, 0x11, [1, 1, 0])
+            tx(apid, True, 0x16, [1])
+            tx(apid, True, 0x14, [1])
+            tx(apid, False, 0x15, [0])
+            tx(apid, True, 0x14, [1, 1])
+        if unrelated:
+            iar(0)
+            event("read", 0x0e700000, 1 << 6, "intr", 0)
+            finish(0)
+        def conversion(sid, channel, code, cpu, *, selected=False, first=False, polling_only=False):
+            apid = apids[sid]
+            channel_base = 0x0c600000 + apid * 0x10000
+            tx(apid, False, 0x42, previous[apid])
+            tx(apid, True, 0x42, [0x28, 0, channel, 0, 0x80, 0x80],
+               wdata_apid=16 if first and mutation == "cross-apid-wdata" else None)
+            if not polling_only:
+                iar(cpu)
+                mask = 1 << apid
+                if first and mutation == "peer-aggregate":
+                    mask |= 1 << 16
+                event("read", 0x0e700000, mask, "intr", cpu)
+                event("read", channel_base + 0x100, 1, "chnls", cpu)
+                event("read", channel_base + 0x104, 1, "chnls", cpu)
+                if not (first and mutation == "missing-clear"):
+                    event("write", channel_base + 0x108, 1, "chnls", cpu)
+                if first and mutation == "late-pending":
+                    event("read", channel_base + 0x104, 1, "chnls", cpu)
+                if first and mutation == "late-aggregate":
+                    event("read", 0x0e700000, 1 << apid, "intr", cpu)
+                if not (first and mutation == "missing-ack"):
+                    tx(apid, True, 0x14, [1], cpu=cpu)
+                if not data_before_finish and not (first and mutation == "missing-dir"):
+                    finish(cpu)
+            if polling_only or selected and poll:
+                tx(apid, False, 8, [1], cpu=5)
+            data_apid = 16 if first and mutation == "cross-apid-data" else apid
+            tx(data_apid, False, 0x50, [code & 0xff], cpu=5)
+            tx(data_apid, False, 0x51, [code >> 8], cpu=5)
+            if not polling_only and data_before_finish and not (first and mutation == "missing-dir"):
+                finish(cpu)
+            previous[apid] = [0x28, 0, channel, 0, 0x80, 0]
+        if non_selected is not None:
+            conversion(4, 6, 0x24bf, 0, polling_only=non_selected == "poll")
+        for seq, (sid, channel) in enumerate(sequence):
+            conversion(sid, channel, 0 if channel == 0 else 0x4b43, deliveries[seq], selected=True, first=seq == 0)
+        if mutation == "extra-target-cycle":
+            iar(0)
+            event("read", 0x0e700000, 1 << 18, "intr", 0)
+            event("read", 0x0c720104, 1, "chnls", 0)
+            finish(0)
+        if mutation == "duplicate-ref":
+            conversion(0, 0, 0, 3, selected=True)
+        return "\n".join(rows + ["qemu_system_shutdown_request reason=6"]) + "\n"
+
+    def _adc5_multi_accept(self, directory, trace=None, serial=None):
+        path = Path(directory) / "adc5-multi-trace"
+        path.write_text(self._adc5_multi_trace() if trace is None else trace)
+        observed = consumer.validate_adc5_multi_log(self._adc5_multi_serial() if serial is None else serial)
+        return consumer.validate_adc5_multi_trace(path, observed)
+
+    def test_adc5_multi_serial_has_27_complete_three_child_vectors(self):
+        serial = self._adc5_multi_serial()
+        result = consumer.validate_adc5_multi_log(serial)
+        self.assertEqual((result["checks"], result["metadata_records"], result["serial_records"]), (30, 30, 828))
+        self.assertEqual(len(result["irq_snapshots"]), 27)
+        self.assertEqual(result["cpu_ids"], list(range(8)))
+        self.assertEqual([e["linux_virq"] for e in result["endpoints"]], [173, 281, 92])
+        self.assertEqual([e["metadata"]["iio-device"] for e in result["endpoints"]],
+                         ["iio:device7", "iio:device12", "iio:device3"])
+        self.assertEqual([e["total_irq_delta"] for e in result["endpoints"]], [2, 2, 2])
+        self.assertTrue(all(e["total"] > 0 for e in result["irq_snapshots"][0]["endpoints"]))
+        self.assertFalse(result["proc_snapshot_is_hardware_atomic"])
+        self.assertFalse(result["physical_samples_obtained"])
+        self.assertFalse(result["permanent_quiescence_proven"])
+
+    def test_adc5_multi_six_cross_cpu_deliveries_do_not_claim_unrelated_parent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for before in (False, True):
+                with self.subTest(data_before_dir=before):
+                    trace = self._adc5_multi_trace(data_before_finish=before)
+                    result = self._adc5_multi_accept(directory, trace)
+                    self.assertEqual((result["selected_gic513_lifecycles"], result["gic513_lifecycles_total"],
+                                      result["unrelated_gic513_lifecycles"]), (6, 7, 1))
+                    self.assertEqual([x["gic"]["cpu"] for x in result["conversions"]], [3, 4, 6, 1, 2, 7])
+                    self.assertEqual([x["reference_apid"] for x in result["conversions"]], [18, 18, 16, 16, 19, 19])
+                    self.assertEqual([x["reference_code"] for x in result["conversions"]], [0, 0x4b43] * 3)
+                    for conversion in result["conversions"]:
+                        self.assertIn("cpu 5 ", trace.splitlines()[conversion["data0_line"] - 1])
+                        self.assertEqual(conversion["gic"]["mode"], 1)
+                        self.assertLess(conversion["gic"]["eoir_line"], conversion["arbiter_clear_line"])
+                        self.assertLess(conversion["peripheral_ack_line"], conversion["gic"]["dir_line"])
+                    self.assertEqual(result["gic513_cycle_classification"][0]["classification"], "other-parent-cycle")
+                    self.assertFalse(result["physical_adc_accuracy_or_latency_verified"])
+
+    def test_adc5_multi_non_selected_polling_is_reported_outside_six_refs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self._adc5_multi_accept(directory, self._adc5_multi_trace(non_selected="poll"))
+        self.assertEqual(result["selected_status1_poll_transactions"], 0)
+        self.assertEqual(result["non_selected_status1_poll_transactions"], 1)
+        self.assertEqual(result["polling_contract_scope"], "six selected reference conversions")
+        self.assertEqual(len(result["non_selected_adc5_conversions"]), 1)
+        other = result["non_selected_adc5_conversions"][0]
+        self.assertEqual((other["sid"], other["channel"], other["status1_poll_transactions"]), (4, 6, 1))
+        self.assertIsNone(other["gic"])
+        self.assertFalse(other["qualified_as_selected_reference"])
+
+    def test_adc5_multi_non_selected_irq_cycle_is_classified_separately(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self._adc5_multi_accept(directory, self._adc5_multi_trace(non_selected="irq"))
+        self.assertEqual((result["selected_gic513_lifecycles"], result["non_selected_adc5_gic513_lifecycles"],
+                          result["unrelated_gic513_lifecycles"], result["gic513_lifecycles_total"]), (6, 1, 1, 8))
+        self.assertEqual(result["gic513_cycle_classification"][1]["classification"], "non-selected-adc5")
+        self.assertFalse(result["non_selected_adc5_conversions"][0]["qualified_as_selected_reference"])
+
+    def _adc5_multi_change_once(self, raw, old, new):
+        self.assertIn(old, raw, "negative fixture mutation must change real text")
+        return raw.replace(old, new, 1)
+
+    def test_adc5_multi_two_then_zero_increments_cannot_replace_one_each(self):
+        # Endpoint totals still end at +2; the first individual request is wrong.
+        serial = self._adc5_multi_serial(delta_overrides={0: {0: {3: 2}}, 1: {}})
+        with self.assertRaisesRegex(ValueError, "target must increase once"):
+            consumer.validate_adc5_multi_log(serial)
+
+    def test_adc5_multi_peer_increment_is_rejected_even_with_correct_final_totals(self):
+        # Move SID2's first increment into SID0's first request. Final totals
+        # remain +2 for every SID, but the same-buffer peer vector exposes it.
+        serial = self._adc5_multi_serial(delta_overrides={0: {0: {3: 1}, 2: {6: 1}}, 2: {}})
+        with self.assertRaisesRegex(ValueError, "peer CPU vectors"):
+            consumer.validate_adc5_multi_log(serial)
+
+    def test_adc5_multi_snapshot_rows_and_cpu_vectors_cannot_cross_associate(self):
+        valid = self._adc5_multi_serial()
+        cases = [
+            ("child-snapshot", "record=irq snapshot=11 sid=2", "record=irq snapshot=10 sid=2"),
+            ("cpu-snapshot", "record=irq-cpu snapshot=11 sid=2 cpu=0", "record=irq-cpu snapshot=12 sid=2 cpu=0"),
+            ("cpu-sid", "record=irq-cpu snapshot=11 sid=2 cpu=0", "record=irq-cpu snapshot=11 sid=0 cpu=0"),
+            ("cpu-alias", "record=irq-cpu snapshot=0 sid=4 cpu=7", "record=irq-cpu snapshot=0 sid=4 cpu=6"),
+        ]
+        for name, old, new in cases:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                consumer.validate_adc5_multi_log(self._adc5_multi_change_once(valid, old, new))
+        rows = valid.splitlines()
+        remove = next(i for i, row in enumerate(rows) if "record=irq-cpu snapshot=0 sid=4 cpu=7 " in row)
+        with self.assertRaises(ValueError):
+            consumer.validate_adc5_multi_log("\n".join(rows[:remove] + rows[remove + 1:]))
+
+    def test_adc5_multi_identity_is_not_inferred_from_shared_action_or_value(self):
+        valid = self._adc5_multi_serial()
+        cases = [
+            ("mainline-driver", "drivers/qcom-spmi-adc5", "drivers/qcom-spmi-adc5.c"),
+            ("wrong-sid-node", "pmic@2/adc@3100", "pmic@0/adc@3100"),
+            ("numeric-attribute", "in_voltage_ref_gnd_input", "in_voltage0_input"),
+            ("wrong-label", "key=ref1-label value=vref_1p25", "key=ref1-label value=ref_gnd"),
+            ("irq-alias", "sid=2 virq=281 hwirq=588251152", "sid=2 virq=173 hwirq=588251152"),
+            ("wrong-apid", "hwirq=588251152 periph=49 irq=0 apid=16", "hwirq=588251152 periph=49 irq=0 apid=18"),
+            ("late-virq-change", "snapshot=11 sid=2 virq=281", "snapshot=11 sid=2 virq=282"),
+        ]
+        for name, old, new in cases:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                consumer.validate_adc5_multi_log(self._adc5_multi_change_once(valid, old, new))
+        with self.assertRaisesRegex(ValueError, "alias"):
+            consumer.validate_adc5_multi_log(valid.replace("iio:device12", "iio:device7"))
+
+    def test_adc5_multi_rejects_time_cpu_overflow_and_incomplete_boundaries(self):
+        valid = self._adc5_multi_serial()
+        cases = [
+            ("cpu-count", "cpus=8 endpoints=3", "cpus=9 endpoints=3"),
+            ("counter-overflow", "snapshot=0 sid=0 cpu=0 count=10", "snapshot=0 sid=0 cpu=0 count=4294967296"),
+            ("cpu-range", "snapshot=0 sid=0 cpu=7 count=17", "snapshot=0 sid=0 cpu=8 count=17"),
+            ("time-range", "start_ns=1000000000", "start_ns=9223372036854775808"),
+            ("duplicate-snapshot", "record=snapshot id=11 phase=", "record=snapshot id=10 phase="),
+            ("result-bytes", "text_hex=300a", "text_hex=310a"),
+        ]
+        for name, old, new in cases:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                consumer.validate_adc5_multi_log(self._adc5_multi_change_once(valid, old, new))
+
+    def test_adc5_multi_quiet_gaps_and_peer_check_order_are_required(self):
+        valid = self._adc5_multi_serial()
+        match = re.search(r"record=snapshot id=1 phase=baseline-quiet sample=1 start_ns=(\d+)", valid)
+        self.assertIsNotNone(match)
+        too_short = self._adc5_multi_change_once(valid, match.group(0),
+                                               match.group(0).replace(match.group(1), str(int(match.group(1)) - 1)))
+        with self.assertRaisesRegex(ValueError, "quiet gaps"):
+            consumer.validate_adc5_multi_log(too_short)
+        rows = valid.splitlines()
+        index = next(i for i, row in enumerate(rows) if "step=sid0-ref0-peer-quiet " in row)
+        check = rows.pop(index)
+        following = next(i for i, row in enumerate(rows) if "record=conversion-begin seq=1 " in row)
+        rows.insert(following + 1, check)
+        with self.assertRaisesRegex(ValueError, "peer isolation check"):
+            consumer.validate_adc5_multi_log("\n".join(rows))
+
+    def test_adc5_multi_record_budget_and_exclusive_marker_are_enforced(self):
+        valid = self._adc5_multi_serial()
+        marker = consumer.ADC5_MULTI_MARKER
+        self.assertEqual(sum(marker in line for line in valid.splitlines()), 828)
+        over = valid + (marker + "step=complete actual=0 expected=0\n") * 197
+        with self.assertRaisesRegex(ValueError, "budget"):
+            consumer.validate_adc5_multi_log(over)
+        with self.assertRaisesRegex(ValueError, "budget"):
+            consumer.validate_adc5_multi_log(valid + marker + "record=metadata sid=0 key=extra value=" + "x" * 1025)
+        with self.assertRaisesRegex(ValueError, "old two-conversion"):
+            consumer.validate_adc5_multi_log(valid + consumer.ADC5_MARKER + "step=complete actual=0 expected=0\n")
+        with self.assertRaises(ValueError):
+            consumer.validate_adc5_multi_log(valid + marker + "FAIL\n")
+
+    def test_adc5_multi_selected_status1_polling_is_rejected_with_correct_values(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "STATUS1"):
+            self._adc5_multi_accept(directory, self._adc5_multi_trace(poll=True))
+
+    def test_adc5_multi_both_ack_layers_and_final_dir_are_required(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for mutation in ("missing-clear", "missing-ack", "missing-dir"):
+                with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                    self._adc5_multi_accept(directory, self._adc5_multi_trace(mutation=mutation))
+
+    def test_adc5_multi_after_clear_pending_or_aggregate_cannot_be_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for mutation in ("late-pending", "late-aggregate"):
+                with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "aggregate/access/pending"):
+                    self._adc5_multi_accept(directory, self._adc5_multi_trace(mutation=mutation))
+
+    def test_adc5_multi_selected_mode0_is_outside_its_limited_contract(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "mode1"):
+            self._adc5_multi_accept(directory, self._adc5_multi_trace(split=False))
+
+    def test_adc5_multi_apid_state_and_peer_pending_cannot_be_mixed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for mutation in ("cross-apid-wdata", "cross-apid-data", "peer-aggregate"):
+                with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                    self._adc5_multi_accept(directory, self._adc5_multi_trace(mutation=mutation))
+
+    def test_adc5_multi_reference_map_owner_access_and_observer_ee_are_required(self):
+        valid = self._adc5_multi_trace()
+        cases = [
+            ("map", "addr 0xc440940 value 0x1023100", "addr 0xc440940 value 0x1003100"),
+            ("owner", "addr 0xc40a740 value 0x0", "addr 0xc40a740 value 0x1"),
+            ("wrong-ee", "addr 0xe600980", "addr 0xe610980"),
+            ("wrong-domain", "addr 0xc720010", "addr 0xe600910"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for name, old, new in cases:
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    self._adc5_multi_accept(directory, self._adc5_multi_change_once(valid, old, new))
+            rows = valid.splitlines()
+            index = next(i for i, row in enumerate(rows) if "ops_write cpu 0 " in row and
+                         "addr 0xc730100 value 0x1 " in row)
+            with self.assertRaisesRegex(ValueError, "map/owner/access"):
+                self._adc5_multi_accept(directory, "\n".join(rows[:index] + rows[index + 1:]) + "\n")
+
+    def test_adc5_multi_child_delta_must_match_delivery_cpu_not_request_or_data_cpu(self):
+        serial = self._adc5_multi_serial(deliveries=(5, 4, 6, 1, 2, 7))
+        # This serial vector is internally valid; the trace delivers on CPU3.
+        self.assertEqual(consumer.validate_adc5_multi_log(serial)["conversions"][0]["irq_delta_by_cpu"]["5"], 1)
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "GIC delivery"):
+            self._adc5_multi_accept(directory, serial=serial)
+
+    def test_adc5_multi_failed_status_or_data1_without_data0_cannot_pass(self):
+        valid = self._adc5_multi_trace()
+        cases = [
+            ("failed-status", "addr 0xe600908 value 0x1", "addr 0xe600908 value 0x2"),
+            ("data1-first", "addr 0xe600900 value 0x8000500", "addr 0xe600900 value 0x8000510"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for name, old, new in cases:
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    self._adc5_multi_accept(directory, self._adc5_multi_change_once(valid, old, new))
+
+    def test_adc5_multi_extra_target_activity_is_not_an_unrelated_parent_cycle(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "admitted conversion"):
+            self._adc5_multi_accept(directory, self._adc5_multi_trace(mutation="extra-target-cycle"))
+
+    def test_adc5_multi_duplicate_reference_request_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "selected ref requests"):
+            self._adc5_multi_accept(directory, self._adc5_multi_trace(mutation="duplicate-ref"))
+
+    def test_adc5_multi_requires_complete_bounded_trace_and_terminal_shutdown(self):
+        valid = self._adc5_multi_trace()
+        variants = [valid.rstrip("\n"), valid.replace("qemu_system_shutdown_request reason=6\n", ""),
+                    valid + "gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x300 value 0x201\n",
+                    valid.replace("qemu_system_shutdown_request reason=6",
+                                  "qcom-spmi-adc5: rejected write\nqemu_system_shutdown_request reason=6")]
+        with tempfile.TemporaryDirectory() as directory:
+            for index, raw in enumerate(variants):
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    self._adc5_multi_accept(directory, raw)
+            path = Path(directory) / "budget-trace"
+            path.write_text(valid)
+            with self.assertRaisesRegex(ValueError, "size-limited"):
+                consumer.validate_adc5_multi_trace(path, consumer.validate_adc5_multi_log(self._adc5_multi_serial()),
+                                                   file_limit=len(valid))
+
+    def test_adc5_multi_full_profile_retains_old_counts_and_one_trace_snapshot(self):
+        raw = ("\n".join(self._combined_llcc_trace().splitlines()[:-1]) + "\n" + self._adc5_multi_trace()).encode()
+        other = raw.replace(b"mr 0x1234", b"mr 0x9999", 1)
+        with mock.patch.object(consumer, "read_pdc_trace", side_effect=[
+                (raw, consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES)),
+                (other, consumer.observation_identity(other, consumer.PDC_TRACE_MAX_BYTES))]) as reads:
+            result = consumer.validate_profile_run(self._adc5_multi_serial(), consumer.ADC5_MULTI_PROFILE,
+                                                   Path("unused-multi-trace-path"))
+        self.assertEqual(reads.call_count, 1)
+        self.assertEqual((result["checks"], result["pdc_checks"], result["llcc_checks"]), (184, 5, 5))
+        self.assertEqual(result["adc5_multi_events"]["checks"], 30)
+        self.assertNotIn("adc5_events", result)
+        for domain in ("pdc_mmio", "llcc_mmio", "adc5_multi_event_trace"):
+            self.assertEqual(result[domain]["trace"]["sha256"], consumer.sha(raw))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "incomplete-trace"
+            path.write_text(self._combined_llcc_trace())
+            with self.assertRaises(ValueError):
+                consumer.validate_profile_run(self._adc5_multi_serial(), consumer.ADC5_MULTI_PROFILE, path)
+
+    def test_adc5_multi_command_reuses_guarded_single_profile_machine_and_trace_events(self):
+        common = {"pdc_trace": Path("trace")}
+        single = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_PROFILE, **common)
+        multi = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_MULTI_PROFILE, **common)
+        self.assertEqual(multi, single)
+        self.assertEqual(multi[multi.index("-smp") + 1], "8")
+        for name in consumer.ADC5_GIC_TRACE:
+            self.assertIn("trace:" + name, multi[multi.index("-d") + 1])
+
+    def test_adc5_multi_explicit_build_flags_are_mutually_exclusive_before_compile(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(consumer.subprocess, "run", side_effect=AssertionError("must not build or launch")):
+            args = SimpleNamespace(output=Path(directory) / "out", component_only=False,
+                                   adc5_events=True, adc5_multi_events=True)
+            with self.assertRaisesRegex(ValueError, "exclusive"):
+                consumer.build(args)
+
+    def test_adc5_multi_dtb_requires_all_three_sids_and_unchanged_reference_channels(self):
+        nodes = {"/": {}, "/soc@0": {}, "/soc@0/spmi@c440000": {}}
+        for sid in (0, 2, 4):
+            parent = f"/soc@0/spmi@c440000/pmic@{sid}"
+            node = parent + "/adc@3100"
+            nodes[parent] = {}
+            nodes[node] = {"compatible": b"qcom,spmi-adc5\0", "reg": struct.pack(">I", 0x3100),
+                           "#address-cells": struct.pack(">I", 1), "#size-cells": struct.pack(">I", 0),
+                           "#io-channel-cells": struct.pack(">I", 1), "interrupts": struct.pack(">4I", sid, 49, 0, 1),
+                           "phandle": struct.pack(">I", sid + 1)}
+            for channel, label in ((0, "ref_gnd"), (1, "vref_1p25")):
+                nodes[node + f"/channel@{channel}"] = {"reg": struct.pack(">I", channel),
+                    "qcom,pre-scaling": struct.pack(">2I", 1, 1), "label": label.encode() + b"\0"}
+        strings = lambda value: value.rstrip(b"\0").decode().split("\0") if value else []
+        result = consumer.check_adc5_multi_dtb(nodes, strings)
+        self.assertEqual([x["sid"] for x in result["endpoints"]], [0, 2, 4])
+        self.assertTrue(result["apids_are_model_reference_mapping"])
+        self.assertFalse(result["physical_adc_samples_verified"])
+        cases = [
+            ("/soc@0/spmi@c440000/pmic@2/adc@3100", "interrupts", struct.pack(">4I", 0, 49, 0, 1)),
+            ("/soc@0/spmi@c440000/pmic@4/adc@3100/channel@1", "qcom,pre-scaling", struct.pack(">2I", 1, 3)),
+            ("/soc@0/spmi@c440000/pmic@4", "status", b"disabled\0"),
+        ]
+        for node, key, value in cases:
+            changed = copy.deepcopy(nodes)
+            changed[node][key] = value
+            with self.subTest(node=node, key=key), self.assertRaises(ValueError):
+                consumer.check_adc5_multi_dtb(changed, strings)
+        missing = copy.deepcopy(nodes)
+        del missing["/soc@0/spmi@c440000/pmic@2/adc@3100"]
+        with self.assertRaises(ValueError):
+            consumer.check_adc5_multi_dtb(missing, strings)
+
 
 if __name__ == "__main__":
     unittest.main()

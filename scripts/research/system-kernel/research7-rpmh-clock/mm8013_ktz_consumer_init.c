@@ -32,6 +32,12 @@ typedef unsigned long usize;
 #ifndef CONSUMER_ADC5_EVENTS
 #define CONSUMER_ADC5_EVENTS 0
 #endif
+#ifndef CONSUMER_ADC5_MULTI_EVENTS
+#define CONSUMER_ADC5_MULTI_EVENTS 0
+#endif
+#if CONSUMER_ADC5_EVENTS && CONSUMER_ADC5_MULTI_EVENTS
+#error "ADC5 single and multi consumers are mutually exclusive"
+#endif
 
 struct timespec { long sec, nsec; };
 struct utsname { char sysname[65], nodename[65], release[65],
@@ -302,8 +308,8 @@ static void observe_llcc_reference(void)
 }
 #endif
 
-#if CONSUMER_ADC5_EVENTS
-/* This opt-in QEMU consumer performs two real processed-input conversions.
+#if CONSUMER_ADC5_EVENTS || CONSUMER_ADC5_MULTI_EVENTS
+/* The opt-in QEMU consumers perform selected processed-input conversions.
  * Metadata and /proc observations alone do not establish IRQ completion:
  * the host also rejects STATUS1 polling and checks this run's SPMI/GIC trace.
  */
@@ -345,19 +351,27 @@ struct adc5_irq_snapshot {
 	unsigned cpus;
 	unsigned long cpu[ADC5_MAX_CPUS], count[ADC5_MAX_CPUS];
 };
+#if CONSUMER_ADC5_EVENTS
 static const char adc5_node[] =
 	"/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@0/adc@3100";
+#endif
 static const char *adc5_attrs[] = {
 	"in_voltage_ref_gnd_input", "in_voltage_vref_1p25_input",
 	"in_voltage_ref_gnd_label", "in_voltage_vref_1p25_label",
 };
 static char adc5_line[1024], adc5_proc[128 * 1024];
 static usize adc5_line_used;
+#if CONSUMER_ADC5_EVENTS
 static struct adc5_irq_snapshot adc5_snapshots[23];
+#endif
 
 static __attribute__((noreturn)) void adc5_output_failure(void)
 {
+#if CONSUMER_ADC5_MULTI_EVENTS
+	output("TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\n");
+#else
 	output("TB371FC_ADC5_EVENTS_V1 FAIL\n");
+#endif
 	poweroff();
 }
 
@@ -381,7 +395,11 @@ static void adc5_unsigned(unsigned long value)
 static void adc5_begin(const char *key, const char *value)
 {
 	adc5_line_used = 0;
+#if CONSUMER_ADC5_MULTI_EVENTS
+	adc5_append("TB371FC_ADC5_MULTI_EVENTS_V1 ");
+#else
 	adc5_append("TB371FC_ADC5_EVENTS_V1 ");
+#endif
 	adc5_append(key); adc5_append("="); adc5_append(value);
 }
 
@@ -434,11 +452,13 @@ static void adc5_check(const char *step, long actual, long expected)
 	if (actual != expected) adc5_output_failure();
 }
 
+#if CONSUMER_ADC5_EVENTS
 static void adc5_metadata(const char *key, const char *value)
 {
 	adc5_begin("record", "metadata"); adc5_field("key", key);
 	adc5_field("value", value); adc5_end();
 }
+#endif
 
 static int adc5_copy(char *dst, usize cap, const char *src)
 {
@@ -578,6 +598,7 @@ static int adc5_iio_entry(const char *name)
 	return 1;
 }
 
+#if CONSUMER_ADC5_EVENTS
 static long adc5_find_iio(struct adc5_identity *id)
 {
 	const char *root = "/sys/bus/iio/devices";
@@ -624,6 +645,7 @@ static long adc5_find_iio(struct adc5_identity *id)
 		if ((u8)id->name[i] <= 32 || (u8)id->name[i] >= 127 || id->name[i] == '=') return -22;
 	return 1;
 }
+#endif
 
 static long adc5_references(const struct adc5_identity *id)
 {
@@ -725,6 +747,7 @@ static int adc5_number_word(const char **cursor, const char *end, unsigned long 
 	return adc5_word(cursor, end, &word, &size) && adc5_decimal(word, size, limit, value);
 }
 
+#if CONSUMER_ADC5_EVENTS
 static int adc5_irq_row(const char *p, const char *end, struct adc5_irq_snapshot *snapshot)
 {
 	const char *word; usize size;
@@ -810,6 +833,7 @@ static void adc5_emit_irq(const char *phase, unsigned sample, const struct adc5_
 		adc5_integer("count", s->count[i]); adc5_end();
 	}
 }
+#endif
 
 static int adc5_irq_delta(const struct adc5_irq_snapshot *before,
 			  const struct adc5_irq_snapshot *after, unsigned long delta)
@@ -823,6 +847,7 @@ static int adc5_irq_delta(const struct adc5_irq_snapshot *before,
 	return 1;
 }
 
+#if CONSUMER_ADC5_EVENTS
 static int adc5_quiet(const char *phase, unsigned first,
 		      const struct adc5_irq_snapshot *anchor)
 {
@@ -904,6 +929,323 @@ static void observe_adc5_events(void)
 	adc5_convert(&id, 1, &adc5_snapshots[11], &adc5_snapshots[12]);
 	adc5_check("final-quiet", adc5_quiet("final-quiet", 13, &adc5_snapshots[12]), 1);
 }
+#endif
+
+#if CONSUMER_ADC5_MULTI_EVENTS
+/* Six QEMU-only processed conversions. A snapshot is one complete proc read
+ * containing all three child rows, not three opens or a hardware-atomic read.
+ * Reference APIDs are checked alongside dynamic IIO and Linux IRQ identities.
+ */
+#define ADC5_MULTI_ENDPOINTS 3
+#define ADC5_MULTI_CPUS 8
+struct adc5_multi_endpoint {
+	unsigned sid, apid;
+	unsigned long hwirq;
+	const char *node;
+};
+static const struct adc5_multi_endpoint adc5_multi_endpoints[] = {
+	{ 0, 18, 0x03100012UL,
+	  "/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@0/adc@3100" },
+	{ 2, 16, 0x23100010UL,
+	  "/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@2/adc@3100" },
+	{ 4, 19, 0x43100013UL,
+	  "/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@4/adc@3100" },
+};
+struct adc5_multi_snapshot {
+	struct adc5_irq_snapshot endpoint[ADC5_MULTI_ENDPOINTS];
+};
+static struct adc5_multi_snapshot adc5_multi_snapshots[27];
+
+static void adc5_multi_metadata(unsigned endpoint, const char *key, const char *value)
+{
+	adc5_begin("record", "metadata");
+	adc5_integer("sid", adc5_multi_endpoints[endpoint].sid);
+	adc5_field("key", key); adc5_field("value", value); adc5_end();
+}
+
+static long adc5_multi_find_iio(struct adc5_identity ids[ADC5_MULTI_ENDPOINTS])
+{
+	const char *root = "/sys/bus/iio/devices";
+	struct adc5_directory dir;
+	long rc = adc5_dir_open(&dir, root);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	char entry[256], link[ADC5_PATH_CAP], path[ADC5_PATH_CAP];
+	char raw[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+	unsigned found = 0;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (!adc5_iio_entry(entry)) continue;
+		rc = adc5_target(root, entry, link, path);
+		if (rc < 0) break;
+		usize a = length(path), b = length(entry);
+		if (!adc5_prefix(path, "/sys/devices/") || a <= b ||
+		    path[a - b - 1] != '/' || !equal(path + a - b, entry)) { rc = -22; break; }
+		rc = adc5_target(path, "of_node", raw, node);
+		if (rc == -2) continue;
+		if (rc < 0) break;
+		unsigned endpoint = 0;
+		while (endpoint < ADC5_MULTI_ENDPOINTS &&
+		       !equal(node, adc5_multi_endpoints[endpoint].node)) endpoint++;
+		if (endpoint == ADC5_MULTI_ENDPOINTS) continue;
+		if (found & (1U << endpoint)) { rc = -17; break; }
+		found |= 1U << endpoint;
+		struct adc5_identity *id = &ids[endpoint];
+		if (!adc5_copy(id->entry, sizeof(id->entry), entry) ||
+		    !adc5_copy(id->path, sizeof(id->path), path) ||
+		    !adc5_copy(id->link, sizeof(id->link), link) ||
+		    !adc5_copy(id->of_node, sizeof(id->of_node), raw) ||
+		    !adc5_copy(id->parent, sizeof(id->parent), path)) { rc = -7; break; }
+		id->parent[a - b - 1] = 0;
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	if (found != (1U << ADC5_MULTI_ENDPOINTS) - 1) return 0;
+	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
+		struct adc5_identity *id = &ids[endpoint];
+		rc = adc5_target(id->parent, "driver", id->driver, node);
+		if (rc < 0) return rc == -2 ? 0 : rc;
+		if (!equal(node, "/sys/bus/platform/drivers/qcom-spmi-adc5")) return -22;
+		rc = adc5_target(id->parent, "of_node", id->parent_node, node);
+		if (rc < 0) return rc == -2 ? 0 : rc;
+		if (!equal(node, adc5_multi_endpoints[endpoint].node)) return -22;
+		if (!adc5_path(path, id->path, "name")) return -7;
+		rc = adc5_read_all(path, id->name, sizeof(id->name));
+		if (rc <= 1 || id->name[rc - 1] != '\n') return rc < 0 ? rc : -22;
+		id->name[--rc] = 0;
+		for (long i = 0; i < rc; i++)
+			if ((u8)id->name[i] <= 32 || (u8)id->name[i] >= 127 || id->name[i] == '=') return -22;
+		for (unsigned peer = 0; peer < endpoint; peer++)
+			if (equal(id->entry, ids[peer].entry) || equal(id->path, ids[peer].path) ||
+			    equal(id->parent, ids[peer].parent)) return -17;
+	}
+	return 1;
+}
+
+static int adc5_multi_irq_row(const char *p, const char *end,
+			     struct adc5_multi_snapshot *snapshot, unsigned *found)
+{
+	const char *word; usize size;
+	unsigned long virq, hwirq, counts[ADC5_MULTI_CPUS], total = 0;
+	unsigned cpus = snapshot->endpoint[0].cpus;
+	if (!adc5_word(&p, end, &word, &size)) return 0;
+	if (word[0] < '0' || word[0] > '9') return 0;
+	if (size < 2 || word[size - 1] != ':' ||
+	    !adc5_decimal(word, size - 1, 0xffffffffUL, &virq)) return -22;
+	for (unsigned i = 0; i < cpus; i++) {
+		if (!adc5_number_word(&p, end, 0xffffffffUL, &counts[i]) ||
+		    total > ~0UL - counts[i]) return -75;
+		total += counts[i];
+	}
+	if (!adc5_word(&p, end, &word, &size)) return -22;
+	if (!adc5_word_is(word, size, "pmic_arb")) return 0;
+	if (!adc5_number_word(&p, end, 0xffffffffUL, &hwirq) ||
+	    !adc5_word(&p, end, &word, &size)) return -22;
+	int edge = adc5_word_is(word, size, "Edge");
+	if (!adc5_word(&p, end, &word, &size)) return -22;
+	if (!adc5_word_is(word, size, "pm-adc5")) return 0;
+	if (adc5_word(&p, end, &word, &size)) return -22;
+	unsigned long sid = (hwirq >> 28) & 15, periph = (hwirq >> 20) & 255;
+	unsigned long bit = (hwirq >> 16) & 7, apid = hwirq & 1023;
+	unsigned endpoint = 0;
+	while (endpoint < ADC5_MULTI_ENDPOINTS && adc5_multi_endpoints[endpoint].sid != sid) endpoint++;
+	if (endpoint == ADC5_MULTI_ENDPOINTS || periph != 0x31 || bit != 0) return 0;
+	if (!virq || virq > 0x7fffffffUL || !edge ||
+	    hwirq != ((sid << 28) | (periph << 20) | (bit << 16) | apid)) return -22;
+	if (*found & (1U << endpoint)) return -17;
+	*found |= 1U << endpoint;
+	struct adc5_irq_snapshot *row = &snapshot->endpoint[endpoint];
+	row->virq = virq; row->hwirq = hwirq; row->total = total;
+	for (unsigned i = 0; i < cpus; i++) row->count[i] = counts[i];
+	return 1;
+}
+
+static void adc5_multi_read_irq(struct adc5_multi_snapshot *snapshot)
+{
+	unsigned long start = adc5_now();
+	long n = adc5_read_all("/proc/interrupts", adc5_proc, sizeof(adc5_proc));
+	if (n <= 0) adc5_abort("interrupts-read-eof", n < 0 ? n : -22);
+	for (long i = 0; i < n; i++)
+		if (((u8)adc5_proc[i] < 32 && adc5_proc[i] != '\n' && adc5_proc[i] != '\t') ||
+		    (u8)adc5_proc[i] >= 127) adc5_abort("interrupts-text", -22);
+	const char *p = adc5_proc, *end = adc5_proc + n, *line = p;
+	while (line < end && *line != '\n') line++;
+	if (line == end) adc5_abort("interrupts-header", -22);
+	struct adc5_irq_snapshot *header = &snapshot->endpoint[0];
+	header->cpus = 0;
+	const char *word; usize size;
+	while (adc5_word(&p, line, &word, &size)) {
+		unsigned long cpu;
+		if (header->cpus == ADC5_MULTI_CPUS || size <= 3 ||
+		    word[0] != 'C' || word[1] != 'P' || word[2] != 'U' ||
+		    !adc5_decimal(word + 3, size - 3, ADC5_MULTI_CPUS - 1, &cpu) ||
+		    (header->cpus && cpu <= header->cpu[header->cpus - 1]))
+			adc5_abort("interrupts-cpu-header", -22);
+		header->cpu[header->cpus++] = cpu;
+	}
+	if (!header->cpus) adc5_abort("interrupts-cpu-empty", -22);
+	for (unsigned endpoint = 1; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
+		snapshot->endpoint[endpoint].cpus = header->cpus;
+		for (unsigned i = 0; i < header->cpus; i++)
+			snapshot->endpoint[endpoint].cpu[i] = header->cpu[i];
+	}
+	unsigned found = 0;
+	p = line + 1;
+	while (p < end) {
+		line = p;
+		while (line < end && *line != '\n') line++;
+		if (line == end) adc5_abort("interrupts-line-eof", -22);
+		int rc = adc5_multi_irq_row(p, line, snapshot, &found);
+		if (rc < 0) adc5_abort("interrupts-row", rc);
+		p = line + 1;
+	}
+	if (found != (1U << ADC5_MULTI_ENDPOINTS) - 1) adc5_abort("interrupts-row-missing", -2);
+	unsigned long finish = adc5_now();
+	if (finish < start) adc5_abort("clock-regressed", -22);
+	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
+		snapshot->endpoint[endpoint].start_ns = start;
+		snapshot->endpoint[endpoint].end_ns = finish;
+	}
+}
+
+static void adc5_multi_emit_irq(unsigned id, const char *phase, unsigned sample,
+			       const struct adc5_multi_snapshot *snapshot)
+{
+	const struct adc5_irq_snapshot *header = &snapshot->endpoint[0];
+	adc5_begin("record", "snapshot"); adc5_integer("id", id);
+	adc5_field("phase", phase); adc5_integer("sample", sample);
+	adc5_integer("start_ns", header->start_ns); adc5_integer("end_ns", header->end_ns);
+	adc5_integer("cpus", header->cpus); adc5_integer("endpoints", ADC5_MULTI_ENDPOINTS); adc5_end();
+	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
+		const struct adc5_irq_snapshot *s = &snapshot->endpoint[endpoint];
+		unsigned sid = adc5_multi_endpoints[endpoint].sid;
+		adc5_begin("record", "irq"); adc5_integer("snapshot", id);
+		adc5_integer("sid", sid); adc5_integer("virq", s->virq);
+		adc5_integer("hwirq", s->hwirq); adc5_integer("periph", (s->hwirq >> 20) & 255);
+		adc5_integer("irq", (s->hwirq >> 16) & 7); adc5_integer("apid", s->hwirq & 1023);
+		adc5_integer("total", s->total); adc5_end();
+		for (unsigned i = 0; i < s->cpus; i++) {
+			adc5_begin("record", "irq-cpu"); adc5_integer("snapshot", id);
+			adc5_integer("sid", sid); adc5_integer("cpu", s->cpu[i]);
+			adc5_integer("count", s->count[i]); adc5_end();
+		}
+	}
+}
+
+static int adc5_multi_quiet(const char *phase, unsigned first,
+			   const struct adc5_multi_snapshot *anchor)
+{
+	const struct adc5_multi_snapshot *previous = anchor;
+	for (unsigned i = 0; i < ADC5_QUIET_SAMPLES; i++) {
+		unsigned long deadline = adc5_sleep_sample(previous->endpoint[0].end_ns);
+		struct adc5_multi_snapshot *current = &adc5_multi_snapshots[first + i];
+		adc5_multi_read_irq(current); adc5_multi_emit_irq(first + i, phase, i + 1, current);
+		if (current->endpoint[0].start_ns < deadline) adc5_abort("clock-regressed", -22);
+		for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++)
+			if (!adc5_irq_delta(&previous->endpoint[endpoint], &current->endpoint[endpoint], 0)) return 0;
+		previous = current;
+	}
+	return previous->endpoint[0].end_ns >= anchor->endpoint[0].end_ns &&
+		previous->endpoint[0].end_ns - anchor->endpoint[0].end_ns >= ADC5_QUIET_SAMPLES * ADC5_SAMPLE_NS;
+}
+
+static void adc5_multi_convert(const struct adc5_identity ids[ADC5_MULTI_ENDPOINTS], unsigned seq,
+			      const struct adc5_multi_snapshot *before,
+			      struct adc5_multi_snapshot *after)
+{
+	const char *values[] = {"0\n", "1250021\n"};
+	const long expected[] = {0, 1250021};
+	const char *value_steps[] = {"sid0-ref0-value", "sid0-ref1-value", "sid2-ref0-value",
+		"sid2-ref1-value", "sid4-ref0-value", "sid4-ref1-value"};
+	const char *irq_steps[] = {"sid0-ref0-irq-delta", "sid0-ref1-irq-delta", "sid2-ref0-irq-delta",
+		"sid2-ref1-irq-delta", "sid4-ref0-irq-delta", "sid4-ref1-irq-delta"};
+	const char *peer_steps[] = {"sid0-ref0-peer-quiet", "sid0-ref1-peer-quiet", "sid2-ref0-peer-quiet",
+		"sid2-ref1-peer-quiet", "sid4-ref0-peer-quiet", "sid4-ref1-peer-quiet"};
+	if (seq >= ADC5_MULTI_ENDPOINTS * 2) adc5_abort("input-sequence", -22);
+	unsigned endpoint = seq / 2, channel = seq % 2;
+	unsigned sid = adc5_multi_endpoints[endpoint].sid;
+	char path[ADC5_PATH_CAP], value[64];
+	if (!adc5_path(path, ids[endpoint].path, adc5_attrs[channel])) adc5_abort("input-path", -7);
+	unsigned long start = adc5_now();
+	if (start < before->endpoint[0].end_ns) adc5_abort("clock-regressed", -22);
+	adc5_begin("record", "conversion-begin"); adc5_integer("seq", seq);
+	adc5_integer("sid", sid); adc5_integer("channel", channel); adc5_integer("mono_ns", start); adc5_end();
+	/* Exactly one selected _input open, read through EOF on the same fd.
+	 * This invokes the mainline ADC driver in this QEMU-only profile.
+	 */
+	long n = adc5_read_all(path, value, sizeof(value));
+	if (n < 0) adc5_abort("processed-input-read", n);
+	unsigned long finish = adc5_now();
+	if (finish < start) adc5_abort("clock-regressed", -22);
+	adc5_begin("record", "value"); adc5_integer("seq", seq);
+	adc5_integer("sid", sid); adc5_integer("channel", channel); adc5_integer("mono_ns", finish);
+	adc5_integer("bytes", (unsigned long)n); adc5_append(" text_hex=");
+	static const char digits[] = "0123456789abcdef";
+	for (long i = 0; i < n; i++) {
+		char byte[3] = {digits[(u8)value[i] >> 4], digits[(u8)value[i] & 15], 0};
+		adc5_append(byte);
+	}
+	adc5_end();
+	int exact = (usize)n == length(values[channel]) && equal(value, values[channel]);
+	adc5_check(value_steps[seq], exact ? expected[channel] : -1000, expected[channel]);
+	adc5_multi_read_irq(after); adc5_multi_emit_irq(11 + seq, "conversion-after", seq, after);
+	if (after->endpoint[0].start_ns < finish) adc5_abort("clock-regressed", -22);
+	adc5_check(irq_steps[seq], adc5_irq_delta(&before->endpoint[endpoint], &after->endpoint[endpoint], 1), 1);
+	int peers_quiet = 1;
+	for (unsigned peer = 0; peer < ADC5_MULTI_ENDPOINTS; peer++)
+		if (peer != endpoint && !adc5_irq_delta(&before->endpoint[peer], &after->endpoint[peer], 0))
+			peers_quiet = 0;
+	adc5_check(peer_steps[seq], peers_quiet, 1);
+}
+
+static void observe_adc5_multi_events(void)
+{
+	struct adc5_identity ids[ADC5_MULTI_ENDPOINTS];
+	const char *identity_steps[] = {"sid0-iio-identity", "sid2-iio-identity", "sid4-iio-identity"};
+	const char *attribute_steps[] = {"sid0-reference-attributes", "sid2-reference-attributes", "sid4-reference-attributes"};
+	const char *irq_steps[] = {"sid0-irq-identity", "sid2-irq-identity", "sid4-irq-identity"};
+	long rc = 0;
+	for (unsigned attempt = 0; attempt < 300; attempt++) {
+		rc = adc5_multi_find_iio(ids);
+		if (rc < 0) adc5_abort("iio-discovery", rc);
+		if (rc == 1) break;
+		delay();
+	}
+	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
+		const struct adc5_identity *id = &ids[endpoint];
+		adc5_check(identity_steps[endpoint], rc, 1);
+		adc5_multi_metadata(endpoint, "iio-device", id->entry);
+		adc5_multi_metadata(endpoint, "iio-name", id->name);
+		adc5_multi_metadata(endpoint, "iio-link", id->link);
+		adc5_multi_metadata(endpoint, "iio-of-node", id->of_node);
+		adc5_multi_metadata(endpoint, "parent-driver", id->driver);
+		adc5_multi_metadata(endpoint, "parent-of-node", id->parent_node);
+		long attributes = adc5_references(id);
+		if (attributes < 0) adc5_abort("reference-attributes", attributes);
+		adc5_check(attribute_steps[endpoint], attributes, 1);
+		adc5_multi_metadata(endpoint, "ref0-attribute", adc5_attrs[0]);
+		adc5_multi_metadata(endpoint, "ref1-attribute", adc5_attrs[1]);
+		adc5_multi_metadata(endpoint, "ref0-label", "ref_gnd");
+		adc5_multi_metadata(endpoint, "ref1-label", "vref_1p25");
+	}
+	adc5_multi_read_irq(&adc5_multi_snapshots[0]);
+	adc5_multi_emit_irq(0, "baseline", 0, &adc5_multi_snapshots[0]);
+	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
+		const struct adc5_irq_snapshot *s = &adc5_multi_snapshots[0].endpoint[endpoint];
+		int identity = s->hwirq == adc5_multi_endpoints[endpoint].hwirq;
+		for (unsigned peer = 0; peer < ADC5_MULTI_ENDPOINTS; peer++)
+			if (peer != endpoint && s->virq == adc5_multi_snapshots[0].endpoint[peer].virq) identity = 0;
+		adc5_check(irq_steps[endpoint], identity, 1);
+	}
+	adc5_check("baseline-quiet", adc5_multi_quiet("baseline-quiet", 1, &adc5_multi_snapshots[0]), 1);
+	for (unsigned seq = 0; seq < ADC5_MULTI_ENDPOINTS * 2; seq++)
+		adc5_multi_convert(ids, seq, &adc5_multi_snapshots[10 + seq], &adc5_multi_snapshots[11 + seq]);
+	int final_quiet = adc5_multi_quiet("final-quiet", 17, &adc5_multi_snapshots[16]);
+	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++)
+		if (!adc5_irq_delta(&adc5_multi_snapshots[0].endpoint[endpoint],
+				    &adc5_multi_snapshots[26].endpoint[endpoint], 2)) final_quiet = 0;
+	adc5_check("final-quiet", final_quiet, 1);
+}
+#endif
 #endif
 
 static long read_number(const char *path)
@@ -1058,6 +1400,8 @@ __attribute__((noreturn)) void _start(void)
 #endif
 #if CONSUMER_ADC5_EVENTS
 	observe_adc5_events();
+#elif CONSUMER_ADC5_MULTI_EVENTS
+	observe_adc5_multi_events();
 #endif
 	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
 	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
@@ -1080,7 +1424,7 @@ __attribute__((noreturn)) void _start(void)
 	check("mm-still-unknown", read_register(mm, 0x55, 0x06, 2, &unused), -ENXIO);
 	batid_unknown(mm);
 	S1(57, mm); S1(57, a); S1(57, b);
-#if CONSUMER_ADC5_EVENTS
+#if CONSUMER_ADC5_EVENTS || CONSUMER_ADC5_MULTI_EVENTS
 	adc5_check("complete", 0, 0);
 #endif
 #if CONSUMER_LLCC_REFERENCE
