@@ -109,7 +109,7 @@ static long console_fd = -1;
 static char line_buffer[256];
 static usize line_length;
 
-#if CONSUMER_TSENS_REFERENCE
+#if CONSUMER_ADC5_MULTI_EVENTS
 /*
  * /dev/kmsg is a record endpoint: never submit a partial tail as another
  * message. Leave room for the console prefix and printk's terminating NUL.
@@ -148,7 +148,7 @@ static void output(const char *s)
 		if (line_length >= sizeof(line_buffer)) return;
 		line_buffer[line_length++] = *s;
 		if (*s++ == '\n') {
-#if CONSUMER_TSENS_REFERENCE
+#if CONSUMER_ADC5_MULTI_EVENTS
 			if (!protocol_record_write(line_buffer, line_length)) poweroff();
 #else
 			usize at = 0;
@@ -494,7 +494,7 @@ static void adc5_signed(const char *key, long value)
 static void adc5_end(void)
 {
 	adc5_append("\n");
-#if CONSUMER_TSENS_REFERENCE
+#if CONSUMER_ADC5_MULTI_EVENTS
 	if (!protocol_record_write(adc5_line, adc5_line_used)) adc5_output_failure();
 #else
 	usize at = 0;
@@ -2676,14 +2676,18 @@ __attribute__((noreturn)) void _start(void)
 	S5(40, "sysfs", "/sys", "sysfs", 0, 0);
 	console_fd = open_path("/dev/ttyMSM0", O_WRONLY);
 	if (console_fd < 0) console_fd = open_path("/dev/console", O_WRONLY);
-#if CONSUMER_TSENS_REFERENCE
+#if CONSUMER_ADC5_MULTI_EVENTS
 	/* A devkmsg write can otherwise silently return success at its rate limit. */
 	char devkmsg_mode[16];
 	long record_fd = open_path("/dev/kmsg", O_WRONLY);
 	if (record_fd < 0 ||
 	    read_file("/proc/sys/kernel/printk_devkmsg", devkmsg_mode, sizeof(devkmsg_mode)) != 3 ||
 	    !equal(devkmsg_mode, "on\n")) {
+#if CONSUMER_TSENS_REFERENCE
 		output("TB371FC_TSENS_REFERENCE_V1 FAIL\n");
+#else
+		output("TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\n");
+#endif
 		poweroff();
 	}
 	/* Retain the already-open UART descriptor and its existing activation. */

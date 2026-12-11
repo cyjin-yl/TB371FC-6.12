@@ -2182,6 +2182,27 @@ def expected_steps():
     return rows + [("mm-still-unknown", -6)] + batid + [("complete", 0)]
 
 
+def guest_marker_error(text, record_index, line, tail):
+    """Locate the first malformed marker without disclosing its text.
+
+    Line/tail identities cover the parser's UTF-8 segments without terminators.
+    The physical line is LF-based even when splitlines also sees other separators.
+    Compact bytes:digest pairs fit the existing 240-character failure summary
+    for the retained serial's 64 MiB limit.
+    """
+    physical_line, selected = 1, 0
+    for source_line in text.splitlines(keepends=True):
+        if MARKER in source_line:
+            if selected == record_index:
+                break
+            selected += 1
+        physical_line += source_line.count("\n")
+    raw_line, raw_tail = line.encode("utf-8"), tail.encode("utf-8")
+    return ("malformed or failing guest marker; "
+            f"physical_line={physical_line} record_index={record_index} "
+            f"line={len(raw_line)}:{sha(raw_line)} tail={len(raw_tail)}:{sha(raw_tail)}")
+
+
 def validate_log(text):
     rows = []
     for line in text.splitlines():
@@ -2189,7 +2210,8 @@ def validate_log(text):
             continue
         tail = line.split(MARKER, 1)[1]
         match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", tail)
-        require(match is not None, "malformed or failing guest marker")
+        if match is None:
+            raise ValueError(guest_marker_error(text, len(rows), line, tail))
         name, actual, expected = match.groups()
         require(int(actual) == int(expected), f"guest failed at {name}: {actual} != {expected}")
         rows.append((name, int(actual)))
@@ -4480,6 +4502,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
     if profile in TSENS_PROFILES:
         append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
+    if profile in ADC5_MULTI_PROFILES:
         # Submit whole printk records and hand earlycon over to the real console.
         append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
     if ufs_disk is not None:
