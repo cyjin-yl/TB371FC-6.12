@@ -6,6 +6,8 @@ import copy
 import io
 import json
 import os
+import re
+import subprocess
 import struct
 from pathlib import Path
 import tempfile
@@ -527,6 +529,664 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             result = json.loads((args.output / "run.json").read_text())
             self.assertFalse(result["guest_checks_completed"])
             self.assertIn("error", result["pdc_trace_artifact"])
+
+    def _llcc_serial(self):
+        extra = [f"{consumer.LLCC_MARKER}step={name} actual={value} expected={value}"
+                 for name, value in consumer.llcc_expected_steps()]
+        return self._pdc_serial() + "\n" + "\n".join(extra)
+
+    def _llcc_trace(self):
+        # Fixed v6.12.114 sm8250_data/programming fixture. Leaf intervals are
+        # independently listed, so a per-word-name bug cannot self-validate.
+        attr_leaves = ((0x21008, 0x10), (0x21030, 8), (0x21050, 0x20),
+                       (0x21078, 0x18), (0x210b0, 0x18), (0x210e0, 8), (0x210f0, 0x10))
+        def event(op, address, value):
+            if address == 0x0923000c:
+                name = "qcom-sm8250-llcc.bank0.3000c"
+            else:
+                offset = address - 0x09600000
+                if offset < 0x20000:
+                    leaf = offset & ~0xfff
+                elif offset in (0x21f00, 0x21f04):
+                    leaf = 0x21f00
+                elif offset == 0x30000:
+                    leaf = offset
+                else:
+                    leaf = next(start for start, size in attr_leaves if start <= offset < start + size)
+                name = f"qcom-sm8250-llcc.broadcast.{leaf:05x}"
+            return (f"memory_region_ops_{op} cpu 0 mr 0x1234 addr 0x{address:x} "
+                    f"value 0x{value:x} size 4 name '{name}'")
+        rows = [event("read", 0x0923000c, 0x40000000), event("read", 0x09630000, 0)]
+        # SID17 precedes22 in the mainline source; zero CAD writes are omitted.
+        table = ((1, 0x30000018), (2, 0x08000038), (6, 0x10000010), (10, 0x10000010),
+                 (11, 0x10000018), (12, 0x10000010), (13, 0x10000018), (15, 0x10000010),
+                 (16, 0x30000018), (17, 0x08000010), (22, 0x10000018), (23, 0x30000018),
+                 (24, 0x10000010), (28, 0x04000038), (30, 0x02000031), (31, 0x04000018))
+        retained = {1, 2, 11, 12, 15, 16, 17, 22, 23, 24, 28, 30}
+        pcb = 0
+        for sid, attr1 in table:
+            rows += [event("write", 0x09621004 + sid * 8, attr1),
+                     event("write", 0x09621000 + sid * 8, 3 if sid == 30 else 0x0fff0000),
+                     event("read", 0x09621f00, 0), event("read", 0x09621f04, pcb)]
+            if sid in retained:
+                pcb |= 1 << sid
+                rows.append(event("write", 0x09621f04, pcb))
+            if sid in (1, 13, 31):
+                rows += [event("write", 0x09600000 + sid * 0x1000, 3),
+                         event("write", 0x09600000 + sid * 0x1000, 2),
+                         event("read", 0x09600004 + sid * 0x1000, 2),
+                         event("read", 0x09600004 + sid * 0x1000, 1)]
+        return "\n".join(rows + ["qemu_system_shutdown_request reason=6"]) + "\n"
+
+    def _combined_llcc_trace(self):
+        return "\n".join(self._pdc_trace().splitlines()[:-1]) + "\n" + self._llcc_trace()
+
+    def test_llcc_preserves_old_counts_and_adds_independent_metadata_and_status(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            path.write_text(self._combined_llcc_trace())
+            result = consumer.validate_profile_run(self._llcc_serial(), consumer.LLCC_PROFILE, path)
+            self.assertEqual((result["checks"], result["observations"], result["metadata_request_checks"]),
+                             (184, 159, 25))
+            self.assertEqual((result["pdc_checks"], result["llcc_checks"]), (5, 5))
+            self.assertEqual(result["llcc_metadata_observations"], 4)
+            self.assertEqual([a["sid"] for a in result["llcc_mmio"]["activations"]], [1, 13, 31])
+            self.assertTrue(all(a["final_observed_status"] == 1 for a in result["llcc_mmio"]["activations"]))
+            self.assertEqual(result["llcc_mmio"]["final_programmed_pcb"], 0x51c39806)
+            self.assertFalse(result["llcc_mmio"]["hardware_version_known"])
+            self.assertFalse(result["llcc_mmio"]["shutdown_state_readback_performed"])
+            self.assertFalse(result["llcc_edac_driver_bound"])
+
+    def test_llcc_command_removes_only_its_blacklist_entry(self):
+        old = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.PDC_PROFILE,
+                               pdc_trace=Path("output/trace"))
+        new = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.LLCC_PROFILE,
+                               pdc_trace=Path("output/trace"))
+        expected = list(old)
+        at = expected.index("-append") + 1
+        expected[at] = expected[at].replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=")
+        expected += ["-global", "qcom-sm8250-llcc.enabled-reference=on"]
+        self.assertEqual(new, expected)
+        for profile in (consumer.PROFILE, consumer.COMPONENT_PROFILE, consumer.PDC_PROFILE):
+            cmd = consumer.command(Path("qemu"), Path("inputs"), profile=profile,
+                                   pdc_trace=Path("trace") if profile == consumer.PDC_PROFILE else None)
+            self.assertIn("qcom_llcc_driver_init", cmd[cmd.index("-append") + 1])
+            self.assertNotIn("qcom-sm8250-llcc.enabled-reference=on", cmd)
+
+    def test_llcc_zero_status_and_later_mutation_cannot_pass(self):
+        valid = self._llcc_trace()
+        active = "addr 0x9601004 value 0x1"
+        rows = valid.splitlines()
+        variants = [valid.replace(active, "addr 0x9601004 value 0x0"),
+                    valid.replace(active, "addr 0x9601004 value 0x2"),
+                    valid.replace("addr 0x9601000 value 0x3", "addr 0x9601000 value 0x5"),
+                    "\n".join(rows[:-1] + [rows[2], rows[-1]]) + "\n",
+                    "\n".join(rows[:-1] + [rows[-3].replace("_read ", "_write ").replace("0x961f004", "0x961f000"), rows[-1]]) + "\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                path.write_text(raw)
+                with self.subTest(raw=raw[-250:]), self.assertRaises(ValueError):
+                    consumer.validate_llcc_trace(path)
+
+    def test_llcc_source_order_globals_and_full_tail_are_required(self):
+        valid = self._llcc_trace()
+        rows = valid.splitlines()
+        first = next(i for i, line in enumerate(rows) if "addr 0x962108c " in line)
+        last = next(i for i, line in enumerate(rows[first:], first) if "addr 0x96210b4 " in line)
+        vendor_order = rows[:first] + rows[last:-1] + rows[first:last] + rows[-1:]
+        variants = ["\n".join(vendor_order) + "\n", valid.replace("0x30000018", "0x30010018", 1),
+                    valid.replace("addr 0x9621f00 value 0x0", "addr 0x9621f00 value 0x2", 1),
+                    valid.replace("addr 0x9621f04 value 0x2", "addr 0x9621f04 value 0x0", 1),
+                    "\n".join(rows[:-1]) + "\n", valid.replace("reason=6", "reason=4"),
+                    valid + rows[-1] + "\n", rows[-1] + "\n" + "\n".join(rows[:-1]) + "\n",
+                    valid.rstrip("\n"), valid + "qcom-sm8250-llcc: rejected read\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                path.write_text(raw)
+                with self.subTest(raw=raw[-120:]), self.assertRaises(ValueError):
+                    consumer.validate_llcc_trace(path)
+            path.write_text(valid)
+            with self.assertRaises(ValueError):
+                consumer.validate_llcc_trace(path, file_limit=len(valid))
+
+    def test_llcc_trace_domains_and_contiguous_leaf_names_are_checked(self):
+        self.assertEqual(consumer.llcc_trace_leaf(0x0962100c), "qcom-sm8250-llcc.broadcast.21008")
+        self.assertEqual(consumer.llcc_trace_leaf(0x09621014), "qcom-sm8250-llcc.broadcast.21008")
+        self.assertEqual(consumer.llcc_trace_leaf(0x09601004), "qcom-sm8250-llcc.broadcast.01000")
+        self.assertEqual(consumer.llcc_trace_leaf(0x09621f04), "qcom-sm8250-llcc.broadcast.21f00")
+        valid = self._llcc_trace()
+        variants = [valid.replace("broadcast.21008", "broadcast.2100c", 1),
+                    valid.replace("addr 0x9630000", "addr 0x9230000"),
+                    valid.replace("bank0.3000c", "broadcast.3000c"),
+                    valid.replace("name 'qcom-sm8250-llcc.bank0.3000c'", "name 'unassigned'"),
+                    valid.replace("cpu 0", "cpu -1", 1), valid.replace("size 4", "size 8", 1)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for raw in variants:
+                path.write_text(raw)
+                with self.subTest(raw=raw[:150]), self.assertRaises(ValueError):
+                    consumer.validate_llcc_trace(path)
+
+    def test_llcc_metadata_is_independent_and_strict(self):
+        valid = self._llcc_serial()
+        for changed in (valid.replace("llcc-of-node actual=1", "llcc-of-node actual=0"),
+                        valid.replace(consumer.LLCC_MARKER + "step=edac-child-parent", "wrong-prefix step=edac-child-parent"),
+                        valid + "\n" + consumer.LLCC_MARKER + "step=complete actual=0 expected=0",
+                        valid + "\n" + consumer.LLCC_MARKER + "FAIL"):
+            with self.assertRaises(ValueError):
+                consumer.validate_llcc_log(changed)
+
+    def test_llcc_missing_trace_after_pdc_validation_cannot_leave_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = self._run_fixture(Path(directory), self._llcc_serial())
+            build = json.loads((args.artifacts / "build.json").read_text())
+            build["profile"] = consumer.LLCC_PROFILE
+            (args.artifacts / "build.json").write_text(json.dumps(build))
+            for name in ("intc/qcom-pdc.c", "misc/qcom-sm8250-llcc.c", "misc/qcom-sm8250-llcc-data.inc"):
+                source = args.qemu_source / "hw" / name
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text("/* source identity fixture; never executed */\n")
+            with mock.patch.object(consumer, "validate_pdc_trace", return_value={}), self.assertRaises(OSError):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertFalse(record["guest_checks_completed"])
+            self.assertNotIn("llcc_mmio", record)
+
+    def test_llcc_dtb_requires_the_unchanged_five_resources(self):
+        pack = lambda *x: struct.pack(">" + "I" * len(x), *x)
+        bases = (0x09200000, 0x09280000, 0x09300000, 0x09380000, 0x09600000)
+        nodes = {"/": {}, "/soc@0": {}, consumer.LLCC_NODE: {
+            "compatible": b"qcom,sm8250-llcc\0",
+            "reg": b"".join(pack(0, base, 0, 0x50000) for base in bases),
+            "reg-names": b"llcc0_base\0llcc1_base\0llcc2_base\0llcc3_base\0llcc_broadcast_base\0"}}
+        strings = lambda raw: raw.rstrip(b"\0").decode().split("\0")
+        self.assertEqual(consumer.check_llcc_dtb(nodes, strings)["bank_bases"], list(bases[:4]))
+        variants = []
+        bad = copy.deepcopy(nodes); bad[consumer.LLCC_NODE]["interrupts"] = pack(0, 1, 4); variants.append(bad)
+        bad = copy.deepcopy(nodes); bad[consumer.LLCC_NODE]["reg"] = b"".join(pack(0, base, 0, 0x50000) for base in reversed(bases)); variants.append(bad)
+        bad = copy.deepcopy(nodes); bad["/soc@0"]["status"] = b"disabled\0"; variants.append(bad)
+        bad = copy.deepcopy(nodes); bad[consumer.LLCC_NODE + "/child"] = {}; variants.append(bad)
+        for bad in variants:
+            with self.assertRaises(ValueError):
+                consumer.check_llcc_dtb(bad, strings)
+
+    def _adc5_serial(self):
+        # Authored parser fixture only: no guest, sysfs or IRQ was executed.
+        marker = consumer.ADC5_MARKER
+        rows = []
+        def line(text):
+            rows.append(marker + text)
+        def check(name, value):
+            line(f"step={name} actual={value} expected={value}")
+        device = "/sys/devices/platform/soc@0/c440000.spmi/spmi-0/0-00/0-00:adc@3100/iio:device7"
+        parent = os.path.dirname(device)
+        node = "/sys/firmware/devicetree/base" + consumer.ADC5_NODE
+        metadata = {"iio-device": "iio:device7", "iio-name": "0-00:adc@3100",
+                    "iio-link": os.path.relpath(device, "/sys/bus/iio/devices"),
+                    "iio-of-node": os.path.relpath(node, device),
+                    "parent-driver": os.path.relpath("/sys/bus/platform/drivers/qcom-spmi-adc5", parent),
+                    "parent-of-node": os.path.relpath(node, parent),
+                    "ref0-attribute": "in_voltage_ref_gnd_input", "ref1-attribute": "in_voltage_vref_1p25_input",
+                    "ref0-label": "ref_gnd", "ref1-label": "vref_1p25"}
+        for key, value in metadata.items():
+            line(f"record=metadata key={key} value={value}")
+        check("iio-identity", 1)
+        check("reference-attributes", 1)
+        clock = 1000000000
+        counts = [0, 0, 0, 7, 0, 0, 0, 0]
+        def snapshot(phase, sample):
+            nonlocal clock
+            start = clock
+            clock += 1000
+            line(f"record=irq phase={phase} sample={sample} start_ns={start} end_ns={clock} "
+                 f"virq=173 hwirq=51380242 sid=0 periph=49 irq=0 apid=18 cpus=8 total={sum(counts)}")
+            for cpu, count in enumerate(counts):
+                line(f"record=irq-cpu phase={phase} sample={sample} cpu={cpu} count={count}")
+        snapshot("baseline", 0)
+        check("irq-identity", 1)
+        for sample in range(1, 11):
+            clock += 10000000
+            snapshot("baseline-quiet", sample)
+        check("baseline-quiet", 1)
+        for sequence, value in enumerate((0, 1250021)):
+            clock += 1000
+            line(f"record=conversion-begin seq={sequence} channel={sequence} mono_ns={clock}")
+            clock += 200000
+            raw = f"{value}\n".encode()
+            line(f"record=value seq={sequence} channel={sequence} mono_ns={clock} bytes={len(raw)} text_hex={raw.hex()}")
+            check(f"ref{sequence}-value", value)
+            counts[3] += 1
+            clock += 1000
+            snapshot(f"ref{sequence}-after", 0)
+            check(f"ref{sequence}-irq-delta", 1)
+        for sample in range(1, 11):
+            clock += 10000000
+            snapshot("final-quiet", sample)
+        check("final-quiet", 1)
+        check("complete", 0)
+        return self._llcc_serial() + "\n" + "\n".join(rows) + "\n"
+
+    def _adc5_trace(self, *, split=True, poll=False, data_before_finish=True):
+        # Mainline-shaped, synthetic trace used only to challenge validators.
+        rows = []
+        def event(op, address, value, label, cpu=1):
+            rows.append(f"memory_region_ops_{op} cpu {cpu} mr 0x1234 addr 0x{address:x} "
+                        f"value 0x{value:x} size 4 name 'qcom-spmi-pmic-arb/{label}'")
+        def tx(write, offset, data, cpu=1):
+            base, label = (0x0c720000, "chnls") if write else (0x0e600900, "obsrvr")
+            packed = bytes(data) + bytes((-len(data)) % 4)
+            if write:
+                for index in range(0, len(packed), 4):
+                    event("write", base + 0x10 + index, int.from_bytes(packed[index:index + 4], "little"), label, cpu)
+            command = (0 if write else 1 << 27) | offset << 4 | (len(data) - 1)
+            event("write", base, command, label, cpu)
+            event("read", base + 8, 0, label, cpu)
+            event("read", base + 8, 1, label, cpu)
+            if not write:
+                for index in range(0, len(packed), 4):
+                    event("read", base + 0x18 + index, int.from_bytes(packed[index:index + 4], "little"), label, cpu)
+        def gic(name, register, direction, value):
+            rows.append(f"{name} GICv3 {register} {direction} cpu 0x300 value 0x{value:x}")
+        event("read", 0x0c440948, 0x01003100, "core")
+        event("read", 0x0c40a748, 0, "cnfg")
+        event("write", 0x0c720100, 1, "chnls")
+        gic("gicv3_icc_ctlr_write", "ICC_CTLR", "write", 2 if split else 0)
+        tx(False, 0x11, [0, 0, 0])
+        tx(True, 0x11, [1, 1, 0])
+        tx(True, 0x16, [1])
+        tx(True, 0x14, [1])
+        tx(False, 0x15, [0])
+        tx(True, 0x14, [1, 1])
+        before = [0] * 6
+        for channel, code in ((0, 0), (1, 0x4b43)):
+            tx(False, 0x42, before)
+            tx(True, 0x42, [0x28, 0, channel, 0, 0x80, 0x80])
+            gic("gicv3_icc_iar1_read", "ICC_IAR1", "read", 513)
+            if split:
+                gic("gicv3_icc_eoir_write", "ICC_EOIR1", "write", 513)
+            event("read", 0x0e700000, 1 << 18, "intr", 3)
+            event("read", 0x0c720100, 1, "chnls", 3)
+            event("read", 0x0c720104, 1, "chnls", 3)
+            event("write", 0x0c720108, 1, "chnls", 3)
+            tx(True, 0x14, [1], cpu=3)
+            def finish():
+                if split:
+                    gic("gicv3_icc_dir_write", "ICC_DIR", "write", 513)
+                else:
+                    gic("gicv3_icc_eoir_write", "ICC_EOIR1", "write", 513)
+            if not data_before_finish:
+                finish()
+            if poll:
+                tx(False, 8, [1], cpu=5)
+            tx(False, 0x50, [code & 0xff], cpu=5)
+            tx(False, 0x51, [code >> 8], cpu=5)
+            if data_before_finish:
+                finish()
+            before = [0x28, 0, channel, 0, 0x80, 0]
+        return "\n".join(rows + ["qemu_system_shutdown_request reason=6"]) + "\n"
+
+    def _adc5_accept(self, directory, trace=None, serial=None):
+        path = Path(directory) / "adc5-trace"
+        path.write_text(self._adc5_trace() if trace is None else trace)
+        observed = consumer.validate_adc5_log(self._adc5_serial() if serial is None else serial)
+        return consumer.validate_adc5_trace(path, observed)
+
+    def test_adc5_directory_open_uses_target_aarch64_flags(self):
+        # Exercise the actual portable directory-open function with an open_path
+        # stub. This never opens sysfs, invokes guest code, or uses host O_* ABI.
+        # Independent oracle: Linux v6.12.114 arch/arm64/include/uapi/asm/fcntl.h
+        # SHA256 6d43602d5db08d4f4acda256ba09009c43b9d93b9283ad9dd75ce7c9dd2b6864.
+        source = (consumer.HERE / "mm8013_ktz_consumer_init.c").read_text()
+        body = re.search(r"static long adc5_dir_open\([^)]*\)\n\{.*?^\}", source, re.M | re.S)
+        self.assertIsNotNone(body)
+        definitions = "\n".join(re.findall(r"^#define ADC5_ARM64_O_[A-Z_]+[^\n]*", source, re.M))
+        portable = """
+#include <string.h>
+#define O_RDONLY 0
+struct adc5_directory { long fd; unsigned long at, used; unsigned reads; };
+static long captured_flags;
+static const char *captured_path;
+static long open_path(const char *path, long flags)
+{
+    captured_path = path;
+    captured_flags = flags;
+    return 41;
+}
+""" + definitions + "\n" + body.group(0) + """
+int main(void)
+{
+    struct adc5_directory dir = { -1, 9, 11, 3 };
+    if (adc5_dir_open(&dir, "/sys/bus/iio/devices") != 41) return 1;
+    if (strcmp(captured_path, "/sys/bus/iio/devices")) return 2;
+    /* AArch64 DIRECTORY=040000, DIRECT=0200000, CLOEXEC=02000000. */
+    if (captured_flags != (040000 | 02000000)) return 3;
+    if (captured_flags & 0200000) return 4;
+    if (dir.fd != 41 || dir.at || dir.used || dir.reads) return 5;
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path, binary = Path(directory) / "directory-abi.c", Path(directory) / "directory-abi"
+            source_path.write_text(portable)
+            compiled = subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                       str(source_path), "-o", str(binary)], capture_output=True, timeout=30)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr.decode(errors="replace"))
+            result = subprocess.run([str(binary)], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 0, "directory open must use AArch64 DIRECTORY, never DIRECT")
+
+    def test_adc5_serial_keeps_dynamic_iio_irq_and_per_conversion_counts(self):
+        result = consumer.validate_adc5_log(self._adc5_serial())
+        self.assertEqual(result["linux_virq"], 173)
+        self.assertEqual(result["metadata"]["iio-device"], "iio:device7")
+        self.assertEqual(len(result["irq_snapshots"]), 23)
+        self.assertEqual([item["value"] for item in result["conversions"]], [0, 1250021])
+        self.assertEqual([item["irq_delta"] for item in result["conversions"]], [1, 1])
+        self.assertFalse(result["physical_samples_obtained"])
+        self.assertFalse(result["permanent_quiescence_proven"])
+
+    def test_adc5_both_eoi_modes_and_cross_cpu_data_interleaving_are_supported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for split in (False, True):
+                for data_before in (False, True):
+                    with self.subTest(split=split, data_before=data_before):
+                        result = self._adc5_accept(directory, self._adc5_trace(split=split, data_before_finish=data_before))
+                        self.assertEqual([c["reference_code"] for c in result["conversions"]], [0, 0x4b43])
+                        self.assertTrue(result["spmi_pdc_gic_reference_delivery_observed"])
+                        self.assertFalse(result["polling_fallback_accepted"])
+                        for item in result["conversions"]:
+                            self.assertEqual((item["gic"]["cpu"], item["gic"]["affinity"]), (3, 0x300))
+                            self.assertEqual(item["gic"]["mode"], int(split))
+                            self.assertLess(item["access_enable_read_line"], item["pending_line"])
+
+    def test_adc5_full_profile_requires_all_old_consumers_and_new_trace(self):
+        trace = "\n".join(self._combined_llcc_trace().splitlines()[:-1]) + "\n" + self._adc5_trace()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            path.write_text(trace)
+            result = consumer.validate_profile_run(self._adc5_serial(), consumer.ADC5_PROFILE, path)
+            self.assertEqual((result["checks"], result["pdc_checks"], result["llcc_checks"]), (184, 5, 5))
+            self.assertEqual(result["adc5_events"]["checks"], 10)
+            path.write_text(self._combined_llcc_trace())
+            with self.assertRaises(ValueError):
+                consumer.validate_profile_run(self._adc5_serial(), consumer.ADC5_PROFILE, path)
+
+    def test_adc5_correct_values_and_irq_totals_do_not_accept_polling_fallback(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "STATUS1"):
+            self._adc5_accept(directory, self._adc5_trace(poll=True))
+
+    def test_adc5_identity_counter_and_quiet_corruption_is_rejected(self):
+        valid = self._adc5_serial()
+        variants = [valid.replace("iio:device7", "iio:device0", 1),
+                    valid.replace("pmic@0/adc@3100", "pmic@2/adc@3100", 1),
+                    valid.replace("qcom-spmi-adc5", "another-driver", 1),
+                    valid.replace("in_voltage_ref_gnd_input", "in_voltage0_ref_gnd_input", 1),
+                    valid.replace("hwirq=51380242", "hwirq=51380243", 1),
+                    valid.replace("virq=173", "virq=174", 1),
+                    valid.replace("phase=ref0-after sample=0 cpu=3 count=8", "phase=ref0-after sample=0 cpu=3 count=9"),
+                    valid.replace("phase=final-quiet sample=10 cpu=3 count=9", "phase=final-quiet sample=10 cpu=3 count=10"),
+                    valid.replace("count=7", "count=4294967296", 1),
+                    valid.replace("text_hex=313235303032310a", "text_hex=313235303030300a"),
+                    valid + consumer.ADC5_MARKER + "step=complete actual=0 expected=0\n",
+                    valid + consumer.ADC5_MARKER + "FAIL\n"]
+        for raw in variants:
+            with self.subTest(change=raw[-100:]), self.assertRaises(ValueError):
+                consumer.validate_adc5_log(raw)
+        lines = valid.splitlines()
+        removed = next(i for i, line in enumerate(lines) if "phase=baseline-quiet sample=3 cpu=5 " in line)
+        with self.assertRaises(ValueError):
+            consumer.validate_adc5_log("\n".join(lines[:removed] + lines[removed + 1:]))
+
+    def test_adc5_two_total_increments_cannot_replace_two_separate_increments(self):
+        raw = self._adc5_serial()
+        lines = []
+        for line in raw.splitlines():
+            if "record=irq phase=ref0-after " in line:
+                line = line.replace("total=8", "total=7")
+            if "record=irq-cpu phase=ref0-after sample=0 cpu=3 " in line:
+                line = line.replace("count=8", "count=7")
+            lines.append(line)
+        with self.assertRaisesRegex(ValueError, "independently"):
+            consumer.validate_adc5_log("\n".join(lines))
+
+    def test_adc5_aggregate_access_pending_and_two_layer_ack_are_all_required(self):
+        valid = self._adc5_trace()
+        snippets = ("addr 0xe700000 value 0x40000", "addr 0xc720100 value 0x1", "addr 0xc720104 value 0x1",
+                    "addr 0xc720108 value 0x1")
+        variants = []
+        for snippet in snippets:
+            rows = valid.splitlines()
+            index = next(i for i, row in enumerate(rows) if snippet in row and "cpu 3 " in row)
+            variants.append("\n".join(rows[:index] + rows[index + 1:]) + "\n")
+        variants += [valid.replace("addr 0xc720108 value 0x1", "addr 0xc720108 value 0x0", 1),
+                     valid.replace("addr 0xe700000 value 0x40000", "addr 0xe700000 value 0x80000", 1)]
+        with tempfile.TemporaryDirectory() as directory:
+            for raw in variants:
+                with self.subTest(snippet=raw[-120:]), self.assertRaises(ValueError):
+                    self._adc5_accept(directory, raw)
+
+    def test_adc5_gic_mode_affinity_and_lifecycle_cannot_be_faked_by_eoi(self):
+        valid = self._adc5_trace()
+        variants = [valid.replace("gicv3_icc_dir_write GICv3 ICC_DIR write cpu 0x300 value 0x201\n", "", 1),
+                    valid.replace("gicv3_icc_ctlr_write GICv3 ICC_CTLR write cpu 0x300 value 0x2\n", ""),
+                    valid.replace("GICv3 ICC_DIR write cpu 0x300", "GICv3 ICC_DIR write cpu 0x200", 1),
+                    valid.replace("cpu 0x300", "cpu 0x3"),
+                    valid.replace("gicv3_icc_iar1_read GICv3", "GICv3", 1),
+                    valid.replace("ICC_EOIR1", "ICC_EOIR0", 1),
+                    valid.replace("value 0x201", "value 0x202", 1)]
+        with tempfile.TemporaryDirectory() as directory:
+            for raw in variants:
+                with self.subTest(raw=raw[:100]), self.assertRaises(ValueError):
+                    self._adc5_accept(directory, raw)
+            # Valid trace but the counter increment was attributed to another CPU.
+            serial = self._adc5_serial().replace("cpu=3", "cpu=99").replace("cpu=4", "cpu=3").replace("cpu=99", "cpu=4")
+            # Keep online-header order canonical while changing counter delivery CPU.
+            rows = serial.splitlines()
+            for i in range(len(rows) - 1):
+                if "record=irq-cpu" in rows[i] and "cpu=4 " in rows[i] and "cpu=3 " in rows[i + 1]:
+                    rows[i], rows[i + 1] = rows[i + 1], rows[i]
+            with self.assertRaisesRegex(ValueError, "CPU delta"):
+                self._adc5_accept(directory, valid, "\n".join(rows))
+
+    def test_adc5_success_status_data_order_and_target_domain_are_required(self):
+        valid = self._adc5_trace()
+        variants = [valid.replace("addr 0xc720008 value 0x1", "addr 0xc720008 value 0x3", 1),
+                    valid.replace("addr 0xe600908 value 0x1", "addr 0xe600908 value 0x9", 1),
+                    valid.replace("addr 0xe600918 value 0x43", "addr 0xe600918 value 0x42", 1),
+                    valid.replace("name 'qcom-spmi-pmic-arb/obsrvr'", "name 'qcom-spmi-pmic-arb/chnls'", 1),
+                    valid.replace("addr 0xc440948 value 0x1003100", "addr 0xc440948 value 0x1003200"),
+                    valid.replace("addr 0xc40a748 value 0x0", "addr 0xc40a748 value 0x1"),
+                    valid.replace("addr 0xe600900 value 0x8000500", "addr 0xe600900 value 0x8000510", 1),
+                    valid.replace("cpu 5 mr", "cpu -1 mr", 1)]
+        with tempfile.TemporaryDirectory() as directory:
+            for raw in variants:
+                with self.subTest(raw=raw[:100]), self.assertRaises(ValueError):
+                    self._adc5_accept(directory, raw)
+
+    def test_adc5_whole_trace_tail_and_late_mutation_are_required(self):
+        valid = self._adc5_trace()
+        rows = valid.splitlines()
+        variants = ["\n".join(rows[:-1]) + "\n", valid.rstrip("\n"), valid + rows[-1] + "\n",
+                    valid.replace("reason=6", "reason=4"), rows[-1] + "\n" + "\n".join(rows[:-1]) + "\n",
+                    valid + "qcom-spmi-adc5: rejected write\n",
+                    "\n".join(rows[:-1] + ["memory_region_ops_write cpu 3 mr 0x1234 addr 0xc720108 value 0x1 size 4 name 'qcom-spmi-pmic-arb/chnls'", rows[-1]]) + "\n",
+                    "\n".join(rows[:-1] + ["memory_region_ops_write cpu 1 mr 0x1234 addr 0xc720010 value 0x1 size 4 name 'qcom-spmi-pmic-arb/chnls'", rows[-1]]) + "\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            for raw in variants:
+                with self.subTest(raw=raw[-120:]), self.assertRaises(ValueError):
+                    self._adc5_accept(directory, raw)
+            path = Path(directory) / "trace"
+            path.write_text(valid)
+            with self.assertRaises(ValueError):
+                consumer.validate_adc5_trace(path, consumer.validate_adc5_log(self._adc5_serial()), file_limit=len(valid))
+
+    def test_adc5_command_adds_only_existing_trace_events_to_llcc_profile(self):
+        old = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.LLCC_PROFILE, pdc_trace=Path("trace"))
+        new = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_PROFILE, pdc_trace=Path("trace"))
+        expected = list(old)
+        expected[expected.index("-d") + 1] += ",trace:gicv3_icc_ctlr_write,trace:gicv3_icc_iar1_read,trace:gicv3_icc_eoir_write,trace:gicv3_icc_dir_write"
+        self.assertEqual(new, expected)
+        self.assertIn("tcg,thread=single", new)
+        self.assertIn("stdio", new)
+        self.assertNotIn("-qtest", new)
+
+    def test_adc5_dt_requires_source_labels_irq_and_unchanged_scaling(self):
+        nodes = {"/": {}}
+        parts = consumer.ADC5_NODE.strip("/").split("/")
+        for i in range(1, len(parts) + 1):
+            nodes["/" + "/".join(parts[:i])] = {}
+        nodes[consumer.ADC5_NODE] = {"compatible": b"qcom,spmi-adc5\0", "reg": struct.pack(">I", 0x3100),
+            "#address-cells": struct.pack(">I", 1), "#size-cells": struct.pack(">I", 0),
+            "#io-channel-cells": struct.pack(">I", 1), "interrupts": struct.pack(">4I", 0, 0x31, 0, 1),
+            "phandle": struct.pack(">I", 0x102)}
+        for channel, label in ((0, "ref_gnd"), (1, "vref_1p25")):
+            nodes[consumer.ADC5_NODE + "/channel@" + str(channel)] = {"reg": struct.pack(">I", channel),
+                "qcom,pre-scaling": struct.pack(">2I", 1, 1), "label": label.encode() + b"\0"}
+        strings = lambda raw: raw.decode().strip("\0").split("\0")
+        self.assertEqual(consumer.check_adc5_dtb(nodes, strings)["channels"], [0, 1])
+        for node, key, value in ((consumer.ADC5_NODE, "interrupts", struct.pack(">4I", 2, 0x31, 0, 1)),
+                                 (consumer.ADC5_NODE + "/channel@0", "qcom,pre-scaling", struct.pack(">2I", 1, 3)),
+                                 (consumer.ADC5_NODE + "/channel@1", "label", b"incorrect\0")):
+            changed = copy.deepcopy(nodes)
+            changed[node][key] = value
+            with self.assertRaises(ValueError):
+                consumer.check_adc5_dtb(changed, strings)
+
+    def test_adc5_each_quiet_gap_and_check_placement_are_required(self):
+        valid = self._adc5_serial()
+        # The total quiet duration is unchanged; just one per-sample gap is lost.
+        changed = valid.replace("phase=baseline-quiet sample=1 start_ns=1010001000",
+                                "phase=baseline-quiet sample=1 start_ns=1000001000")
+        self.assertNotEqual(changed, valid)
+        with self.assertRaisesRegex(ValueError, "10ms"):
+            consumer.validate_adc5_log(changed)
+        rows = valid.splitlines()
+        index = next(i for i, row in enumerate(rows) if "step=ref0-irq-delta " in row)
+        check = rows.pop(index)
+        begin = next(i for i, row in enumerate(rows) if "record=conversion-begin seq=1 " in row)
+        rows.insert(begin + 1, check)
+        with self.assertRaisesRegex(ValueError, "ordering"):
+            consumer.validate_adc5_log("\n".join(rows))
+
+    def test_joint_domains_receive_one_identical_immutable_trace_snapshot(self):
+        raw = ("\n".join(self._combined_llcc_trace().splitlines()[:-1]) + "\n" + self._adc5_trace()).encode()
+        # A second hypothetical read would have different bytes but equivalent
+        # device events. It must never be selected by another domain parser.
+        other = raw.replace(b"mr 0x1234", b"mr 0x9999", 1)
+        with mock.patch.object(consumer, "read_pdc_trace", side_effect=[
+                (raw, consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES)),
+                (other, consumer.observation_identity(other, consumer.PDC_TRACE_MAX_BYTES))]) as reads:
+            result = consumer.validate_profile_run(self._adc5_serial(), consumer.ADC5_PROFILE, Path("unused-trace-path"))
+        self.assertEqual(reads.call_count, 1)
+        for domain in ("pdc_mmio", "llcc_mmio", "adc5_event_trace"):
+            self.assertEqual(result[domain]["trace"]["sha256"], consumer.sha(raw))
+        with self.assertRaisesRegex(ValueError, "immutable"):
+            consumer.qualified_trace_snapshot(None, snapshot=bytearray(raw))
+
+    def test_no_domain_accepts_unrelated_events_after_shutdown(self):
+        suffix = ("memory_region_ops_write cpu 0 mr 0x1234 addr 0xa90000 value 0x1 size 4 "
+                  "name 'unrelated-guest-mmio'\n")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trace"
+            for validator, raw in ((consumer.validate_pdc_trace, self._pdc_trace()),
+                                   (consumer.validate_llcc_trace, self._llcc_trace())):
+                path.write_text(raw + suffix)
+                with self.subTest(domain=validator.__name__), self.assertRaisesRegex(ValueError, "terminal"):
+                    validator(path)
+            path.write_text(self._adc5_trace() + suffix)
+            with self.assertRaisesRegex(ValueError, "terminal"):
+                consumer.validate_adc5_trace(path, consumer.validate_adc5_log(self._adc5_serial()))
+
+    def _llcc_observation_fixture(self, root):
+        args = self._run_fixture(root, self._llcc_serial())
+        build = json.loads((args.artifacts / "build.json").read_text())
+        build["profile"] = consumer.LLCC_PROFILE
+        (args.artifacts / "build.json").write_text(json.dumps(build))
+        for name in ("intc/qcom-pdc.c", "misc/qcom-sm8250-llcc.c", "misc/qcom-sm8250-llcc-data.inc"):
+            path = args.qemu_source / "hw" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("/* source-identity fixture; no QEMU is executed */\n")
+        prior = consumer.subprocess.run.side_effect
+        def with_trace(argv, stdout, **kwargs):
+            (args.output / "pdc-mmio.log").write_text(self._combined_llcc_trace())
+            return prior(argv, stdout=stdout, **kwargs)
+        return args, with_trace
+
+    def test_honest_run_qualifies_snapshot_hashes_then_verifies_retained_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args, simulate = self._llcc_observation_fixture(Path(directory))
+            with mock.patch.object(consumer.subprocess, "run", side_effect=simulate), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertTrue(record["guest_checks_completed"])
+            self.assertTrue(record["observation_artifacts_verified_unchanged"])
+            self.assertNotIn("failure_observation_artifacts", record)
+            self.assertEqual(record["serial"]["sha256"], consumer.sha(self._llcc_serial().encode()))
+            expected = consumer.sha(self._combined_llcc_trace().encode())
+            for ident in (record["pdc_trace_artifact"], record["observation_snapshot_identities"]["trace"],
+                          record["pdc_mmio"]["trace"], record["llcc_mmio"]["trace"]):
+                self.assertEqual(ident["sha256"], expected)
+
+    def _reject_changed_retained_observation(self, name, remove):
+        with tempfile.TemporaryDirectory() as directory:
+            args, simulate = self._llcc_observation_fixture(Path(directory))
+            original_validate = consumer.validate_profile_run
+            target = args.output / ("serial.log" if name == "serial" else "pdc-mmio.log")
+            def change_after_validation(*positional, **keywords):
+                result = original_validate(*positional, **keywords)
+                if remove:
+                    target.unlink()
+                else:
+                    target.write_bytes(b"different retained artifact\n")
+                return result
+            with mock.patch.object(consumer.subprocess, "run", side_effect=simulate), \
+                    mock.patch.object(consumer, "validate_profile_run", side_effect=change_after_validation), \
+                    self.assertRaises((OSError, ValueError)):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "run.json").read_text())
+            self.assertFalse(record["guest_checks_completed"])
+            self.assertNotIn("observation_artifacts_verified_unchanged", record)
+            for key in ("checks", "pdc_checks", "llcc_checks", "pdc_mmio", "llcc_mmio", "adc5_events"):
+                self.assertNotIn(key, record)
+            captured = record["observation_snapshot_identities"][name]
+            expected = self._llcc_serial().encode() if name == "serial" else self._combined_llcc_trace().encode()
+            self.assertEqual(captured["sha256"], consumer.sha(expected))
+            diagnostic = record["failure_observation_artifacts"][name]
+            self.assertFalse(diagnostic["qualified"])
+            if remove:
+                self.assertIn("error", diagnostic)
+            else:
+                self.assertNotEqual(diagnostic["sha256"], captured["sha256"])
+
+    def test_receipt_time_changed_serial_cannot_leave_a_guest_pass(self):
+        self._reject_changed_retained_observation("serial", False)
+
+    def test_receipt_time_missing_serial_cannot_leave_a_guest_pass(self):
+        self._reject_changed_retained_observation("serial", True)
+
+    def test_receipt_time_changed_trace_cannot_leave_a_guest_pass(self):
+        self._reject_changed_retained_observation("trace", False)
+
+    def test_receipt_time_missing_trace_cannot_leave_a_guest_pass(self):
+        self._reject_changed_retained_observation("trace", True)
+
+    def test_observation_snapshot_requires_regular_nofollow_bounded_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "log"
+            path.write_bytes(b"example\n")
+            raw, ident = consumer.read_observation_snapshot(path, 64, "fixture")
+            self.assertEqual(raw, b"example\n")
+            self.assertEqual(ident["sha256"], consumer.sha(raw))
+            link = Path(directory) / "link"
+            link.symlink_to(path)
+            with self.assertRaises(OSError):
+                consumer.read_observation_snapshot(link, 64, "fixture")
+            with self.assertRaises(ValueError):
+                consumer.read_observation_snapshot(path, 3, "fixture")
+            with self.assertRaises((OSError, ValueError)):
+                consumer.read_observation_snapshot(Path(directory), 64, "fixture")
 
     def _pdc_nodes(self):
         pack = lambda *x: struct.pack(">" + "I" * len(x), *x)
