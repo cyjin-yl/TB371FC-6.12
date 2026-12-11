@@ -39,6 +39,11 @@ PID1 在任何 I2C 或 brightness 写入前检查专用 QEMU DT 身份与内核 
 有界链接观察与 MMIO trace 验收，不改变这里两个历史 profile 或其 184 项序列。
 第四个 `build --llcc-reference` profile 在该基础上消费 LLCC 控制初始化，见
 [PDC + LLCC consumer](README-mm8013-ktz-pdc-llcc-consumer.md)，旧三个 profile 保持。
+第五个 `build --adc5-events` profile 在 LLCC 基础上，通过真实 IIO driver 请求两次
+参考 ADC5 转换，并核对独立 IRQ 计数、SPMI 两层 ACK 与 GIC 生命周期，见
+[PDC + LLCC + ADC5 events consumer](README-mm8013-ktz-pdc-llcc-adc5-consumer.md)。
+它拒绝 STATUS1 轮询或 100 ms 超时回退冒充 IRQ；前四个 profile 的硬件与运行参数保持，
+共享日志门一并收紧快照与终点要求。
 
 ## 可复现构建
 
@@ -180,9 +185,20 @@ guard 不会改变实际执行内容。QEMU 先复制为 run 私有目录中的 
 后者是 18 条 unknown-register 编号、6 条 brightness request 和 1 条 completion marker，
 不单独读取 guest/硬件状态。receipt 分别记录 `observations` 与
 `metadata_request_checks`，不把 25 条 marker 称为实际观测。
+
+所有 profile 的成功运行现在对 serial 使用一次有界、regular/no-follow 文件快照；
+PDC/LLCC/ADC profile 的各域验收同时共用一份不可变 trace bytes，qualified 摘要也由
+这份字节导出。保留的命名 raw 文件在封存前另行与已验快照比较；缺失或改变即失败，
+这次重读不能替换已验字节。各域结果先保留在局部变量，全部证据门通过后才写入 success
+report；失败时的文件摘要明确为 diagnostic、`qualified:false`，不会留下184/域pass。
+trace 必须以唯一的 `qemu_system_shutdown_request reason=6` 行结束；不接受其后追加
+其他设备域MMIO、guest事件或未列明的teardown。此共享验收收紧不改变旧profile参数、
+DT或PID1编译结果，历史运行回执仍属于各自固定source与原件。
+
 不把生成的 Image、initramfs、DTB、日志、receipt 或 private dump 加入代码仓库。
 [CI](../../../../.github/workflows/mm8013-ktz-consumer.yml) 只执行拒绝错误结果的单元测试和
-main、component、PDC legacy、PDC + LLCC 四种输入构建；CI 构建通过不表示已完成 QEMU guest 检查。
+main、component、PDC legacy、PDC + LLCC、PDC + LLCC + ADC5 events 五种输入构建；
+CI 构建通过不表示已完成 QEMU guest 检查。
 
 ## 尚未覆盖的边界
 

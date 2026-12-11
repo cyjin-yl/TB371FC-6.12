@@ -16,6 +16,7 @@ import importlib.util
 import json
 import lzma
 import os
+import posixpath
 from pathlib import Path
 import re
 import resource
@@ -50,9 +51,20 @@ LLCC_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-qemu-6.12.dts"
 LLCC_NODE = "/soc@0/system-cache-controller@9200000"
 LLCC_MARKER = "TB371FC_LLCC_REFERENCE_V1 "
 LLCC_SOURCE_SHA = "e7207a9dc7d2c545a4ebfc9e2987ab0a4b4b00fa48a613f00b06fe43c66aa2c3"
-PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE)
+ADC5_PROFILE = "mm8013-ktz-pdc-llcc-adc5-events-v1"
+ADC5_MODEL = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 events QEMU consumer v1"
+ADC5_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-qemu-6.12.dts"
+ADC5_NODE = "/soc@0/spmi@c440000/pmic@0/adc@3100"
+ADC5_MARKER = "TB371FC_ADC5_EVENTS_V1 "
+ADC5_HWIRQ = 0x03100012
+ADC5_SOURCE_SHA = "213b1985ddf16b89bf2eb968f9e7f7ccdcfe32f834f6d3c50356cb0ddec82281"
+ADC5_GIC_TRACE = ("gicv3_icc_ctlr_write", "gicv3_icc_iar1_read",
+                  "gicv3_icc_eoir_write", "gicv3_icc_dir_write")
+PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE, ADC5_PROFILE)
+LLCC_PROFILES = (LLCC_PROFILE, ADC5_PROFILE)
 PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL,
-                  PDC_PROFILE: PDC_MODEL, LLCC_PROFILE: LLCC_MODEL}
+                  PDC_PROFILE: PDC_MODEL, LLCC_PROFILE: LLCC_MODEL,
+                  ADC5_PROFILE: ADC5_MODEL}
 # Linux v6.12.114 drivers/soc/qcom/llcc-qcom.c sm8250_data (whole-file SHA above).
 # Primary source: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/soc/qcom/llcc-qcom.c?h=v6.12.114
 # sid, max_cap KiB, priority, fixed_size, bonus_ways, res_ways, cache_mode,
@@ -475,8 +487,10 @@ def check_dtb(path, baseline=None, expected_profile=None):
             "typec_qualified": False, "default_board_profile_qualified": False}
     if pdc_contract is not None:
         result["pdc_reference"] = pdc_contract
-    if profile == LLCC_PROFILE:
+    if profile in LLCC_PROFILES:
         result["llcc_reference"] = check_llcc_dtb(nodes, strings)
+    if profile == ADC5_PROFILE:
+        result["adc5_events_reference"] = check_adc5_dtb(nodes, strings)
     return result
 
 
@@ -497,15 +511,40 @@ def check_llcc_dtb(nodes, strings):
             "physical_bank_count_measured": False, "hardware_version_known": False}
 
 
+def check_adc5_dtb(nodes, strings):
+    require(ADC5_NODE in nodes and effective_status(nodes, ADC5_NODE) == "enabled",
+            "ADC5 target must remain enabled")
+    props = nodes[ADC5_NODE]
+    required = {"compatible", "reg", "#address-cells", "#size-cells", "#io-channel-cells",
+                "interrupts", "phandle"}
+    require(set(props) == required, "ADC5 target property inventory differs")
+    require(strings(props["compatible"]) == ["qcom,spmi-adc5"] and
+            props["reg"] == struct.pack(">I", 0x3100) and
+            props["interrupts"] == struct.pack(">4I", 0, 0x31, 0, 1),
+            "ADC5 SID0/peripheral0x31/rising-edge IRQ contract differs")
+    require(props["#address-cells"] == props["#io-channel-cells"] == struct.pack(">I", 1) and
+            props["#size-cells"] == struct.pack(">I", 0), "ADC5 address/channel cells differ")
+    for channel, label in ((0, "ref_gnd"), (1, "vref_1p25")):
+        node = ADC5_NODE + "/channel@" + str(channel)
+        require(nodes.get(node) == {"reg": struct.pack(">I", channel),
+                                   "qcom,pre-scaling": struct.pack(">2I", 1, 1),
+                                   "label": label.encode() + b"\0"},
+                "ADC5 reference channel properties differ")
+    return {"node": ADC5_NODE, "sid": 0, "peripheral": 0x31, "irq_bit": 0,
+            "irq_trigger": "rising", "channels": [0, 1], "prescaling": [1, 1],
+            "apids_are_model_reference_mapping": True, "physical_adc_samples_verified": False}
+
+
 def build(args):
     out = output_dir(args.output)
     pdc_legacy = getattr(args, "pdc_legacy", False)
     llcc_reference = getattr(args, "llcc_reference", False)
-    require(sum(bool(x) for x in (pdc_legacy, llcc_reference, args.component_only)) <= 1,
+    adc5_events = getattr(args, "adc5_events", False)
+    require(sum(bool(x) for x in (pdc_legacy, llcc_reference, adc5_events, args.component_only)) <= 1,
             "explicit consumer profiles are exclusive")
-    profile = LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
+    profile = ADC5_PROFILE if adc5_events else LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
     model = PROFILE_MODELS[profile]
-    dts = LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
+    dts = ADC5_DTS if adc5_events else LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
     record = {"profile": profile, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": []}
     def run(name, command, env=None):
@@ -534,7 +573,8 @@ def build(args):
                 b"devm_regulator_get_enable_optional" in ktz, "sealed KTZ module lacks the genuine supplier path")
         require(len(expected_modules) == 15, "unexpected sealed module cohort")
         run("compile-init", [args.cc, *args.cc_arg, *(["-DCONSUMER_PDC_LEGACY=1"] if profile in PDC_PROFILES else []),
-                             *(["-DCONSUMER_LLCC_REFERENCE=1"] if llcc_reference else []),
+                             *(["-DCONSUMER_LLCC_REFERENCE=1"] if profile in LLCC_PROFILES else []),
+                             *(["-DCONSUMER_ADC5_EVENTS=1"] if adc5_events else []),
                              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
                              f'-DCONSUMER_PROFILE="{profile}"', f'-DCONSUMER_MODEL="{model}"',
                              "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-pie",
@@ -649,27 +689,58 @@ def validate_pdc_log(text):
 
 
 def read_pdc_trace(path):
-    """Bound reads and describe the whole trace, including a failed run's log."""
+    """Read one immutable bounded snapshot; domain validators share these bytes."""
+    return read_observation_snapshot(path, PDC_TRACE_MAX_BYTES, "PDC trace")
+
+
+def observation_identity(raw, maximum):
+    require(type(raw) is bytes, "observation snapshot must be immutable bytes")
+    return {"sha256": sha(raw), "bytes": len(raw),
+            "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
+            "ends_with_newline": raw.endswith(b"\n"), "max_bytes": maximum}
+
+
+def read_observation_snapshot(path, maximum, label):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
-        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "PDC trace must be a regular file")
-        raw = stream.read(PDC_TRACE_MAX_BYTES + 1)
-    require(len(raw) <= PDC_TRACE_MAX_BYTES, "PDC trace exceeds the file budget")
-    return raw, {"sha256": sha(raw), "bytes": len(raw),
-                 "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
-                 "ends_with_newline": raw.endswith(b"\n"), "max_bytes": PDC_TRACE_MAX_BYTES}
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode), label + " must be a regular file")
+        require(0 <= before.st_size <= maximum, label + " exceeds the file budget")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, name) == getattr(after, name) for name in fields) and len(raw) == after.st_size,
+            label + " changed while its snapshot was read")
+    require(len(raw) <= maximum, label + " exceeds the file budget")
+    return raw, observation_identity(raw, maximum)
 
 
-def validate_pdc_trace(path, file_limit=None):
+def verify_retained_observation(path, snapshot, maximum, label):
+    """A second read can only reject change, never replace qualified bytes."""
+    current, _ = read_observation_snapshot(path, maximum, label)
+    require(current == snapshot, label + " retained artifact changed after snapshot validation")
+
+
+def qualified_trace_snapshot(path, file_limit=None, snapshot=None):
+    raw = read_pdc_trace(path)[0] if snapshot is None else snapshot
+    require(type(raw) is bytes, "trace snapshot must be immutable bytes")
+    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
+    require(0 < len(raw) < limit and raw.endswith(b"\n"), "trace missing, truncated or size-limited")
+    lines = raw.decode("utf-8", errors="strict").splitlines()
+    shutdown = [line for line in lines if "qemu_system_shutdown_request" in line]
+    require(shutdown == ["qemu_system_shutdown_request reason=6"] and
+            lines[-1] == "qemu_system_shutdown_request reason=6",
+            "trace requires one terminal guest-shutdown record; no post-shutdown guest events are accepted")
+    return raw, observation_identity(raw, PDC_TRACE_MAX_BYTES), limit
+
+
+def validate_pdc_trace(path, file_limit=None, *, snapshot=None):
     """Verify the current model/6.12 legacy access contract, not silicon wake.
 
     Trace writes precede the callback's return; this result is accepted only
     together with the same successful guest's links, boot and 184 checks.
     """
-    raw, trace_identity = read_pdc_trace(path)
-    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
-    require(0 < len(raw) < limit, "PDC trace missing, empty or size-limited")
-    require(raw.endswith(b"\n"), "PDC trace has an incomplete final line")
+    raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
     events, shutdown_lines = [], []
     pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
                          r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) "
@@ -796,10 +867,8 @@ def llcc_trace_leaf(address):
     return "qcom-sm8250-llcc." + domain + f".{first:05x}"
 
 
-def validate_llcc_trace(path, file_limit=None):
-    raw, trace_identity = read_pdc_trace(path)
-    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
-    require(0 < len(raw) < limit and raw.endswith(b"\n"), "LLCC trace missing, truncated or size-limited")
+def validate_llcc_trace(path, file_limit=None, *, snapshot=None):
+    raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
     pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
                          r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
     events, shutdown = [], []
@@ -878,16 +947,490 @@ def validate_llcc_trace(path, file_limit=None):
             "cache_data_or_coherency_verified": False, "edac_irq_or_perf_verified": False}
 
 
-def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None):
+def adc5_expected_steps():
+    return [("iio-identity", 1), ("reference-attributes", 1), ("irq-identity", 1),
+            ("baseline-quiet", 1), ("ref0-value", 0), ("ref0-irq-delta", 1),
+            ("ref1-value", 1250021), ("ref1-irq-delta", 1), ("final-quiet", 1), ("complete", 0)]
+
+
+def validate_adc5_log(text):
+    """Validate bounded observations, not a marker-only claim of an IRQ path."""
+    lines = [line.split(ADC5_MARKER, 1)[1] for line in text.splitlines() if ADC5_MARKER in line]
+    require(len(lines) <= 512, "ADC5 serial observation budget exceeded")
+    metadata, checks, snapshots, begins, values, positions = {}, [], [], [], [], {}
+    cursor = 0
+    while cursor < len(lines):
+        line = lines[cursor]
+        require(len(line) <= 1024, "ADC5 serial line exceeds its bounded format")
+        position = cursor
+        cursor += 1
+        match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", line)
+        if match:
+            name, actual, expected = match.groups()
+            require(int(actual) == int(expected), "ADC5 guest observation failed: " + name)
+            checks.append((name, int(actual)))
+            positions["check:" + name] = position
+            continue
+        match = re.fullmatch(r"record=metadata key=([a-z0-9-]+) value=([\x21-\x7e]+)", line)
+        if match:
+            key, value = match.groups()
+            require(key not in metadata, "duplicate ADC5 metadata")
+            metadata[key] = value
+            positions["metadata:" + key] = position
+            continue
+        match = re.fullmatch(r"record=conversion-begin seq=([01]) channel=([01]) mono_ns=(\d+)", line)
+        if match:
+            seq, channel, when = map(int, match.groups())
+            begins.append({"sequence": seq, "channel": channel, "mono_ns": when, "position": position})
+            continue
+        match = re.fullmatch(r"record=value seq=([01]) channel=([01]) mono_ns=(\d+) bytes=(\d+) text_hex=([0-9a-f]+)", line)
+        if match:
+            seq, channel, when, count, hexadecimal = match.groups()
+            count = int(count)
+            require(0 < count <= 64 and len(hexadecimal) == count * 2, "ADC5 result byte receipt differs")
+            values.append({"sequence": int(seq), "channel": int(channel), "mono_ns": int(when),
+                           "bytes": count, "text_hex": hexadecimal, "position": position})
+            continue
+        match = re.fullmatch(r"record=irq phase=(baseline|baseline-quiet|ref0-after|ref1-after|final-quiet) "
+                             r"sample=(\d+) start_ns=(\d+) end_ns=(\d+) virq=(\d+) hwirq=(\d+) "
+                             r"sid=(\d+) periph=(\d+) irq=(\d+) apid=(\d+) cpus=(\d+) total=(\d+)", line)
+        require(match is not None, "malformed or failing ADC5 guest record")
+        phase = match.group(1)
+        sample, start, end, virq, hwirq, sid, peripheral, irq, apid, cpus, total = map(int, match.groups()[1:])
+        require(1 <= cpus <= 8 and 0 < virq <= 0x7fffffff and 0 <= start <= end <= 0x7fffffffffffffff,
+                "ADC5 IRQ snapshot bounds differ")
+        require(hwirq == ADC5_HWIRQ and (sid, peripheral, irq, apid) == (0, 0x31, 0, 18) and
+                0 <= total <= 0x7fffffffffffffff, "ADC5 dynamic hwirq does not match the reference endpoint")
+        counts = {}
+        for _ in range(cpus):
+            require(cursor < len(lines), "ADC5 IRQ CPU vector is incomplete")
+            match = re.fullmatch(r"record=irq-cpu phase=([a-z0-9-]+) sample=(\d+) cpu=(\d+) count=(\d+)", lines[cursor])
+            require(match is not None, "ADC5 IRQ CPU vector has a non-CPU record")
+            got_phase, got_sample, cpu, count = match.groups()
+            cpu, count = int(cpu), int(count)
+            require(got_phase == phase and int(got_sample) == sample and 0 <= cpu < 8 and
+                    cpu not in counts and 0 <= count <= 0xffffffff, "ADC5 IRQ CPU row differs or overflows")
+            counts[cpu] = count
+            cursor += 1
+        require(list(counts) == sorted(counts) and sum(counts.values()) == total, "ADC5 IRQ CPU sum/order differs")
+        snapshots.append({"phase": phase, "sample": sample, "start_ns": start, "end_ns": end,
+                          "virq": virq, "hwirq": hwirq, "sid": sid, "peripheral": peripheral,
+                          "irq_bit": irq, "reference_apid": apid, "cpu_counts": counts,
+                          "total": total, "position": position})
+    require(checks == adc5_expected_steps(), "ADC5 checks missing, duplicated or reordered")
+    keys = {"iio-device", "iio-name", "iio-link", "iio-of-node", "parent-driver", "parent-of-node",
+            "ref0-attribute", "ref1-attribute", "ref0-label", "ref1-label"}
+    require(set(metadata) == keys, "ADC5 identity metadata incomplete or extended unexpectedly")
+    require(re.fullmatch(r"iio:device\d+", metadata["iio-device"]) is not None and
+            len(metadata["iio-device"]) <= 32 and len(metadata["iio-name"]) <= 128,
+            "ADC5 IIO device/name metadata is invalid")
+    def guest_link(directory, target):
+        return posixpath.normpath(posixpath.join(directory, target))
+    device_path = guest_link("/sys/bus/iio/devices", metadata["iio-link"])
+    require(device_path.startswith("/sys/devices/") and posixpath.basename(device_path) == metadata["iio-device"],
+            "ADC5 actual IIO link does not select its recorded device")
+    parent = posixpath.dirname(device_path)
+    node_path = "/sys/firmware/devicetree/base" + ADC5_NODE
+    require(guest_link(device_path, metadata["iio-of-node"]) == node_path and
+            guest_link(parent, metadata["parent-of-node"]) == node_path and
+            guest_link(parent, metadata["parent-driver"]) == "/sys/bus/platform/drivers/qcom-spmi-adc5",
+            "ADC5 IIO node/parent/driver links do not identify the intended endpoint")
+    require(metadata["ref0-attribute"] == "in_voltage_ref_gnd_input" and
+            metadata["ref1-attribute"] == "in_voltage_vref_1p25_input" and
+            metadata["ref0-label"] == "ref_gnd" and metadata["ref1-label"] == "vref_1p25",
+            "ADC5 discovered attributes/labels differ")
+    expected_snapshots = ([("baseline", 0)] + [("baseline-quiet", n) for n in range(1, 11)] +
+                          [("ref0-after", 0), ("ref1-after", 0)] + [("final-quiet", n) for n in range(1, 11)])
+    require([(item["phase"], item["sample"]) for item in snapshots] == expected_snapshots,
+            "ADC5 IRQ snapshot sequence missing, duplicated or reordered")
+    first = snapshots[0]
+    cpus = list(first["cpu_counts"])
+    for previous, current in zip(snapshots, snapshots[1:]):
+        require(current["virq"] == first["virq"] and list(current["cpu_counts"]) == cpus and
+                current["start_ns"] >= previous["end_ns"] and
+                all(current["cpu_counts"][cpu] >= previous["cpu_counts"][cpu] for cpu in cpus),
+                "ADC5 IRQ identity/CPU set changed, time reversed or a CPU counter rolled back")
+    require(all(item["cpu_counts"] == first["cpu_counts"] for item in snapshots[1:11]),
+            "ADC5 IRQ changed during baseline quiet observations")
+    require(all(item["cpu_counts"] == snapshots[12]["cpu_counts"] for item in snapshots[13:]),
+            "ADC5 IRQ changed during final quiet observations")
+    require(snapshots[10]["end_ns"] - first["end_ns"] >= 100000000 and
+            snapshots[-1]["end_ns"] - snapshots[12]["end_ns"] >= 100000000,
+            "ADC5 quiet observations do not span the bounded 100ms intervals")
+    require(all(snapshots[index]["start_ns"] - snapshots[index - 1]["end_ns"] >= 10000000
+                for index in (*range(1, 11), *range(13, 23))),
+            "ADC5 quiet snapshots must each follow at least 10ms")
+    require([(x["sequence"], x["channel"]) for x in begins] == [(0, 0), (1, 1)] and
+            [(x["sequence"], x["channel"]) for x in values] == [(0, 0), (1, 1)],
+            "ADC5 two conversion boundaries missing, repeated or reordered")
+    conversions = []
+    for sequence, expected_raw in enumerate((b"0\n", b"1250021\n")):
+        begin, value = begins[sequence], values[sequence]
+        before, after = snapshots[10 + sequence], snapshots[11 + sequence]
+        require(0 <= begin["mono_ns"] <= value["mono_ns"] <= 0x7fffffffffffffff and
+                before["end_ns"] <= begin["mono_ns"] and value["mono_ns"] <= after["start_ns"] and
+                before["position"] < begin["position"] < value["position"] < after["position"],
+                "ADC5 conversion and IRQ snapshot boundaries overlap or reorder")
+        require(bytes.fromhex(value["text_hex"]) == expected_raw and value["bytes"] == len(expected_raw),
+                "ADC5 processed reference bytes differ")
+        delta = {str(cpu): after["cpu_counts"][cpu] - before["cpu_counts"][cpu] for cpu in cpus}
+        require(after["total"] - before["total"] == 1 and sum(delta.values()) == 1,
+                "each ADC5 conversion must independently increase its IRQ count by exactly one")
+        require(value["position"] < positions[f"check:ref{sequence}-value"] < after["position"] <
+                positions[f"check:ref{sequence}-irq-delta"], "ADC5 per-conversion checks are misplaced")
+        conversions.append({"sequence": sequence, "channel": sequence, "value": int(expected_raw),
+                            "processed_bytes_hex": value["text_hex"], "begin_ns": begin["mono_ns"],
+                            "read_return_ns": value["mono_ns"], "irq_delta": 1, "irq_delta_by_cpu": delta})
+    require(max(positions["metadata:" + key] for key in keys) < first["position"] and
+            positions["check:reference-attributes"] < first["position"] < positions["check:irq-identity"] <
+            snapshots[1]["position"] and
+            snapshots[10]["position"] < positions["check:baseline-quiet"] < begins[0]["position"] and
+            positions["check:ref0-irq-delta"] < begins[1]["position"] and
+            positions["check:ref1-irq-delta"] < snapshots[13]["position"] and
+            snapshots[-1]["position"] < positions["check:final-quiet"] < positions["check:complete"],
+            "ADC5 metadata/quiet/completion ordering differs")
+    for item in snapshots:
+        item.pop("position")
+    return {"metadata": metadata, "iio_device_path": device_path, "parent_device_path": parent,
+            "of_node": ADC5_NODE, "driver": "qcom-spmi-adc5", "irq_chip": "pmic_arb", "irq_action": "pm-adc5",
+            "linux_virq": first["virq"], "hwirq": ADC5_HWIRQ, "reference_apid": 18, "cpu_ids": cpus,
+            "checks": len(checks), "irq_snapshots": snapshots, "conversions": conversions,
+            "quiet_snapshot_count_each": 10, "quiet_minimum_interval_ns": 100000000,
+            "spmi_irq_delivery_requires_same_run_trace": True,
+            "physical_samples_obtained": False, "permanent_quiescence_proven": False}
+
+
+def validate_adc5_trace(path, serial, file_limit=None, *, snapshot=None):
+    """Consume the actual SPMI/CPU-interface trace for two IIO requests.
+
+    The APID/data/delay are explicit model reference assumptions. Generic MMIO
+    and GIC EOI/DIR writes trace before validation; this is only one part of the
+    successful same-run guest, child-counter, ACK/data and no-fault conjunction.
+    """
+    raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
+    mmio = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
+                      r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
+    gic = re.compile(r"(gicv3_icc_ctlr_write|gicv3_icc_iar1_read|gicv3_icc_eoir_write|gicv3_icc_dir_write) "
+                     r"GICv3 (ICC_CTLR|ICC_IAR1|ICC_EOIR[01]|ICC_DIR) (read|write) "
+                     r"cpu 0x([0-9a-f]+) value 0x([0-9a-f]+)")
+    windows = ((0x0c440000, 0x1100, "core"), (0x0c600000, 0x2000000, "chnls"),
+               (0x0e600000, 0x100000, "obsrvr"), (0x0e700000, 0xa0000, "intr"),
+               (0x0c40a000, 0x26000, "cnfg"))
+    pending = {"chnls": None, "obsrvr": None}
+    wdata, staged = [0, 0], {}
+    transactions, irq_events, cycles, shutdown = [], [], [], []
+    modes, active = {}, {}
+    map_lines, owner_lines, access_lines = [], [], []
+    target_events, unrelated_spmi_events, last_relevant = 0, 0, 0
+    for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+        require(len(line) <= 4096, "ADC5 trace line exceeds the bounded format")
+        require(not any(x in line for x in ("qcom-spmi-adc5:", "qcom-spmi-pmic-arb:",
+                                           "isn't active", "icc_dir_write:", "icc_eoir_write:")),
+                "ADC5/SPMI/GIC reported a model error")
+        if "qemu_system_shutdown_request" in line:
+            require(line == "qemu_system_shutdown_request reason=6", "ADC5 trace has non-guest shutdown")
+            shutdown.append(line_number)
+        if any(name in line for name in ADC5_GIC_TRACE):
+            match = gic.fullmatch(line)
+            require(match is not None, "unrecognized GIC event format")
+            name, register, direction, affinity, value = match.groups()
+            affinity, value = int(affinity, 16), int(value, 16)
+            # Fixed board arch_id is i << 8, not the generic MMIO cpu index.
+            require(affinity & 0xff == 0 and 0 <= affinity >> 8 < 8,
+                    "GIC affinity is outside this board's CPU map")
+            cpu = affinity >> 8
+            expected = {"gicv3_icc_ctlr_write": ("ICC_CTLR", "write"),
+                        "gicv3_icc_iar1_read": ("ICC_IAR1", "read"),
+                        "gicv3_icc_dir_write": ("ICC_DIR", "write")}
+            if name in expected:
+                require((register, direction) == expected[name], "GIC event name/payload mismatch")
+            else:
+                require(register in ("ICC_EOIR0", "ICC_EOIR1") and direction == "write",
+                        "GIC EOI payload mismatch")
+            last_relevant = line_number
+            if name == "gicv3_icc_ctlr_write":
+                mode = (value >> 1) & 1
+                require(cpu not in active or active[cpu]["mode"] == mode,
+                        "GIC EOI mode changed during a target interrupt")
+                modes[cpu] = mode
+                continue
+            if value != 513:
+                continue
+            if name == "gicv3_icc_iar1_read":
+                require(cpu in modes and cpu not in active, "GIC513 lacks mode or repeats before completion")
+                cycle = {"id": len(cycles), "cpu": cpu, "affinity": affinity, "mode": modes[cpu],
+                         "iar_line": line_number, "eoir_line": None, "dir_line": None, "end_line": None}
+                cycles.append(cycle)
+                active[cpu] = cycle
+                require(len(cycles) <= 4096, "GIC513 event budget exceeded")
+            else:
+                require(cpu in active, "GIC513 completion has no matching IAR on this CPU")
+                cycle = active[cpu]
+                if name == "gicv3_icc_eoir_write":
+                    require(register == "ICC_EOIR1" and cycle["eoir_line"] is None,
+                            "GIC513 has duplicate or wrong-group EOI")
+                    cycle["eoir_line"] = line_number
+                    if cycle["mode"] == 0:
+                        cycle["end_line"] = line_number
+                        del active[cpu]
+                else:
+                    require(cycle["mode"] == 1 and cycle["eoir_line"] is not None and cycle["dir_line"] is None,
+                            "GIC513 DIR does not complete a split EOI")
+                    cycle["dir_line"] = cycle["end_line"] = line_number
+                    del active[cpu]
+            continue
+        match = mmio.fullmatch(line)
+        if match is None:
+            require("qcom-spmi-pmic-arb/" not in line, "unrecognized SPMI trace format")
+            continue
+        op, cpu, address, value, size, name = match.groups()
+        cpu, address, value, size = int(cpu), int(address, 16), int(value, 16), int(size)
+        window = next(((base, label) for base, length, label in windows if base <= address < base + length), None)
+        if window is None and not name.startswith("qcom-spmi-pmic-arb/"):
+            continue
+        require(window is not None and name == "qcom-spmi-pmic-arb/" + window[1],
+                "SPMI trace name/address mismatch")
+        require(0 <= cpu < 8 and size == 4 and address % 4 == 0 and value <= 0xffffffff,
+                "SPMI evidence must be aligned guest CPU DWORD accesses")
+        base, label = window
+        offset = address - base
+        last_relevant = line_number
+        cycle_id = active[cpu]["id"] if cpu in active else None
+        if address == 0x0c440948:
+            require(op == "read" and value == 0x01003100, "ADC5 reference APID18 map word differs")
+            map_lines.append(line_number)
+        elif address == 0x0c40a748:
+            require(op == "read" and value == 0, "ADC5 reference APID18 owner differs")
+            owner_lines.append(line_number)
+        elif label == "intr" and offset == 0:
+            require(op == "read", "SPMI aggregate is read-only")
+            if value & (1 << 18):
+                require(cycle_id is not None, "ADC5 aggregate pending has no GIC513 context")
+                irq_events.append({"kind": "aggregate", "cpu": cpu, "value": value,
+                                   "line": line_number, "cycle": cycle_id})
+        target = False
+        if label == "chnls":
+            apid, reg = divmod(offset, 0x10000)
+            target = apid == 18
+        elif label == "obsrvr":
+            ee, local = divmod(offset, 0x10000)
+            apid, reg = divmod(local, 0x80)
+            target = apid == 18
+            require(not target or ee == 0, "target ADC5 observer uses another execution environment")
+        if not target:
+            unrelated_spmi_events += 1
+            continue
+        target_events += 1
+        require(target_events <= 100000, "ADC5 target MMIO budget exceeded")
+        if label == "chnls" and reg in (0x100, 0x104, 0x108):
+            if reg == 0x100:
+                require(value == 1, "ADC5 access enable differs")
+                if op == "write":
+                    access_lines.append(line_number)
+                else:
+                    irq_events.append({"kind": "access", "cpu": cpu, "value": value,
+                                       "line": line_number, "cycle": cycle_id})
+            elif reg == 0x104:
+                require(op == "read" and value in (0, 1), "ADC5 APID IRQ status differs")
+                irq_events.append({"kind": "pending", "cpu": cpu, "value": value,
+                                   "line": line_number, "cycle": cycle_id})
+            else:
+                require(op == "write" and value == 1, "ADC5 arbiter ACK differs")
+                irq_events.append({"kind": "clear", "cpu": cpu, "value": value,
+                                   "line": line_number, "cycle": cycle_id})
+            continue
+        state = pending[label]
+        if op == "write" and label == "chnls" and reg in (0x10, 0x14):
+            require(state is None, "ADC5 WDATA changed during an unfinished transaction")
+            index = (reg - 0x10) // 4
+            wdata[index] = value
+            staged[index] = (cpu, line_number)
+        elif op == "write" and reg == 0:
+            require(state is None and not value & ~0xf8000ff7, "overlapping or invalid ADC5 command")
+            opcode, register, length = value >> 27, (value >> 4) & 0xff, (value & 7) + 1
+            require(opcode == (1 if label == "obsrvr" else 0) and register + length <= 256,
+                    "ADC5 command direction or length differs")
+            state = {"write": label == "chnls", "offset": register, "length": length,
+                     "command": value, "cpu": cpu, "command_line": line_number,
+                     "status_line": None, "end_line": None, "busy_reads": 0,
+                     "data": [], "data_lines": [], "cycle": cycle_id}
+            if label == "chnls":
+                words = (length + 3) // 4
+                require(all(i in staged and staged[i][0] == cpu for i in range(words)),
+                        "ADC5 write lacks same-CPU WDATA for its full payload")
+                state["data"] = list(struct.pack("<2I", *wdata)[:length])
+                staged.clear()
+            pending[label] = state
+        elif op == "read" and reg == 8:
+            require(state is not None and state["cpu"] == cpu and state["status_line"] is None,
+                    "ADC5 STATUS read lacks its unfinished same-CPU command")
+            require(value in (0, 1), "ADC5 SPMI command failed, was denied or was dropped")
+            if value == 0:
+                state["busy_reads"] += 1
+                require(state["busy_reads"] <= 4096, "ADC5 command busy-poll budget exceeded")
+            else:
+                state["status_line"] = line_number
+                if state["write"]:
+                    state["end_line"] = line_number
+                    transactions.append(state)
+                    pending[label] = None
+        elif op == "read" and label == "obsrvr" and reg in (0x18, 0x1c):
+            require(state is not None and state["cpu"] == cpu and state["status_line"] is not None,
+                    "ADC5 RDATA read precedes successful command completion")
+            index = len(state["data_lines"])
+            require(reg == 0x18 + 4 * index and index < (state["length"] + 3) // 4,
+                    "ADC5 RDATA words duplicated, missing or reordered")
+            state["data"].extend(struct.pack("<I", value))
+            state["data_lines"].append(line_number)
+            if len(state["data_lines"]) == (state["length"] + 3) // 4:
+                require(not any(state["data"][state["length"]:]), "ADC5 observer published extra bytes")
+                state["data"] = state["data"][:state["length"]]
+                state["end_line"] = line_number
+                transactions.append(state)
+                pending[label] = None
+        else:
+            raise ValueError("ADC5 target channel access is outside the mainline transaction contract")
+    require(not active and all(value is None for value in pending.values()) and not staged,
+            "ADC5/GIC trace ends with an unfinished transaction or interrupt")
+    require(map_lines and owner_lines and access_lines, "ADC5 reference map/owner/access observations are incomplete")
+    require(len(shutdown) == 1 and shutdown[0] > last_relevant,
+            "ADC5 trace lacks unique shutdown after its final relevant event")
+    require(len(transactions) <= 8192, "ADC5 transaction budget exceeded")
+    transactions.sort(key=lambda item: item["command_line"])
+    require(all(a["end_line"] < b["command_line"] for a, b in zip(transactions, transactions[1:])),
+            "ADC5 transactions overlap despite the mainline arbiter lock")
+
+    allowed_reads = {(0, 2), (0x11, 3), (0x15, 1), (0x42, 6), (0x50, 1), (0x51, 1), (8, 1), (0x10, 1)}
+    allowed_writes = {(0x11, 3), (0x16, 1), (0x14, 1), (0x14, 2), (0x42, 6)}
+    current, config_read, conversions = None, None, []
+    for transaction in transactions:
+        write, offset, length = transaction["write"], transaction["offset"], transaction["length"]
+        data = transaction["data"]
+        require((offset, length) in (allowed_writes if write else allowed_reads),
+                "ADC5 peripheral transaction is outside the fixed mainline access contract")
+        if offset == 0x42 and not write:
+            require(current is None and config_read is None, "overlapping ADC5 configure reads")
+            config_read = transaction
+        elif offset == 0x42:
+            require(current is None and config_read is not None, "ADC5 request lacks its configure read")
+            channel = data[2]
+            require(channel in (0, 1, 6, 0x4c, 0x4d, 0x4e) and data[4:] == [0x80, 0x80],
+                    "ADC5 request uses an unexpected channel/enable/request")
+            if channel in (0, 1):
+                before = config_read["data"]
+                # Fixed DT has no optional decimation/average/settle/ratiometric
+                # properties: absolute calibration, decimation2, avg0, settle0.
+                expected = [(before[0] & ~0x7c) | 0x28, before[1] & ~7, channel,
+                            before[3] & ~15, before[4] | 0x80, before[5] | 0x80]
+                require(data == expected, "ADC5 reference configuration differs from fixed driver defaults")
+            current = {"channel": channel, "request": transaction, "configure_read": config_read,
+                       "data0": None, "data1": None, "status1_reads": []}
+            config_read = None
+        elif not write and offset == 8:
+            require(current is not None, "ADC5 STATUS1 poll is outside a conversion")
+            require(current["channel"] not in (0, 1), "ADC5 target used STATUS1 polling or 100ms fallback")
+            current["status1_reads"].append(transaction)
+        elif not write and offset in (0x50, 0x51):
+            require(current is not None, "ADC5 result has no current request")
+            if offset == 0x50:
+                require(current["data0"] is None, "ADC5 DATA0 repeated")
+                current["data0"] = transaction
+            else:
+                require(current["data0"] is not None and current["data1"] is None, "ADC5 DATA1 lacks DATA0")
+                current["data1"] = transaction
+                conversions.append(current)
+                current = None
+        elif write and offset in (0x11, 0x16) or write and offset == 0x14 and length == 2:
+            require(current is None and not conversions, "ADC5 IRQ setup changed after conversion admission")
+            expected = [1, 1, 0] if offset == 0x11 else [1] if offset == 0x16 else [1, 1]
+            require(data == expected, "ADC5 IRQ setup differs from the rising-edge source contract")
+        elif write and offset == 0x14:
+            require(data == [1], "ADC5 peripheral latch ACK differs")
+            require(current is not None or not conversions, "ADC5 peripheral ACK has no active conversion")
+    require(current is None and config_read is None, "ADC5 conversion/configuration incomplete at shutdown")
+    selected = [item for item in conversions if item["channel"] in (0, 1)]
+    require([item["channel"] for item in selected] == [0, 1], "ADC5 target conversions missing, repeated or reordered")
+    for item in irq_events:
+        if item["kind"] not in ("aggregate", "clear") and not (item["kind"] == "pending" and item["value"] == 1):
+            continue
+        owners = [conversion for conversion in conversions if
+                  conversion["request"]["command_line"] < item["line"] < conversion["data0"]["command_line"]]
+        require(len(owners) == 1, "ADC5 pending/ACK event has no unique admitted conversion")
+    accepted, used_cycles = [], set()
+    for sequence, conversion in enumerate(selected):
+        request, data0, data1 = conversion["request"], conversion["data0"], conversion["data1"]
+        begin, end = request["command_line"], data1["end_line"]
+        code = data0["data"][0] | data1["data"][0] << 8
+        require(code == (0 if sequence == 0 else 0x4b43), "ADC5 reference DATA code differs")
+        clears = [item for item in irq_events if item["kind"] == "clear" and begin < item["line"] < data0["command_line"]]
+        acks = [item for item in transactions if item["write"] and item["offset"] == 0x14 and
+                item["length"] == 1 and begin < item["command_line"] < data0["command_line"]]
+        require(len(clears) == len(acks) == 1 and clears[0]["line"] < acks[0]["command_line"] and
+                acks[0]["end_line"] < data0["command_line"], "ADC5 target lacks exactly one completed two-layer ACK")
+        clear, ack = clears[0], acks[0]
+        cycle_id = clear["cycle"]
+        require(cycle_id is not None and ack["cycle"] == cycle_id and cycle_id not in used_cycles,
+                "ADC5 ACK does not belong to a unique GIC513 lifecycle")
+        cycle = cycles[cycle_id]
+        require(begin < cycle["iar_line"] < clear["line"] and cycle["end_line"] > ack["end_line"],
+                "ADC5 parent interrupt does not surround the source-defined ACK")
+        if cycle["mode"] == 1:
+            require(cycle["eoir_line"] < clear["line"] < cycle["dir_line"], "split EOI/ACK/DIR order differs")
+        else:
+            require(cycle["eoir_line"] > ack["end_line"], "combined EOI precedes the peripheral ACK")
+        pending_events = [item for item in irq_events if item["kind"] == "pending" and item["value"] == 1 and
+                          item["cycle"] == cycle_id and cycle["iar_line"] < item["line"] < clear["line"]]
+        aggregates = [item for item in irq_events if item["kind"] == "aggregate" and item["cycle"] == cycle_id and
+                      cycle["iar_line"] < item["line"] < clear["line"]]
+        access_reads = [item for item in irq_events if item["kind"] == "access" and item["cycle"] == cycle_id and
+                        cycle["iar_line"] < item["line"] < clear["line"]]
+        require(len(pending_events) == len(access_reads) == 1 and aggregates and
+                aggregates[-1]["line"] < access_reads[0]["line"] < pending_events[0]["line"],
+                "ADC5 target lacks its APID aggregate and pending IRQ observations")
+        irq_delta = serial["conversions"][sequence]["irq_delta_by_cpu"]
+        require(irq_delta == {str(cpu): int(cpu == cycle["cpu"]) for cpu in serial["cpu_ids"]},
+                "ADC5 child counter CPU delta differs from the GIC513 delivery CPU")
+        used_cycles.add(cycle_id)
+        accepted.append({"sequence": sequence, "channel": sequence, "reference_code": code,
+                         "processed_integer": serial["conversions"][sequence]["value"],
+                         "request_line": begin, "configure_status_line": request["status_line"],
+                         "data0_line": data0["end_line"], "data1_line": end,
+                         "aggregate_lines": [item["line"] for item in aggregates],
+                         "access_enable_read_line": access_reads[0]["line"],
+                         "pending_line": pending_events[0]["line"], "arbiter_clear_line": clear["line"],
+                         "peripheral_ack_line": ack["end_line"], "gic": cycle,
+                         "status1_poll_transactions": 0})
+    require(accepted[0]["gic"]["end_line"] < accepted[1]["gic"]["iar_line"],
+            "ADC5 second delivery did not follow first lifecycle completion")
+    return {"trace": trace_identity, "trace_file_limit_bytes": limit,
+            "adc5_driver_source_sha256": ADC5_SOURCE_SHA, "target_mmio_events": target_events,
+            "target_transactions": len(transactions), "other_spmi_mmio_events": unrelated_spmi_events,
+            "other_target_channel_conversions": len(conversions) - 2,
+            "gic513_lifecycles": len(cycles), "reference_apid": 18, "reference_ppid": 0x031,
+            "reference_map_lines": map_lines, "reference_owner_lines": owner_lines,
+            "access_enable_lines": access_lines, "conversions": accepted,
+            "guest_shutdown_trace_line": shutdown[0], "spmi_pdc_gic_reference_delivery_observed": True,
+            "polling_fallback_accepted": False, "physical_adc_accuracy_or_latency_verified": False,
+            "permanent_irq_quiescence_proven": False}
+
+
+def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
     result = validate_run_log(text)
     if profile in PDC_PROFILES:
         links = validate_pdc_log(text)
         require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
-        trace = validate_pdc_trace(pdc_trace, pdc_trace_limit)
+        if trace_snapshot is None:
+            trace_snapshot = read_pdc_trace(pdc_trace)[0]
+        trace = validate_pdc_trace(pdc_trace, pdc_trace_limit, snapshot=trace_snapshot)
         result.update(links, pdc_mmio=trace, pdc_ram_shim_retained=False)
-    if profile == LLCC_PROFILE:
-        result.update(validate_llcc_log(text), llcc_mmio=validate_llcc_trace(pdc_trace, pdc_trace_limit))
+    if profile in LLCC_PROFILES:
+        result.update(validate_llcc_log(text), llcc_mmio=validate_llcc_trace(pdc_trace, pdc_trace_limit,
+                                                                         snapshot=trace_snapshot))
+    if profile == ADC5_PROFILE:
+        adc5 = validate_adc5_log(text)
+        result.update(adc5_events=adc5, adc5_event_trace=validate_adc5_trace(pdc_trace, adc5, pdc_trace_limit,
+                                                                         snapshot=trace_snapshot))
     return result
 
 
@@ -1013,7 +1556,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
               "gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,"
               "dwc3_qcom_driver_init,qpnp_tm_driver_init,sdhci_msm_driver_init,"
               "genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused")
-    if profile == LLCC_PROFILE:
+    if profile in LLCC_PROFILES:
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
@@ -1026,11 +1569,14 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             "-global", "mm8013-reference.raw-samples=", "-display", "none", "-serial", "stdio",
             "-monitor", "none", "-no-reboot"]
     if profile in PDC_PROFILES:
+        trace_flags = ("unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
+                       "trace:qemu_system_shutdown_request")
+        if profile == ADC5_PROFILE:
+            trace_flags += "," + ",".join("trace:" + name for name in ADC5_GIC_TRACE)
         argv += ["-global", "qcom-pdc.reference-version=0x20000", "-d",
-                 "unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
-                 "trace:qemu_system_shutdown_request",
+                 trace_flags,
                  "-D", str(pdc_trace)]
-        if profile == LLCC_PROFILE:
+        if profile in LLCC_PROFILES:
             argv += ["-global", "qcom-sm8250-llcc.enabled-reference=on"]
     elif diagnostic_log:
         argv += ["-d", "unimp,guest_errors", "-D", str(diagnostic_log)]
@@ -1059,6 +1605,7 @@ def run_guest(args):
     snapshots = {}
     executable = None
     pdc_trace = None
+    observations = {}
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -1117,9 +1664,13 @@ def run_guest(args):
             process_options["preexec_fn"] = lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
             record["pdc_trace_file_limit_bytes"] = limit
             record["pdc_model_source"] = identity(qemu_source / "hw/intc/qcom-pdc.c")
-            if profile == LLCC_PROFILE:
+            if profile in LLCC_PROFILES:
                 record["llcc_model_source"] = identity(qemu_source / "hw/misc/qcom-sm8250-llcc.c")
                 record["llcc_window_source"] = identity(qemu_source / "hw/misc/qcom-sm8250-llcc-data.inc")
+            if profile == ADC5_PROFILE:
+                record["adc5_event_sources"] = {name: identity(qemu_source / name) for name in (
+                    "hw/misc/qcom-spmi-adc5.c", "hw/misc/qcom-spmi-pmic-arb.c",
+                    "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events")}
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
@@ -1131,8 +1682,26 @@ def run_guest(args):
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
-        record.update(validate_profile_run((out / "serial.log").read_text(errors="replace"), profile, pdc_trace,
-                                           record.get("pdc_trace_file_limit_bytes")))
+        observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
+        if pdc_trace is not None:
+            observations["trace"] = read_pdc_trace(pdc_trace)
+        serial_raw = observations["serial"][0]
+        trace_raw = observations["trace"][0] if "trace" in observations else None
+        # Keep every domain's result local until all evidence-retention checks
+        # pass. The same immutable bytes supply parsing and qualified hashes.
+        qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
+                                         record.get("pdc_trace_file_limit_bytes"), trace_snapshot=trace_raw)
+        verify_retained_observation(out / "serial.log", serial_raw, PDC_TRACE_MAX_BYTES, "serial log")
+        if pdc_trace is not None:
+            verify_retained_observation(pdc_trace, trace_raw, PDC_TRACE_MAX_BYTES, "PDC trace")
+        record.update(qualified)
+        record["serial"] = observations["serial"][1]
+        if pdc_trace is not None:
+            record["pdc_trace_artifact"] = observations["trace"][1]
+        record["observation_artifacts_verified_unchanged"] = True
+        record["observation_snapshot_contract"] = (
+            "one bounded regular/no-follow snapshot per serial/trace after QEMU exit; all domains and "
+            "qualified identities share those immutable bytes; a final named-artifact read only rejects change")
     except subprocess.TimeoutExpired as exc:
         record["error"] = f"QEMU deadline exceeded after {args.timeout} seconds; no completion accepted"
         raise ValueError(record["error"]) from exc
@@ -1140,16 +1709,30 @@ def run_guest(args):
         record["error"] = str(exc)
         raise
     finally:
-        if pdc_trace is not None:
-            try:
-                _, record["pdc_trace_artifact"] = read_pdc_trace(pdc_trace)
-            except (OSError, ValueError) as exc:
-                record["pdc_trace_artifact"] = {"error": str(exc)}
-        if (out / "serial.log").exists():
-            record["serial"] = identity(out / "serial.log")
-            serial = (out / "serial.log").read_text(errors="replace")
-            record["guest_kernel_boot_observed"] = BOOT_BANNER in serial
-            record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in serial
+        record["observation_snapshot_identities"] = {name: item[1] for name, item in observations.items()}
+        if not record["guest_checks_completed"]:
+            # Failure-time files are diagnostic artifacts, never replacements
+            # for the bytes used by the attempted domain validation above.
+            diagnostics = {}
+            for name, path in (("serial", out / "serial.log"), ("trace", pdc_trace)):
+                if path is None:
+                    continue
+                try:
+                    raw, ident = read_observation_snapshot(path, PDC_TRACE_MAX_BYTES, name)
+                    diagnostics[name] = {"qualified": False, **ident}
+                    if name == "serial" and name not in observations:
+                        observations[name] = (raw, ident)
+                except (OSError, ValueError) as exc:
+                    diagnostics[name] = {"qualified": False, "error": str(exc)}
+            record["failure_observation_artifacts"] = diagnostics
+            if "serial" in diagnostics:
+                record["serial"] = diagnostics["serial"]
+            if "trace" in diagnostics:
+                record["pdc_trace_artifact"] = diagnostics["trace"]
+        if "serial" in observations:
+            observed_serial = observations["serial"][0].decode("utf-8", errors="replace")
+            record["guest_kernel_boot_observed"] = BOOT_BANNER in observed_serial
+            record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in observed_serial
         for item in snapshots.values():
             os.close(item["fd"])
         if executable is not None:
@@ -1171,6 +1754,7 @@ def main():
     profile_group.add_argument("--component-only", action="store_true", help="explicit FSA4480-disabled comparison, never full-board acceptance")
     profile_group.add_argument("--pdc-legacy", action="store_true", help="explicit legacy PDC model consumer; no physical version or wake qualification")
     profile_group.add_argument("--llcc-reference", action="store_true", help="PDC plus explicit LLCC control reference; no cache/coherency/ECC qualification")
+    profile_group.add_argument("--adc5-events", action="store_true", help="PDC/LLCC plus two reference ADC5 conversions with IRQ/ACK evidence; no physical ADC qualification")
     p.add_argument("--output", type=Path, required=True)
     p.set_defaults(func=build)
     p = sub.add_parser("run")
