@@ -401,7 +401,7 @@ class TsensConsumerContractTests(unittest.TestCase):
         consumer.validate_adc5_multi_log(raw)
         injected = "[   12.397817] vreg_l1f_1p1: Setting 1104000-1200000uV\n"
         fragmented = prefix + injected + injected + target[len(prefix):]
-        with self.assertRaisesRegex(ValueError, "CPU vector contains another record type"):
+        with self.assertRaisesRegex(ValueError, r"stage=child-cpu .* kind=irq$"):
             consumer.validate_adc5_multi_log(raw.replace(target, fragmented, 1))
         with self.assertRaises(ValueError):
             consumer.validate_adc5_multi_log(raw.replace(target, target + "\n" + target, 1))
