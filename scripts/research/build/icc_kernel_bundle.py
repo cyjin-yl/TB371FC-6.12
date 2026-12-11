@@ -474,6 +474,23 @@ def qualify_config(before, after, recipe):
     return delta
 
 
+def qualify_ufs_phy_builtin(configured, builtin):
+    """Bind the UFS PHY built-in inventory to the effective Image config."""
+    values = parse_config(configured)
+    symbols = ("CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS")
+    require(all(values.get(name) == "y" for name in symbols),
+            "QMP parent and UFS PHY must both be explicitly built-in")
+    # PHY_QCOM_QMP is a menu; only the UFS child has an object/ko entry.
+    entries = [line for line in builtin.decode().splitlines() if line in
+               ("drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko",
+                "kernel/drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko")]
+    require(len(entries) == 1, "QMP UFS PHY is not present exactly once as built-in")
+    return {"configuration": {name: values[name] for name in symbols},
+            "builtin_entry": entries[0],
+            "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+            "physical_or_guest_qualification": False}
+
+
 def clean_environment(recipe):
     env = {key: os.environ[key] for key in ("PATH", "HOME", "TMPDIR")
            if key in os.environ}
@@ -1137,6 +1154,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                ("drivers/interconnect/qcom/icc-osm-l3.ko",
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
+        record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
         commands.run([*make, "modules_install", "INSTALL_MOD_PATH=" + str(installed),
                       "INSTALL_MOD_STRIP=1", "DEPMOD=" +
                       tool_info["tools"]["host_depmod"]["path"]])
@@ -1221,6 +1239,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       "bundle": str(output / "public/bundle.json"),
                       "Image": record["public_files"]["Image"],
                       "signed_modules": len(record["modules"]),
+                      "ufs_phy_builtin": record["ufs_phy_builtin"],
                       "guest_executed": False}))
 
 
