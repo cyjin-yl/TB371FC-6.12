@@ -136,6 +136,35 @@ CPUFREQ_NODE = "/soc@0/cpufreq@18591000"
 CPUFREQ_L3_NODE = "/soc@0/interconnect@18590000"
 CPUFREQ_GEM_NODE = "/soc@0/interconnect@9100000"
 CPUFREQ_MC_NODE = "/soc@0/interconnect@163d000"
+CPUFREQ_UFS_NODE = "/soc@0/ufshc@1d84000"
+CPUFREQ_ICC_DISABLED_CONSUMERS = (
+    "/soc@0/crypto@1dfa000",
+    "/soc@0/pmu@9091000",
+    "/soc@0/pmu@90b6400",
+    "/soc@0/usb@a6f8800",
+    "/soc@0/video-codec@aa00000",
+    "/soc@0/display-subsystem@ae00000",
+)
+CPUFREQ_ICC_PROVIDER_NODES = (
+    "/interconnect-qup-virt",
+    "/soc@0/interconnect@1500000",
+    "/soc@0/interconnect@1620000",
+    "/soc@0/interconnect@163d000",
+    "/soc@0/interconnect@16e0000",
+    "/soc@0/interconnect@1700000",
+    "/soc@0/interconnect@1733000",
+    "/soc@0/interconnect@1740000",
+    "/soc@0/interconnect@90c0000",
+    "/soc@0/interconnect@9100000",
+    "/soc@0/interconnect@9990000",
+    CPUFREQ_L3_NODE,
+)
+CPUFREQ_ICC_QNOC_PROVIDERS = 11
+CPUFREQ_ICC_OSM_L3_PROVIDERS = 1
+CPUFREQ_ICC_PROVIDERS = CPUFREQ_ICC_QNOC_PROVIDERS + CPUFREQ_ICC_OSM_L3_PROVIDERS
+CPUFREQ_ICC_SYNC_MAX_POLLS = 12001
+CPUFREQ_ICC_SYNC_MAX_NS = 120000000000
+CPUFREQ_ICC_SYNC_POLL_NS = 10000000
 CPUFREQ_CPUS = (0, 4, 7)
 CPUFREQ_MASKS = (0x0f, 0x70, 0x80)
 CPUFREQ_LVALS = ((21, 27, 32, 36), (37, 43, 49, 55), (44, 50, 56, 62))
@@ -547,6 +576,21 @@ def pdc_comparison_nodes(nodes, before, strings):
                         "physical_version_observed": False, "spi_type_window_consumed": False}
 
 
+def cpufreq_declaration_delta(before, after):
+    require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
+            after.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
+            "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
+    allowed = {(CPUFREQ_L3_NODE, "status")}
+    for node in CPUFREQ_ICC_DISABLED_CONSUMERS:
+        require(node in before and node in after and effective_status(before, node) == "enabled" and
+                effective_status(after, node) == "disabled",
+                "CPUFreq requires exactly six inherited consumer enabled-to-disabled declaration changes")
+        allowed.add((node, "status"))
+    require(CPUFREQ_UFS_NODE in after and effective_status(after, CPUFREQ_UFS_NODE) == "enabled",
+            "CPUFreq UFS reference node must remain enabled")
+    return allowed
+
+
 def check_dtb(path, baseline=None, expected_profile=None):
     nodes, strings = read_dtb(path)
     hwen = audit_hwen(nodes, strings)
@@ -595,10 +639,7 @@ def check_dtb(path, baseline=None, expected_profile=None):
         allowed = {("/", "model"), ("/chosen", "tb371fc,qemu-consumer-profile"),
                    (gate, "status"), ("/timer", "interrupts")}
         if profile == CPUFREQ_PROFILE:
-            require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
-                    nodes.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
-                    "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
-            allowed.add((CPUFREQ_L3_NODE, "status"))
+            allowed.update(cpufreq_declaration_delta(before, nodes))
         if component_only:
             allowed.add((FSA4480_NODE, "status"))
         require(set(delta) == allowed, "unscoped topology/IRQ/phandle change")
@@ -1116,6 +1157,20 @@ def check_cpufreq_dtb(nodes, strings):
             phandles[value] = name
     require(all(nodes.get("/chosen", {}).get(key) == value for key, value in CPUFREQ_CHOSEN.items()),
             "CPUFreq DT must explicitly declare synthetic SO01/DF01, nominal XO and shared DCVS0")
+    provider_nodes = {name for name, props in nodes.items() if "#interconnect-cells" in props}
+    require(provider_nodes == set(CPUFREQ_ICC_PROVIDER_NODES),
+            "CPUFreq DT ICC provider inventory differs")
+    provider_cells = {name: cells(nodes[name], "#interconnect-cells", 1)[0] for name in provider_nodes}
+    require(provider_cells[CPUFREQ_L3_NODE] == 1 and
+            sum(value == 1 for value in provider_cells.values()) == CPUFREQ_ICC_OSM_L3_PROVIDERS and
+            sum(value == 2 for value in provider_cells.values()) == CPUFREQ_ICC_QNOC_PROVIDERS,
+            "CPUFreq DT ICC provider cell inventory differs")
+    require(all(effective_status(nodes, name) == "enabled" for name in provider_nodes),
+            "CPUFreq ICC provider is disabled")
+    require(CPUFREQ_UFS_NODE in nodes and effective_status(nodes, CPUFREQ_UFS_NODE) == "enabled" and
+            strings(nodes[CPUFREQ_UFS_NODE].get("compatible", b"")) ==
+            ["qcom,sm8250-ufshc", "qcom,ufshc", "jedec,ufs-2.0"],
+            "CPUFreq UFS reference node must remain enabled with its inherited compatible")
     for node in (CPUFREQ_NODE, CPUFREQ_L3_NODE, CPUFREQ_GEM_NODE, CPUFREQ_MC_NODE):
         require(node in nodes and effective_status(nodes, node) == "enabled",
                 "CPUFreq ICC supplier is disabled or missing")
@@ -1182,7 +1237,10 @@ def check_cpufreq_dtb(nodes, strings):
             "frequency_node": CPUFREQ_NODE, "frequency_phandle": fph,
             "l3_node": CPUFREQ_L3_NODE, "l3_phandle": lph, "gem_phandle": gph, "mc_phandle": mph,
             "cpu0_interconnect_cells": icc, "l3_performance_offset": 0x320,
-            "physical_lut_or_voltage_verified": False}
+            "icc_provider_nodes": sorted(provider_nodes), "icc_provider_count": len(provider_nodes),
+            "icc_qnoc_provider_count": CPUFREQ_ICC_QNOC_PROVIDERS,
+            "icc_osm_l3_provider_count": CPUFREQ_ICC_OSM_L3_PROVIDERS,
+            "ufs_node": CPUFREQ_UFS_NODE, "physical_lut_or_voltage_verified": False}
 
 
 
@@ -3420,7 +3478,10 @@ def validate_cpufreq_log(text, dt_contract):
             dt_contract.get("lut_identity") == 0x534f3031 and dt_contract.get("l3_lut_identity") == 0x44463031 and
             dt_contract.get("xo_hz") == 19200000 and type(dt_contract.get("dcvs_control")) is int and
             dt_contract["dcvs_control"] == 0 and type(dt_contract.get("domains")) is list and
-            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]),
+            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]) and
+            dt_contract.get("icc_provider_count") == CPUFREQ_ICC_PROVIDERS and
+            dt_contract.get("icc_qnoc_provider_count") == CPUFREQ_ICC_QNOC_PROVIDERS and
+            dt_contract.get("icc_osm_l3_provider_count") == CPUFREQ_ICC_OSM_L3_PROVIDERS,
             "CPUFreq serial requires the checked same-run DT contract")
     records = []
     for physical_line, line in enumerate(text.splitlines(), 1):
@@ -3472,6 +3533,18 @@ def validate_cpufreq_log(text, dt_contract):
         providers.append({"role": role, "path": row["path"], "node": row["node"],
                           "driver": row["driver"], "phandle": int(row["phandle"]), "serial_line": number})
     require(providers[0]["path"] != providers[1]["path"], "CPUFreq and L3 provider path alias")
+    sync_line, sync = take("icc-sync", {"qnoc", "osm_l3", "providers", "polls", "started_ns", "completed_ns"})
+    sync_start, sync_end = num(sync["started_ns"]), num(sync["completed_ns"])
+    sync_polls = num(sync["polls"], 1, CPUFREQ_ICC_SYNC_MAX_POLLS)
+    require(num(sync["qnoc"]) == CPUFREQ_ICC_QNOC_PROVIDERS and
+            num(sync["osm_l3"]) == CPUFREQ_ICC_OSM_L3_PROVIDERS and
+            num(sync["providers"]) == CPUFREQ_ICC_PROVIDERS and
+            sync_start <= sync_end <= sync_start + CPUFREQ_ICC_SYNC_MAX_NS and
+            sync_end - sync_start >= (sync_polls - 1) * CPUFREQ_ICC_SYNC_POLL_NS,
+            "CPUFreq ICC provider sync inventory, deadline or poll spacing differs")
+    icc_sync = {"qnoc": CPUFREQ_ICC_QNOC_PROVIDERS, "osm_l3": CPUFREQ_ICC_OSM_L3_PROVIDERS,
+                "providers": CPUFREQ_ICC_PROVIDERS, "polls": sync_polls,
+                "started_ns": sync_start, "completed_ns": sync_end, "serial_line": sync_line}
     policies = []
     for domain in range(3):
         number, row = take("policy", {"domain", "policy", "related_mask", "affected_mask",
@@ -3538,11 +3611,11 @@ def validate_cpufreq_log(text, dt_contract):
         previous_end = ended
     complete_line, complete = take("complete", {"policies", "frequencies", "transitions", "feedback"})
     require(complete == {"record": "complete", "policies": "3", "frequencies": "12",
-                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 55,
+                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 56,
             "CPUFreq complete marker/count/order differs")
     return {"provenance": "synthetic", "records": len(records), "policies": policies, "providers": providers,
-            "prepared": prepared, "transitions": transitions, "transition_count": 6, "feedback_count": 18,
-            "complete_line": complete_line, "physical_dvfs_verified": False,
+            "icc_sync": icc_sync, "prepared": prepared, "transitions": transitions, "transition_count": 6,
+            "feedback_count": 18, "complete_line": complete_line, "physical_dvfs_verified": False,
             "icc_delivery_requires_same_trace": True, "reset_suspend_or_lmh_irq_verified": False}
 
 

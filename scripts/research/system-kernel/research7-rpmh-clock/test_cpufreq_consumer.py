@@ -8,7 +8,9 @@ import os
 import gzip
 import json
 from pathlib import Path
+import re
 import struct
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -122,6 +124,21 @@ def dt_nodes():
                                       (0x163d000, "qcom,sm8250-mc-virt", mc)):
         nodes[f"/soc@0/interconnect@{base:x}"] = {"compatible": compatible.encode() + b"\0",
                                                 "#interconnect-cells": words(2), "phandle": words(phandle)}
+    for phandle, (node, compatible) in enumerate((
+            ("/interconnect-qup-virt", "qcom,sm8250-qup-virt"),
+            ("/soc@0/interconnect@1500000", "qcom,sm8250-config-noc"),
+            ("/soc@0/interconnect@1620000", "qcom,sm8250-system-noc"),
+            ("/soc@0/interconnect@16e0000", "qcom,sm8250-aggre1-noc"),
+            ("/soc@0/interconnect@1700000", "qcom,sm8250-aggre2-noc"),
+            ("/soc@0/interconnect@1733000", "qcom,sm8250-compute-noc"),
+            ("/soc@0/interconnect@1740000", "qcom,sm8250-mmss-noc"),
+            ("/soc@0/interconnect@90c0000", "qcom,sm8250-dc-noc"),
+            ("/soc@0/interconnect@9990000", "qcom,sm8250-npu-noc")), 110):
+        nodes[node] = {"compatible": compatible.encode() + b"\0",
+                       "#interconnect-cells": words(2), "phandle": words(phandle)}
+    nodes[consumer.CPUFREQ_UFS_NODE] = {
+        "compatible": b"qcom,sm8250-ufshc\0qcom,ufshc\0jedec,ufs-2.0\0",
+        "status": b"okay\0", "phandle": words(119)}
     for domain, first in enumerate((0, 4, 7)):
         table, oph = f"/opp-table-cpu{first}", 100 + first
         nodes[table] = {"compatible": b"operating-points-v2\0", "opp-shared": b"", "phandle": words(oph)}
@@ -147,6 +164,7 @@ def serial_fixture():
         emit("provider", role=role, path=f"/sys/devices/platform/soc@0/{address}.{kind}",
              node="/sys/firmware/devicetree/base/soc@0/" + name,
              driver="/sys/bus/platform/drivers/" + driver, phandle=phandle)
+    emit("icc-sync", qnoc=11, osm_l3=1, providers=12, polls=1, started_ns=999000, completed_ns=999000)
     for domain, first in enumerate((0, 4, 7)):
         emit("policy", domain=domain, policy=first, related_mask=(15, 112, 128)[domain],
              affected_mask=(15, 112, 128)[domain], driver="qcom-cpufreq-hw", governor="performance",
@@ -289,6 +307,10 @@ class CpufreqConsumerContractTests(unittest.TestCase):
         self.assertEqual([row["mainline_opp_count"] for row in self.dt["domains"]], [17, 18, 21])
         self.assertEqual(self.dt["cpu0_interconnect_cells"], [92, 2, 0, 93, 1, 0, 91, 0, 91, 1])
         self.assertEqual(self.dt["l3_performance_offset"], 0x320)
+        self.assertEqual(self.dt["icc_provider_count"], 12)
+        self.assertEqual(self.dt["icc_qnoc_provider_count"], 11)
+        self.assertEqual(self.dt["icc_osm_l3_provider_count"], 1)
+        self.assertEqual(self.dt["ufs_node"], consumer.CPUFREQ_UFS_NODE)
         self.assertFalse(self.dt["physical_lut_or_voltage_verified"])
 
     def test_dt_missing_lmh_irq_generic_l3_and_opp_mismatch_are_rejected(self):
@@ -317,10 +339,111 @@ class CpufreqConsumerContractTests(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 consumer.check_cpufreq_dtb(nodes, strings)
 
-    def test_serial_observes_55_records_and_six_bounded_transitions(self):
+    def test_dt_icc_provider_inventory_and_ufs_are_exact(self):
+        for mutation in ("missing", "extra", "cells", "disabled-provider", "disabled-ufs"):
+            nodes = dt_nodes()
+            if mutation == "missing":
+                del nodes["/interconnect-qup-virt"]
+            elif mutation == "extra":
+                nodes["/soc@0/interconnect@12340000"] = {"#interconnect-cells": words(2)}
+            elif mutation == "cells":
+                nodes["/interconnect-qup-virt"]["#interconnect-cells"] = words(1)
+            elif mutation == "disabled-provider":
+                nodes["/soc@0/interconnect@1500000"]["status"] = b"disabled\0"
+            else:
+                nodes[consumer.CPUFREQ_UFS_NODE]["status"] = b"disabled\0"
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                consumer.check_cpufreq_dtb(nodes, strings)
+
+    def test_cpufreq_declaration_delta_is_exactly_l3_plus_six_consumers(self):
+        before = dt_nodes()
+        before[consumer.CPUFREQ_L3_NODE]["status"] = b"disabled\0"
+        for node in consumer.CPUFREQ_ICC_DISABLED_CONSUMERS:
+            before[node] = {"status": b"okay\0"}
+        after = copy.deepcopy(before)
+        after[consumer.CPUFREQ_L3_NODE]["status"] = b"okay\0"
+        for node in consumer.CPUFREQ_ICC_DISABLED_CONSUMERS:
+            after[node]["status"] = b"disabled\0"
+        self.assertEqual(consumer.cpufreq_declaration_delta(before, after),
+                         {(consumer.CPUFREQ_L3_NODE, "status")} |
+                         {(node, "status") for node in consumer.CPUFREQ_ICC_DISABLED_CONSUMERS})
+        for mutation in ("missing-consumer", "enabled-consumer", "disabled-ufs"):
+            bad = copy.deepcopy(after)
+            if mutation == "missing-consumer":
+                bad[consumer.CPUFREQ_ICC_DISABLED_CONSUMERS[0]]["status"] = b"okay\0"
+            elif mutation == "enabled-consumer":
+                del bad[consumer.CPUFREQ_ICC_DISABLED_CONSUMERS[0]]
+            else:
+                bad[consumer.CPUFREQ_UFS_NODE]["status"] = b"disabled\0"
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                consumer.cpufreq_declaration_delta(before, bad)
+
+    def test_actual_c_icc_sync_helper_requires_exact_ready_inventory(self):
+        source = (consumer.HERE / "mm8013_ktz_consumer_init.c").read_text()
+        body = re.search(r"static long cpufreq_icc_provider_synced\([^)]*\)\n\{.*?^\}",
+                         source, re.M | re.S)
+        self.assertIsNotNone(body)
+        portable = """
+#include <stdio.h>
+#include <string.h>
+typedef unsigned int u32;
+typedef unsigned long usize;
+#define ADC5_PATH_CAP 512
+struct adc5_directory { long fd; unsigned at; };
+static unsigned count, ready, index;
+static u32 cells_value;
+static int equal(const char *a, const char *b) { return strcmp(a, b) == 0; }
+static long S1(long n, long a) { (void)n; (void)a; return 0; }
+static long adc5_dir_open(struct adc5_directory *dir, const char *path)
+{ (void)path; dir->fd = 1; dir->at = 0; index = 0; return 1; }
+static long adc5_dir_next(struct adc5_directory *dir, char *name, usize cap)
+{ (void)dir; if (index >= count) return 0; snprintf(name, cap, "dev%u", index++); return 1; }
+static long adc5_target(const char *dir, const char *leaf, char *raw, char *out)
+{ (void)dir; (void)leaf; (void)raw; strcpy(out, "/fixture"); return 1; }
+static long cpufreq_words(const char *dir, const char *leaf, u32 *words, unsigned n)
+{ (void)dir; (void)leaf; if (n != 1) return -7; words[0] = cells_value; return 0; }
+static long cpufreq_read(const char *dir, const char *leaf, char *buf, usize cap)
+{
+    (void)dir; (void)leaf;
+    if (cap < 3) return -7;
+    buf[0] = index <= ready ? '1' : '0'; buf[1] = '\\n'; buf[2] = 0;
+    return 2;
+}
+""" + body.group(0) + """
+int main(void)
+{
+    unsigned synced = 999;
+    count = 11; ready = 11; cells_value = 2;
+    if (cpufreq_icc_provider_synced("qnoc", 11, 2, &synced) != 1 || synced != 11) return 1;
+    ready = 10;
+    if (cpufreq_icc_provider_synced("qnoc", 11, 2, &synced) != 0 || synced != 10) return 2;
+    count = 10; ready = 10;
+    if (cpufreq_icc_provider_synced("qnoc", 11, 2, &synced) != 0) return 3;
+    count = 12; ready = 12;
+    if (cpufreq_icc_provider_synced("qnoc", 11, 2, &synced) != -22) return 4;
+    count = 11; ready = 11; cells_value = 1;
+    if (cpufreq_icc_provider_synced("qnoc", 11, 2, &synced) != -22) return 5;
+    count = 1; ready = 1; cells_value = 1;
+    if (cpufreq_icc_provider_synced("osm-l3", 1, 1, &synced) != 1 || synced != 1) return 6;
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path, binary = Path(directory) / "icc-sync.c", Path(directory) / "icc-sync"
+            source_path.write_text(portable)
+            compiled = subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                       str(source_path), "-o", str(binary)], capture_output=True, timeout=30)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr.decode(errors="replace"))
+            result = subprocess.run([str(binary)], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 0, "ICC sync helper accepted pending or malformed inventory")
+
+    def test_serial_observes_56_records_and_six_bounded_transitions(self):
         self.assertEqual((self.serial["records"], self.serial["transition_count"],
-                          self.serial["feedback_count"]), (55, 6, 18))
+                          self.serial["feedback_count"]), (56, 6, 18))
         self.assertEqual([(row["domain"], row["index"]) for row in self.serial["transitions"]], list(SEQUENCE))
+        self.assertEqual(self.serial["icc_sync"]["qnoc"], 11)
+        self.assertEqual(self.serial["icc_sync"]["osm_l3"], 1)
+        self.assertEqual(self.serial["icc_sync"]["providers"], 12)
         self.assertFalse(self.serial["physical_dvfs_verified"])
         prefixed = "\n".join("[   12.123456] " + line for line in serial_fixture().splitlines()) + "\n"
         observed = consumer.validate_cpufreq_log(prefixed, self.dt)
@@ -346,6 +469,22 @@ class CpufreqConsumerContractTests(unittest.TestCase):
                       serial_fixture().replace("record=prepared domain=0", "record=prepared\n domain=0", 1),
                       serial_fixture().replace(MARKER, "prefix " + MARKER, 1),
                       serial_fixture().replace("completed_ns=1000010", "completed_ns=4000000011", 1))
+        for text in candidates:
+            with self.subTest(length=len(text)), self.assertRaises(ValueError):
+                consumer.validate_cpufreq_log(text, self.dt)
+
+    def test_icc_sync_requires_exact_inventory_deadline_and_poll_spacing(self):
+        good = serial_fixture()
+        sync_line = next(line for line in good.splitlines() if "record=icc-sync " in line)
+        candidates = (
+            good.replace("qnoc=11", "qnoc=10", 1),
+            good.replace("providers=12", "providers=11", 1),
+            good.replace("polls=1", "polls=0", 1),
+            good.replace("polls=1", "polls=2", 1),
+            good.replace("completed_ns=999000", "completed_ns=120000999001", 1),
+            good.replace(sync_line + "\n", "", 1),
+            good.replace(sync_line + "\n", sync_line + "\n" + sync_line + "\n", 1),
+        )
         for text in candidates:
             with self.subTest(length=len(text)), self.assertRaises(ValueError):
                 consumer.validate_cpufreq_log(text, self.dt)

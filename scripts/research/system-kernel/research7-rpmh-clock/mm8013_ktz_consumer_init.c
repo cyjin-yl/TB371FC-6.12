@@ -2016,6 +2016,74 @@ static u32 cpufreq_provider(const char *role, const char *driver, const char *ex
 	return phandle;
 }
 
+#define CPUFREQ_ICC_QNOC_PROVIDERS 11
+#define CPUFREQ_ICC_OSM_L3_PROVIDERS 1
+#define CPUFREQ_ICC_SYNC_MAX_NS 120000000000UL
+#define CPUFREQ_ICC_SYNC_POLL_NS 10000000UL
+
+/* Return one only for the exact bound-provider inventory with every
+ * state_synced attribute equal to "1\n". Missing providers or pending sync
+ * return zero; malformed or excess inventory fails closed.
+ */
+static long cpufreq_icc_provider_synced(const char *driver, unsigned expected, u32 expected_cells,
+				       unsigned *synced)
+{
+	struct adc5_directory dir;
+	char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+	unsigned found = 0, ready = 0;
+	long rc = adc5_dir_open(&dir, driver);
+	if (rc < 0) return rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (equal(entry, ".") || equal(entry, "..") || equal(entry, "bind") ||
+		    equal(entry, "unbind") || equal(entry, "uevent") || equal(entry, "module")) continue;
+		rc = adc5_target(driver, entry, raw, path);
+		if (rc < 0) break;
+		rc = adc5_target(path, "of_node", raw, node);
+		if (rc < 0) break;
+		u32 cells;
+		rc = cpufreq_words(node, "#interconnect-cells", &cells, 1);
+		if (rc < 0 || cells != expected_cells) { if (rc == 0) rc = -22; break; }
+		if (++found > expected) { rc = -22; break; }
+		char text[4];
+		long n = cpufreq_read(path, "state_synced", text, sizeof(text));
+		if (n == 2 && text[0] == '1' && text[1] == '\n') ready++;
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0 || closed < 0) return rc < 0 ? rc : closed;
+	if (found != expected) return found > expected ? -22 : 0;
+	*synced = ready;
+	return ready == expected ? 1 : 0;
+}
+
+static void cpufreq_wait_icc_sync(void)
+{
+	unsigned long started = cpufreq_now(), polls = 0;
+	unsigned qnoc_ready = 0, osm_l3_ready = 0;
+	for (;;) {
+		polls++;
+		long qnoc = cpufreq_icc_provider_synced("/sys/bus/platform/drivers/qnoc-sm8250",
+							CPUFREQ_ICC_QNOC_PROVIDERS, 2, &qnoc_ready);
+		if (qnoc < 0) cpufreq_abort("icc-sync-qnoc", qnoc);
+		long osm_l3 = cpufreq_icc_provider_synced("/sys/bus/platform/drivers/osm-l3",
+							CPUFREQ_ICC_OSM_L3_PROVIDERS, 1, &osm_l3_ready);
+		if (osm_l3 < 0) cpufreq_abort("icc-sync-osm-l3", osm_l3);
+		if (qnoc == 1 && osm_l3 == 1) break;
+		unsigned long now = cpufreq_now();
+		if (now < started || now - started >= CPUFREQ_ICC_SYNC_MAX_NS)
+			cpufreq_abort("icc-sync-deadline", -110);
+		struct timespec remaining = {0, CPUFREQ_ICC_SYNC_POLL_NS};
+		long rc = S2(101, &remaining, 0);
+		if (rc != 0) cpufreq_abort("icc-sync-wait", rc);
+	}
+	unsigned long completed = cpufreq_now();
+	if (completed < started) cpufreq_abort("icc-sync-clock", -22);
+	cpufreq_begin("icc-sync"); adc5_integer("qnoc", CPUFREQ_ICC_QNOC_PROVIDERS);
+	adc5_integer("osm_l3", CPUFREQ_ICC_OSM_L3_PROVIDERS);
+	adc5_integer("providers", CPUFREQ_ICC_QNOC_PROVIDERS + CPUFREQ_ICC_OSM_L3_PROVIDERS);
+	adc5_integer("polls", polls); adc5_integer("started_ns", started);
+	adc5_integer("completed_ns", completed); adc5_end();
+}
+
 static void cpufreq_check_chosen(void)
 {
 	static const char *keys[] = {
@@ -2153,6 +2221,7 @@ static void observe_cpufreq_reference(void)
 	u32 l3 = cpufreq_provider("l3", "/sys/bus/platform/drivers/osm-l3",
 				 "/sys/firmware/devicetree/base/soc@0/interconnect@18590000");
 	if (freq == l3) cpufreq_abort("provider-alias", -22);
+	cpufreq_wait_icc_sync();
 	cpufreq_inventory(freq, l3);
 	for (unsigned domain = 0; domain < 3; domain++) {
 		unsigned long started = cpufreq_now();
