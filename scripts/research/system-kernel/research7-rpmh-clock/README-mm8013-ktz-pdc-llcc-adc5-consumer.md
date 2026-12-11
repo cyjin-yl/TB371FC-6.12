@@ -174,7 +174,7 @@ QEMU 成功退出后，serial和trace各读取一次有界、regular/no-follow�
 所有域通过及原件一致之后才把局部结果合入success回执；失败文件的摘要另标为
 diagnostic、`qualified:false`。这些防止混用日志的约束也应用于旧profile。
 
-现有输入workflow构建全部五个profile，执行普通与`-O`的解析器/拒绝测试；不运行QEMU。
+输入workflow构建其中显式列出的各profile，执行普通与`-O`的解析器/拒绝测试；不运行QEMU。
 所有生成输入、trace、运行日志和身份回执留在仓库外。source中只保存接口、可复现要求
 与明确标为synthetic的parser fixtures。
 

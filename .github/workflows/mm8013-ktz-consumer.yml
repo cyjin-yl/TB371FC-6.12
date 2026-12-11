@@ -45,7 +45,7 @@ jobs:
             linux-6.12.114/include/dt-bindings \
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
-      - name: Compile all five explicit guest profiles without running QEMU
+      - name: Compile all six explicit guest profiles without running QEMU
         run: |
           set -euo pipefail
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
@@ -63,3 +63,6 @@ jobs:
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc --adc5-events \
             --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-build"
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc --adc5-multi-events \
+            --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build"

@@ -44,6 +44,11 @@ PID1 在任何 I2C 或 brightness 写入前检查专用 QEMU DT 身份与内核 
 [PDC + LLCC + ADC5 events consumer](README-mm8013-ktz-pdc-llcc-adc5-consumer.md)。
 它拒绝 STATUS1 轮询或 100 ms 超时回退冒充 IRQ；前四个 profile 的硬件与运行参数保持，
 共享日志门一并收紧快照与终点要求。
+第六个 `build --adc5-multi-events` profile 消费现有三颗 ADC 的 ref0/ref1，共六次，见
+[三端点 ADC5 events consumer](README-mm8013-ktz-pdc-llcc-adc5-multi-consumer.md)。
+每次完整 `/proc/interrupts` 读取同时记录三个 child；目标须独立增加1，另外两者的逐 CPU
+向量保持。它使用独立 marker、1024行上限与 mode1 trace 合同，保留旧 single ADC 的
+512行预算及 mode0/mode1 验收，不增加 DT 通道或执行额外两次 single 请求。
 
 ## 可复现构建
 
@@ -197,7 +202,7 @@ DT或PID1编译结果，历史运行回执仍属于各自固定source与原件�
 
 不把生成的 Image、initramfs、DTB、日志、receipt 或 private dump 加入代码仓库。
 [CI](../../../../.github/workflows/mm8013-ktz-consumer.yml) 只执行拒绝错误结果的单元测试和
-main、component、PDC legacy、PDC + LLCC、PDC + LLCC + ADC5 events 五种输入构建；
+main、component、PDC legacy、PDC + LLCC、single ADC5 events、multi ADC5 events 六种输入构建；
 CI 构建通过不表示已完成 QEMU guest 检查。
 
 ## 尚未覆盖的边界

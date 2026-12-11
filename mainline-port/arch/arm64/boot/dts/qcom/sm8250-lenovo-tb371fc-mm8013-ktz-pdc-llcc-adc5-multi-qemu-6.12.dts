@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Explicit reference consumer: existing SID0/2/4 ref0/ref1, no new channels.
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 multi events QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-llcc-adc5-multi-events-v1";
+	};
+};
