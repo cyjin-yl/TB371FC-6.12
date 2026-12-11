@@ -46,6 +46,17 @@ SOURCE_FILES = (
 )
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
+LEGACY_MODULES = (
+    "aux-bridge.ko", "ctn730-wlc.ko", "drm.ko", "drm_display_helper.ko",
+    "drm_kms_helper.ko", "drm_panel_orientation_quirks.ko", "gt9772.ko",
+    "hi1339.ko", "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko",
+    "s5k4h7.ko", "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
+)
+USB_MODULE_PROFILE = "usb21-v1"
+USB_MODULE_ADDITIONS = (
+    "aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
+    "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko",
+)
 
 
 class ContractError(RuntimeError):
@@ -140,6 +151,16 @@ def source_identity():
             "files": {p: identity(REPO / p) for p in SOURCE_FILES}}
 
 
+def module_filenames(recipe, module_profile=None):
+    require(type(recipe) is dict and
+            recipe.get("required_modules") == list(LEGACY_MODULES) and
+            "module_profile" not in recipe, "recipe must retain the historical 15 modules")
+    require(module_profile is None or
+            (type(module_profile) is str and module_profile == USB_MODULE_PROFILE),
+            "unknown module profile")
+    return list(LEGACY_MODULES + (USB_MODULE_ADDITIONS if module_profile else ()))
+
+
 def load_recipe(path=RECIPE):
     value = json.loads(regular_bytes(path, 128 * 1024))
     require(isinstance(value, dict) and value.get("schema") == SCHEMA
@@ -168,9 +189,7 @@ def load_recipe(path=RECIPE):
                 safe_relative(new)
             for name in op["exclude"]:
                 safe_relative(name)
-    require(len(value["required_modules"]) == 15
-            and len(set(value["required_modules"])) == 15,
-            "wrong module filename set")
+    module_filenames(value)
     return value
 
 
@@ -975,25 +994,28 @@ def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutil
             "GCC -B prefix contains an include entry at final retention")
 
 
-def qualify_modules(recipe, installed, public, scratch, commands, certificate):
+def qualify_modules(recipe, installed, public, scratch, commands, certificate,
+                    module_profile=None):
+    names = module_filenames(recipe, module_profile)
     old = historical_modules(input_bytes(recipe["baseline"]["module_tsv"], recipe),
                              recipe["required_modules"])
     module_root = installed / "lib/modules" / recipe["config"]["new_release"]
     require(module_root.is_dir(), "installed release missing")
     selected = {}
     for path in module_root.rglob("*.ko"):
-        if path.name in recipe["required_modules"]:
+        if path.name in names:
             require(path.name not in selected, "duplicate installed module filename")
             require(not path.is_symlink(), "installed module symlink")
             selected[path.name] = path
-    require(set(selected) == set(recipe["required_modules"]), "15 modules missing")
+    require(set(selected) == set(names), f"{len(names)} modules missing")
     records = []
     (public / "modules").mkdir()
     scratch.mkdir()
-    for name in recipe["required_modules"]:
+    for name in names:
         path = selected[name]
         data = regular_bytes(path)
-        require(digest(data) != old[name]["sha256"], "old module reused: " + name)
+        if name in old:
+            require(digest(data) != old[name]["sha256"], "old module reused: " + name)
         payload, signature = module_signature(data)
         require_arm64_module(payload)
         unsigned_path, der_path = scratch / (name + ".payload"), scratch / (name + ".der")
@@ -1067,7 +1089,9 @@ def qualified_preflight(path, producer):
     return value, identity(path)
 
 
-def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs):
+def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
+          module_profile=None):
+    names = module_filenames(recipe, module_profile)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
@@ -1080,6 +1104,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
               "source_only_inventory_sha256": prior["target_inventory_sha256"],
               "source_commit": recipe["source_commit"],
               "physical_or_guest_qualification": False}
+    if module_profile is not None:
+        record["module_profile"] = module_profile
     out = output / "out"
     private_key = out / "certs/signing_key.pem"
     pending = output / "public.pending"
@@ -1173,7 +1199,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         require("Public Key Algorithm: rsaEncryption" in cert_description,
                 "generated certificate is not RSA")
         records, closure = qualify_modules(recipe, installed, pending,
-                                           output / "signature-checks", commands, cert_pem)
+                                           output / "signature-checks", commands, cert_pem,
+                                           module_profile=module_profile)
         record["modules"] = records
         record["dependency_closure"] = closure
         record["generated_certificate"] = identity(cert_path)
@@ -1192,7 +1219,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         require(set(record["public_files"]) ==
                 {"Image", "config", "signing-certificate.der", "Module.symvers",
                  "modules.builtin", "modules.order"} |
-                {"modules/" + name for name in recipe["required_modules"]},
+                {"modules/" + name for name in names},
                 "public output whitelist mismatch")
         write_json(output / "diagnostics/source-only-preflight.json", prior)
         require(source_identity() == producer, "producer changed during build")
@@ -1239,6 +1266,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       "bundle": str(output / "public/bundle.json"),
                       "Image": record["public_files"]["Image"],
                       "signed_modules": len(record["modules"]),
+                      **({"module_profile": module_profile} if module_profile is not None else {}),
                       "ufs_phy_builtin": record["ufs_phy_builtin"],
                       "guest_executed": False}))
 
@@ -1255,6 +1283,8 @@ def main(argv=None):
             command.add_argument("--binutils-archive", type=Path, required=True)
             command.add_argument("--source-check-receipt", type=Path, required=True)
             command.add_argument("--jobs", type=int, default=2)
+            command.add_argument("--usb-modules", action="store_true",
+                                 help="Select the fixed USB21 module profile; default is the historical 15")
     args = parser.parse_args(argv)
     recipe = load_recipe()
     archive = args.kernel_archive.resolve(strict=True)
@@ -1265,7 +1295,8 @@ def main(argv=None):
     else:
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
               args.binutils_archive.resolve(strict=True),
-              args.source_check_receipt.resolve(strict=True), output, args.jobs)
+              args.source_check_receipt.resolve(strict=True), output, args.jobs,
+              module_profile=USB_MODULE_PROFILE if args.usb_modules else None)
     return 0
 
 

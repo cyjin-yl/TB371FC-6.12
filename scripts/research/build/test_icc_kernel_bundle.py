@@ -1290,6 +1290,209 @@ int main(void)
         with self.assertRaises(bundle.ContractError):
             bundle.historical_modules(data.replace(b"aux-bridge.ko", b"other.ko"), names)
 
+    def usb_module_fixture(self, root, module_profile, *, missing=None, outside=None):
+        # Owned byte fixtures exercise selection/metadata control flow only.
+        # The command stub is not OpenSSL verification or a kernel/module run.
+        names = bundle.module_filenames(self.recipe, module_profile)
+        installed = root / "installed"
+        module_root = installed / "lib/modules" / self.recipe["config"]["new_release"]
+        (module_root / "kernel").mkdir(parents=True)
+        public, scratch = root / "public", root / "signatures"
+        public.mkdir()
+        certificate = root / "certificate.pem"
+        certificate.write_bytes(b"owned certificate argument fixture\n")
+        payload = bytearray(64)
+        payload[:6] = b"\x7fELF\x02\x01"
+        struct.pack_into("<HH", payload, 16, 1, 183)
+        for name in names:
+            if name != missing:
+                (module_root / "kernel" / name).write_bytes(
+                    self.module_envelope(bytes(payload) + name.encode(), b"authored DER"))
+        # An installed extra is never selected to satisfy a missing member or
+        # an undeclared dependency. Real Kbuild installs more than this cohort.
+        (module_root / "kernel/outside-module.ko").write_bytes(b"not selected")
+        dependencies = []
+        for name in names:
+            deps = "kernel/tcpm.ko" if name == "qcom_pmic_tcpm.ko" else ""
+            if outside == "depmod" and name == "tcpm.ko":
+                deps = "kernel/outside-module.ko"
+            dependencies.append("kernel/" + name + ": " + deps + "\n")
+        (module_root / "modules.dep").write_text("".join(dependencies) +
+                                                 "kernel/outside-module.ko:\n")
+        history = ("filename\tbytes\tsha256\tsig_marker\n" +
+                   "".join(name + "\t1\t" + "0" * 64 + "\ttrue\n"
+                           for name in self.recipe["required_modules"])).encode()
+        release = self.recipe["config"]["new_release"]
+
+        class FixtureCommands:
+            def __init__(self):
+                self.calls = []
+
+            def run(self, argv):
+                self.calls.append([str(item) for item in argv])
+                if argv[:3] == ["openssl", "cms", "-verify"]:
+                    return b""
+                if argv[:2] == ["modinfo", "-F"]:
+                    field, name = argv[2], Path(argv[3]).name
+                    depends = "tcpm" if name == "qcom_pmic_tcpm.ko" else ""
+                    if outside == "modinfo" and name == "tcpm.ko":
+                        depends = "outside_module"
+                    values = {"name": name[:-3].replace("-", "_"),
+                              "vermagic": release + " SMP preempt mod_unload aarch64",
+                              "depends": depends, "sig_id": "PKCS#7",
+                              "sig_hashalgo": "sha512", "signer": "authored",
+                              "sig_key": "authored"}
+                    return (values[field] + "\n").encode()
+                raise AssertionError("unexpected fixture command")
+
+        return {"installed": installed, "module_root": module_root, "public": public,
+                "scratch": scratch, "certificate": certificate,
+                "history": history, "commands": FixtureCommands(), "names": names}
+
+    def test_default_and_usb21_module_selection_is_explicit(self):
+        before = copy.deepcopy(self.recipe)
+        legacy = list(self.recipe["required_modules"])
+        additional = ["aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko",
+                      "phy-qcom-snps-femto-v2.ko", "qcom_pmic_tcpm.ko",
+                      "qcom_usb_vbus-regulator.ko", "tcpm.ko"]
+        self.assertEqual(bundle.module_filenames(self.recipe), legacy)
+        self.assertEqual(bundle.module_filenames(self.recipe, "usb21-v1"), legacy + additional)
+        self.assertEqual(len(legacy + additional), 21)
+        self.assertEqual(self.recipe, before)
+        self.assertNotIn("module_profile", self.recipe)
+        for profile in ("", "usb21-v2", "default15", 0, False, True, []):
+            with self.subTest(profile=profile), self.assertRaisesRegex(
+                    bundle.ContractError, "unknown module profile"):
+                bundle.module_filenames(self.recipe, profile)
+
+    def test_recipe_cannot_change_or_profile_the_historical_15(self):
+        changes = (
+            {"required_modules": self.recipe["required_modules"][:-1]},
+            {"required_modules": ["other.ko", *self.recipe["required_modules"][1:]]},
+            {"required_modules": list(reversed(self.recipe["required_modules"]))},
+            {"required_modules": self.recipe["required_modules"] + ["tcpm.ko"]},
+            {"module_profile": "usb21-v1"},
+            {"module_profile": "unknown"},
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "recipe.json"
+            for change in changes:
+                with self.subTest(change=change):
+                    bundle.write_json(path, {**self.recipe, **change})
+                    with self.assertRaisesRegex(bundle.ContractError, "historical 15"):
+                        bundle.load_recipe(path)
+
+    def test_selected_15_or_21_files_all_reach_signature_and_metadata_checks(self):
+        for profile, count in ((None, 15), ("usb21-v1", 21)):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), profile)
+                with patch.object(bundle, "input_bytes", return_value=f["history"]) as old:
+                    records, closure = bundle.qualify_modules(
+                        self.recipe, f["installed"], f["public"], f["scratch"],
+                        f["commands"], f["certificate"], module_profile=profile)
+                old.assert_called_once_with(self.recipe["baseline"]["module_tsv"], self.recipe)
+                self.assertEqual([row["filename"] for row in records], f["names"])
+                self.assertEqual(closure["selected_count"], count)
+                self.assertTrue(closure["modinfo_and_depmod_closure"])
+                self.assertEqual(set(bundle.inventory(f["public"])),
+                                 {"modules/" + name for name in f["names"]})
+                verification = [call for call in f["commands"].calls if call[:3] ==
+                                ["openssl", "cms", "-verify"]]
+                metadata = [call for call in f["commands"].calls if call[:2] == ["modinfo", "-F"]]
+                self.assertEqual(len(verification), count)
+                self.assertEqual(len(metadata), count * 7)
+                for call in verification:
+                    self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                    self.assertIn("-nointern", call)
+                for row in records:
+                    self.assertEqual(row["signature"]["hash"], "sha512")
+                    self.assertEqual(row["identity"]["sha256"],
+                                     row["installed_identity"]["sha256"])
+                self.assertNotIn("outside-module.ko", [row["filename"] for row in records])
+
+    def test_usb21_missing_member_and_22nd_dependency_fail(self):
+        cases = (("missing", "tcpm.ko", None, "21 modules missing"),
+                 ("modinfo", None, "modinfo", "modinfo dependency outside selected set"),
+                 ("depmod", None, "depmod", "depmod dependency outside selected set"))
+        for name, missing, outside, message in cases:
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), "usb21-v1",
+                                            missing=missing, outside=outside)
+                with patch.object(bundle, "input_bytes", return_value=f["history"]):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"], module_profile="usb21-v1")
+                if missing:
+                    self.assertEqual(f["commands"].calls, [])
+
+    def test_usb_additions_are_not_historical_and_old_bytes_still_fail(self):
+        for added in ("aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko",
+                      "phy-qcom-snps-femto-v2.ko", "qcom_pmic_tcpm.ko",
+                      "qcom_usb_vbus-regulator.ko", "tcpm.ko", None):
+            with self.subTest(added=added), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), "usb21-v1")
+                if added is None:
+                    data = (f["module_root"] / "kernel/aux-bridge.ko").read_bytes()
+                    history = f["history"].replace(b"0" * 64, bundle.digest(data).encode(), 1)
+                    message = "old module reused: aux-bridge.ko"
+                else:
+                    history = f["history"].replace(b"aux-bridge.ko", added.encode(), 1)
+                    message = "historical module filename set"
+                with patch.object(bundle, "input_bytes", return_value=history):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"], module_profile="usb21-v1")
+                self.assertEqual(f["commands"].calls, [])
+
+    def test_build_receipt_profile_is_explicit_without_early_qualification(self):
+        for profile in (None, "usb21-v1"):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                output = root / "build"
+                producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+                prior = {"target_inventory_sha256": "authored"}
+                with patch.object(bundle, "source_identity", return_value=producer), \
+                     patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                     patch.object(bundle, "prepare", side_effect=bundle.ContractError(
+                         "authored stop before compilation")), \
+                     patch.object(bundle.Commands, "run", side_effect=AssertionError(
+                         "this fixture must not launch a command")):
+                    with self.assertRaisesRegex(bundle.ContractError, "authored stop"):
+                        bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                     root / "binutils", root / "preflight", output, 2,
+                                     module_profile=profile)
+                record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+                self.assertIs(record["qualified_bundle"], False)
+                self.assertIs(record["physical_or_guest_qualification"], False)
+                self.assertFalse((output / "public").exists())
+                if profile is None:
+                    self.assertNotIn("module_profile", record)
+                else:
+                    self.assertEqual(record["module_profile"], "usb21-v1")
+
+    def test_usb_module_cli_is_default_off(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            for enabled in (False, True):
+                with self.subTest(enabled=enabled):
+                    argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                            "--toolchain-archive", str(paths["toolchain"]),
+                            "--binutils-archive", str(paths["binutils"]),
+                            "--source-check-receipt", str(paths["preflight"]),
+                            "--output", str(root / ("usb-build" if enabled else "default-build"))]
+                    if enabled:
+                        argv.append("--usb-modules")
+                    with patch.object(bundle, "build") as build:
+                        self.assertEqual(bundle.main(argv), 0)
+                    self.assertEqual(build.call_count, 1)
+                    self.assertEqual(build.call_args.kwargs,
+                                     {"module_profile": "usb21-v1" if enabled else None})
+
     def test_unrecorded_build_flags_not_in_child_environment(self):
         with patch.dict(os.environ, {"KCFLAGS": "-DEXAMPLE", "MAKEFLAGS": "-k",
                                      "KBUILD_MODPOST_WARN": "1",
