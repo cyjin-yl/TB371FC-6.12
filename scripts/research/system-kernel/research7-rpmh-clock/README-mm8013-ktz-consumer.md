@@ -1,3 +1,7 @@
+# 第九个 CPUFreq reference 入口
+
+新增 [CPUFreq SO01/DF01 消费者](README-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-consumer.md)。它必须另行提供经过资格确认的 icc1 Image 与同批 15 个签名模块、外部 bundle.json SHA 和支持 SO01/DF01 的实际 QEMU artifact；八个既有输入与运行路径保持。普通 CI 仍完整构建原八个 profile，第九个只做 PID1/DT 源码编译并明确不构成可运行输入或 guest 结果。
+
 # MM8013 / 双 KTZ8866 Linux 消费者切片
 
 本入口把已存在的 QEMU MM8013、GENI I2C、GPIO54 和双 KTZ8866 行为接到

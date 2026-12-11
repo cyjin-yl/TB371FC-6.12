@@ -41,6 +41,12 @@ typedef unsigned long usize;
 #ifndef CONSUMER_TSENS_REFERENCE
 #define CONSUMER_TSENS_REFERENCE 0
 #endif
+#ifndef CONSUMER_CPUFREQ_REFERENCE
+#define CONSUMER_CPUFREQ_REFERENCE 0
+#endif
+#if CONSUMER_CPUFREQ_REFERENCE && !CONSUMER_TSENS_REFERENCE
+#error "CPUFreq reference requires the retained TSENS/ADC28 consumer"
+#endif
 #if CONSUMER_TSENS_REFERENCE
 #if !CONSUMER_ADC5_28_INVENTORY || !CONSUMER_ADC5_MULTI_EVENTS
 #error "TSENS reference requires the retained ADC28 six-reference consumer"
@@ -1847,6 +1853,335 @@ static void probe_ktz(long a, long b)
 	ktz_readback(a, 128); ktz_readback(b, 128);
 }
 
+
+#if CONSUMER_CPUFREQ_REFERENCE
+/*
+ * QEMU-only, source-declared SO01/DF01 reference. These sysfs writes are never
+ * enabled in the eight historical profiles or used to qualify physical DVFS.
+ */
+static const char *cpufreq_policies[] = {"policy0", "policy4", "policy7"};
+static const char *cpufreq_cpu_dirs[] = {
+	"/sys/devices/system/cpu/cpu0", "/sys/devices/system/cpu/cpu4", "/sys/devices/system/cpu/cpu7"
+};
+static const char *cpufreq_cpu_nodes[] = {
+	"/sys/firmware/devicetree/base/cpus/cpu@0",
+	"/sys/firmware/devicetree/base/cpus/cpu@400",
+	"/sys/firmware/devicetree/base/cpus/cpu@700"
+};
+static const unsigned cpufreq_first_cpu[] = {0, 4, 7}, cpufreq_masks[] = {15, 112, 128};
+static const unsigned long cpufreq_rates[3][4] = {
+	{403200, 518400, 614400, 691200},
+	{710400, 825600, 940800, 1056000},
+	{844800, 960000, 1075200, 1190400}
+};
+static char cpufreq_paths[3][ADC5_PATH_CAP];
+
+static void cpufreq_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_CPUFREQ_REFERENCE_V1 record="); adc5_append(record);
+}
+
+static __attribute__((noreturn)) void cpufreq_abort(const char *step, long code)
+{
+	cpufreq_begin("error"); adc5_field("step", step); adc5_signed("code", code); adc5_end();
+	output("TB371FC_CPUFREQ_REFERENCE_V1 FAIL\n"); poweroff();
+}
+
+static unsigned long cpufreq_now(void)
+{
+	struct timespec t;
+	long rc = S2(113, 1, &t);
+	if (rc != 0 || t.sec < 0 || t.nsec < 0 || t.nsec >= 1000000000L ||
+	    (unsigned long)t.sec > (~0UL - (unsigned long)t.nsec) / 1000000000UL)
+		cpufreq_abort("clock-monotonic", rc ? rc : -75);
+	return (unsigned long)t.sec * 1000000000UL + (unsigned long)t.nsec;
+}
+
+static long cpufreq_words(const char *dir, const char *leaf, u32 *words, unsigned count)
+{
+	char path[ADC5_PATH_CAP], bytes[49];
+	if (!count || count > 12 || !adc5_path(path, dir, leaf)) return -7;
+	long n = adc5_read_all(path, bytes, count * 4 + 1);
+	if (n != (long)count * 4) return n < 0 ? n : -22;
+	for (unsigned i = 0; i < count; i++)
+		words[i] = ((u32)(u8)bytes[i * 4] << 24) | ((u32)(u8)bytes[i * 4 + 1] << 16) |
+			   ((u32)(u8)bytes[i * 4 + 2] << 8) | (u8)bytes[i * 4 + 3];
+	return 0;
+}
+
+static long cpufreq_read(const char *dir, const char *leaf, char *buf, usize cap)
+{
+	char path[ADC5_PATH_CAP];
+	if (!adc5_path(path, dir, leaf)) return -7;
+	return adc5_read_all(path, buf, cap);
+}
+
+static unsigned long cpufreq_number(const char *dir, const char *leaf)
+{
+	char text[32]; unsigned long value;
+	long n = cpufreq_read(dir, leaf, text, sizeof(text));
+	if (n < 2 || text[n - 1] != '\n' ||
+	    !adc5_decimal(text, (usize)n - 1, 0xffffffffUL, &value))
+		cpufreq_abort("numeric-attribute", n < 0 ? n : -22);
+	return value;
+}
+
+static unsigned cpufreq_cpu_mask(const char *dir, const char *leaf)
+{
+	char text[128]; unsigned mask = 0, count = 0;
+	long n = cpufreq_read(dir, leaf, text, sizeof(text));
+	if (n < 2 || text[n - 1] != '\n') cpufreq_abort("cpu-mask", n < 0 ? n : -22);
+	const char *p = text, *end = text + n - 1, *word; usize size;
+	while (adc5_word(&p, end, &word, &size)) {
+		unsigned long cpu;
+		if (++count > 8 || !adc5_decimal(word, size, 7, &cpu) || (mask & (1U << cpu)))
+			cpufreq_abort("cpu-mask", -22);
+		mask |= 1U << cpu;
+	}
+	if (!mask) cpufreq_abort("cpu-mask", -22);
+	return mask;
+}
+
+static void cpufreq_write(const char *dir, const char *leaf, const char *text)
+{
+	char path[ADC5_PATH_CAP];
+	if (!adc5_path(path, dir, leaf)) cpufreq_abort("sysfs-path", -7);
+	long fd = open_path(path, O_WRONLY), written = -4;
+	if (fd < 0) cpufreq_abort("sysfs-open", fd);
+	usize size = length(text);
+	for (unsigned calls = 0; calls < 64; calls++) {
+		written = S3(64, fd, text, size);
+		if (written != -4) break;
+	}
+	long closed = S1(57, fd);
+	if (written != (long)size || closed < 0)
+		cpufreq_abort("sysfs-write", written < 0 ? written : closed < 0 ? closed : -5);
+}
+
+static void cpufreq_write_number(const char *dir, const char *leaf, unsigned long value)
+{
+	char text[24]; usize at = sizeof(text) - 2;
+	text[at + 1] = 0; text[at] = '\n';
+	do { text[--at] = (char)('0' + value % 10); value /= 10; } while (value);
+	cpufreq_write(dir, leaf, text + at);
+}
+
+static void cpufreq_require_text(const char *dir, const char *leaf, const char *expected)
+{
+	char text[256];
+	long n = cpufreq_read(dir, leaf, text, sizeof(text));
+	if (n < 0 || !equal(text, expected)) cpufreq_abort("text-attribute", n < 0 ? n : -22);
+}
+
+static u32 cpufreq_provider(const char *role, const char *driver, const char *expected_node)
+{
+	struct adc5_directory dir;
+	char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+	char driver_actual[ADC5_PATH_CAP], selected_path[ADC5_PATH_CAP] = {0};
+	u32 phandle = 0; unsigned found = 0;
+	long rc = adc5_dir_open(&dir, driver);
+	if (rc < 0) cpufreq_abort("provider-directory", rc);
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (equal(entry, ".") || equal(entry, "..") || equal(entry, "bind") ||
+		    equal(entry, "unbind") || equal(entry, "uevent") || equal(entry, "module")) continue;
+		rc = adc5_target(driver, entry, raw, path);
+		if (rc < 0) break;
+		rc = adc5_target(path, "of_node", raw, node);
+		if (rc < 0) break;
+		if (!equal(node, expected_node) || !adc5_prefix(path, "/sys/devices/platform/") || found) {
+			rc = -22; break;
+		}
+		rc = adc5_target(path, "driver", raw, driver_actual);
+		if (rc < 0) break;
+		if (!equal(driver_actual, driver) || !adc5_copy(selected_path, sizeof(selected_path), path)) {
+			rc = -22; break;
+		}
+		rc = cpufreq_words(node, "phandle", &phandle, 1);
+		if (rc < 0 || !phandle || phandle == 0xffffffffU) { if (rc == 0) rc = -22; break; }
+		found++;
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0 || closed < 0 || found != 1) cpufreq_abort("provider-identity", rc < 0 ? rc : closed < 0 ? closed : -22);
+	cpufreq_begin("provider"); adc5_field("role", role); adc5_field("path", selected_path);
+	adc5_field("node", expected_node); adc5_field("driver", driver);
+	adc5_integer("phandle", phandle); adc5_end();
+	return phandle;
+}
+
+static void cpufreq_check_chosen(void)
+{
+	static const char *keys[] = {
+		"tb371fc,qemu-cpufreq-reference-lut-identity", "tb371fc,qemu-cpufreq-reference-dcvs-control",
+		"tb371fc,qemu-cpufreq-reference-xo-hz", "tb371fc,qemu-cpufreq-reference-l3-lut-identity"
+	};
+	static const u32 expected[] = {0x534f3031, 0, 19200000, 0x44463031};
+	const char *chosen = "/sys/firmware/devicetree/base/chosen";
+	if (tsens_exact_bytes(chosen, "tb371fc,qemu-cpufreq-reference-provenance", "synthetic", 10) != 0)
+		cpufreq_abort("reference-provenance", -22);
+	for (unsigned i = 0; i < 4; i++) {
+		u32 value;
+		long rc = cpufreq_words(chosen, keys[i], &value, 1);
+		if (rc < 0 || value != expected[i]) cpufreq_abort("reference-identity", rc < 0 ? rc : -22);
+	}
+	cpufreq_begin("configuration"); adc5_field("provenance", "synthetic");
+	adc5_integer("lut", 0x534f3031); adc5_integer("l3_lut", 0x44463031);
+	adc5_integer("xo_hz", 19200000); adc5_integer("dcvs", 0); adc5_end();
+}
+
+static void cpufreq_inventory(u32 freq_phandle, u32 l3_phandle)
+{
+	const char *root = "/sys/devices/system/cpu/cpufreq";
+	struct adc5_directory dir; char entry[128]; unsigned seen = 0;
+	cpufreq_require_text("/sys/devices/system/cpu", "online", "0-7\n");
+	long rc = adc5_dir_open(&dir, root);
+	if (rc < 0) cpufreq_abort("policy-directory", rc);
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (equal(entry, ".") || equal(entry, "..") || equal(entry, "boost")) continue;
+		unsigned domain;
+		for (domain = 0; domain < 3; domain++) if (equal(entry, cpufreq_policies[domain])) break;
+		if (domain == 3 || (seen & (1U << domain))) { rc = -22; break; }
+		seen |= 1U << domain;
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0 || closed < 0 || seen != 7) cpufreq_abort("policy-inventory", rc < 0 ? rc : closed < 0 ? closed : -22);
+	u32 gem, mc;
+	if (cpufreq_words("/sys/firmware/devicetree/base/soc@0/interconnect@9100000", "phandle", &gem, 1) != 0 ||
+	    cpufreq_words("/sys/firmware/devicetree/base/soc@0/interconnect@163d000", "phandle", &mc, 1) != 0 ||
+	    !gem || !mc || gem == mc || gem == l3_phandle || mc == l3_phandle)
+		cpufreq_abort("icc-phandles", -22);
+	for (unsigned domain = 0; domain < 3; domain++) {
+		char raw[ADC5_PATH_CAP], canonical[ADC5_PATH_CAP], text[256];
+		if (!adc5_path(cpufreq_paths[domain], root, cpufreq_policies[domain]) ||
+		    adc5_target(cpufreq_cpu_dirs[domain], "cpufreq", raw, canonical) < 0 ||
+		    !equal(canonical, cpufreq_paths[domain])) cpufreq_abort("policy-cpu-link", -22);
+		const char *path = cpufreq_paths[domain];
+		cpufreq_require_text(path, "scaling_driver", "qcom-cpufreq-hw\n");
+		unsigned related = cpufreq_cpu_mask(path, "related_cpus"), affected = cpufreq_cpu_mask(path, "affected_cpus");
+		if (related != cpufreq_masks[domain] || affected != cpufreq_masks[domain])
+			cpufreq_abort("policy-mask", -22);
+		unsigned long low = cpufreq_number(path, "cpuinfo_min_freq"), high = cpufreq_number(path, "cpuinfo_max_freq");
+		if (low != cpufreq_rates[domain][0] || high != cpufreq_rates[domain][3])
+			cpufreq_abort("policy-frequency-range", -22);
+		cpufreq_write(path, "scaling_governor", "performance\n");
+		cpufreq_require_text(path, "scaling_governor", "performance\n");
+		cpufreq_begin("policy"); adc5_integer("domain", domain); adc5_integer("policy", cpufreq_first_cpu[domain]);
+		adc5_integer("related_mask", related); adc5_integer("affected_mask", affected);
+		adc5_field("driver", "qcom-cpufreq-hw"); adc5_field("governor", "performance");
+		adc5_integer("min_hw", low); adc5_integer("max_hw", high); adc5_end();
+		long n = cpufreq_read(path, "scaling_available_frequencies", text, sizeof(text));
+		if (n < 2 || text[n - 1] != '\n') cpufreq_abort("frequency-list", n < 0 ? n : -22);
+		const char *cursor = text, *end = text + n - 1, *word; usize size;
+		for (unsigned index = 0; index < 4; index++) {
+			unsigned long khz;
+			if (!adc5_word(&cursor, end, &word, &size) ||
+			    !adc5_decimal(word, size, 0xffffffffUL, &khz) || khz != cpufreq_rates[domain][index])
+				cpufreq_abort("frequency-list", -22);
+			cpufreq_begin("frequency"); adc5_integer("domain", domain);
+			adc5_integer("index", index); adc5_integer("khz", khz); adc5_end();
+		}
+		if (adc5_word(&cursor, end, &word, &size)) cpufreq_abort("frequency-list-extra", -22);
+		u32 words[10], edge[2], clocks[2], opp;
+		if (cpufreq_words(cpufreq_cpu_nodes[domain], "interconnects", words, 10) != 0 ||
+		    cpufreq_words(cpufreq_cpu_nodes[domain], "qcom,freq-domain", edge, 2) != 0 ||
+		    cpufreq_words(cpufreq_cpu_nodes[domain], "clocks", clocks, 2) != 0 ||
+		    cpufreq_words(cpufreq_cpu_nodes[domain], "operating-points-v2", &opp, 1) != 0 ||
+		    edge[0] != freq_phandle || edge[1] != domain || clocks[0] != edge[0] || clocks[1] != edge[1] ||
+		    !opp || words[0] != gem || words[1] != 2 || words[2] != 0 || words[3] != mc ||
+		    words[4] != 1 || words[5] != 0 || words[6] != l3_phandle || words[7] != 0 ||
+		    words[8] != l3_phandle || words[9] != 1) cpufreq_abort("dual-icc-domain-edges", -22);
+		cpufreq_begin("icc"); adc5_integer("domain", domain); adc5_integer("cpu", cpufreq_first_cpu[domain]);
+		adc5_integer("freq_phandle", edge[0]); adc5_integer("opp_phandle", opp);
+		adc5_integer("gem_phandle", gem); adc5_integer("mc_phandle", mc);
+		adc5_integer("l3_phandle", words[6]); adc5_end();
+	}
+}
+
+struct cpufreq_sample { unsigned long minimum, maximum, actual, completed, polls; };
+
+static struct cpufreq_sample cpufreq_wait(unsigned domain, unsigned index, unsigned long started)
+{
+	struct cpufreq_sample sample = {0};
+	unsigned long wanted = cpufreq_rates[domain][index];
+	for (unsigned poll = 1; poll <= 201; poll++) {
+		sample.minimum = cpufreq_number(cpufreq_paths[domain], "scaling_min_freq");
+		sample.maximum = cpufreq_number(cpufreq_paths[domain], "scaling_max_freq");
+		/* This attribute calls the LMH-aware driver getter, unlike scaling_cur_freq. */
+		sample.actual = cpufreq_number(cpufreq_paths[domain], "cpuinfo_cur_freq");
+		sample.completed = cpufreq_now(); sample.polls = poll;
+		if (sample.completed < started || sample.completed - started > 3000000000UL)
+			cpufreq_abort("policy-deadline", -110);
+		if (sample.minimum == wanted && sample.maximum == wanted && sample.actual == wanted) return sample;
+		struct timespec delay_time = {0, 10000000}, remaining;
+		long rc = -4;
+		for (unsigned interrupted = 0; interrupted < 64; interrupted++) {
+			rc = S2(101, &delay_time, &remaining);
+			if (rc != -4) break;
+			delay_time = remaining;
+		}
+		if (rc != 0) cpufreq_abort("policy-wait", rc);
+	}
+	cpufreq_abort("policy-deadline", -110);
+}
+
+static struct cpufreq_sample cpufreq_clamp(unsigned domain, unsigned index, unsigned long started)
+{
+	const char *path = cpufreq_paths[domain];
+	unsigned long wanted = cpufreq_rates[domain][index];
+	if (index == 3) {
+		cpufreq_write_number(path, "scaling_max_freq", wanted);
+		cpufreq_write_number(path, "scaling_min_freq", wanted);
+	} else {
+		cpufreq_write_number(path, "scaling_min_freq", wanted);
+		cpufreq_write_number(path, "scaling_max_freq", wanted);
+	}
+	return cpufreq_wait(domain, index, started);
+}
+
+static void observe_cpufreq_reference(void)
+{
+	cpufreq_check_chosen();
+	u32 freq = cpufreq_provider("cpufreq", "/sys/bus/platform/drivers/qcom-cpufreq-hw",
+				   "/sys/firmware/devicetree/base/soc@0/cpufreq@18591000");
+	u32 l3 = cpufreq_provider("l3", "/sys/bus/platform/drivers/osm-l3",
+				 "/sys/firmware/devicetree/base/soc@0/interconnect@18590000");
+	if (freq == l3) cpufreq_abort("provider-alias", -22);
+	cpufreq_inventory(freq, l3);
+	for (unsigned domain = 0; domain < 3; domain++) {
+		unsigned long started = cpufreq_now();
+		struct cpufreq_sample s = cpufreq_clamp(domain, 0, started);
+		cpufreq_begin("prepared"); adc5_integer("domain", domain);
+		adc5_integer("minimum", s.minimum); adc5_integer("maximum", s.maximum);
+		adc5_integer("actual", s.actual); adc5_integer("started_ns", started);
+		adc5_integer("completed_ns", s.completed); adc5_integer("polls", s.polls); adc5_end();
+	}
+	for (unsigned seq = 0; seq < 6; seq++) {
+		unsigned domain = seq / 2, index = seq % 2 ? 0 : 3;
+		unsigned long started = cpufreq_now();
+		cpufreq_begin("begin"); adc5_integer("seq", seq); adc5_integer("domain", domain);
+		adc5_integer("index", index); adc5_integer("khz", cpufreq_rates[domain][index]);
+		adc5_integer("started_ns", started); adc5_end();
+		struct cpufreq_sample s = cpufreq_clamp(domain, index, started);
+		cpufreq_begin("transition"); adc5_integer("seq", seq); adc5_integer("domain", domain);
+		adc5_integer("index", index); adc5_integer("minimum", s.minimum); adc5_integer("maximum", s.maximum);
+		adc5_integer("actual", s.actual); adc5_integer("completed_ns", s.completed);
+		adc5_integer("polls", s.polls); adc5_end();
+		for (unsigned peer = 0; peer < 3; peer++) {
+			const char *path = cpufreq_paths[peer];
+			unsigned long minimum = cpufreq_number(path, "scaling_min_freq");
+			unsigned long maximum = cpufreq_number(path, "scaling_max_freq");
+			unsigned long actual = cpufreq_number(path, "cpuinfo_cur_freq");
+			unsigned long expected = cpufreq_rates[peer][peer == domain ? index : 0];
+			if (minimum != expected || maximum != expected || actual != expected)
+				cpufreq_abort("peer-feedback", -22);
+			cpufreq_begin("feedback"); adc5_integer("seq", seq); adc5_integer("domain", peer);
+			adc5_integer("minimum", minimum); adc5_integer("maximum", maximum);
+			adc5_integer("actual", actual); adc5_end();
+		}
+	}
+}
+#endif
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -1870,7 +2205,11 @@ __attribute__((noreturn)) void _start(void)
 	check("pid1", S1(172, 0), 1);
 	struct utsname u;
 	check("uname", S1(160, &u), 0);
+#if CONSUMER_CPUFREQ_REFERENCE
+	check("kernel-release", equal(u.release, "6.12.114-tb371fc-icc1"), 1);
+#else
 	check("kernel-release", equal(u.release, "6.12.114-tb371fc-round17"), 1);
+#endif
 	check("aarch64", equal(u.machine, "aarch64"), 1);
 	require_text("qemu-profile", "/sys/firmware/devicetree/base/chosen/tb371fc,qemu-consumer-profile", CONSUMER_PROFILE);
 	require_text("qemu-model", "/sys/firmware/devicetree/base/model", CONSUMER_MODEL);
@@ -1887,6 +2226,9 @@ __attribute__((noreturn)) void _start(void)
 #endif
 #if CONSUMER_TSENS_REFERENCE
 	observe_tsens_reference();
+#endif
+#if CONSUMER_CPUFREQ_REFERENCE
+	observe_cpufreq_reference();
 #endif
 	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
 	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
@@ -1922,5 +2264,9 @@ __attribute__((noreturn)) void _start(void)
 	pdc_check("complete", 0, 0);
 #endif
 	check("complete", 0, 0);
+#if CONSUMER_CPUFREQ_REFERENCE
+	cpufreq_begin("complete"); adc5_integer("policies", 3); adc5_integer("frequencies", 12);
+	adc5_integer("transitions", 6); adc5_integer("feedback", 18); adc5_end();
+#endif
 	poweroff();
 }

@@ -25,6 +25,7 @@ import stat
 import struct
 import subprocess
 import sys
+import zlib
 from types import ModuleType
 
 HERE = Path(__file__).resolve().parent
@@ -121,14 +122,62 @@ TSENS_ZONES = (
     (1, 5, "camera-thermal"), (1, 6, "compute-thermal"), (1, 7, "npu-thermal"),
     (1, 8, "gpu-bottom-thermal"),
 )
-ADC5_28_PROFILES = (ADC5_28_PROFILE, TSENS_PROFILE)
+
+CPUFREQ_PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"
+CPUFREQ_MODEL = "Lenovo TB371FC ADC28 TSENS CPUFreq SO01 and L3 DF01 synthetic reference QEMU consumer v1"
+CPUFREQ_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-qemu-6.12.dts"
+CPUFREQ_MARKER = "TB371FC_CPUFREQ_REFERENCE_V1 "
+CPUFREQ_RELEASE = "6.12.114-tb371fc-icc1"
+CPUFREQ_MODEL_SOURCE_SHA = "c428fd2085e128915290610d8ce48423066f9e40bf6f364909e029c07d7471ea"
+CPUFREQ_L3_MODEL_SOURCE_SHA = "ce529e9ce637958039c7072512628b1ccd757a5b7aaf80ac59a04edb398d21fe"
+CPUFREQ_DRIVER_SOURCE_SHA = "10cd5ed4531401700772c7056f8aa095d70621db5c8d70c1953daf3513f7b122"
+CPUFREQ_L3_DRIVER_SOURCE_SHA = "9c03f32618d72661098a013cac0714afefe7b2ffb73232f13ec3313e9d9781d0"
+CPUFREQ_NODE = "/soc@0/cpufreq@18591000"
+CPUFREQ_L3_NODE = "/soc@0/interconnect@18590000"
+CPUFREQ_GEM_NODE = "/soc@0/interconnect@9100000"
+CPUFREQ_MC_NODE = "/soc@0/interconnect@163d000"
+CPUFREQ_CPUS = (0, 4, 7)
+CPUFREQ_MASKS = (0x0f, 0x70, 0x80)
+CPUFREQ_LVALS = ((21, 27, 32, 36), (37, 43, 49, 55), (44, 50, 56, 62))
+CPUFREQ_KHZ = tuple(tuple(lval * 19200 for lval in domain) for domain in CPUFREQ_LVALS)
+CPUFREQ_PEAKS = (
+    ((800000, 9600000), (800000, 16588800), (800000, 16588800), (800000, 19660800)),
+    ((1804000, 19660800), (2188000, 23347200), (2188000, 26419200), (3072000, 26419200)),
+    ((2188000, 19660800), (2188000, 26419200), (3072000, 26419200), (3072000, 29491200)),
+)
+CPUFREQ_SEQUENCE = ((0, 3), (0, 0), (1, 3), (1, 0), (2, 3), (2, 0))
+CPUFREQ_CHOSEN = {
+    "tb371fc,qemu-cpufreq-reference-provenance": b"synthetic\0",
+    "tb371fc,qemu-cpufreq-reference-lut-identity": struct.pack(">I", 0x534f3031),
+    "tb371fc,qemu-cpufreq-reference-dcvs-control": struct.pack(">I", 0),
+    "tb371fc,qemu-cpufreq-reference-xo-hz": struct.pack(">I", 19200000),
+    "tb371fc,qemu-cpufreq-reference-l3-lut-identity": struct.pack(">I", 0x44463031),
+}
+CPUFREQ_MODULES = (
+    "aux-bridge.ko", "ctn730-wlc.ko", "drm.ko", "drm_display_helper.ko",
+    "drm_kms_helper.ko", "drm_panel_orientation_quirks.ko", "gt9772.ko", "hi1339.ko",
+    "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko", "s5k4h7.ko",
+    "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
+)
+CPUFREQ_BUNDLE_SOURCE = "920e1db2525283d98831803c4be2ee217c396aa6"
+CPUFREQ_OLD_MODULES_SHA = "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"
+CPUFREQ_BUNDLE_MAX_BYTES = 128 * 1024 * 1024
+CPUFREQ_DT_SOURCES = {
+    "arch/arm64/boot/dts/qcom/sm8250.dtsi": "e3d1dedd45c0c84b84ae11e5b46038f148199d2ec218808c676688a95158d3af",
+    "include/dt-bindings/interconnect/qcom,osm-l3.h": "c629c23fd20b52937adfde32d902d3cdd580e4edc63e7319c282e14ee0a01eb8",
+    "include/dt-bindings/interconnect/qcom,sm8250.h": "cb00fd45ec40cdc25a05f25ee1bc18582c3d72869df2fb2e20459a0af3e6e846",
+}
+
+TSENS_PROFILES = (TSENS_PROFILE, CPUFREQ_PROFILE)
+ADC5_28_PROFILES = (ADC5_28_PROFILE, *TSENS_PROFILES)
 ADC5_MULTI_PROFILES = (ADC5_MULTI_PROFILE, *ADC5_28_PROFILES)
 PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE, ADC5_PROFILE, *ADC5_MULTI_PROFILES)
 LLCC_PROFILES = (LLCC_PROFILE, ADC5_PROFILE, *ADC5_MULTI_PROFILES)
 PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL,
                   PDC_PROFILE: PDC_MODEL, LLCC_PROFILE: LLCC_MODEL,
                   ADC5_PROFILE: ADC5_MODEL, ADC5_MULTI_PROFILE: ADC5_MULTI_MODEL,
-                  ADC5_28_PROFILE: ADC5_28_MODEL, TSENS_PROFILE: TSENS_MODEL}
+                  ADC5_28_PROFILE: ADC5_28_MODEL, TSENS_PROFILE: TSENS_MODEL,
+                  CPUFREQ_PROFILE: CPUFREQ_MODEL}
 # Linux v6.12.114 drivers/soc/qcom/llcc-qcom.c sm8250_data (whole-file SHA above).
 # Primary source: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/soc/qcom/llcc-qcom.c?h=v6.12.114
 # sid, max_cap KiB, priority, fixed_size, bonus_ways, res_ways, cache_mode,
@@ -521,14 +570,18 @@ def check_dtb(path, baseline=None, expected_profile=None):
         require(nodes[parent].get("status", b"okay\0") == b"okay\0" and
                 nodes[node].get("status", b"okay\0") == b"okay\0", "consumer or bus disabled")
     delta, timer_cell_delta, pdc_contract, declaration_contract = [], [], None, None
-    tsens_contract = check_tsens_dtb(nodes, strings) if profile == TSENS_PROFILE else None
+    tsens_contract = check_tsens_dtb(nodes, strings) if profile in TSENS_PROFILES else None
+    cpufreq_contract = check_cpufreq_dtb(nodes, strings) if profile == CPUFREQ_PROFILE else None
     require(profile not in PDC_PROFILES or baseline is not None, "PDC profile requires its baseline DTB")
     if baseline:
         before, _ = read_dtb(baseline)
         compared = nodes
-        if profile == TSENS_PROFILE:
+        if profile in TSENS_PROFILES:
             compared = {name: dict(props) for name, props in compared.items()}
             for key in TSENS_CHOSEN.values():
+                del compared["/chosen"][key]
+        if profile == CPUFREQ_PROFILE:
+            for key in CPUFREQ_CHOSEN:
                 del compared["/chosen"][key]
         if profile in ADC5_28_PROFILES:
             compared, declaration_contract = adc5_28_comparison_nodes(compared)
@@ -541,6 +594,11 @@ def check_dtb(path, baseline=None, expected_profile=None):
                     delta.append((name, key))
         allowed = {("/", "model"), ("/chosen", "tb371fc,qemu-consumer-profile"),
                    (gate, "status"), ("/timer", "interrupts")}
+        if profile == CPUFREQ_PROFILE:
+            require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
+                    nodes.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
+                    "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
+            allowed.add((CPUFREQ_L3_NODE, "status"))
         if component_only:
             allowed.add((FSA4480_NODE, "status"))
         require(set(delta) == allowed, "unscoped topology/IRQ/phandle change")
@@ -568,6 +626,8 @@ def check_dtb(path, baseline=None, expected_profile=None):
         result["adc5_28_declarations_reference"] = declaration_contract
     if tsens_contract is not None:
         result["tsens_reference"] = tsens_contract
+    if cpufreq_contract is not None:
+        result["cpufreq_reference"] = cpufreq_contract
     return result
 
 
@@ -760,7 +820,450 @@ def check_tsens_dtb(nodes, strings):
             "physical_temperature_or_calibration_verified": False}
 
 
+def cpufreq_gunzip(data, limit, label):
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    raw = decoder.decompress(data, limit + 1)
+    require(len(raw) <= limit and decoder.eof and not decoder.unconsumed_tail and
+            not decoder.unused_data, label + " is oversized, truncated or concatenated")
+    return raw
+
+
+def cpufreq_integer(value, low, high, label):
+    require(type(value) is int and low <= value <= high, label + " is not a bounded integer")
+    return value
+
+
+def cpufreq_bundle_record(record):
+    """Validate the producer contract before reading any caller-named payload.
+
+    The external manifest SHA is the caller's authenticated artifact pin. A
+    JSON 'qualified' flag alone is never an artifact source or a signature proof.
+    """
+    require(type(record) is dict and record.get("schema") == "tb371fc-icc-kernel-bundle-v1" and
+            record.get("qualified_bundle") is True and
+            record.get("physical_or_guest_qualification") is False and
+            record.get("kernel_release") == CPUFREQ_RELEASE and
+            record.get("source_commit") == CPUFREQ_BUNDLE_SOURCE,
+            "a qualified same-build icc1 bundle is required; no old-kernel fallback")
+    producer = record.get("producer")
+    require(type(producer) is dict and producer.get("tracked_status") == "" and
+            all(type(producer.get(k)) is str and re.fullmatch(r"[0-9a-f]{40}", producer[k])
+                for k in ("commit", "tree")) and type(producer.get("files")) is dict,
+            "bundle producer identity is incomplete")
+    key_policy = record.get("key_policy")
+    require(type(key_policy) is dict and all(type(value) is bool for value in key_policy.values()) and
+            key_policy == {"new_default_kbuild_key": True, "public_certificate_in_Image_once": True,
+                           "private_key_uploaded": False} and record.get("private_key_removed") is True,
+        "fresh signing-key policy or private-key cleanup differs")
+    files = record.get("public_files")
+    wanted = {"Image", "config", "Module.symvers", "modules.builtin", "modules.order",
+              "signing-certificate.der"} | {"modules/" + name for name in CPUFREQ_MODULES}
+    require(type(files) is dict and set(files) == wanted, "bundle public payload inventory differs")
+    for row in files.values():
+        require(type(row) is dict and set(row) == {"bytes", "sha256", "mode"} and
+                type(row["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) and
+                row["mode"] == "0644", "bundle payload identity/mode differs")
+        cpufreq_integer(row["bytes"], 1, CPUFREQ_BUNDLE_MAX_BYTES, "bundle payload size")
+    require(sum(row["bytes"] for row in files.values()) < 2 * CPUFREQ_BUNDLE_MAX_BYTES,
+            "bundle aggregate payload budget exceeded")
+    modules = record.get("modules")
+    require(type(modules) is list and len(modules) == 15 and
+            all(type(row) is dict for row in modules) and
+            [row.get("filename") for row in modules] == list(CPUFREQ_MODULES),
+            "same-build signed module cohort differs")
+    names = {name[:-3].replace("-", "_") for name in CPUFREQ_MODULES}
+    installed_paths = set()
+    for row in modules:
+        name = row["filename"]
+        require(row.get("name") == name[:-3].replace("-", "_") and
+                row.get("identity") == files["modules/" + name] and
+                row.get("installed_identity") == row.get("identity") and
+                row.get("vermagic") == CPUFREQ_RELEASE + " SMP preempt mod_unload aarch64",
+                "module identity, installed bytes or ABI differs")
+        path = row.get("installed_path")
+        require(type(path) is str and 0 < len(path) < 512 and not path.startswith("/") and
+                ".." not in Path(path).parts and path.endswith("/" + name) and
+                path not in installed_paths, "module installed path differs")
+        installed_paths.add(path)
+        deps = row.get("depends")
+        require(type(deps) is list and all(type(dep) is str for dep in deps) and
+                len(deps) == len(set(deps)) and
+                {dep.replace("-", "_") for dep in deps} <= names,
+                "module dependency escapes the new cohort")
+        signature = row.get("signature")
+        require(type(signature) is dict and signature.get("sig_id") == "PKCS#7" and
+                signature.get("hash") == "sha512" and
+                signature.get("verified_with_exact_generated_certificate") is True and
+                all(type(signature.get(k)) is str and 0 < len(signature[k]) <= 512
+                    for k in ("signer", "key_id")) and
+                type(signature.get("detached_sha256")) is str and
+                re.fullmatch(r"[0-9a-f]{64}", signature["detached_sha256"]),
+                "module signature qualification is incomplete")
+        cpufreq_integer(signature.get("detached_bytes"), 1, 1024 * 1024, "module signature size")
+    closure = record.get("dependency_closure")
+    require(type(closure) is dict and closure.get("modinfo_and_depmod_closure") is True and
+            type(closure.get("selected_count")) is int and closure["selected_count"] == 15 and
+            type(closure.get("installed_count")) is int and closure["installed_count"] >= 15 and
+            type(closure.get("modules_dep")) is dict, "producer dependency closure is missing")
+    require(record.get("generated_certificate") == files["signing-certificate.der"] and
+            type(record.get("config_delta")) is dict and
+            record["config_delta"].get("CONFIG_INTERCONNECT_QCOM_OSM_L3") == {"from": "m", "to": "y"} and
+            record["config_delta"].get("CONFIG_LOCALVERSION") ==
+                {"from": '"-tb371fc-round17"', "to": '"-tb371fc-icc1"'} and
+            type(record.get("source_only_preflight")) is dict and
+            type(record.get("source_only_inventory_sha256")) is str and
+            re.fullmatch(r"[0-9a-f]{64}", record["source_only_inventory_sha256"]),
+            "bundle source/config/certificate qualification is incomplete")
+    return files
+
+
+def cpufreq_config(raw):
+    require(type(raw) is bytes and 0 < len(raw) < 1024 * 1024, "bounded kernel config required")
+    values = {}
+    for line in raw.decode("ascii").splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
+        disabled = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if match or disabled:
+            key, value = match.groups() if match else (disabled.group(1), "n")
+            require(key not in values, "duplicate kernel configuration symbol")
+            values[key] = value
+    required = {
+        "CONFIG_MODULES": "y", "CONFIG_MODULE_SIG": "y", "CONFIG_MODULE_SIG_ALL": "y",
+        "CONFIG_MODULE_SIG_FORCE": "y", "CONFIG_MODULE_SIG_SHA512": "y",
+        "CONFIG_MODULE_SIG_HASH": '"sha512"', "CONFIG_MODULE_SIG_KEY_TYPE_RSA": "y",
+        "CONFIG_MODULE_SIG_KEY": '"certs/signing_key.pem"', "CONFIG_MODULE_COMPRESS": "n",
+        "CONFIG_MODVERSIONS": "n", "CONFIG_MODULE_FORCE_LOAD": "n",
+        "CONFIG_LOCALVERSION": '"-tb371fc-icc1"', "CONFIG_LOCALVERSION_AUTO": "n",
+        "CONFIG_SYSTEM_TRUSTED_KEYS": '""', "CONFIG_INTERCONNECT_QCOM_OSM_L3": "y",
+        "CONFIG_ARM_QCOM_CPUFREQ_HW": "y", "CONFIG_CPU_FREQ": "y",
+        "CONFIG_CPU_FREQ_GOV_PERFORMANCE": "y", "CONFIG_IKCONFIG": "y",
+    }
+    require(values.get("CONFIG_MODULE_COMPRESS") == "n" and
+            all(values.get(key, "n") == value for key, value in required.items()),
+            "icc1 kernel must retain forced signing and built-in CPUFreq/OSM_L3/performance")
+    return required
+
+
+def read_cpufreq_bundle(directory, expected_sha):
+    require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
+            "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
+    require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
+    directory = Path(directory)
+    manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
+    require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
+    record = json.loads(manifest)
+    files = cpufreq_bundle_record(record)
+    present = set()
+    for path in directory.rglob("*"):
+        require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
+        if path.is_dir():
+            require(path.relative_to(directory).as_posix() == "modules", "unexpected bundle directory")
+        else:
+            present.add(path.relative_to(directory).as_posix())
+    require(present == set(files) | {"bundle.json"}, "icc1 bundle leaf whitelist differs")
+    raw = {"bundle.json": manifest}
+    for name, wanted in files.items():
+        data, _ = read_observation_snapshot(directory / name, CPUFREQ_BUNDLE_MAX_BYTES, "icc1 payload")
+        mode = format(stat.S_IMODE((directory / name).stat(follow_symlinks=False).st_mode), "04o")
+        require({"bytes": len(data), "sha256": sha(data), "mode": mode} == wanted,
+                "icc1 payload differs: " + name)
+        raw[name] = data
+    required_config = cpufreq_config(raw["config"])
+    image = raw["Image"]
+    require(len(image) > 64 and image[56:60] == b"ARMd" and sha(image) != IMAGE_SHA,
+            "new AArch64 icc1 Image required")
+    require(image.count(b"IKCFG_ST") == 1 and image.count(b"IKCFG_ED") == 1,
+            "new Image embedded config markers differ")
+    start, end = image.index(b"IKCFG_ST") + 8, image.index(b"IKCFG_ED")
+    require(start < end and end - start < 1024 * 1024 and
+            cpufreq_gunzip(image[start:end], 1024 * 1024, "Image IKCONFIG") == raw["config"], "new Image/config binding differs")
+    certificate = raw["signing-certificate.der"]
+    require(256 < len(certificate) <= 65536 and image.count(certificate) == 1,
+            "generated public signing certificate must occur once in the new Image")
+    require(sum(line in ("drivers/interconnect/qcom/icc-osm-l3.ko",
+                        "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")
+                for line in raw["modules.builtin"].decode("ascii").splitlines()) == 1,
+            "OSM_L3 must occur exactly once as built-in")
+    old_tsv = read_verified_bytes(EVIDENCE / "round17-modules.tsv")
+    require(sha(old_tsv) == CPUFREQ_OLD_MODULES_SHA, "historical cohort inventory changed")
+    old = list(csv.DictReader(old_tsv.decode("ascii").splitlines(), delimiter="\t"))
+    require(len(old) == 15 and {row["filename"] for row in old} == set(CPUFREQ_MODULES),
+            "historical module inventory differs")
+    old = {row["filename"]: row["sha256"] for row in old}
+    magic = b"~Module signature appended~\n"
+    for row in record["modules"]:
+        name = row["filename"]
+        data = raw["modules/" + name]
+        require(sha(data) != old[name] and data.endswith(magic), "old or unsigned module cannot join icc1")
+        end = len(data) - len(magic)
+        require(end >= 12, "module signature trailer is truncated")
+        trailer = data[end - 12:end]
+        size = struct.unpack(">I", trailer[8:])[0]
+        require(trailer[:8] == bytes((0, 0, 2, 0, 0, 0, 0, 0)) and 0 < size < end - 12,
+                "module PKCS#7 trailer differs")
+        payload, signature = data[:end - 12 - size], data[end - 12 - size:end - 12]
+        require(len(payload) >= 64 and payload[:6] == b"\x7fELF\x02\x01" and
+                struct.unpack_from("<HH", payload, 16) == (1, 183),
+                "new module must be an AArch64 ELF relocatable")
+        require(row["signature"]["detached_bytes"] == len(signature) and
+                row["signature"]["detached_sha256"] == sha(signature) and
+                (b"vermagic=" + row["vermagic"].encode("ascii") + b"\0") in payload,
+                "module signature or vermagic bytes differ from the qualified producer")
+    ktz = raw["modules/tb371fc-ktz8866.ko"]
+    require(b"failed to enable shared HWEN gate" in ktz and
+            b"devm_regulator_get_enable_optional" in ktz, "new KTZ module lost the genuine supplier path")
+    summary = {"manifest": {"bytes": len(manifest), "sha256": expected_sha},
+               "producer_commit": record["producer"]["commit"], "producer_tree": record["producer"]["tree"],
+               "source_commit": record["source_commit"], "kernel_release": CPUFREQ_RELEASE,
+               "public_files": files, "required_config": required_config,
+               "new_signed_module_count": 15, "old_modules_reused": 0,
+               "producer_signature_verification": True, "consumer_cryptographic_reverification": False,
+               "physical_or_guest_qualification": False}
+    return summary, raw
+
+
+def verify_cpufreq_bundle_retained(directory, raw):
+    directory = Path(directory)
+    present = set()
+    for path in directory.rglob("*"):
+        require(not path.is_symlink(), "retained icc1 bundle contains a symbolic link")
+        if path.is_dir():
+            require(path.relative_to(directory).as_posix() == "modules", "retained bundle directory differs")
+        else:
+            present.add(path.relative_to(directory).as_posix())
+    require(present == set(raw), "retained icc1 bundle leaf inventory changed")
+    for name, data in raw.items():
+        verify_retained_observation(directory / name, data,
+                                    CPUFREQ_BUNDLE_MAX_BYTES, "retained icc1 bundle")
+        if name != "bundle.json":
+            require(stat.S_IMODE((directory / name).stat(follow_symlinks=False).st_mode) == 0o644,
+                    "retained icc1 payload mode changed")
+
+
+def replace_cpufreq_payloads(original, init, modules):
+    """Retain the R17 archive skeleton, replacing every old ABI module and PID1."""
+    require(set(modules) == set(CPUFREQ_MODULES), "new module cohort is incomplete")
+    replacements = {"init": init, **{"lib/modules/" + name: data for name, data in modules.items()}}
+    entries, output, seen = parse_newc(original), bytearray(), set()
+    require({name for name, _, _ in entries if name.endswith(".ko")} ==
+            {"lib/modules/" + name for name in CPUFREQ_MODULES}, "archive module inventory differs")
+    for name, fields, data in entries:
+        fields = list(fields)
+        if name in replacements:
+            require(fields[1] & 0o170000 == 0o100000, "replacement must be a regular file")
+            data = replacements[name]
+            fields[6] = len(data)
+            seen.add(name)
+        output += b"070701" + b"".join(f"{value:08x}".encode() for value in fields)
+        output += name.encode("ascii") + b"\0"
+        output += b"\0" * (-len(output) % 4)
+        output += data
+        output += b"\0" * (-len(output) % 4)
+    require(seen == set(replacements), "an icc1 archive replacement is missing")
+    after = parse_newc(bytes(output))
+    require([(n, f, d) for n, f, d in entries if n not in replacements] ==
+            [(n, f, d) for n, f, d in after if n not in replacements],
+            "non-init/non-module archive skeleton changed")
+    return bytes(output)
+
+
+def cpufreq_dt_sources(source):
+    result = {}
+    for name, expected in CPUFREQ_DT_SOURCES.items():
+        raw, _ = read_observation_snapshot(Path(source) / name, 1024 * 1024, "CPUFreq DT source")
+        require(sha(raw) == expected, "CPUFreq requires fixed Linux v6.12.114 DT/ICC sources")
+        result[name] = {"bytes": len(raw), "sha256": expected}
+    return result
+
+
+def check_cpufreq_dtb(nodes, strings):
+    """Only validate the inherited mainline graph; do not invent ICC suppliers."""
+    def cells(props, key, count=None):
+        raw = props.get(key)
+        require(type(raw) is bytes and len(raw) % 4 == 0 and
+                (count is None or len(raw) == count * 4), "CPUFreq DT cell shape differs: " + key)
+        return list(struct.unpack(">" + str(len(raw) // 4) + "I", raw))
+
+    phandles = {}
+    for name, props in nodes.items():
+        if "phandle" in props:
+            value = cells(props, "phandle", 1)[0]
+            require(0 < value < 0xffffffff and value not in phandles, "CPUFreq DT phandle is ambiguous")
+            phandles[value] = name
+    require(all(nodes.get("/chosen", {}).get(key) == value for key, value in CPUFREQ_CHOSEN.items()),
+            "CPUFreq DT must explicitly declare synthetic SO01/DF01, nominal XO and shared DCVS0")
+    for node in (CPUFREQ_NODE, CPUFREQ_L3_NODE, CPUFREQ_GEM_NODE, CPUFREQ_MC_NODE):
+        require(node in nodes and effective_status(nodes, node) == "enabled",
+                "CPUFreq ICC supplier is disabled or missing")
+    freq, l3 = nodes[CPUFREQ_NODE], nodes[CPUFREQ_L3_NODE]
+    require(strings(freq.get("compatible", b"")) == ["qcom,sm8250-cpufreq-epss", "qcom,cpufreq-epss"] and
+            cells(freq, "reg", 12) == [0, 0x18591000, 0, 0x1000, 0, 0x18592000, 0, 0x1000,
+                                      0, 0x18593000, 0, 0x1000] and
+            strings(freq.get("reg-names", b"")) == ["freq-domain0", "freq-domain1", "freq-domain2"] and
+            cells(freq, "interrupts", 9) == [0, 30, 4, 0, 31, 4, 0, 19, 4] and
+            strings(freq.get("interrupt-names", b"")) == ["dcvsh-irq-0", "dcvsh-irq-1", "dcvsh-irq-2"] and
+            cells(freq, "#freq-domain-cells", 1) == [1] and cells(freq, "#clock-cells", 1) == [1],
+            "CPUFreq resources/shared domain/LMH declarations differ")
+    require(strings(l3.get("compatible", b"")) == ["qcom,sm8250-epss-l3", "qcom,epss-l3"] and
+            cells(l3, "reg", 4) == [0, 0x18590000, 0, 0x1000] and
+            cells(l3, "#interconnect-cells", 1) == [1],
+            "SM8250-specific L3 +0x320 binding is required")
+    require(strings(freq.get("clock-names", b"")) == ["xo", "alternate"] and
+            strings(l3.get("clock-names", b"")) == ["xo", "alternate"] and
+            cells(freq, "clocks", 4) == cells(l3, "clocks", 4),
+            "CPUFreq and L3 clock declarations differ")
+    fph, lph = cells(freq, "phandle", 1)[0], cells(l3, "phandle", 1)[0]
+    gem, mc = nodes[CPUFREQ_GEM_NODE], nodes[CPUFREQ_MC_NODE]
+    require(strings(gem.get("compatible", b"")) == ["qcom,sm8250-gem-noc"] and
+            strings(mc.get("compatible", b"")) == ["qcom,sm8250-mc-virt"] and
+            cells(gem, "#interconnect-cells", 1) == [2] and cells(mc, "#interconnect-cells", 1) == [2],
+            "CPU DDR ICC providers differ")
+    gph, mph = cells(gem, "phandle", 1)[0], cells(mc, "phandle", 1)[0]
+    icc = [gph, 2, 0, mph, 1, 0, lph, 0, lph, 1]
+    domains = []
+    for domain, first in enumerate(CPUFREQ_CPUS):
+        table = "/opp-table-cpu" + str(first)
+        props = nodes.get(table, {})
+        require(strings(props.get("compatible", b"")) == ["operating-points-v2"] and
+                props.get("opp-shared") == b"", "CPU OPP table/shared property differs")
+        oph = cells(props, "phandle", 1)[0]
+        children = {name: prop for name, prop in nodes.items() if name.rsplit("/", 1)[0] == table}
+        require(len(children) == (17, 18, 21)[domain], "mainline OPP inventory differs")
+        rows = []
+        for index, khz in enumerate(CPUFREQ_KHZ[domain]):
+            node = table + "/opp-" + str(khz * 1000)
+            row = nodes.get(node, {})
+            require(effective_status(nodes, node) == "enabled" and
+                    row.get("opp-hz") == struct.pack(">Q", khz * 1000) and
+                    cells(row, "opp-peak-kBps", 2) == list(CPUFREQ_PEAKS[domain][index]) and
+                    "turbo-mode" not in row, "SO01 row is not a non-boost mainline OPP")
+            rows.append({"index": index, "khz": khz, "lval": CPUFREQ_LVALS[domain][index],
+                         "peak_kBps": list(CPUFREQ_PEAKS[domain][index]), "opp_node": node})
+        for cpu in range(8):
+            if not CPUFREQ_MASKS[domain] & (1 << cpu):
+                continue
+            node = "/cpus/cpu@" + (format(cpu << 8, "x") if cpu else "0")
+            props = nodes.get(node, {})
+            require(effective_status(nodes, node) == "enabled" and
+                    cells(props, "qcom,freq-domain", 2) == [fph, domain] and
+                    cells(props, "clocks", 2) == [fph, domain] and
+                    cells(props, "operating-points-v2", 1) == [oph] and
+                    cells(props, "interconnects", 10) == icc,
+                    "CPU domain/OPP/dual DDR+L3 ICC edge differs")
+        domains.append({"domain": domain, "policy": first, "mask": CPUFREQ_MASKS[domain],
+                        "opp_table": table, "opp_phandle": oph,
+                        "mainline_opp_count": len(children), "rows": rows})
+    return {"provenance": "synthetic", "lut_identity": 0x534f3031, "l3_lut_identity": 0x44463031,
+            "xo_hz": 19200000, "dcvs_control": 0, "domains": domains,
+            "frequency_node": CPUFREQ_NODE, "frequency_phandle": fph,
+            "l3_node": CPUFREQ_L3_NODE, "l3_phandle": lph, "gem_phandle": gph, "mc_phandle": mph,
+            "cpu0_interconnect_cells": icc, "l3_performance_offset": 0x320,
+            "physical_lut_or_voltage_verified": False}
+
+
+def build_cpufreq(args):
+    """The ninth input set requires a separately qualified, externally pinned bundle."""
+    require(not any(getattr(args, key, False) for key in (
+        "component_only", "pdc_legacy", "llcc_reference", "adc5_events",
+        "adc5_multi_events", "adc5_28_multi_events", "tsens_reference")),
+        "explicit consumer profiles are exclusive")
+    config = tsens_build_configuration(args, True)
+    bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
+                                         getattr(args, "icc_bundle_sha256", None))
+    dt_sources = cpufreq_dt_sources(args.linux_source.resolve())
+    out = output_dir(args.output)
+    record = {"profile": CPUFREQ_PROFILE, "build_completed": False, "guest_started": False,
+              "kernel_rebuilt": False, "modules_rebuilt": False, "commands": [],
+              "tsens_reference_configuration": config, "icc_kernel_bundle": bundle,
+              "cpufreq_dt_sources": dt_sources}
+    def run(name, argv, env=None):
+        argv = [str(value) for value in argv]
+        with (out / (name + ".log")).open("x") as log:
+            result = subprocess.run(argv, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+        record["commands"].append({"name": name, "argv": argv, "exit_code": result.returncode})
+        require(result.returncode == 0, name + " failed; see its build log")
+    try:
+        retained = out / "icc-bundle"
+        (retained / "modules").mkdir(parents=True)
+        for name, data in payload.items():
+            (retained / name).write_bytes(data)
+            (retained / name).chmod(0o644)
+        (out / "Image").write_bytes(payload["Image"])
+        compressed = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
+        require(sha(compressed) == INITRD_SHA, "historical archive skeleton differs")
+        original = gzip.decompress(compressed)
+        run("compile-init", [args.cc, *args.cc_arg,
+            "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
+            "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
+            "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
+            *tsens_compile_definitions(config),
+            f'-DCONSUMER_PROFILE="{CPUFREQ_PROFILE}"', f'-DCONSUMER_MODEL="{CPUFREQ_MODEL}"',
+            "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
+            "-fno-stack-protector", "-fno-pie", "-nostdlib", "-static", "-no-pie",
+            "-Wl,--build-id=none", "-Wl,-e,_start", HERE / "mm8013_ktz_consumer_init.c", "-o", out / "init"])
+        init = read_verified_bytes(out / "init")
+        require(init[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", init, 18)[0] == 183,
+                "CPUFreq PID1 is not an AArch64 ELF")
+        modules = {name: payload["modules/" + name] for name in CPUFREQ_MODULES}
+        archive = replace_cpufreq_payloads(original, init, modules)
+        (out / "initramfs.cpio.gz").write_bytes(gzip.compress(archive, mtime=0))
+        env = dict(os.environ, LINUX_SRC=str(args.linux_source.resolve()), DTC=str(args.dtc.resolve()),
+                   OUTPUT_DTB=str(out / "round17-baseline.dtb"))
+        run("baseline-dtb", ["bash", HERE / "round17-build-dtb.sh"], env)
+        overlay = out / "overlay"
+        overlay.mkdir()
+        for path in (REPO / "mainline-port/arch/arm64/boot/dts/qcom").glob("sm8250-lenovo-tb371fc*.dts"):
+            shutil.copyfile(path, overlay / path.name)
+        normalize_overlay(overlay)
+        source = args.linux_source.resolve()
+        run("preprocess-dtb", [args.cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
+            *tsens_compile_definitions(config),
+            "-I" + str(source / "scripts/dtc/include-prefixes"), "-I" + str(source / "include"),
+            "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
+            overlay / CPUFREQ_DTS, "-o", out / "consumer.dts.pp"])
+        run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o",
+                            out / "consumer.dtb", out / "consumer.dts.pp"])
+        record["dt_contract"] = check_dtb(out / "consumer.dtb", out / "round17-baseline.dtb",
+                                          expected_profile=CPUFREQ_PROFILE)
+        require(record["dt_contract"]["tsens_reference"]["configuration"] == config,
+                "CPUFreq input changed its explicit TSENS configuration")
+        record["inputs"] = {"round17_archive_skeleton": INITRD_SHA, "old_modules_reused": 0,
+                            "new_signed_modules": 15, "new_kernel": bundle["public_files"]["Image"],
+                            "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
+                            "dts_source": identity(overlay / CPUFREQ_DTS)}
+        record["artifacts"] = {name: identity(out / name) for name in
+            ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
+        require(cpufreq_dt_sources(args.linux_source.resolve()) == dt_sources,
+                "CPUFreq DT/ICC source bytes changed during input build")
+        verify_cpufreq_bundle_retained(args.icc_kernel_bundle, payload)
+        verify_cpufreq_bundle_retained(retained, payload)
+        record["build_completed"] = True
+    finally:
+        (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
+    print(json.dumps({"build_completed": True, "profile": CPUFREQ_PROFILE,
+                      "output": str(out), "guest_started": False}))
+
+
+def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha):
+    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha)
+    require(build_record.get("icc_kernel_bundle") == bundle, "icc1 build/retained bundle differs")
+    require(read_verified_bytes(artifacts / "Image") == raw["Image"], "icc1 Image differs from the bundle")
+    archive = cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
+                            CPUFREQ_BUNDLE_MAX_BYTES, "icc1 initramfs")
+    entries = parse_newc(archive)
+    modules = {n: d for n, _, d in entries if n.endswith(".ko")}
+    require(modules == {"lib/modules/" + name: raw["modules/" + name] for name in CPUFREQ_MODULES},
+            "runtime archive did not replace every old ABI module")
+    init = [d for n, _, d in entries if n == "init"]
+    require(len(init) == 1 and {"bytes": len(init[0]), "sha256": sha(init[0])} ==
+            build_record["artifacts"]["init"], "runtime PID1 differs from the separate build")
+    return bundle, raw
+
 def build(args):
+    if getattr(args, "cpufreq_reference", False):
+        return build_cpufreq(args)
+    require(getattr(args, "icc_kernel_bundle", None) is None and getattr(args, "icc_bundle_sha256", None) is None,
+            "icc1 inputs are exclusive to --cpufreq-reference")
     tsens_reference = getattr(args, "tsens_reference", False)
     tsens_config = tsens_build_configuration(args, tsens_reference)
     out = output_dir(args.output)
@@ -2673,13 +3176,317 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
             "irq_delivery_qualified": False, "watchdog_events_qualified": False}
 
 
+def validate_cpufreq_log(text, dt_contract):
+    require(type(dt_contract) is dict and dt_contract.get("provenance") == "synthetic" and
+            dt_contract.get("lut_identity") == 0x534f3031 and dt_contract.get("l3_lut_identity") == 0x44463031 and
+            dt_contract.get("xo_hz") == 19200000 and type(dt_contract.get("dcvs_control")) is int and
+            dt_contract["dcvs_control"] == 0 and type(dt_contract.get("domains")) is list and
+            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]),
+            "CPUFreq serial requires the checked same-run DT contract")
+    records = []
+    for physical_line, line in enumerate(text.splitlines(), 1):
+        if "TB371FC_CPUFREQ" not in line:
+            continue
+        require(line.count(CPUFREQ_MARKER) == 1 and len(line.encode("utf-8")) <= 1024,
+                "CPUFreq protocol marker is malformed, split or oversized")
+        prefix, payload = line.split(CPUFREQ_MARKER, 1)
+        require(re.fullmatch(r"(?:\[\s*\d+\.\d+\]\s+)?", prefix) is not None,
+                "CPUFreq protocol has an unexpected console prefix")
+        fields = {}
+        for token in payload.split(" "):
+            key, sep, value = token.partition("=")
+            require(sep == "=" and re.fullmatch(r"[a-z][a-z0-9_]*", key) and key not in fields and
+                    0 < len(value) <= 512 and all(32 < ord(c) < 127 and c != "=" for c in value),
+                    "CPUFreq protocol field is malformed")
+            fields[key] = value
+        require(fields.get("record") != "error", "CPUFreq guest reported a failed observation")
+        records.append((physical_line, fields))
+        require(len(records) <= 64, "CPUFreq protocol record budget exceeded")
+    cursor = 0
+    def take(kind, keys):
+        nonlocal cursor
+        require(cursor < len(records), "CPUFreq protocol is incomplete")
+        number, row = records[cursor]
+        cursor += 1
+        require(row.get("record") == kind and set(row) == {"record", *keys},
+                "CPUFreq record order or field set differs")
+        return number, row
+    def num(value, low=0, high=(1 << 64) - 1):
+        require(type(value) is str and re.fullmatch(r"0|[1-9][0-9]*", value),
+                "CPUFreq protocol requires an unsigned decimal")
+        return cpufreq_integer(int(value), low, high, "CPUFreq protocol value")
+    number, row = take("configuration", {"provenance", "lut", "l3_lut", "xo_hz", "dcvs"})
+    require(row == {"record": "configuration", "provenance": "synthetic", "lut": str(0x534f3031),
+                    "l3_lut": str(0x44463031), "xo_hz": "19200000", "dcvs": "0"},
+            "CPUFreq synthetic configuration differs")
+    providers = []
+    for role, node, driver, phandle_key in (
+        ("cpufreq", CPUFREQ_NODE, "qcom-cpufreq-hw", "frequency_phandle"),
+        ("l3", CPUFREQ_L3_NODE, "osm-l3", "l3_phandle")):
+        number, row = take("provider", {"role", "path", "node", "driver", "phandle"})
+        require(row["role"] == role and row["node"] == "/sys/firmware/devicetree/base" + node and
+                row["driver"] == "/sys/bus/platform/drivers/" + driver and
+                row["path"].startswith("/sys/devices/platform/") and
+                posixpath.normpath(row["path"]) == row["path"] and
+                num(row["phandle"], 1, 0xfffffffe) == dt_contract.get(phandle_key),
+                "CPUFreq/L3 observed provider binding differs")
+        providers.append({"role": role, "path": row["path"], "node": row["node"],
+                          "driver": row["driver"], "phandle": int(row["phandle"]), "serial_line": number})
+    require(providers[0]["path"] != providers[1]["path"], "CPUFreq and L3 provider path alias")
+    policies = []
+    for domain in range(3):
+        number, row = take("policy", {"domain", "policy", "related_mask", "affected_mask",
+                                     "driver", "governor", "min_hw", "max_hw"})
+        require(num(row["domain"]) == domain and num(row["policy"]) == CPUFREQ_CPUS[domain] and
+                num(row["related_mask"]) == CPUFREQ_MASKS[domain] and
+                num(row["affected_mask"]) == CPUFREQ_MASKS[domain] and
+                row["driver"] == "qcom-cpufreq-hw" and row["governor"] == "performance" and
+                num(row["min_hw"]) == CPUFREQ_KHZ[domain][0] and num(row["max_hw"]) == CPUFREQ_KHZ[domain][3],
+                "CPUFreq policy topology, driver, governor or bounds differ")
+        policies.append({"domain": domain, "policy": int(row["policy"]), "mask": int(row["related_mask"]),
+                         "frequency_khz": list(CPUFREQ_KHZ[domain]), "serial_line": number})
+        for index, khz in enumerate(CPUFREQ_KHZ[domain]):
+            _, freq = take("frequency", {"domain", "index", "khz"})
+            require(num(freq["domain"]) == domain and num(freq["index"]) == index and num(freq["khz"]) == khz,
+                    "CPUFreq available frequencies are not the four SO01/non-boost OPPs")
+        _, edge = take("icc", {"domain", "cpu", "freq_phandle", "opp_phandle",
+                              "gem_phandle", "mc_phandle", "l3_phandle"})
+        require(num(edge["domain"]) == domain and num(edge["cpu"]) == CPUFREQ_CPUS[domain] and
+                num(edge["freq_phandle"]) == dt_contract.get("frequency_phandle") and
+                num(edge["opp_phandle"]) == dt_contract["domains"][domain].get("opp_phandle") and
+                num(edge["gem_phandle"]) == dt_contract.get("gem_phandle") and
+                num(edge["mc_phandle"]) == dt_contract.get("mc_phandle") and
+                num(edge["l3_phandle"]) == dt_contract.get("l3_phandle"),
+                "live CPU dual ICC/domain/OPP edges differ from the checked DT")
+    prepared, previous_end = [], 0
+    for domain in range(3):
+        number, row = take("prepared", {"domain", "minimum", "maximum", "actual",
+                                       "started_ns", "completed_ns", "polls"})
+        low = CPUFREQ_KHZ[domain][0]
+        start, end = num(row["started_ns"]), num(row["completed_ns"])
+        require(num(row["domain"]) == domain and
+                all(num(row[k]) == low for k in ("minimum", "maximum", "actual")) and
+                previous_end <= start <= end <= start + 3000000000 and 1 <= num(row["polls"]) <= 201,
+                "CPUFreq low-state preparation is incomplete or timed out")
+        previous_end = end
+        prepared.append({"domain": domain, "actual_khz": low, "serial_line": number,
+                         "started_ns": start, "completed_ns": end, "polls": int(row["polls"])})
+    transitions = []
+    for seq, (domain, index) in enumerate(CPUFREQ_SEQUENCE):
+        begin_line, begin = take("begin", {"seq", "domain", "index", "khz", "started_ns"})
+        started = num(begin["started_ns"])
+        wanted = CPUFREQ_KHZ[domain][index]
+        require(num(begin["seq"]) == seq and num(begin["domain"]) == domain and num(begin["index"]) == index and
+                num(begin["khz"]) == wanted and started >= previous_end, "CPUFreq request sequence differs")
+        end_line, done = take("transition", {"seq", "domain", "index", "minimum", "maximum",
+                                            "actual", "completed_ns", "polls"})
+        ended = num(done["completed_ns"])
+        require(num(done["seq"]) == seq and num(done["domain"]) == domain and num(done["index"]) == index and
+                all(num(done[k]) == wanted for k in ("minimum", "maximum", "actual")) and
+                started <= ended <= started + 3000000000 and 1 <= num(done["polls"]) <= 201,
+                "CPUFreq bounds or driver-getter feedback did not reach the requested state")
+        feedback = []
+        for peer in range(3):
+            line, row = take("feedback", {"seq", "domain", "minimum", "maximum", "actual"})
+            expected = CPUFREQ_KHZ[peer][index if peer == domain else 0]
+            require(num(row["seq"]) == seq and num(row["domain"]) == peer and
+                    all(num(row[k]) == expected for k in ("minimum", "maximum", "actual")),
+                    "CPUFreq peer domain changed or actual feedback differs")
+            feedback.append({"domain": peer, "actual_khz": expected, "serial_line": line})
+        transitions.append({"seq": seq, "domain": domain, "index": index, "khz": wanted,
+                            "started_ns": started, "completed_ns": ended, "polls": int(done["polls"]),
+                            "begin_line": begin_line, "completion_line": end_line, "feedback": feedback})
+        previous_end = ended
+    complete_line, complete = take("complete", {"policies", "frequencies", "transitions", "feedback"})
+    require(complete == {"record": "complete", "policies": "3", "frequencies": "12",
+                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 55,
+            "CPUFreq complete marker/count/order differs")
+    return {"provenance": "synthetic", "records": len(records), "policies": policies, "providers": providers,
+            "prepared": prepared, "transitions": transitions, "transition_count": 6, "feedback_count": 18,
+            "complete_line": complete_line, "physical_dvfs_verified": False,
+            "icc_delivery_requires_same_trace": True, "reset_suspend_or_lmh_irq_verified": False}
+
+
+def validate_cpufreq_trace(path, serial, file_limit=None, *, snapshot=None):
+    """Consume every CPUFreq/DF01 access and join a unique final six-request sequence.
+
+    Generic write traces precede callback completion. Request, L3 vote, later
+    DOMAIN_STATE reads and the successful serial consumer qualify one reference
+    run together; these records do not measure effective L3/DDR clocks.
+    """
+    require(type(serial) is dict and type(serial.get("transition_count")) is int and
+            serial["transition_count"] == 6 and type(serial.get("transitions")) is list and
+            len(serial["transitions"]) == 6 and all(
+                type(row) is dict and all(type(row.get(key)) is int for key in ("seq", "domain", "index", "khz")) and
+                (row["seq"], row["domain"], row["index"], row["khz"]) ==
+                (seq, domain, index, CPUFREQ_KHZ[domain][index])
+                for seq, ((domain, index), row) in enumerate(zip(CPUFREQ_SEQUENCE, serial["transitions"]))),
+            "CPUFreq MMIO requires the complete serial transition contract")
+    raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
+    mmio = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
+                      r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
+    iar = re.compile(r"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x([0-9a-f]+) value 0x([0-9a-f]+)")
+    states = [{"index": 0, "enable": [], "dcvs": [], "lut": [], "feedback": [], "events": 0}
+              for _ in range(3)]
+    requests, l3_writes, l3_lut, l3_enable = [], [], [], []
+    l3_index, target_events, counter_reads = 0, 0, 0
+    for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+        require(len(line) <= 4096, "CPUFreq trace line exceeds its bounded format")
+        require("qcom-cpufreq-hw-epss:" not in line and "qcom-devfreq-fw:" not in line,
+                "CPUFreq/L3 model rejected an access")
+        if line.startswith("gicv3_icc_iar1_read"):
+            match = iar.fullmatch(line)
+            require(match is not None and int(match.group(2), 16) & 0xffffff not in {62, 63, 51},
+                    "LMH interrupt delivery is outside this unthrottled reference slice")
+        match = mmio.fullmatch(line)
+        if match is None:
+            require("memory_region_ops_read" not in line and "memory_region_ops_write" not in line and
+                    "qcom-cpufreq-hw-epss" not in line and "qcom-devfreq-fw" not in line,
+                    "malformed MMIO prevents complete CPUFreq/L3 coverage")
+            continue
+        op, cpu, address, value, size, name = match.groups()
+        cpu, address, value, size = int(cpu), int(address, 16), int(value, 16), int(size)
+        is_l3 = 0x18590000 <= address < 0x18591000
+        domain = (address - 0x18591000) // 0x1000 if 0x18591000 <= address < 0x18594000 else None
+        if not is_l3 and domain is None:
+            require(not name.startswith(("qcom-cpufreq-hw-epss", "qcom-devfreq-fw")),
+                    "CPUFreq/L3 trace leaf has an unknown address")
+            continue
+        require(0 <= cpu < 8 and size == 4 and address % 4 == 0 and value <= 0xffffffff,
+                "CPUFreq/L3 access width, alignment, CPU or value differs")
+        target_events += 1
+        require(target_events <= 65536, "CPUFreq/L3 trace event budget exceeded")
+        offset = address - (0x18590000 if is_l3 else 0x18591000 + domain * 0x1000)
+        if is_l3:
+            expected_name = ("qcom-devfreq-fw-enable" if offset == 0 else
+                             "qcom-devfreq-fw-frequency-table" if 0x100 <= offset < 0x1a0 else
+                             "qcom-devfreq-fw-performance" if offset == 0x320 else None)
+            require(name == expected_name and expected_name is not None,
+                    "L3 access is not its sparse SM8250 +0x320 interface")
+            if offset == 0:
+                require(op == "read" and value == 1 and not l3_enable, "L3 ENABLE is not one enabled probe read")
+                l3_enable.append(number)
+            elif 0x100 <= offset < 0x1a0:
+                row = (offset - 0x100) // 4
+                require(op == "read" and l3_enable and row == len(l3_lut) < 5 and
+                        value == ((1 << 30) | (16, 32, 64, 96)[min(row, 3)]),
+                        "DF01 source LUT probe/duplicate terminator differs")
+                l3_lut.append(number)
+            elif op == "write":
+                require(len(l3_lut) == 5 and 0 <= value < 4, "L3 request preceded its valid source table")
+                l3_index = value
+                l3_writes.append({"line": number, "index": value, "cpu": cpu})
+            else:
+                require(value == l3_index, "L3 request readback differs")
+            continue
+        state = states[domain]
+        state["events"] += 1
+        names = {0: "enable", 0x20: "domain-state", 0xb0: "dcvs-control",
+                 0x308: "interrupt-clear", 0x30c: "interrupt-status", 0x320: "performance-state"}
+        leaf = ("frequency-lut" if 0x100 <= offset < 0x1a0 else
+                "voltage-lut" if 0x200 <= offset < 0x2a0 else
+                "core-counters" if 0x3c8 <= offset < 0x3c8 + 4 * (4, 3, 1)[domain] else names.get(offset))
+        require(leaf is not None and name == "qcom-cpufreq-hw-epss-" + leaf,
+                "CPUFreq sparse leaf or domain address differs; shared DCVS forbids per-core PERF writes")
+        if offset == 0:
+            require(op == "read" and value == 1 and not state["enable"], "CPUFreq ENABLE probe differs")
+            state["enable"].append(number)
+        elif offset == 0xb0:
+            require(op == "read" and value == 0 and state["enable"] and not state["dcvs"],
+                    "CPUFreq DCVS control must be explicitly known shared zero")
+            state["dcvs"].append(number)
+        elif leaf in ("frequency-lut", "voltage-lut"):
+            index = len(state["lut"])
+            row, voltage = index // 2, index % 2
+            require(op == "read" and state["dcvs"] and row < 5 and
+                    offset == (0x200 if voltage else 0x100) + 4 * row and
+                    value == ((750, 800, 900, 1000)[min(row, 3)] if voltage else
+                              (1 << 30) | (4 << 16) | CPUFREQ_LVALS[domain][min(row, 3)]),
+                    "SO01 non-boost frequency/voltage LUT order or terminator differs")
+            state["lut"].append(number)
+        elif offset == 0x320:
+            require(len(state["lut"]) == 10 and 0 <= value < 4, "CPU request preceded its source-qualified table")
+            if op == "write":
+                before = [item["index"] for item in states]
+                state["index"] = value
+                requests.append({"line": number, "domain": domain, "index": value, "cpu": cpu,
+                                 "before": before, "after": [item["index"] for item in states]})
+            else:
+                require(value == state["index"], "CPU PERF request readback differs")
+        elif offset == 0x20:
+            require(op == "read" and state["enable"] and value == CPUFREQ_LVALS[domain][state["index"]],
+                    "DOMAIN_STATE does not independently report the unthrottled requested SO01 rate")
+            state["feedback"].append({"line": number, "lval": value, "cpu": cpu})
+        elif leaf == "core-counters":
+            require(op == "read" and state["enable"], "CPU counter access differs")
+            counter_reads += 1
+        elif offset == 0x308:
+            require((op == "read" and value == 0) or (op == "write" and value in (0, 4)),
+                    "LMH clear access differs")
+        elif offset == 0x30c:
+            require(op == "read" and value == 0, "unexpected LMH status in the unthrottled profile")
+        else:
+            raise ValueError("unclassified CPUFreq access")
+    require(len(l3_enable) == 1 and len(l3_lut) == 5 and all(
+        len(state["enable"]) == len(state["dcvs"]) == 1 and len(state["lut"]) == 10
+        for state in states), "CPUFreq/L3 probe observations are incomplete")
+    require(len(requests) >= 6, "CPUFreq selected requests are missing")
+    candidates = [i for i in range(len(requests) - 5)
+                  if [(r["domain"], r["index"]) for r in requests[i:i + 6]] == list(CPUFREQ_SEQUENCE) and
+                  requests[i]["before"] == [0, 0, 0]]
+    require(candidates == [len(requests) - 6],
+            "CPUFreq six selected requests must be one unique final sequence after all domains are low")
+    selected = requests[-6:]
+    start_line = selected[0]["line"]
+    require(all(any(row["line"] < start_line and row["lval"] == CPUFREQ_LVALS[d][0]
+                    for row in state["feedback"]) for d, state in enumerate(states)),
+            "each prepared low state needs real DOMAIN_STATE evidence")
+    selected_results = []
+    for seq, request in enumerate(selected):
+        end = selected[seq + 1]["line"] if seq + 1 < 6 else trace_identity["line_count"]
+        votes = [row for row in l3_writes if request["line"] < row["line"] < end]
+        peak = max(CPUFREQ_PEAKS[d][index][1] for d, index in enumerate(request["after"]))
+        requested_hz = peak * 1000 // 32
+        expected_l3 = next((i for i, hz in enumerate((307200000, 614400000, 1228800000, 1843200000))
+                            if hz >= requested_hz), 3)
+        require(votes and all(row["index"] == expected_l3 for row in votes),
+                "selected CPU transition lacks the derived L3 request; unresolved ICC sync floor is not a pass")
+        feedback = []
+        for domain, index in enumerate(request["after"]):
+            observed = [row for row in states[domain]["feedback"]
+                        if votes[-1]["line"] < row["line"] < end and row["lval"] == CPUFREQ_LVALS[domain][index]]
+            require(observed, "selected CPU transition lacks later DOMAIN_STATE feedback for every domain")
+            feedback.append({"domain": domain, "lval": CPUFREQ_LVALS[domain][index],
+                             "first_line": observed[0]["line"], "last_line": observed[-1]["line"],
+                             "reads": len(observed)})
+        selected_results.append({"seq": seq, "domain": request["domain"], "index": request["index"],
+                                 "request_line": request["line"], "end_exclusive": end,
+                                 "peak_kBps": peak, "l3_requested_hz": requested_hz,
+                                 "l3_index": expected_l3, "l3_vote_lines": [row["line"] for row in votes],
+                                 "domain_state_feedback": feedback})
+    return {"provenance": "synthetic", "trace": trace_identity,
+            "trace_file_limit_bytes": limit, "target_events": target_events,
+            "cpu_probe_lut_reads": 30, "l3_probe_lut_reads": 5,
+            "selected_transition_count": 6, "selected": selected_results,
+            "unselected_request_count": len(requests) - 6,
+            "unselected_l3_write_count": sum(row["line"] < start_line for row in l3_writes),
+            "unselected_l3_indices": sorted({row["index"] for row in l3_writes if row["line"] < start_line}),
+            "domain_state_reads": [len(state["feedback"]) for state in states], "counter_reads": counter_reads,
+            "shutdown_line": trace_identity["line_count"],
+            "scope": "same-run unique final request/vote/feedback sequence; generic writes precede callback return",
+            "ddr_traffic_verified": False, "effective_l3_clock_verified": False,
+            "physical_dvfs_verified": False, "lmh_irq_delivery_verified": False}
+
+
 def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None,
-                         tsens_configuration=None, tsens_dt_contract=None):
+                         tsens_configuration=None, tsens_dt_contract=None, cpufreq_dt_contract=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
     result = validate_run_log(text)
     require(("TB371FC_ADC5_28_INVENTORY_V1" in text) == (profile in ADC5_28_PROFILES),
             "28-channel inventory marker/profile association differs")
-    require((TSENS_MARKER in text) == (profile == TSENS_PROFILE), "TSENS marker/profile association differs")
+    require((TSENS_MARKER in text) == (profile in TSENS_PROFILES), "TSENS marker/profile association differs")
+    require((CPUFREQ_MARKER in text) == (profile == CPUFREQ_PROFILE),
+            "CPUFreq marker/profile association differs")
     if profile in PDC_PROFILES:
         links = validate_pdc_log(text)
         require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
@@ -2702,10 +3509,20 @@ def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *,
             result.update(adc5_28_inventory=validate_adc5_28_inventory(text, adc5),
                           adc5_28_probe_trace=trace.pop("declaration_probe"))
         result.update(adc5_multi_events=adc5, adc5_multi_event_trace=trace)
-    if profile == TSENS_PROFILE:
+    if profile in TSENS_PROFILES:
         tsens = validate_tsens_log(text, tsens_configuration, tsens_dt_contract)
         result.update(tsens_reference=tsens, tsens_reference_trace=validate_tsens_trace(
             pdc_trace, tsens, pdc_trace_limit, snapshot=trace_snapshot))
+    if profile == CPUFREQ_PROFILE:
+        require("Linux version " + CPUFREQ_RELEASE + " " in text,
+                "CPUFreq run must observe the separately qualified icc1 kernel release")
+        cpu = validate_cpufreq_log(text, cpufreq_dt_contract)
+        retained_complete = [number for number, line in enumerate(text.splitlines(), 1)
+                             if MARKER + "step=complete actual=0 expected=0" in line]
+        require(len(retained_complete) == 1 and cpu["complete_line"] > retained_complete[0],
+                "CPUFreq completion must follow the retained 184-check completion")
+        result.update(cpufreq_reference=cpu, cpufreq_reference_trace=validate_cpufreq_trace(
+            pdc_trace, cpu, pdc_trace_limit, snapshot=trace_snapshot))
     return result
 
 
@@ -2820,7 +3637,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             tsens_configuration=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
-    if profile == TSENS_PROFILE:
+    if profile in TSENS_PROFILES:
         tsens_configuration = validate_tsens_configuration(tsens_configuration)
     else:
         require(tsens_configuration is None, "TSENS launch inputs cannot be applied to an old profile")
@@ -2838,7 +3655,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
               "genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused")
     if profile in LLCC_PROFILES:
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
-    if profile == TSENS_PROFILE:
+    if profile in TSENS_PROFILES:
         append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
         # Submit whole printk records and hand earlycon over to the real console.
         append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
@@ -2864,13 +3681,20 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             argv += ["-global", "qcom-sm8250-llcc.enabled-reference=on"]
     elif diagnostic_log:
         argv += ["-d", "unimp,guest_errors", "-D", str(diagnostic_log)]
-    if profile == TSENS_PROFILE:
+    if profile in TSENS_PROFILES:
         argv += ["-global", "qcom-tsens24xx.enabled-reference=on",
                  "-global", f"qcom-tsens24xx.reference-version={tsens_configuration['version_word']}",
                  "-global", "qcom-tsens24xx.reference-temperature-millicelsius=" +
                  str(tsens_configuration["temperature_millicelsius"]),
                  "-global", "qcom-tsens24xx.reference-boot-enable-mask=" +
                  str(tsens_configuration["boot_enable_mask"])]
+    if profile == CPUFREQ_PROFILE:
+        argv += ["-global", "qcom-cpufreq-hw-epss.enabled-reference=on",
+                 "-global", "qcom-cpufreq-hw-epss.reference-lut-identity=0x534f3031",
+                 "-global", "qcom-cpufreq-hw-epss.reference-dcvs-control=0",
+                 "-global", "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
+                 "-global", "qcom-devfreq-fw.enabled-reference=on",
+                 "-global", "qcom-devfreq-fw.reference-boot-perf-index=0"]
     return argv
 
 
@@ -2897,6 +3721,7 @@ def run_guest(args):
     executable = None
     pdc_trace = None
     observations = {}
+    cpufreq_bundle_raw = None
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -2910,7 +3735,7 @@ def run_guest(args):
         require(profile in PROFILE_MODELS, "build profile identity differs")
         record["profile"] = profile
         tsens_config = None
-        if profile == TSENS_PROFILE:
+        if profile in TSENS_PROFILES:
             require(artifact_contract is not None, "TSENS requires an explicit new QEMU artifact contract")
             tsens_config = validate_tsens_configuration(build_record.get("tsens_reference_configuration"))
             record["tsens_reference_configuration"] = tsens_config
@@ -2920,7 +3745,14 @@ def run_guest(args):
         launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
         for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
-        require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
+        if profile == CPUFREQ_PROFILE:
+            bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
+                artifacts, build_record, getattr(args, "icc_bundle_sha256", None))
+            record["icc_kernel_bundle"] = bundle
+        else:
+            require(getattr(args, "icc_bundle_sha256", None) is None and
+                    "icc_kernel_bundle" not in build_record, "icc1 inputs cannot change an old profile")
+            require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
 
         # Copy first, then validate and execute only the retained private fd.
         executable = snapshot_qemu(args.qemu.resolve(), out)
@@ -2942,7 +3774,7 @@ def run_guest(args):
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
                                           expected_profile=profile)
-        if profile == TSENS_PROFILE:
+        if profile in TSENS_PROFILES:
             require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
                     "retained DT configuration differs from the TSENS build contract")
             tsens_source = identity(qemu_source / "hw/misc/qcom-tsens24xx.c")
@@ -2950,6 +3782,15 @@ def run_guest(args):
                     "TSENS source differs from the qualified VERSION reference implementation")
             record["tsens_model_source"] = tsens_source
             record["tsens_mainline_driver_source_sha256"] = TSENS_DRIVER_SOURCE_SHA
+        if profile == CPUFREQ_PROFILE:
+            model_sources = {name: identity(qemu_source / name) for name in (
+                "hw/misc/qcom-cpufreq-hw.c", "hw/misc/qcom-devfreq-fw.c")}
+            require(model_sources["hw/misc/qcom-cpufreq-hw.c"]["sha256"] == CPUFREQ_MODEL_SOURCE_SHA and
+                    model_sources["hw/misc/qcom-devfreq-fw.c"]["sha256"] == CPUFREQ_L3_MODEL_SOURCE_SHA,
+                    "CPUFreq requires the fixed SO01/shared-DCVS0 and DF01 model sources")
+            record["cpufreq_model_sources"] = model_sources
+            record["cpufreq_mainline_sources"] = {"cpufreq": CPUFREQ_DRIVER_SOURCE_SHA,
+                                                  "osm_l3": CPUFREQ_L3_DRIVER_SOURCE_SHA}
         pdc_trace = out / "pdc-mmio.log" if profile in PDC_PROFILES else None
         validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
                                  out / "qemu.log" if args.diagnostics else None,
@@ -3000,10 +3841,13 @@ def run_guest(args):
         qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
                                          record.get("pdc_trace_file_limit_bytes"), trace_snapshot=trace_raw,
                                          tsens_configuration=tsens_config,
-                                         tsens_dt_contract=record["dt_contract"].get("tsens_reference"))
+                                         tsens_dt_contract=record["dt_contract"].get("tsens_reference"),
+                                          cpufreq_dt_contract=record["dt_contract"].get("cpufreq_reference"))
         verify_retained_observation(out / "serial.log", serial_raw, PDC_TRACE_MAX_BYTES, "serial log")
         if pdc_trace is not None:
             verify_retained_observation(pdc_trace, trace_raw, PDC_TRACE_MAX_BYTES, "PDC trace")
+        if cpufreq_bundle_raw is not None:
+            verify_cpufreq_bundle_retained(artifacts / "icc-bundle", cpufreq_bundle_raw)
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -3068,6 +3912,10 @@ def main():
     profile_group.add_argument("--adc5-multi-events", action="store_true", help="PDC/LLCC plus six reference ADC5 conversions across SID0/2/4 with child IRQ isolation; no physical ADC qualification")
     profile_group.add_argument("--adc5-28-multi-events", action="store_true", help="28 IIO metadata channels and reference revision reads, retaining only the six existing ADC5 reference getters")
     profile_group.add_argument("--tsens-reference", action="store_true", help="ADC28 plus 25 DT-mapped thermal reads with complete-trace VALID evidence; synthetic inputs required")
+    profile_group.add_argument("--cpufreq-reference", action="store_true",
+                               help="ninth synthetic SO01/DF01 consumer; requires an externally pinned new icc1 bundle")
+    p.add_argument("--icc-kernel-bundle", type=Path, help="qualified public icc1 bundle directory; never a private key")
+    p.add_argument("--icc-bundle-sha256", help="externally verified bundle.json SHA256; no default artifact pin")
     p.add_argument("--tsens-reference-version", type=lambda value: int(value, 0),
                    help="explicit synthetic 32-bit v2 VERSION, never a physical default")
     p.add_argument("--tsens-reference-temperature-millicelsius", type=lambda value: int(value, 0),
@@ -3082,6 +3930,7 @@ def main():
     p.add_argument("--qemu-contract", type=Path,
                    help="explicit new artifact identity JSON; the historical checkpoint remains the default")
     p.add_argument("--qemu-contract-sha256", help="exact SHA256 of --qemu-contract; required with that option")
+    p.add_argument("--icc-bundle-sha256", help="required again for the ninth profile; bind its retained icc1 manifest")
     p.add_argument("--artifacts", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)
