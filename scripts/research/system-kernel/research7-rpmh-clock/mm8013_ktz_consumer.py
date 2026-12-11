@@ -1473,7 +1473,8 @@ def validate_adc5_multi_log(text):
     """
     require(ADC5_MARKER not in text, "multi ADC5 must not run the old two-conversion consumer")
     named = [line for line in text.splitlines() if "TB371FC_ADC5_MULTI_EVENTS_V1" in line]
-    require(all(ADC5_MULTI_MARKER in line for line in named), "malformed multi ADC5 marker")
+    require(all(line.startswith(ADC5_MULTI_MARKER) for line in named),
+            "malformed multi ADC5 marker prefix")
     lines = [line.split(ADC5_MULTI_MARKER, 1)[1] for line in named]
     require(len(lines) <= 1024 and all(len(line) <= 1024 for line in lines),
             "multi ADC5 serial observation/line budget exceeded")
@@ -1733,7 +1734,7 @@ def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None):
             if value != 513:
                 continue
             if name == "gicv3_icc_iar1_read":
-                require(cpu in modes and not active, "shared GIC513 repeats before its previous DIR/EOI")
+                require(cpu in modes and cpu not in active, "shared GIC513 repeats before its previous DIR/EOI")
                 cycle = {"id": len(cycles), "cpu": cpu, "affinity": affinity, "mode": modes[cpu],
                          "iar_line": line_number, "eoir_line": None, "dir_line": None, "end_line": None}
                 cycles.append(cycle)

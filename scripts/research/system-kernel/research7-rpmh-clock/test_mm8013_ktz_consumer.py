@@ -1305,7 +1305,7 @@ int main(void)
         return self._llcc_serial() + "\n" + "\n".join(rows) + "\n"
 
     def _adc5_multi_trace(self, *, split=True, poll=False, data_before_finish=True,
-                          unrelated=True, non_selected=None, mutation=None):
+                          unrelated=True, non_selected=None, mutation=None, cross_cpu=False):
         # Synthetic parser fixture, never a model/guest execution receipt.
         endpoints = ((0, 18), (2, 16), (4, 19))
         sequence = ((0, 0), (0, 1), (2, 0), (2, 1), (4, 0), (4, 1))
@@ -1394,6 +1394,15 @@ int main(void)
             conversion(4, 6, 0x24bf, 0, polling_only=non_selected == "poll")
         for seq, (sid, channel) in enumerate(sequence):
             conversion(sid, channel, 0 if channel == 0 else 0x4b43, deliveries[seq], selected=True, first=seq == 0)
+        if cross_cpu:
+            # Two complete same-INTID parent lifecycles legitimately overlap
+            # because they run on different CPUs. CPU5 finishes its full
+            # IAR/EOIR/DIR while CPU0 still holds an admitted split EOI.
+            gic("gicv3_icc_ctlr_write", "ICC_CTLR", "write", 2, 0)
+            iar(0)
+            iar(5)
+            finish(5)
+            finish(0)
         if mutation == "extra-target-cycle":
             iar(0)
             event("read", 0x0e700000, 1 << 18, "intr", 0)
@@ -1626,6 +1635,61 @@ int main(void)
     def test_adc5_multi_duplicate_reference_request_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, "selected ref requests"):
             self._adc5_multi_accept(directory, self._adc5_multi_trace(mutation="duplicate-ref"))
+
+    def test_adc5_multi_complete_lifecycles_interleave_across_cpus(self):
+        # The admission gate is per-CPU: CPU0 and CPU5 each hold their own full
+        # IAR/EOIR/DIR lifecycle of the same shared INTID513 at overlapping times.
+        # Both complete, so the trace ends with no unfinished GIC state.
+        with tempfile.TemporaryDirectory() as directory:
+            trace = self._adc5_multi_trace(cross_cpu=True)
+            result = self._adc5_multi_accept(directory, trace)
+        self.assertEqual((result["gic513_lifecycles_total"], result["selected_gic513_lifecycles"]), (9, 6))
+        classes = result["gic513_cycle_classification"]
+        self.assertEqual(sum(x["classification"] == "other-parent-cycle" for x in classes), 3)
+        # CPU5's whole lifecycle finishes inside CPU0's open split-EOI window.
+        cpu0, cpu5 = classes[7], classes[8]
+        self.assertEqual((cpu0["cpu"], cpu5["cpu"]), (0, 5))
+        self.assertEqual([cpu0["classification"], cpu5["classification"]],
+                         ["other-parent-cycle"] * 2)
+        self.assertLess(cpu0["iar_line"], cpu5["iar_line"])
+        self.assertLess(cpu5["dir_line"], cpu0["dir_line"])
+        self.assertLess(cpu5["iar_line"], cpu5["dir_line"])
+        self.assertLess(cpu0["iar_line"], cpu0["dir_line"])
+
+    def test_adc5_multi_same_cpu_repeated_iar_before_dir_or_eoi_still_fails(self):
+        # The per-CPU gate must not be relaxed into "another CPU may repeat":
+        # the same CPU0 that already holds an admitted split EOI re-reads IAR1.
+        valid = self._adc5_multi_trace()
+        rows = valid.splitlines()
+        index = next(i for i, row in enumerate(rows)
+                     if "icc_dir_write GICv3 ICC_DIR write cpu 0x0 " in row)
+        rows.insert(index, "gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x0 value 0x201\n")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "adc5-multi-trace"
+            path.write_text("\n".join(rows) + "\n")
+            with self.assertRaisesRegex(ValueError, "repeats before its previous DIR/EOI"):
+                consumer.validate_adc5_multi_trace(path, consumer.validate_adc5_multi_log(self._adc5_multi_serial()))
+
+    def test_adc5_multi_marker_must_start_the_line_and_prefix_pollution_fails(self):
+        valid = self._adc5_multi_serial()
+        marker = consumer.ADC5_MULTI_MARKER
+        first = next(row for row in valid.splitlines() if marker in row)
+        self.assertTrue(first.startswith(marker))
+        for prefix in ("CORRUPTED_PREFIX ", "dmesg: [   66.4] ", "### ", "\t"):
+            with self.subTest(prefix=prefix):
+                polluted = valid.replace(first, prefix + first, 1)
+                with self.assertRaisesRegex(ValueError, "marker prefix"):
+                    consumer.validate_adc5_multi_log(polluted)
+        # The marker string appearing anywhere else in the serial text is not a
+        # marker line at all; it must be caught by the same line-start rule.
+        mid = valid.replace(consumer.ADC5_MULTI_MARKER + "step=complete", "### " +
+                            consumer.ADC5_MULTI_MARKER + "step=complete", 1)
+        with self.assertRaisesRegex(ValueError, "marker prefix"):
+            consumer.validate_adc5_multi_log(mid)
+        # Control: the unmodified fixture still validates through the same gate.
+        consumer.validate_adc5_multi_log(valid)
+        self.assertTrue(all(line.startswith(marker) for line in valid.splitlines()
+                            if "TB371FC_ADC5_MULTI_EVENTS_V1" in line))
 
     def test_adc5_multi_requires_complete_bounded_trace_and_terminal_shutdown(self):
         valid = self._adc5_multi_trace()
