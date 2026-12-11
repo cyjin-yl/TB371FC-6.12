@@ -821,7 +821,7 @@ int main(void)
     def test_fixed_base_order_and_three_explicit_mappings(self):
         self.assertEqual(self.recipe["source_commit"], bundle.BASE)
         ops = self.recipe["operations"]
-        self.assertEqual([op["sequence"] for op in ops], list(range(1, 43)))
+        self.assertEqual([op["sequence"] for op in ops], list(range(1, 44)))
         self.assertEqual(sum(op["op"] == "copy" for op in ops), 10)
         self.assertEqual([op["sequence"] for op in ops if op.get("header_map")],
                          [24, 25, 26])
