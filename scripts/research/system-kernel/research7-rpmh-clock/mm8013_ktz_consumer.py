@@ -1530,6 +1530,38 @@ def adc5_multi_expected_steps():
     return steps + [("final-quiet", 1), ("complete", 0)]
 
 
+def adc5_multi_record_error(text, record_index, payload):
+    """Describe one rejected tail without publishing any of its text.
+
+    LF-based physical line numbers refer to the same immutable serial text;
+    other splitlines separators must not advance the physical line number.
+    """
+    physical_line, selected = 1, 0
+    for source_line in text.splitlines(keepends=True):
+        if "TB371FC_ADC5_MULTI_EVENTS_V1" in source_line:
+            if selected == record_index:
+                break
+            selected += 1
+        physical_line += source_line.count("\n")
+    kind = "other"
+    if payload == "FAIL":
+        kind = "fail"
+    elif payload.startswith("step="):
+        kind = "step"
+    else:
+        for candidate in ("metadata", "conversion-begin", "value", "snapshot",
+                          "irq", "irq-cpu", "error"):
+            if payload == "record=" + candidate or payload.startswith("record=" + candidate + " "):
+                kind = candidate
+                break
+    raw = payload.encode("utf-8")
+    # Existing snapshot/line budgets bound this fixed-field message below 240
+    # characters. The digest covers the complete tail, excluding its terminator.
+    return ("malformed or failing multi ADC5 record; stage=top-level "
+            f"physical_line={physical_line} record_index={record_index} "
+            f"bytes={len(raw)} sha256={sha(raw)} kind={kind}")
+
+
 def validate_adc5_multi_log(text):
     """Keep each of 27 complete proc observations as one three-child vector.
 
@@ -1582,7 +1614,8 @@ def validate_adc5_multi_log(text):
             continue
         match = re.fullmatch(r"record=snapshot id=(\d+) phase=(baseline|baseline-quiet|conversion-after|final-quiet) "
                              r"sample=(\d+) start_ns=(\d+) end_ns=(\d+) cpus=(\d+) endpoints=3", line)
-        require(match is not None, "malformed or failing multi ADC5 record")
+        if match is None:
+            raise ValueError(adc5_multi_record_error(text, position, line))
         snapshot_id, phase, sample, start, end, cpus = match.groups()
         snapshot_id, sample, start, end, cpus = map(int, (snapshot_id, sample, start, end, cpus))
         require(1 <= cpus <= 8 and 0 <= start <= end <= 0x7fffffffffffffff,
