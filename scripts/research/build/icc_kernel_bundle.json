@@ -513,15 +513,21 @@
     {
       "op": "patch",
       "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0002-misc-ctn730-wlc-wiring-context.patch",
+        "kind": "recipe",
+        "bytes": 9277,
+        "sha256": "70eec9d16986db0c0ba4ca855382772c2df9f7dcce1253cf947d7c2bf62cb72e"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 29,
+      "context_backport_of": {
         "path": "mainline-port/patches/round12/0002-misc-add-ctn730-wireless-stylus-charger-skeleton.patch",
         "kind": "git",
         "git_blob_sha": "efa8e5e1b03a9a3904693e6675f883ede6c14e94",
         "bytes": 10222,
         "sha256": "a075b79368ba8489d4ecfacfc3849d73d444efde2162d81619e9d7c5e10c9fa1"
-      },
-      "header_map": {},
-      "exclude": [],
-      "sequence": 29
+      }
     },
     {
       "op": "patch",
@@ -667,6 +673,18 @@
       "header_map": {},
       "exclude": [],
       "sequence": 40
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/drivers/misc/tb371fc-ctn730-proto.h",
+        "kind": "git",
+        "git_blob_sha": "5021a3f0624521ce50da0149efbc8b49890028f6",
+        "bytes": 9037,
+        "sha256": "d0a2d9f7ae47defa44566eba75eb5d6f98d75f423868d77328f5d61e6d7cb973"
+      },
+      "target": "drivers/misc/tb371fc-ctn730-proto.h",
+      "sequence": 41
     }
   ]
 }

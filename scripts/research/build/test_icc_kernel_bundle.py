@@ -48,7 +48,7 @@ class BundleContractTests(unittest.TestCase):
         value = {"schema": "tb371fc-icc-prepared-source-v1",
                  "mode": "patch-targets-only", "qualified_source": True,
                  "source_commit": bundle.BASE, "producer": producer,
-                 "operations": [{"completed": True} for _ in range(40)],
+                 "operations": [{"completed": True} for _ in range(41)],
                  "target_inventory": inventory,
                  "target_inventory_sha256": bundle.digest(bundle.json_bytes(inventory))}
         receipt = prepared / "prepared-source.json"
@@ -58,8 +58,8 @@ class BundleContractTests(unittest.TestCase):
     def test_fixed_base_order_and_three_explicit_mappings(self):
         self.assertEqual(self.recipe["source_commit"], bundle.BASE)
         ops = self.recipe["operations"]
-        self.assertEqual([op["sequence"] for op in ops], list(range(1, 41)))
-        self.assertEqual(sum(op["op"] == "copy" for op in ops), 9)
+        self.assertEqual([op["sequence"] for op in ops], list(range(1, 42)))
+        self.assertEqual(sum(op["op"] == "copy" for op in ops), 10)
         self.assertEqual([op["sequence"] for op in ops if op.get("header_map")],
                          [24, 25, 26])
         self.assertEqual(ops[24]["header_map"], {
@@ -68,6 +68,64 @@ class BundleContractTests(unittest.TestCase):
         self.assertEqual(ops[7]["exclude"], ["sound/soc/codecs/Makefile"])
         self.assertEqual(ops[26]["input"]["path"],
             "mainline-port/patches/round11/0001-asoc-tfa98xx-linux-6.12-compat.patch")
+
+    def test_context_backport_allows_only_context_changes(self):
+        original = self.small_patch()
+        derived = original.replace(b"@@ -1 +1 @@\n",
+                                   b"@@ -2,2 +2,2 @@\n context\n")
+        bundle.require_context_backport(derived, original)
+
+    def test_context_backport_rejects_changed_edits_or_paths(self):
+        original = self.small_patch()
+        variants = (original.replace(b"+new\n", b"+different\n"),
+                    original.replace(b"-old\n", b"-different\n"),
+                    original.replace(b"old/file.c", b"other/file.c"))
+        for derived in variants:
+            with self.subTest(derived=derived), self.assertRaises(bundle.ContractError):
+                bundle.require_context_backport(derived, original)
+
+    def test_r12_context_backport_preserves_fixed_edits(self):
+        op = self.recipe["operations"][28]
+        self.assertEqual(op["sequence"], 29)
+        self.assertEqual(op["context_backport_of"]["sha256"],
+                         "a075b79368ba8489d4ecfacfc3849d73d444efde2162d81619e9d7c5e10c9fa1")
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "R12 context derivative")
+        expected = {
+            "drivers/misc/Kconfig":
+                (12, "2be89ad80a6e097c0e24cf6cd1d6ed3c4500a35bdda8dd227d1571ef9192e265"),
+            "drivers/misc/Makefile":
+                (1, "b6f318bc8d8b747598f6fee4abb9789bad83cd5de602b08924729cd8dc771e2d"),
+            "drivers/misc/ctn730-wlc.c":
+                (273, "bad2dd4866edfcb586a6a73e965bba2069279e76ebe464fa91544af5fc44d819"),
+        }
+        self.assertEqual(bundle.patch_paths(data), list(expected))
+        edits = bundle.patch_edit_lines(data)
+        self.assertTrue(all(line.startswith(b"+") for _, line in edits))
+        for name, (count, checksum) in expected.items():
+            lines = [line for path, line in edits if path == name]
+            self.assertEqual(len(lines), count)
+            self.assertEqual(bundle.digest(b"".join(lines)), checksum)
+
+    def test_fixed_protocol_header_is_explicit_final_copy(self):
+        op = self.recipe["operations"][-1]
+        self.assertEqual((op["sequence"], op["op"], op["target"]),
+                         (41, "copy", "drivers/misc/tb371fc-ctn730-proto.h"))
+        self.assertEqual(op["input"], {
+            "path": "mainline-port/drivers/misc/tb371fc-ctn730-proto.h",
+            "kind": "git",
+            "git_blob_sha": "5021a3f0624521ce50da0149efbc8b49890028f6",
+            "bytes": 9037,
+            "sha256": "d0a2d9f7ae47defa44566eba75eb5d6f98d75f423868d77328f5d61e6d7cb973",
+        })
+
+    def test_missing_final_header_operation_rejected_at_build_admission(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path, producer, value = self.preflight(Path(directory))
+            value["operations"].pop()
+            bundle.write_json(path, value)
+            with self.assertRaises(bundle.ContractError):
+                bundle.qualified_preflight(path, producer)
 
     def test_header_mapping_changes_exactly_file_headers(self):
         original = self.small_patch()

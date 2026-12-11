@@ -12,13 +12,15 @@ Its fixed source repository commit is
 [920e1db2525283d98831803c4be2ee217c396aa6](https://github.com/cyjin-yl/TB371FC-6.12/tree/920e1db2525283d98831803c4be2ee217c396aa6).
 Every original ingredient is read from that Git object and checked by blob
 identity, SHA256 and byte count. The current helper, recipe, test, workflow,
-README and context patch have their own before/after identities in each
+README and both context patches have their own before/after identities in each
 receipt; they are not described as a recovery of the interrupted local draft.
 
 ## Source assembly
 
-The recipe has 40 ordered operations: nine explicit copies and 31 checked
-patches. It preserves the R11 order and applies the later changes explicitly.
+The recipe has 41 ordered operations: ten explicit copies and 31 checked
+patches. It preserves the original operation 1-40 IDs/order and appends the
+fixed CTN730 protocol-header copy as operation 41. R11 and subsequent patch
+order remain unchanged.
 
 | Stage | Operations |
 | --- | --- |
@@ -27,6 +29,7 @@ patches. It preserves the R11 order and applies the later changes explicitly.
 | R12/R13 drivers | Touch/pen and CTN730 patches in their recorded order |
 | Camera source integration | GT9772, HI1339, S5K4H7 and its binding are copied; explicit S5K4H7 context patch, GT9772/HI1339 wiring and S5K4H7 clock API patch follow |
 | R14/R16 | Display-helper dependency and CTN730 GPIO/IRQ corrections |
+| Required CTN730 include | Operation 41 copies the fixed protocol header before configuration or compilation |
 
 Three path adaptations change only the diff, old-file and new-file headers.
 The hunk bytes remain identical, and every run records both original and
@@ -51,6 +54,34 @@ uses the existing S5C73M3/S5K5BAF boundary and retains exactly the seven added
 Kconfig/Makefile lines. The helper compares those additions against the
 fixed original patch. This resolves a source-context gap without claiming
 camera functionality.
+
+The first GHA source-only assembly,
+[run 48725546519](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48725546519),
+stopped at operation 29: command 47 reported that the R12 CTN730 Kconfig and
+Makefile contexts did not apply. It completed no kernel compilation. Its
+original failure receipts remain unchanged. A separate
+[read-only diagnostic run](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48727365222)
+read the original command receipt, stdout, stderr and prepared-source receipt;
+that success qualifies reading those files, not source assembly.
+
+The separate
+[R12 context derivative](../../../mainline-port/backports/linux-6.12/icc-bundle/0002-misc-ctn730-wlc-wiring-context.patch)
+uses the actual Linux 6.12.114 MARVELL_CN10K_DPI tail before the Kconfig
+subdirectory sources and the Makefile NSM/MARVELL/keba boundary. It retains
+the original three files and all 286 added lines: 12 Kconfig lines, one
+Makefile line and all 273 C lines. No driver behavior is added or removed.
+Both context derivatives are checked against their fixed originals for file
+order and every added/deleted hunk byte before normal git apply --check.
+Actual application remains a required source-only gate.
+
+The R12 driver explicitly includes
+[the fixed protocol header](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/drivers/misc/tb371fc-ctn730-proto.h).
+Operation 41 copies its exact 9,037 bytes to
+drivers/misc/tb371fc-ctn730-proto.h; the Git blob and SHA256 are in the recipe.
+Appending this copy retains historical operation IDs. Patch application does
+not compile C; the copy and its inventory check complete before olddefconfig
+or any compilation. The missing include was a separately identified source
+dependency, not an observed compiler failure in the first run.
 
 The R17 whole-source assembler is not established by the historical receipts.
 In particular, its repository config-fragment patch is not applied to upstream
@@ -99,7 +130,7 @@ succeed.
 The source-only mode verifies the full source archive but extracts only
 patch/copy targets and the Makefile. Each patch must pass
 git apply --check --recount --whitespace=nowarn before application with the
-same options. Its receipt identifies all 40 operations, raw/effective patch
+same options. Its receipt identifies all 41 operations, raw/effective patch
 hashes, copied-source prior identities and the resulting target inventory.
 
 The full build requires that successful receipt from the same producer and
@@ -166,11 +197,11 @@ signature payload scratch, firmware and every private key. There is no QEMU,
 module loading, physical getter, flashing or guest execution in this workflow.
 
 The new workflow's path filters cover only its implementation, recipe,
-ordinary tests and dedicated context patch. README-only edits do not initiate
+ordinary tests and dedicated context patches. README-only edits do not initiate
 a full kernel build. Feature branches are checked via pull_request; push
 builds are limited to main, avoiding a second build for an ordinary branch
 push followed by its pull request. Existing workflows and guards are unchanged.
-The six-file candidate delta does not match the existing R7 or MM8013/KTZ
+The seven recipe-owned source files do not match the existing R7 or MM8013/KTZ
 consumer path filters. A stacked pull request's actual base comparison can
 include older changes; choose its base deliberately rather than weakening
 those existing filters.

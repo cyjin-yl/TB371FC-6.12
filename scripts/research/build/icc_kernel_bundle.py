@@ -33,6 +33,8 @@ SOURCE_FILES = (
     "scripts/research/build/README-icc-kernel-bundle.md",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0001-media-i2c-s5k4h7-wiring-context.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0002-misc-ctn730-wlc-wiring-context.patch",
 )
 SIG_MAGIC = b"~Module signature appended~\n"
 
@@ -134,10 +136,10 @@ def load_recipe(path=RECIPE):
     require(isinstance(value, dict) and value.get("schema") == SCHEMA
             and value.get("source_commit") == BASE, "wrong recipe/base")
     ops = value.get("operations")
-    require(isinstance(ops, list) and len(ops) == 40, "wrong operation count")
-    require([op.get("sequence") for op in ops] == list(range(1, 41)),
+    require(isinstance(ops, list) and len(ops) == 41, "wrong operation count")
+    require([op.get("sequence") for op in ops] == list(range(1, 42)),
             "non-contiguous operation order")
-    require(sum(op.get("op") == "copy" for op in ops) == 9
+    require(sum(op.get("op") == "copy" for op in ops) == 10
             and sum(op.get("op") == "patch" for op in ops) == 31,
             "wrong source operation kinds")
     for op in ops:
@@ -189,6 +191,32 @@ def patch_paths(data):
         paths.append(safe_relative(match[1]))
     require(paths and len(paths) == len(set(paths)), "missing/duplicate patch paths")
     return paths
+
+
+def patch_edit_lines(data):
+    """Keep file attribution and every added/deleted hunk line, byte for byte."""
+    patch_paths(data)
+    result = []
+    current = None
+    in_hunk = False
+    for line in data.splitlines(keepends=True):
+        if line.startswith(b"diff --git "):
+            current = line.split()[2][2:].decode()
+            in_hunk = False
+        elif line.startswith(b"@@ "):
+            in_hunk = True
+        elif line == b"-- \n":
+            in_hunk = False
+        elif in_hunk and line[:1] in (b"+", b"-"):
+            result.append((current, line))
+    return result
+
+
+def require_context_backport(data, original):
+    require(patch_paths(data) == patch_paths(original),
+            "context backport paths or order changed")
+    require(patch_edit_lines(data) == patch_edit_lines(original),
+            "context backport added/deleted hunk bytes changed")
 
 
 def remap_patch(data, mapping):
@@ -400,11 +428,7 @@ def prepare(recipe, archive, root, full, commands):
             if op["op"] == "patch":
                 if "context_backport_of" in op:
                     original = input_bytes(op["context_backport_of"], recipe)
-                    added = lambda p: [s for s in p.splitlines(keepends=True)
-                                       if s.startswith(b"+") and
-                                       not s.startswith(b"+++")]
-                    require(added(data) == added(original),
-                            "S5K4H7 wiring additions changed")
+                    require_context_backport(data, original)
                 mapped = remap_patch(data, op["header_map"])
                 targets = patch_paths(mapped)
                 require(set(op["exclude"]) <= set(targets),
@@ -422,6 +446,8 @@ def prepare(recipe, archive, root, full, commands):
                     "input": op["input"], "raw_sha256": digest(data),
                     "effective_sha256": digest(mapped),
                     "completed": False}
+            if "context_backport_of" in op:
+                item["context_backport_of"] = op["context_backport_of"]
             record["operations"].append(item)
             if op["op"] == "copy":
                 target = source / safe_relative(op["target"])
@@ -644,7 +670,7 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 40
+    require(len(value["operations"]) == 41
             and all(row.get("completed") is True for row in value["operations"]),
             "incomplete source-only operations")
     require(digest(json_bytes(value["target_inventory"])) ==
