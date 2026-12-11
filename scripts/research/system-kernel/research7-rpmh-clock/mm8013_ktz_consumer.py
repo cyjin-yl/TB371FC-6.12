@@ -2225,6 +2225,21 @@ def adc5_multi_record_error(text, record_index, payload):
             f"bytes={len(raw)} sha256={sha(raw)} kind={kind}")
 
 
+def adc5_serial_records(raw_lines, marker):
+    """Keep source positions for raw TTY or timestamped printk ADC5 records."""
+    records = []
+    name = marker.rstrip(" ")
+    for position, line in enumerate(raw_lines):
+        if name not in line:
+            continue
+        prefix, separator, payload = line.partition(marker)
+        require(separator and line.count(name) == 1, "malformed ADC5 serial marker")
+        require(re.fullmatch(r"(?:\[ *[0-9]+\.[0-9]+\] +)?", prefix) is not None,
+                "ADC5 serial marker has an unexpected console prefix")
+        records.append((position, payload))
+    return records
+
+
 def validate_adc5_multi_log(text):
     """Keep each of 27 complete proc observations as one three-child vector.
 
@@ -2232,9 +2247,7 @@ def validate_adc5_multi_log(text):
     snapshot. Six individual target deltas and unchanged peers are required.
     """
     require(ADC5_MARKER not in text, "multi ADC5 must not run the old two-conversion consumer")
-    named = [line for line in text.splitlines() if "TB371FC_ADC5_MULTI_EVENTS_V1" in line]
-    require(all(ADC5_MULTI_MARKER in line for line in named), "malformed multi ADC5 marker")
-    lines = [line.split(ADC5_MULTI_MARKER, 1)[1] for line in named]
+    lines = [line for _, line in adc5_serial_records(text.splitlines(), ADC5_MULTI_MARKER)]
     require(len(lines) <= 1024 and all(len(line) <= 1024 for line in lines),
             "multi ADC5 serial observation/line budget exceeded")
     metadata = {sid: {} for sid, _, _ in ADC5_MULTI_ENDPOINTS}
@@ -2436,13 +2449,12 @@ def validate_adc5_multi_log(text):
 def validate_adc5_28_inventory(text, multi):
     """Qualify metadata separately from the same run's six processed getters."""
     raw_lines = text.splitlines()
-    named = [(position, line) for position, line in enumerate(raw_lines)
-             if "TB371FC_ADC5_28_INVENTORY_V1" in line]
-    require(len(named) == 32 and all(ADC5_28_MARKER in line and len(line) <= 1024
-                                    for _, line in named), "28-channel metadata record/line inventory differs")
-    lines = [(position, line.split(ADC5_28_MARKER, 1)[1]) for position, line in named]
-    baseline = [position for position, line in enumerate(raw_lines)
-                if ADC5_MULTI_MARKER + "record=snapshot id=0 phase=baseline " in line]
+    lines = adc5_serial_records(raw_lines, ADC5_28_MARKER)
+    require(len(lines) == 32 and all(len(raw_lines[position]) <= 1024 for position, _ in lines),
+            "28-channel metadata record/line inventory differs")
+    multi_lines = adc5_serial_records(raw_lines, ADC5_MULTI_MARKER)
+    baseline = [position for position, line in multi_lines
+                if line.startswith("record=snapshot id=0 phase=baseline ")]
     require(len(baseline) == 1 and lines[-1][0] < baseline[0],
             "28-channel inventory must complete before the six-reference IRQ baseline")
     identities = {item["sid"]: item for item in multi["endpoints"]}
@@ -2450,8 +2462,8 @@ def validate_adc5_28_inventory(text, multi):
     for sid, count in ((0, 8), (2, 13), (4, 7)):
         endpoint = identities[sid]
         device = endpoint["metadata"]["iio-device"]
-        identity_positions = [position for position, line in enumerate(raw_lines)
-                              if ADC5_MULTI_MARKER + f"record=metadata sid={sid} key=parent-of-node " in line]
+        identity_positions = [position for position, line in multi_lines
+                              if line.startswith(f"record=metadata sid={sid} key=parent-of-node ")]
         require(len(identity_positions) == 1 and identity_positions[0] < lines[cursor][0],
                 "28-channel inventory precedes its dynamic IIO identity")
         for expected_sid, selector, kind, label in ADC5_28_CHANNELS:
