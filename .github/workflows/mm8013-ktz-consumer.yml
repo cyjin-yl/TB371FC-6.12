@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/mm8013-ktz-consumer.yml'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -13,6 +14,7 @@ on:
     paths:
       - '.github/workflows/mm8013-ktz-consumer.yml'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -66,3 +68,14 @@ jobs:
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc --adc5-multi-events \
             --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build"
+      - name: Build and check the ADC5 declaration-only DT without QEMU
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
+            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --output "$RUNNER_TEMP/adc5-28-declarations-build"
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py check \
+            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --dtb "$RUNNER_TEMP/adc5-28-declarations-build/declarations.dtb" \
+            --output "$RUNNER_TEMP/adc5-28-declarations-contract.json"
