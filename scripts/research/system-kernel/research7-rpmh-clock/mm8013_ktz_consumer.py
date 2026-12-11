@@ -866,6 +866,13 @@ def cpufreq_bundle_record(record):
         cpufreq_integer(row["bytes"], 1, CPUFREQ_BUNDLE_MAX_BYTES, "bundle payload size")
     require(sum(row["bytes"] for row in files.values()) < 2 * CPUFREQ_BUNDLE_MAX_BYTES,
             "bundle aggregate payload budget exceeded")
+    # The producer chmods only the public copies to 0644. Its original
+    # installed modules and generated certificate retain their own modes.
+    def original_identity_matches_public(original, copied):
+        return (type(original) is dict and set(original) == {"bytes", "sha256", "mode"} and
+                type(original["bytes"]) is int and original["bytes"] == copied["bytes"] and
+                type(original["sha256"]) is str and original["sha256"] == copied["sha256"] and
+                type(original["mode"]) is str and re.fullmatch(r"[0-7]{4}", original["mode"]) is not None)
     modules = record.get("modules")
     require(type(modules) is list and len(modules) == 15 and
             all(type(row) is dict for row in modules) and
@@ -877,7 +884,7 @@ def cpufreq_bundle_record(record):
         name = row["filename"]
         require(row.get("name") == name[:-3].replace("-", "_") and
                 row.get("identity") == files["modules/" + name] and
-                row.get("installed_identity") == row.get("identity") and
+                original_identity_matches_public(row.get("installed_identity"), row["identity"]) and
                 row.get("vermagic") == CPUFREQ_RELEASE + " SMP preempt mod_unload aarch64",
                 "module identity, installed bytes or ABI differs")
         path = row.get("installed_path")
@@ -905,7 +912,7 @@ def cpufreq_bundle_record(record):
             type(closure.get("selected_count")) is int and closure["selected_count"] == 15 and
             type(closure.get("installed_count")) is int and closure["installed_count"] >= 15 and
             type(closure.get("modules_dep")) is dict, "producer dependency closure is missing")
-    require(record.get("generated_certificate") == files["signing-certificate.der"] and
+    require(original_identity_matches_public(record.get("generated_certificate"), files["signing-certificate.der"]) and
             type(record.get("config_delta")) is dict and
             record["config_delta"].get("CONFIG_INTERCONNECT_QCOM_OSM_L3") == {"from": "m", "to": "y"} and
             record["config_delta"].get("CONFIG_LOCALVERSION") ==

@@ -475,6 +475,32 @@ class CpufreqConsumerContractTests(unittest.TestCase):
             self.assertFalse(summary["physical_or_guest_qualification"])
             consumer.verify_cpufreq_bundle_retained(root, raw)
 
+    def test_original_modes_are_distinct_from_public_copy_byte_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, _ = bundle_fixture(Path(tmp))
+        record["generated_certificate"]["mode"] = "0600"
+        for row in record["modules"]:
+            row["installed_identity"]["mode"] = "0755"
+        self.assertEqual(consumer.cpufreq_bundle_record(record), record["public_files"])
+        for role in ("certificate", "installed_module"):
+            for key, value in (("bytes", True), ("bytes", 1), ("sha256", "0" * 64),
+                               ("mode", "invalid"), ("mode", 644)):
+                candidate = copy.deepcopy(record)
+                original = (candidate["generated_certificate"] if role == "certificate" else
+                            candidate["modules"][0]["installed_identity"])
+                original[key] = value
+                with self.subTest(role=role, key=key, value=value), self.assertRaises(ValueError):
+                    consumer.cpufreq_bundle_record(candidate)
+        for name in ("signing-certificate.der", "modules/aux-bridge.ko"):
+            candidate = copy.deepcopy(record)
+            candidate["public_files"][name]["mode"] = "0755"
+            with self.subTest(public_file=name), self.assertRaises(ValueError):
+                consumer.cpufreq_bundle_record(candidate)
+        candidate = copy.deepcopy(record)
+        candidate["modules"][0]["identity"]["mode"] = "0755"
+        with self.assertRaises(ValueError):
+            consumer.cpufreq_bundle_record(candidate)
+
     def test_bundle_flags_release_closure_and_signing_policy_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             record, _ = bundle_fixture(Path(tmp))
