@@ -2289,13 +2289,17 @@ static void observe_ufs_reference(void)
 		1, 1, 1, 1, 1, 1, 4096, UFS_DISK_BYTES, UFS_IO_BYTES, 0, 1, 0, 1, 0,
 	};
 	long actual[sizeof(expected) / sizeof(expected[0])];
-	char hci[ADC5_PATH_CAP] = "unavailable", block[ADC5_PATH_CAP] = "unavailable";
-	char scsi[ADC5_PATH_CAP] = "unavailable", group[ADC5_PATH_CAP] = "unavailable";
+	char hci[ADC5_PATH_CAP], block[ADC5_PATH_CAP];
+	char scsi[ADC5_PATH_CAP], group[ADC5_PATH_CAP];
 	char raw[ADC5_PATH_CAP], device[ADC5_PATH_CAP];
 	long fd = -1, rc = 0, found = 0;
 	u32 sector = 0;
 	unsigned long capacity = 0;
 	unsigned failures = 0;
+	adc5_copy(hci, sizeof(hci), "unavailable");
+	adc5_copy(block, sizeof(block), "unavailable");
+	adc5_copy(scsi, sizeof(scsi), "unavailable");
+	adc5_copy(group, sizeof(group), "unavailable");
 	for (unsigned i = 0; i < sizeof(actual) / sizeof(actual[0]); i++) actual[i] = -125;
 	if (adc5_target("/sys/bus/platform/devices", "1d84000.ufshc", raw, hci) != 1)
 		goto done;
