@@ -2652,7 +2652,7 @@ static void observe_usb_reference(void)
 	if (!((first == 1 && second == 1) || (first == -2 && second == -2))) failures++;
 	if (!usb_attribute("data_role", "[host] device\n", "host [device]\n")) failures++;
 	if (!usb_attribute("power_role", "[source] sink\n", "source [sink]\n")) failures++;
-	if (!usb_attribute("orientation", "none\n", 0)) failures++;
+	if (!usb_attribute("orientation", "unknown\n", 0)) failures++;
 	long scan = usb_typec.rc == 1 ? usb_partner_inventory(usb_typec.entry, &partners, &cables) : -125;
 	usb_begin("unattached"); adc5_signed("scan_rc", scan);
 	adc5_integer("partner_count", partners); adc5_integer("cable_count", cables); adc5_end();

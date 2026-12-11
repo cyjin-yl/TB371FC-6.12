@@ -104,9 +104,18 @@ devices; one-sided links or other errors fail the observation.
 
 PID1 reads only the Type-C class's software `data_role`, `power_role` and
 `orientation` attributes. Either valid dual-role selection is accepted, while
-orientation must be `none`. A bounded class-directory census must find no
-`portN-partner` or `portN-cable` entry for that observed port. It does not
-read a voltage/current/temperature getter or attach an emulated peer.
+orientation must be the exact eight bytes `unknown\n` (hex `756e6b6e6f776e0a`).
+The fixed [Linux v6.12.114 Type-C class](https://github.com/gregkh/linux/blob/v6.12.114/drivers/usb/typec/class.c)
+maps `TYPEC_ORIENTATION_NONE` to `unknown`; its `orientation_show()` adds LF.
+[TCPM registration](https://github.com/gregkh/linux/blob/v6.12.114/drivers/usb/typec/tcpm/tcpm.c)
+marks this attribute orientation-aware. The guest and host reject `none\n`,
+`normal\n`, `reverse\n` and missing-LF values. This is an ABI correction
+to the prior authored fixture; it supplies no hardware or probe qualification.
+
+A separate bounded class-directory census must still find no `portN-partner`
+or `portN-cable` entry for that observed port. An unknown orientation alone is
+insufficient to pass the no-peer observation. PID1 does not read a
+voltage/current/temperature getter or attach an emulated peer.
 
 The provider/class wait allows at most 3000 rounds with the existing 10 ms
 delay; every round repeats the complete joins rather than accumulating earlier

@@ -1531,7 +1531,7 @@ def validate_usb_reference_log(raw, plan, manifest_sha):
     expected_attributes = (
         ("data_role", (b"[host] device\n", b"host [device]\n")),
         ("power_role", (b"[source] sink\n", b"source [sink]\n")),
-        ("orientation", (b"none\n",)),
+        ("orientation", (b"unknown\n",)),
     )
     for name, allowed in expected_attributes:
         number, row = take("attribute", ("name", "rc", "value_hex"))

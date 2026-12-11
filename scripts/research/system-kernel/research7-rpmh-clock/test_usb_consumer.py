@@ -130,7 +130,7 @@ def serial_fixture(plan, pin, *, failed_load=False, links=True):
     emit("link", name="usb_role_switch", rc=1 if links else -2,
          value=class_paths["role_switch"] if links else "unavailable")
     for name, value in (("data_role", b"host [device]\n"), ("power_role", b"source [sink]\n"),
-                        ("orientation", b"none\n")):
+                        ("orientation", b"unknown\n")):
         emit("attribute", name=name, rc=len(value), value_hex=value.hex())
     emit("unattached", scan_rc=0, partner_count=0, cable_count=0)
     emit("window", started_ns=100, completed_ns=200, attempts=1)
@@ -288,6 +288,43 @@ class UsbReferenceContractTests(unittest.TestCase):
             serial_fixture(self.plan, self.pin, links=False), self.plan, self.pin)
         self.assertTrue(no_links["checks_passed"])
         self.assertEqual(no_links["component_links"]["connector"]["rc"], -2)
+
+    def test_native_unknown_orientation_keeps_independent_peer_census(self):
+        raw = serial_fixture(self.plan, self.pin)
+        result = consumer.validate_usb_reference_log(raw, self.plan, self.pin)
+        orientation = result["typec_attributes"]["orientation"]
+        self.assertTrue(result["checks_passed"])
+        self.assertEqual(orientation["read_rc"], 8)
+        self.assertEqual(orientation["raw_hex"], "756e6b6e6f776e0a")
+        self.assertTrue(orientation["passed"])
+        for peer in ("partner_count", "cable_count"):
+            changed = raw.replace((peer + "=0").encode(), (peer + "=1").encode(), 1)
+            changed = changed.replace(b"classes=2 failures=0", b"classes=2 failures=1", 1)
+            with self.subTest(peer=peer):
+                observed = consumer.validate_usb_reference_log(changed, self.plan, self.pin)
+                self.assertTrue(observed["typec_attributes"]["orientation"]["passed"])
+                self.assertFalse(observed["checks_passed"])
+                self.assertEqual(observed["failure_count"], 1)
+                self.assertFalse(observed["unattached"]["no_peer_observed"])
+
+    def test_non_native_or_attached_orientation_cannot_pass(self):
+        raw = serial_fixture(self.plan, self.pin)
+        original = b"record=attribute name=orientation rc=8 value_hex=756e6b6e6f776e0a"
+        self.assertEqual(raw.count(original), 1)
+        for value in (b"none\n", b"normal\n", b"reverse\n", b"unknown", b""):
+            replacement = ("record=attribute name=orientation rc=%d value_hex=%s" %
+                           (len(value), value.hex() or "-")).encode()
+            changed = raw.replace(original, replacement, 1)
+            with self.subTest(value=value):
+                # The unchanged success trailer cannot disguise invalid bytes.
+                with self.assertRaises(ValueError):
+                    consumer.validate_usb_reference_log(changed, self.plan, self.pin)
+                changed = changed.replace(b"classes=2 failures=0", b"classes=2 failures=1", 1)
+                observed = consumer.validate_usb_reference_log(changed, self.plan, self.pin)
+                self.assertFalse(observed["checks_passed"])
+                self.assertEqual(observed["failure_count"], 1)
+                self.assertFalse(observed["typec_attributes"]["orientation"]["passed"])
+                self.assertTrue(observed["unattached"]["no_peer_observed"])
 
     def test_wrong_of_driver_parent_or_present_connector_link_is_rejected(self):
         raw = serial_fixture(self.plan, self.pin)
