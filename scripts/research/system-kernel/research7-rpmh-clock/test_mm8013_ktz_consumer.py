@@ -1305,7 +1305,9 @@ int main(void)
         return self._llcc_serial() + "\n" + "\n".join(rows) + "\n"
 
     def _adc5_multi_trace(self, *, split=True, poll=False, data_before_finish=True,
-                          unrelated=True, non_selected=None, mutation=None):
+                          unrelated=True, non_selected=None, mutation=None,
+                          revision_counts=None, revision_data=(3, 5), revision_after_read=False,
+                          non_selected_channel=6):
         # Synthetic parser fixture, never a model/guest execution receipt.
         endpoints = ((0, 18), (2, 16), (4, 19))
         sequence = ((0, 0), (0, 1), (2, 0), (2, 1), (4, 0), (4, 1))
@@ -1348,7 +1350,12 @@ int main(void)
             event("read", 0x0c440900 + 4 * apid, 0x01000000 | ((sid << 8 | 0x31) << 8), "core")
             event("read", 0x0c40a700 + 4 * apid, 0, "cnfg")
             event("write", 0x0c600100 + apid * 0x10000, 1, "chnls")
+            revisions = (revision_counts or {}).get(sid, 0)
+            for _ in range(revisions - int(revision_after_read and revisions > 0)):
+                tx(apid, False, 0, revision_data)
             tx(apid, False, 0x11, [0, 0, 0])
+            if revision_after_read and revisions:
+                tx(apid, False, 0, revision_data)
             tx(apid, True, 0x11, [1, 1, 0])
             tx(apid, True, 0x16, [1])
             tx(apid, True, 0x14, [1])
@@ -1391,7 +1398,7 @@ int main(void)
                 finish(cpu)
             previous[apid] = [0x28, 0, channel, 0, 0x80, 0]
         if non_selected is not None:
-            conversion(4, 6, 0x24bf, 0, polling_only=non_selected == "poll")
+            conversion(4, non_selected_channel, 0x24bf, 0, polling_only=non_selected == "poll")
         for seq, (sid, channel) in enumerate(sequence):
             conversion(sid, channel, 0 if channel == 0 else 0x4b43, deliveries[seq], selected=True, first=seq == 0)
         if mutation == "extra-target-cycle":
@@ -1712,6 +1719,194 @@ int main(void)
         del missing["/soc@0/spmi@c440000/pmic@2/adc@3100"]
         with self.assertRaises(ValueError):
             consumer.check_adc5_multi_dtb(missing, strings)
+
+    def _adc5_28_serial(self):
+        # Authored metadata, never a sysfs or ADC read. Existing multi records
+        # are preserved, with the new metadata before the shared IRQ baseline.
+        serial = self._adc5_multi_serial()
+        multi = consumer.validate_adc5_multi_log(serial)
+        for endpoint in multi["endpoints"]:
+            sid, device = endpoint["sid"], endpoint["metadata"]["iio-device"]
+            channels = [row for row in consumer.ADC5_28_CHANNELS if row[0] == sid]
+            rows = [consumer.ADC5_28_MARKER +
+                    f"record=channel sid={sid} selector={selector} iio={device} type={kind} "
+                    f"input=in_{kind}_{label}_input label_attribute=in_{kind}_{label}_label label={label}"
+                    for _, selector, kind, label in channels]
+            rows.append(consumer.ADC5_28_MARKER +
+                        f"record=endpoint sid={sid} iio={device} inputs={len(channels)} labels={len(channels)}")
+            anchor = consumer.ADC5_MULTI_MARKER + f"record=metadata sid={sid} key=ref1-label value=vref_1p25\n"
+            self.assertEqual(serial.count(anchor), 1)
+            serial = serial.replace(anchor, anchor + "\n".join(rows) + "\n", 1)
+        anchor = consumer.ADC5_MULTI_MARKER + "record=snapshot id=0 phase=baseline "
+        complete = consumer.ADC5_28_MARKER + \
+            "record=complete endpoints=3 channels=28 label_reads=28 added_input_reads=0\n"
+        return serial.replace(anchor, complete + anchor, 1)
+
+    def _adc5_28_accept(self, trace=None):
+        raw = self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3}) if trace is None else trace
+        serial = consumer.validate_adc5_multi_log(self._adc5_28_serial())
+        return consumer.validate_adc5_multi_trace(Path("unused-28-trace"), serial,
+                                                   snapshot=raw.encode(), inventory28=True)
+
+    def test_adc5_28_metadata_qualifies_28_names_and_labels_but_only_six_getters(self):
+        serial = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(serial)
+        result = consumer.validate_adc5_28_inventory(serial, multi)
+        self.assertEqual((result["metadata_records"], result["channel_records"],
+                          result["endpoint_records"], result["completion_markers"]), (32, 28, 3, 1))
+        self.assertEqual([item["input_files"] for item in result["endpoints"]], [8, 13, 7])
+        self.assertEqual([item["linux_virq"] for item in result["endpoints"]], [173, 281, 92])
+        self.assertEqual((result["inventory_label_values_read"], result["added_input_getters_requested"],
+                          result["selected_reference_getters"]), (28, 0, 6))
+        self.assertEqual((multi["checks"], len(multi["conversions"]), len(multi["irq_snapshots"])), (30, 6, 27))
+        self.assertFalse(result["physical_adc_values_or_calibration_verified"])
+
+    def test_adc5_28_metadata_rejects_missing_duplicate_and_extra_records(self):
+        valid = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(valid)
+        row = next(line + "\n" for line in valid.splitlines() if "record=channel sid=0 selector=131 " in line)
+        variants = [valid.replace(row, "", 1), valid.replace(row, row + row, 1),
+                    valid.replace(row, row + consumer.ADC5_28_MARKER + "record=unknown\n", 1)]
+        for index, raw in enumerate(variants):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                consumer.validate_adc5_28_inventory(raw, multi)
+
+    def test_adc5_28_metadata_rejects_wrong_dynamic_identity_type_label_and_counts(self):
+        valid = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(valid)
+        changes = [
+            ("selector=131 iio=iio:device7", "selector=131 iio=iio:device12"),
+            ("selector=131 iio=iio:device7 type=voltage", "selector=131 iio=iio:device7 type=temp"),
+            ("label_attribute=in_voltage_vph_pwr_label label=vph_pwr", "label_attribute=in_voltage_vph_pwr_label label=vcoin"),
+            ("record=endpoint sid=2 iio=iio:device12 inputs=13", "record=endpoint sid=2 iio=iio:device12 inputs=12"),
+            ("channels=28 label_reads=28 added_input_reads=0", "channels=28 label_reads=28 added_input_reads=1"),
+        ]
+        for old, new in changes:
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                consumer.validate_adc5_28_inventory(self._adc5_multi_change_once(valid, old, new), multi)
+
+    def test_adc5_28_metadata_must_follow_identity_and_precede_irq_baseline(self):
+        valid = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(valid)
+        rows = valid.splitlines()
+        complete = next(line for line in rows if consumer.ADC5_28_MARKER + "record=complete " in line)
+        early = next(line for line in rows if consumer.ADC5_28_MARKER + "record=channel " in line)
+        variants = [valid.replace(complete + "\n", "", 1) + complete + "\n",
+                    early + "\n" + valid.replace(early + "\n", "", 1),
+                    valid.replace(early, early + " " * 1024, 1)]
+        for index, raw in enumerate(variants):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                consumer.validate_adc5_28_inventory(raw, multi)
+
+    def test_adc5_28_revision_reads_have_exact_counts_data_and_transport_evidence(self):
+        result = self._adc5_28_accept()
+        probe = result["declaration_probe"]
+        self.assertEqual(probe["revision_reads_total"], 10)
+        self.assertEqual([(item["sid"], item["revision_reads"]) for item in probe["endpoints"]],
+                         [(0, 3), (2, 4), (4, 3)])
+        self.assertEqual(probe["trace"], result["trace"])
+        for endpoint in probe["endpoints"]:
+            for transaction in endpoint["transactions"]:
+                self.assertEqual(transaction["reference_data"], [3, 5])
+                self.assertEqual(transaction["transport_busy_reads"], 1)
+                self.assertLess(transaction["command_line"], transaction["transport_done_line"])
+                self.assertLess(transaction["transport_done_line"], transaction["end_line"])
+                self.assertLess(transaction["end_line"], endpoint["first_irq_setup_or_conversion_line"])
+        self.assertEqual(result["selected_gic513_lifecycles"], 6)
+        self.assertEqual(result["selected_status1_poll_transactions"], 0)
+        self.assertFalse(probe["transport_status_is_adc_status1"])
+        self.assertFalse(probe["physical_revision_or_calibration_verified"])
+
+    def test_adc5_28_revision_missing_or_repeated_probe_reads_are_rejected(self):
+        for counts in ({0: 3, 2: 1, 4: 3}, {0: 3, 2: 5, 4: 3},
+                       {0: 2, 2: 4, 4: 3}, {0: 3, 2: 4, 4: 4}):
+            with self.subTest(counts=counts), self.assertRaisesRegex(ValueError, "revision read count"):
+                self._adc5_28_accept(self._adc5_multi_trace(revision_counts=counts))
+
+    def test_adc5_28_revision_reference_bytes_and_transport_failure_are_not_ignored(self):
+        for data in ((0, 0), (5, 3), (3, 4)):
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "revision data/order"):
+                self._adc5_28_accept(self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3},
+                                                           revision_data=data))
+        valid = self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3})
+        failed = self._adc5_multi_change_once(valid, "addr 0xe600908 value 0x1", "addr 0xe600908 value 0x2")
+        with self.assertRaises(ValueError):
+            self._adc5_28_accept(failed)
+
+    def test_adc5_28_revision_after_first_configuration_read_is_not_probe(self):
+        raw = self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3}, revision_after_read=True)
+        # The old profile did not constrain revision order. The new contract
+        # must reject even the interval before the first configuration write.
+        serial = consumer.validate_adc5_multi_log(self._adc5_multi_serial())
+        consumer.validate_adc5_multi_trace(Path("unused-old-trace"), serial, snapshot=raw.encode())
+        with self.assertRaisesRegex(ValueError, "revision data/order"):
+            self._adc5_28_accept(raw)
+
+    def test_adc5_28_inventory_does_not_expand_the_seventeen_channel_conversion_scope(self):
+        raw = self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3},
+                                     non_selected="irq", non_selected_channel=0x83)
+        with self.assertRaisesRegex(ValueError, "fixed 17-channel DT"):
+            self._adc5_28_accept(raw)
+        valid = self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3}, non_selected="poll")
+        result = self._adc5_28_accept(valid)
+        self.assertEqual(result["selected_status1_poll_transactions"], 0)
+        self.assertEqual(result["non_selected_status1_poll_transactions"], 1)
+        self.assertFalse(result["non_selected_adc5_conversions"][0]["qualified_as_selected_reference"])
+
+    def test_adc5_28_full_profile_shares_one_immutable_trace_across_all_domains(self):
+        raw = ("\n".join(self._combined_llcc_trace().splitlines()[:-1]) + "\n" +
+               self._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3})).encode()
+        with mock.patch.object(consumer, "read_pdc_trace", return_value=(
+                raw, consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES))) as reads:
+            result = consumer.validate_profile_run(self._adc5_28_serial(), consumer.ADC5_28_PROFILE,
+                                                   Path("unused-28-trace"))
+        self.assertEqual(reads.call_count, 1)
+        self.assertEqual((result["checks"], result["pdc_checks"], result["llcc_checks"]), (184, 5, 5))
+        self.assertEqual(result["adc5_multi_events"]["checks"], 30)
+        self.assertEqual(result["adc5_28_inventory"]["metadata_records"], 32)
+        for domain in ("pdc_mmio", "llcc_mmio", "adc5_multi_event_trace", "adc5_28_probe_trace"):
+            self.assertEqual(result[domain]["trace"]["sha256"], consumer.sha(raw))
+        self.assertNotIn("declaration_probe", result["adc5_multi_event_trace"])
+
+    def test_adc5_28_profile_and_inventory_markers_cannot_be_mixed(self):
+        with self.assertRaisesRegex(ValueError, "marker/profile"):
+            consumer.validate_profile_run(self._adc5_28_serial(), consumer.ADC5_MULTI_PROFILE)
+        with self.assertRaisesRegex(ValueError, "marker/profile"):
+            consumer.validate_profile_run(self._adc5_multi_serial(), consumer.ADC5_28_PROFILE)
+
+    def test_adc5_28_only_removes_exact_added_properties_from_comparison_copy(self):
+        declarations = consumer.load("adc5_28_test_declarations", consumer.HERE / "adc5_dt_declarations.py")
+        nodes = {"/unrelated": {"unchanged-by-normalizer": b"\x12\x34"}}
+        for sid, selector, _, label in consumer.ADC5_28_CHANNELS:
+            nodes[f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100/channel@{selector:x}"] = {
+                "reg": struct.pack(">I", selector), "label": label.encode() + b"\0"}
+        nodes.update(declarations.added_nodes())
+        original = copy.deepcopy(nodes)
+        compared, contract = consumer.adc5_28_comparison_nodes(nodes)
+        self.assertEqual(nodes, original)
+        self.assertEqual(compared, {key: value for key, value in nodes.items() if key not in declarations.added_nodes()})
+        self.assertEqual(contract["counts_by_sid"], {0: 8, 2: 13, 4: 7})
+        parent = "/soc@0/spmi@c440000/pmic@2/adc@3100"
+        cases = []
+        bad = copy.deepcopy(nodes); bad[parent + "/channel@4b"]["qcom,hw-settle-time"] = struct.pack(">I", 100); cases.append(bad)
+        bad = copy.deepcopy(nodes); bad[parent + "/channel@4b"].pop("qcom,ratiometric"); cases.append(bad)
+        bad = copy.deepcopy(nodes); bad[parent + "/channel@7"]["qcom,decimation"] = struct.pack(">I", 512); cases.append(bad)
+        bad = copy.deepcopy(nodes); del bad[parent + "/channel@99"]; cases.append(bad)
+        bad = copy.deepcopy(nodes); bad[parent + "/extra"] = {}; cases.append(bad)
+        for index, bad in enumerate(cases):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                consumer.adc5_28_comparison_nodes(bad)
+
+    def test_adc5_28_machine_is_unchanged_and_build_flag_is_exclusive(self):
+        common = {"pdc_trace": Path("trace")}
+        self.assertEqual(consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_28_PROFILE, **common),
+                         consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_MULTI_PROFILE, **common))
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(consumer.subprocess, "run", side_effect=AssertionError("must not compile or launch")):
+            args = SimpleNamespace(output=Path(directory) / "out", component_only=False,
+                                   adc5_multi_events=True, adc5_28_multi_events=True)
+            with self.assertRaisesRegex(ValueError, "exclusive"):
+                consumer.build(args)
 
 
 if __name__ == "__main__":
