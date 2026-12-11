@@ -1978,7 +1978,8 @@ static u32 cpufreq_provider(const char *role, const char *driver, const char *ex
 {
 	struct adc5_directory dir;
 	char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
-	char driver_actual[ADC5_PATH_CAP], selected_path[ADC5_PATH_CAP] = {0};
+	/* adc5_copy writes the string and NUL before found can become one. */
+	char driver_actual[ADC5_PATH_CAP], selected_path[ADC5_PATH_CAP];
 	u32 phandle = 0; unsigned found = 0;
 	long rc = adc5_dir_open(&dir, driver);
 	if (rc < 0) cpufreq_abort("provider-directory", rc);
