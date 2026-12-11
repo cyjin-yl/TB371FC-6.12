@@ -68,7 +68,7 @@
       "CONFIG_MODULE_SIG_KEY": "\"certs/signing_key.pem\"",
       "CONFIG_MODVERSIONS": "n",
       "CONFIG_MODULE_FORCE_LOAD": "n",
-      "CONFIG_MODULE_COMPRESS_NONE": "y",
+      "CONFIG_MODULE_COMPRESS": "n",
       "CONFIG_LOCALVERSION_AUTO": "n",
       "CONFIG_SYSTEM_TRUSTED_KEYS": "\"\"",
       "CONFIG_TOOLS_SUPPORT_RELR": "y",
@@ -182,6 +182,16 @@
         "bytes": 3114,
         "sha256": "4bc5cacec0312ef5bf032e42c3db37fd8e6e46634781dfd5d4b34f8fd135b401",
         "url": "https://github.com/gregkh/linux/blob/v6.12.114/usr/include/Makefile"
+      },
+      "kernel/module/Kconfig": {
+        "bytes": 15025,
+        "sha256": "7ac58cfc0f38ec291a0217fc8524fecfb6f70f7ba121d7f7303afc4c01254740",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/kernel/module/Kconfig"
+      },
+      "scripts/Makefile.modinst": {
+        "bytes": 3967,
+        "sha256": "4c4607a2c10b2e843682337c0a4d32c7d31f122361d9e19c5ce1e12997683940",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/scripts/Makefile.modinst"
       }
     },
     "cc_link_references": {

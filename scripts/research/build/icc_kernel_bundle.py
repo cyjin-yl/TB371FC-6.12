@@ -321,6 +321,9 @@ CONFIG_GUARD_KEYS = (
     "CONFIG_PAHOLE_VERSION", "CONFIG_PAHOLE_HAS_SPLIT_BTF",
     "CONFIG_PAHOLE_HAS_LANG_EXCLUDE", "CONFIG_CC_CAN_LINK",
     "CONFIG_CC_CAN_LINK_STATIC", "CONFIG_TOOLS_SUPPORT_RELR", "CONFIG_RELR",
+    "CONFIG_MODULE_COMPRESS", "CONFIG_MODULE_COMPRESS_ALL",
+    "CONFIG_MODULE_COMPRESS_GZIP", "CONFIG_MODULE_COMPRESS_XZ",
+    "CONFIG_MODULE_COMPRESS_ZSTD", "CONFIG_MODULE_COMPRESS_NONE",
     "CONFIG_TB371FC_EARLY_FB_MARKER", "CONFIG_TB371FC_LATE_FB_MARKER",
     "CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT",
 )
@@ -455,6 +458,9 @@ def qualify_config(before, after, recipe):
     for key, value in expected.items():
         require(delta.get(key) == value, "required config delta missing: " + key)
     actual = parse_config(after)
+    require(parse_config(before).get("CONFIG_MODULE_COMPRESS") ==
+            actual.get("CONFIG_MODULE_COMPRESS") == "n",
+            "module compression requires explicit n in baseline and effective config")
     for key, value in recipe["config"]["invariants"].items():
         require(actual.get(key, "n") == value, "config invariant: " + key)
     for key in metadata:

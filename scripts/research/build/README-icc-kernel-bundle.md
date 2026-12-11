@@ -225,7 +225,7 @@ inventory also includes the single comment in
 [usr/include/Makefile:12](https://github.com/gregkh/linux/blob/v6.12.114/usr/include/Makefile#L12);
 it is not another functional consumer. CC_CAN_LINK_STATIC is defined in
 init/Kconfig; similarly named UM symbols are distinct. Before installing
-binutils, the full assembled source is checked against eight fixed dependency
+binutils, the full assembled source is checked against ten fixed dependency
 file hashes and scanned for both exact symbols across all retained regular
 files, including comments. A new consumer/reference, changed source or
 different reference inventory fails before configuration. The recipe records
@@ -250,6 +250,31 @@ Compiler/binutils identities, host tools, packages, hosted-image metadata,
 all actual config differences and guard values are retained. This is a
 pinned input recipe, not a claim that Ubuntu package resolution or a fresh
 signing key is bit reproducible.
+
+### Explicit module compression contract
+
+The fixed [kernel/module/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/kernel/module/Kconfig)
+defines MODULE_COMPRESS and the dependent GZIP/XZ/ZSTD choice and
+MODULE_COMPRESS_ALL. It does not define MODULE_COMPRESS_NONE. Both the
+baseline and effective configs must explicitly disable MODULE_COMPRESS;
+a missing key is not treated as n for this requirement. The other invariant
+semantics and the rejection of unknown configuration changes remain unchanged.
+
+The fixed [scripts/Makefile.modinst](https://github.com/gregkh/linux/blob/v6.12.114/scripts/Makefile.modinst)
+uses MODULE_COMPRESS_ALL to select compressed suffixes. The recipe pins both
+source files and continues to require ordinary .ko files, strip before
+signing, verified SHA512 signatures and the same 15-module dependency closure.
+The finite guard marker includes MODULE_COMPRESS, ALL, GZIP, XZ, ZSTD and the
+obsolete NONE name; missing raw config values are recorded as JSON null.
+
+[Run 48748244759](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48748244759)
+completed 69 normal and 69 optimized tests, source assembly, binutils
+configure/build/install and olddefconfig. It then rejected the old
+MODULE_COMPRESS_NONE=y invariant. Its finite marker reported GCC 140200,
+AS/LD 24400 and RELR/TOOLS_SUPPORT_RELR=y in both configs; it did not expose
+the module compression options. Those actual module option values remain
+unobserved in that run. The independent RELR probe, kernel compilation and
+Image/module qualification were not reached.
 
 MODULE_SIG, MODULE_SIG_ALL, MODULE_SIG_FORCE and SHA512 signing remain enabled,
 MODVERSIONS and force-loading remain disabled, and module compression remains

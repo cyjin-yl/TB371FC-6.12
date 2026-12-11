@@ -71,6 +71,32 @@ class BundleContractTests(unittest.TestCase):
         self.assertEqual(self.recipe["config"]["toolchain_metadata_only"],
                          ["CONFIG_CC_VERSION_TEXT", "CONFIG_AS_VERSION", "CONFIG_LD_VERSION"])
 
+    def test_module_compression_requires_explicit_disabled_in_both_configs(self):
+        before = bundle.parse_config(self.config())
+        after = bundle.parse_config(self.config(changed=True))
+        self.assertEqual(self.recipe["config"]["invariants"]["CONFIG_MODULE_COMPRESS"], "n")
+        self.assertNotIn("CONFIG_MODULE_COMPRESS_NONE", self.recipe["config"]["invariants"])
+        disabled = b"# CONFIG_MODULE_COMPRESS is not set"
+        before_data = self.encode_config(before).replace(b"CONFIG_MODULE_COMPRESS=n", disabled)
+        after_data = self.encode_config(after).replace(b"CONFIG_MODULE_COMPRESS=n", disabled)
+        self.assertEqual(bundle.qualify_config(before_data, after_data, self.recipe),
+                         self.recipe["config"]["required_changes"])
+        observed = bundle.config_guard_values(before_data, after_data)["options"]
+        self.assertEqual(observed["CONFIG_MODULE_COMPRESS"], {"before": "n", "after": "n"})
+        for name in ("ALL", "GZIP", "XZ", "ZSTD", "NONE"):
+            self.assertEqual(observed["CONFIG_MODULE_COMPRESS_" + name],
+                             {"before": None, "after": None})
+        for left, right in ((None, None), (None, "n"), ("n", None),
+                            ("y", "y"), ("y", "n"), ("n", "y")):
+            a, b = dict(before), dict(after)
+            for values, value in ((a, left), (b, right)):
+                if value is None:
+                    values.pop("CONFIG_MODULE_COMPRESS")
+                else:
+                    values["CONFIG_MODULE_COMPRESS"] = value
+            with self.subTest(before=left, after=right), self.assertRaises(bundle.ContractError):
+                self.accept_configs(a, b)
+
     def test_cc_link_loss_rejects_enabled_samples_and_uapi_headers(self):
         for name in ("CONFIG_SAMPLES", "CONFIG_UAPI_HEADER_TEST",
                      "CONFIG_SAMPLE_CONNECTOR", "CONFIG_SAMPLE_HIDRAW"):
