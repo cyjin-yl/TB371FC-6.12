@@ -91,6 +91,26 @@ static long console_fd = -1;
 static char line_buffer[256];
 static usize line_length;
 
+#if CONSUMER_TSENS_REFERENCE
+/*
+ * /dev/kmsg is a record endpoint: never submit a partial tail as another
+ * message. Leave room for the console prefix and printk's terminating NUL.
+ */
+static __attribute__((noreturn)) void poweroff(void);
+static int protocol_record_write(const char *record, usize size)
+{
+	if (!size || size > 960 || record[size - 1] != '\n') return 0;
+	for (usize i = 0; i + 1 < size; i++)
+		if ((u8)record[i] < 32 || (u8)record[i] >= 127) return 0;
+	for (unsigned calls = 0; calls < 128; calls++) {
+		long written = S3(64, console_fd, record, size);
+		if (written == -4) continue;
+		return written == (long)size;
+	}
+	return 0;
+}
+#endif
+
 static usize length(const char *s)
 {
 	usize n = 0;
@@ -110,12 +130,16 @@ static void output(const char *s)
 		if (line_length >= sizeof(line_buffer)) return;
 		line_buffer[line_length++] = *s;
 		if (*s++ == '\n') {
+#if CONSUMER_TSENS_REFERENCE
+			if (!protocol_record_write(line_buffer, line_length)) poweroff();
+#else
 			usize at = 0;
 			while (at < line_length) {
 				long n = S3(64, console_fd, line_buffer + at, line_length - at);
 				if (n <= 0) return;
 				at += (usize)n;
 			}
+#endif
 			line_length = 0;
 		}
 	}
@@ -452,6 +476,9 @@ static void adc5_signed(const char *key, long value)
 static void adc5_end(void)
 {
 	adc5_append("\n");
+#if CONSUMER_TSENS_REFERENCE
+	if (!protocol_record_write(adc5_line, adc5_line_used)) adc5_output_failure();
+#else
 	usize at = 0;
 	for (unsigned calls = 0; at < adc5_line_used && calls < 128; calls++) {
 		long n = S3(64, console_fd, adc5_line + at, adc5_line_used - at);
@@ -460,6 +487,7 @@ static void adc5_end(void)
 		at += (usize)n;
 	}
 	if (at != adc5_line_used) adc5_output_failure();
+#endif
 }
 
 static __attribute__((noreturn)) void adc5_abort(const char *step, long code)
@@ -1826,6 +1854,19 @@ __attribute__((noreturn)) void _start(void)
 	S5(40, "sysfs", "/sys", "sysfs", 0, 0);
 	console_fd = open_path("/dev/ttyMSM0", O_WRONLY);
 	if (console_fd < 0) console_fd = open_path("/dev/console", O_WRONLY);
+#if CONSUMER_TSENS_REFERENCE
+	/* A devkmsg write can otherwise silently return success at its rate limit. */
+	char devkmsg_mode[16];
+	long record_fd = open_path("/dev/kmsg", O_WRONLY);
+	if (record_fd < 0 ||
+	    read_file("/proc/sys/kernel/printk_devkmsg", devkmsg_mode, sizeof(devkmsg_mode)) != 3 ||
+	    !equal(devkmsg_mode, "on\n")) {
+		output("TB371FC_TSENS_REFERENCE_V1 FAIL\n");
+		poweroff();
+	}
+	/* Retain the already-open UART descriptor and its existing activation. */
+	console_fd = record_fd;
+#endif
 	check("pid1", S1(172, 0), 1);
 	struct utsname u;
 	check("uname", S1(160, &u), 0);

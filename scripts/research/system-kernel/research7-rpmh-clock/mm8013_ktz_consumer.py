@@ -2840,6 +2840,8 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
     if profile == TSENS_PROFILE:
         append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
+        # Submit whole printk records and hand earlycon over to the real console.
+        append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}

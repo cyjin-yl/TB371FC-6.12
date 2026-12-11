@@ -348,7 +348,7 @@ class TsensConsumerContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "marker/profile"):
             consumer.validate_profile_run(serial, consumer.ADC5_28_PROFILE)
 
-    def test_command_changes_only_tsens_blacklist_and_four_explicit_globals(self):
+    def test_command_scopes_tsens_record_transport_and_four_explicit_globals(self):
         common = {"pdc_trace": Path("trace")}
         old = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_28_PROFILE, **common)
         new = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.TSENS_PROFILE,
@@ -356,16 +356,53 @@ class TsensConsumerContractTests(unittest.TestCase):
         expected = list(old)
         at = expected.index("-append") + 1
         expected[at] = expected[at].replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
+        expected[at] = expected[at].replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
         expected += ["-global", "qcom-tsens24xx.enabled-reference=on", "-global", "qcom-tsens24xx.reference-version=537067520",
                      "-global", "qcom-tsens24xx.reference-temperature-millicelsius=25000",
                      "-global", "qcom-tsens24xx.reference-boot-enable-mask=65535"]
         self.assertEqual(new, expected)
         for profile in tuple(consumer.PROFILE_MODELS)[:-1]:
+            legacy = consumer.command(Path("qemu"), Path("inputs"), profile=profile,
+                                      pdc_trace=Path("trace") if profile in consumer.PDC_PROFILES else None)
+            self.assertIn(" keep_bootcon ", legacy[legacy.index("-append") + 1])
+            self.assertNotIn("printk.devkmsg", legacy[legacy.index("-append") + 1])
             with self.subTest(profile=profile), self.assertRaises(ValueError):
                 consumer.command(Path("qemu"), Path("inputs"), profile=profile, tsens_configuration=CONFIG,
                                  pdc_trace=Path("trace") if profile in consumer.PDC_PROFILES else None)
         with self.assertRaises(ValueError):
             consumer.command(Path("qemu"), Path("inputs"), profile=consumer.TSENS_PROFILE, **common)
+
+    def test_kernel_record_prefixes_preserve_the_complete_profile(self):
+        fixture = existing.ConsumerAcceptanceTests(); fixture.setUp()
+        serial = fixture._adc5_28_serial() + self.serial
+        prefixed = "\n".join("[   12.397817] " + line if "TB371FC_" in line else line
+                             for line in serial.splitlines()) + "\n"
+        raw = ("\n".join(fixture._combined_llcc_trace().splitlines()[:-1]) + "\n" +
+               "\n".join(fixture._adc5_multi_trace(revision_counts={0: 3, 2: 4, 4: 3}).splitlines()[:-1]) +
+               "\n" + trace_fixture()).encode()
+        result = consumer.validate_profile_run(
+            prefixed, consumer.TSENS_PROFILE, Path("unused"), trace_snapshot=raw,
+            tsens_configuration=CONFIG, tsens_dt_contract=self.dt)
+        self.assertEqual(result["checks"], 184)
+        self.assertEqual(result["adc5_multi_events"]["checks"], 30)
+        self.assertEqual(result["tsens_reference"]["records"], 58)
+        self.assertEqual(result["tsens_reference"]["explicit_sysfs_read_operations"], 25)
+
+    def test_split_marker_and_duplicate_console_delivery_remain_rejected(self):
+        fixture = existing.ConsumerAcceptanceTests(); fixture.setUp()
+        raw = fixture._adc5_multi_serial()
+        prefix = "TB371FC_ADC5_MULTI"
+        target = next(line for line in raw.splitlines()
+                      if line.startswith(prefix + "_EVENTS_V1 record=irq-cpu "
+                                         "snapshot=3 sid=2 cpu=2 "))
+        self.assertEqual(raw.count(target), 1)
+        consumer.validate_adc5_multi_log(raw)
+        injected = "[   12.397817] vreg_l1f_1p1: Setting 1104000-1200000uV\n"
+        fragmented = prefix + injected + injected + target[len(prefix):]
+        with self.assertRaisesRegex(ValueError, "CPU vector contains another record type"):
+            consumer.validate_adc5_multi_log(raw.replace(target, fragmented, 1))
+        with self.assertRaises(ValueError):
+            consumer.validate_adc5_multi_log(raw.replace(target, target + "\n" + target, 1))
 
     def test_exclusive_build_profile_rejects_before_compiler_or_guest(self):
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(
