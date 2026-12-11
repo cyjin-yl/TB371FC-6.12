@@ -1,0 +1,834 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Build a separate, signed Linux ICC bundle; never boot or replace old inputs."""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import lzma
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import struct
+import subprocess
+import sys
+import tarfile
+import time
+
+REPO = Path(__file__).resolve().parents[3]
+RECIPE = Path(__file__).with_suffix(".json")
+BASE = "920e1db2525283d98831803c4be2ee217c396aa6"
+SCHEMA = "tb371fc-icc-kernel-bundle-recipe-v1"
+SOURCE_FILES = (
+    ".github/workflows/icc-kernel-bundle.yml",
+    "scripts/research/build/icc_kernel_bundle.json",
+    "scripts/research/build/icc_kernel_bundle.py",
+    "scripts/research/build/test_icc_kernel_bundle.py",
+    "scripts/research/build/README-icc-kernel-bundle.md",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0001-media-i2c-s5k4h7-wiring-context.patch",
+)
+SIG_MAGIC = b"~Module signature appended~\n"
+
+
+class ContractError(RuntimeError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise ContractError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def json_bytes(value):
+    return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+
+
+def write_json(path, value):
+    Path(path).write_bytes(json_bytes(value))
+
+
+def safe_relative(value):
+    require(isinstance(value, str) and value and "\\" not in value,
+            "invalid relative path")
+    path = PurePosixPath(value)
+    require(not path.is_absolute() and value == path.as_posix()
+            and all(p not in ("", ".", "..") for p in path.parts),
+            "unsafe or non-canonical relative path")
+    return value
+
+
+def regular_bytes(path, maximum=512 * 1024 * 1024):
+    path = Path(path)
+    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,
+                "not a bounded regular file: " + str(path))
+        chunks = []
+        total = 0
+        while True:
+            chunk = os.read(fd, min(1024 * 1024, maximum + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            require(total <= maximum, "file exceeds bound: " + str(path))
+        after = os.fstat(fd)
+        stamp = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns,
+                           s.st_ctime_ns, stat.S_IMODE(s.st_mode))
+        require(stamp(before) == stamp(after) and total == before.st_size,
+                "file changed while reading: " + str(path))
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def identity(path):
+    path = Path(path)
+    before = path.lstat()
+    data = regular_bytes(path)
+    after = path.lstat()
+    require((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns,
+             before.st_ctime_ns, before.st_mode) ==
+            (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns,
+             after.st_ctime_ns, after.st_mode), "named file changed")
+    return {"bytes": len(data), "sha256": digest(data),
+            "mode": format(stat.S_IMODE(after.st_mode), "04o")}
+
+
+def check_bytes(data, expected, label):
+    require(len(data) == expected["bytes"]
+            and digest(data) == expected["sha256"], label + " identity mismatch")
+
+
+def git_bytes(*args):
+    result = subprocess.run(["git", "-C", str(REPO), *args],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            check=False)
+    require(result.returncode == 0,
+            "git read failed: " + result.stderr.decode(errors="replace")[:2000])
+    return result.stdout
+
+
+def source_identity():
+    return {"commit": git_bytes("rev-parse", "HEAD").decode().strip(),
+            "tree": git_bytes("rev-parse", "HEAD^{tree}").decode().strip(),
+            "tracked_status": git_bytes("status", "--porcelain",
+                                       "--untracked-files=no").decode(),
+            "files": {p: identity(REPO / p) for p in SOURCE_FILES}}
+
+
+def load_recipe(path=RECIPE):
+    value = json.loads(regular_bytes(path, 128 * 1024))
+    require(isinstance(value, dict) and value.get("schema") == SCHEMA
+            and value.get("source_commit") == BASE, "wrong recipe/base")
+    ops = value.get("operations")
+    require(isinstance(ops, list) and len(ops) == 40, "wrong operation count")
+    require([op.get("sequence") for op in ops] == list(range(1, 41)),
+            "non-contiguous operation order")
+    require(sum(op.get("op") == "copy" for op in ops) == 9
+            and sum(op.get("op") == "patch" for op in ops) == 31,
+            "wrong source operation kinds")
+    for op in ops:
+        item = op["input"]
+        safe_relative(item["path"])
+        require(item["kind"] in ("git", "recipe"), "unknown input kind")
+        require(re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
+                and type(item["bytes"]) is int and item["bytes"] > 0,
+                "invalid input identity")
+        if op["op"] == "copy":
+            safe_relative(op["target"])
+        else:
+            require(isinstance(op["header_map"], dict)
+                    and isinstance(op["exclude"], list), "bad patch contract")
+            for old, new in op["header_map"].items():
+                safe_relative(old)
+                safe_relative(new)
+            for name in op["exclude"]:
+                safe_relative(name)
+    require(len(value["required_modules"]) == 15
+            and len(set(value["required_modules"])) == 15,
+            "wrong module filename set")
+    return value
+
+
+def input_bytes(item, recipe):
+    name = safe_relative(item["path"])
+    if item["kind"] == "git":
+        blob = git_bytes("rev-parse", recipe["source_commit"] + ":" + name)
+        require(blob.decode().strip() == item["git_blob_sha"],
+                "fixed Git blob mismatch: " + name)
+        data = git_bytes("show", recipe["source_commit"] + ":" + name)
+    elif item["kind"] == "recipe":
+        data = regular_bytes(REPO / name)
+    else:
+        raise ContractError("unknown input source")
+    check_bytes(data, item, name)
+    return data
+
+
+def patch_paths(data):
+    paths = []
+    for line in data.decode("utf-8").splitlines():
+        if not line.startswith("diff --git "):
+            continue
+        match = re.fullmatch(r"diff --git a/(\S+) b/(\S+)", line)
+        require(match is not None and match[1] == match[2],
+                "unsupported patch rename or header")
+        paths.append(safe_relative(match[1]))
+    require(paths and len(paths) == len(set(paths)), "missing/duplicate patch paths")
+    return paths
+
+
+def remap_patch(data, mapping):
+    """Change only three file headers per mapped file; leave hunks byte exact."""
+    original_paths = patch_paths(data)
+    require(set(mapping) <= set(original_paths), "unused header mapping")
+    counts = {name: 0 for name in mapping}
+    result = []
+    current = None
+    in_hunk = False
+    for line in data.splitlines(keepends=True):
+        if line.startswith(b"diff --git "):
+            match = re.fullmatch(rb"diff --git a/(\S+) b/(\S+)\n", line)
+            require(match is not None and match[1] == match[2],
+                    "non-canonical diff header")
+            current = match[1].decode()
+            in_hunk = False
+            if current in mapping:
+                new = mapping[current].encode()
+                line = b"diff --git a/" + new + b" b/" + new + b"\n"
+                counts[current] += 1
+        elif line.startswith(b"@@"):
+            in_hunk = True
+        elif current in mapping and not in_hunk:
+            old = current.encode()
+            new = mapping[current].encode()
+            if line == b"--- a/" + old + b"\n":
+                line = b"--- a/" + new + b"\n"
+                counts[current] += 1
+            elif line == b"+++ b/" + old + b"\n":
+                line = b"+++ b/" + new + b"\n"
+                counts[current] += 1
+        result.append(line)
+    require(all(n == 3 for n in counts.values()), "incomplete header mapping")
+    mapped = b"".join(result)
+    require(patch_paths(mapped) ==
+            [mapping.get(name, name) for name in original_paths],
+            "mapped patch paths changed unexpectedly")
+    return mapped
+
+
+def extract_ikconfig(image):
+    start, end = b"IKCFG_ST", b"IKCFG_ED"
+    require(image.count(start) == 1 and image.count(end) == 1,
+            "Image needs exactly one embedded IKCONFIG")
+    begin = image.index(start) + len(start)
+    finish = image.index(end)
+    require(begin < finish, "invalid IKCONFIG envelope")
+    result = gzip.decompress(image[begin:finish])
+    require(len(result) <= 1024 * 1024, "IKCONFIG exceeds bound")
+    return result
+
+
+def parse_config(data):
+    values = {}
+    for line in data.decode().splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Za-z0-9_]+)=(.*)", line)
+        disabled = re.fullmatch(r"# (CONFIG_[A-Za-z0-9_]+) is not set", line)
+        if match:
+            name, value = match.groups()
+        elif disabled:
+            name, value = disabled[1], "n"
+        else:
+            continue
+        require(name not in values, "duplicate config symbol: " + name)
+        values[name] = value
+    return values
+
+
+def requested_config(data, recipe):
+    values = parse_config(data)
+    output = data.decode()
+    for name, change in recipe["config"]["required_changes"].items():
+        require(values.get(name) == change["from"],
+                "baseline config changed: " + name)
+        old = name + "=" + change["from"]
+        new = name + "=" + change["to"]
+        require(output.splitlines().count(old) == 1, "ambiguous config edit")
+        output = output.replace(old + "\n", new + "\n", 1)
+    return output.encode()
+
+
+def config_delta(before, after):
+    a, b = parse_config(before), parse_config(after)
+    return {key: {"from": a.get(key), "to": b.get(key)}
+            for key in sorted(set(a) | set(b)) if a.get(key) != b.get(key)}
+
+
+def qualify_config(before, after, recipe):
+    delta = config_delta(before, after)
+    expected = recipe["config"]["required_changes"]
+    metadata = set(recipe["config"]["toolchain_metadata_only"])
+    require(set(delta) <= set(expected) | metadata,
+            "unexpected olddefconfig changes: " +
+            ", ".join(sorted(set(delta) - set(expected) - metadata)))
+    for key, value in expected.items():
+        require(delta.get(key) == value, "required config delta missing: " + key)
+    actual = parse_config(after)
+    for key, value in recipe["config"]["invariants"].items():
+        require(actual.get(key, "n") == value, "config invariant: " + key)
+    for key in metadata:
+        require(actual.get(key) is not None, "missing tool metadata: " + key)
+    return delta
+
+
+def clean_environment(recipe):
+    env = {key: os.environ[key] for key in ("PATH", "HOME", "TMPDIR")
+           if key in os.environ}
+    values = recipe["build_identity"]
+    env.update({"LC_ALL": "C", "LANG": "C", "TZ": "UTC",
+                "KBUILD_BUILD_USER": values["user"],
+                "KBUILD_BUILD_HOST": values["host"],
+                "KBUILD_BUILD_VERSION": values["version"],
+                "KBUILD_BUILD_TIMESTAMP": values["timestamp"],
+                "SOURCE_DATE_EPOCH": values["source_date_epoch"]})
+    return env
+
+
+class Commands:
+    def __init__(self, directory, env):
+        self.directory = Path(directory)
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self.env = env
+        self.records = []
+
+    def run(self, argv, cwd=None):
+        number = len(self.records) + 1
+        out = self.directory / ("%03d.stdout" % number)
+        err = self.directory / ("%03d.stderr" % number)
+        started = time.time()
+        with out.open("xb") as stdout, err.open("xb") as stderr:
+            child = subprocess.run([str(x) for x in argv], cwd=cwd,
+                                   env=self.env, stdout=stdout, stderr=stderr,
+                                   check=False)
+        record = {"number": number, "argv": [str(x) for x in argv],
+                  "cwd": str(cwd) if cwd is not None else None,
+                  "start_unix": started, "elapsed_seconds": time.time() - started,
+                  "exit_code": child.returncode,
+                  "stdout": {"name": out.name, **identity(out)},
+                  "stderr": {"name": err.name, **identity(err)}}
+        self.records.append(record)
+        write_json(self.directory / "commands.json", self.records)
+        print("command %d: exit=%d elapsed=%.3fs" %
+              (number, child.returncode, record["elapsed_seconds"]), flush=True)
+        require(child.returncode == 0,
+                "command %d failed; retain %s" % (number, self.directory))
+        return regular_bytes(out)
+
+
+def inventory(root, selected=None):
+    root = Path(root)
+    paths = ([root / name for name in sorted(selected)] if selected is not None
+             else sorted(root.rglob("*")))
+    result = {}
+    for path in paths:
+        name = path.relative_to(root).as_posix()
+        if not path.exists() and not path.is_symlink():
+            result[name] = {"absent": True}
+        elif path.is_symlink():
+            result[name] = {"symlink": os.readlink(path)}
+        elif path.is_file():
+            result[name] = identity(path)
+        elif not path.is_dir():
+            raise ContractError("unsupported source type: " + name)
+    return result
+
+
+def extract_sources(archive, target, names, full):
+    """Both modes verify the same archive; partial mode extracts file targets only."""
+    root_name = "linux-6.12.114"
+    with tarfile.open(archive, "r:xz") as tar:
+        members = tar.getmembers()
+        require(members and all(m.name == root_name
+                or m.name.startswith(root_name + "/") for m in members),
+                "archive root mismatch")
+        require(len({m.name for m in members}) == len(members),
+                "duplicate archive names")
+        if full:
+            tar.extractall(target, filter="data")
+        else:
+            wanted = {root_name + "/" + n for n in names}
+            for member in members:
+                if member.name in wanted:
+                    require(member.isfile(), "partial target is not regular")
+                    tar.extract(member, target, filter="data")
+    source = target / root_name
+    require(source.is_dir(), "source root missing")
+    return source
+
+
+def prepare(recipe, archive, root, full, commands):
+    root = Path(root)
+    root.mkdir()
+    record = {"schema": "tb371fc-icc-prepared-source-v1",
+              "qualified_source": False,
+              "mode": "full" if full else "patch-targets-only",
+              "producer": source_identity(), "archive": identity(archive),
+              "operations": [], "source_commit": recipe["source_commit"]}
+    path = root / "prepared-source.json"
+    try:
+        require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
+                and record["archive"]["sha256"] == recipe["kernel"]["sha256"],
+                "kernel archive identity")
+        for item in recipe["provenance_contracts"]:
+            input_bytes(item, recipe)
+        inputs, names = [], {"Makefile"}
+        for op in recipe["operations"]:
+            data = input_bytes(op["input"], recipe)
+            if op["op"] == "patch":
+                if "context_backport_of" in op:
+                    original = input_bytes(op["context_backport_of"], recipe)
+                    added = lambda p: [s for s in p.splitlines(keepends=True)
+                                       if s.startswith(b"+") and
+                                       not s.startswith(b"+++")]
+                    require(added(data) == added(original),
+                            "S5K4H7 wiring additions changed")
+                mapped = remap_patch(data, op["header_map"])
+                targets = patch_paths(mapped)
+                require(set(op["exclude"]) <= set(targets),
+                        "unused patch exclusion")
+                names.update(set(targets) - set(op["exclude"]))
+            else:
+                mapped = data
+                names.add(op["target"])
+            inputs.append((op, data, mapped))
+        source = extract_sources(archive, root, names, full)
+        patches = root / "patches"
+        patches.mkdir()
+        for op, data, mapped in inputs:
+            item = {"sequence": op["sequence"], "op": op["op"],
+                    "input": op["input"], "raw_sha256": digest(data),
+                    "effective_sha256": digest(mapped),
+                    "completed": False}
+            record["operations"].append(item)
+            if op["op"] == "copy":
+                target = source / safe_relative(op["target"])
+                require(not target.is_symlink(), "copy target is a symlink")
+                item["prior_target"] = (identity(target) if target.exists()
+                                        else {"absent": True})
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                target.chmod(0o644)
+                item["target"] = op["target"]
+            else:
+                patch = patches / ("%02d.patch" % op["sequence"])
+                patch.write_bytes(mapped)
+                common = ["git", "apply", "--recount", "--whitespace=nowarn"]
+                common += ["--exclude=" + name for name in op["exclude"]]
+                commands.run([*common, "--check", str(patch)], cwd=source)
+                commands.run([*common, str(patch)], cwd=source)
+                item["header_map"] = op["header_map"]
+                item["exclude"] = op["exclude"]
+            item["completed"] = True
+        image = lzma.decompress(input_bytes(recipe["baseline"]["image_xz"], recipe))
+        check_bytes(image, recipe["baseline"]["image"], "baseline Image")
+        config = extract_ikconfig(image)
+        check_bytes(config, recipe["baseline"]["ikconfig"], "baseline IKCONFIG")
+        (root / "baseline.config").write_bytes(config)
+        record["baseline_config"] = identity(root / "baseline.config")
+        record["target_inventory"] = inventory(source, names)
+        record["target_inventory_sha256"] = digest(json_bytes(record["target_inventory"]))
+        if full:
+            full_inventory = inventory(source)
+            write_json(root / "full-source-inventory.json", full_inventory)
+            record["full_inventory"] = identity(root / "full-source-inventory.json")
+            record["full_file_entries"] = len(full_inventory)
+        require(source_identity() == record["producer"],
+                "producer changed during source assembly")
+        require(identity(archive) == record["archive"], "archive changed")
+        record["qualified_source"] = True
+        return source, record
+    except Exception as exc:
+        record["error"] = type(exc).__name__ + ": " + str(exc)
+        raise
+    finally:
+        write_json(path, record)
+
+
+def module_signature(data):
+    require(data.endswith(SIG_MAGIC), "unsigned module")
+    end = len(data) - len(SIG_MAGIC)
+    require(end >= 12, "short signature trailer")
+    trailer = data[end - 12:end]
+    algo, hash_id, id_type, signer_len, key_id_len = trailer[:5]
+    size = struct.unpack(">I", trailer[8:12])[0]
+    require((algo, hash_id, id_type, signer_len, key_id_len) == (0, 0, 2, 0, 0)
+            and trailer[5:8] == b"\0\0\0" and 0 < size < end - 12,
+            "unsupported PKCS#7 module trailer")
+    return data[:end - 12 - size], data[end - 12 - size:end - 12]
+
+
+def require_arm64_module(data):
+    require(len(data) >= 64 and data[:6] == b"\x7fELF\x02\x01"
+            and struct.unpack_from("<HH", data, 16) == (1, 183),
+            "module is not ELF64 little-endian AArch64 ET_REL")
+
+
+def normalized_module(name):
+    return name.replace("-", "_")
+
+
+def check_dependency_closure(module_records, dep_text):
+    names = {normalized_module(row["name"]) for row in module_records}
+    require(len(names) == len(module_records), "duplicate module identity")
+    selected = {row["installed_path"] for row in module_records}
+    for row in module_records:
+        require(set(map(normalized_module, row["depends"])) <= names,
+                "modinfo dependency outside selected set: " + row["filename"])
+    parsed = {}
+    for line in dep_text.splitlines():
+        path, sep, deps = line.partition(":")
+        require(bool(sep) and path not in parsed, "malformed modules.dep")
+        parsed[path] = deps.split()
+    for path in selected:
+        require(path in parsed and set(parsed[path]) <= selected,
+                "depmod dependency outside selected set: " + path)
+
+
+def historical_modules(data, expected_names):
+    # The fixed table is normal TSV. Do not parse names from an inferred inventory.
+    rows = list(csv.DictReader(io.StringIO(data.decode()), delimiter="\t"))
+    require(len(rows) == 15 and {r["filename"] for r in rows} == set(expected_names),
+            "historical module filename set")
+    require(all(r["sig_marker"] == "true" and re.fullmatch(r"[0-9a-f]{64}",
+            r["sha256"]) for r in rows), "historical module metadata")
+    return {r["filename"]: r for r in rows}
+
+
+def toolchain(recipe, archive, root, commands):
+    metadata = identity(archive)
+    require(metadata["sha256"] == recipe["toolchain"]["sha256"],
+            "toolchain archive identity")
+    target = root / "toolchain"
+    target.mkdir()
+    with tarfile.open(archive, "r:xz") as tar:
+        tar.extractall(target, filter="data")
+    candidates = list(target.rglob(recipe["toolchain"]["target"] + "-gcc"))
+    require(len(candidates) == 1, "toolchain compiler is not unique")
+    compiler = candidates[0]
+    prefix = str(compiler)[:-3]
+    machine = commands.run([compiler, "-dumpmachine"]).decode().strip()
+    version = commands.run([compiler, "-dumpfullversion"]).decode().strip()
+    require(machine == recipe["toolchain"]["target"]
+            and version == recipe["toolchain"]["gcc_version"],
+            "compiler identity/version mismatch")
+    tools = {}
+    for suffix in ("gcc", "as", "ld", "ar", "nm", "objcopy", "objdump", "strip"):
+        path = Path(prefix + suffix)
+        resolved = path.resolve(strict=True)
+        require(resolved.is_relative_to(target), "tool escapes extracted archive")
+        tools[suffix] = {"path": str(path), "resolved": str(resolved),
+                         **identity(resolved),
+                         "version": commands.run([path, "--version"]).decode()}
+    for name in ("gcc", "make", "git", "openssl", "modinfo", "depmod", "python3"):
+        path = shutil.which(name, path=commands.env.get("PATH"))
+        require(path is not None, "missing host tool: " + name)
+        resolved = Path(path).resolve(strict=True)
+        option = ["-V"] if name in ("modinfo", "depmod") else ["--version"]
+        if name == "openssl":
+            option = ["version", "-a"]
+        tools["host_" + name] = {"path": path, **identity(resolved),
+            "version": commands.run([path, *option]).decode()}
+    packages = commands.run(["dpkg-query", "-W",
+        "-f=$" "{Package}\t$" "{Version}\n", "build-essential", "bison", "flex", "bc",
+        "libssl-dev", "libelf-dev", "pkg-config", "kmod", "python3", "xz-utils",
+        "openssl", "dwarves"])
+    require(identity(archive) == metadata, "toolchain archive changed")
+    return prefix, {"archive": metadata, "tools": tools,
+                    "packages": packages.decode(),
+                    "hosted_image": {key: os.environ.get(key) for key in
+                                     ("ImageOS", "ImageVersion", "RUNNER_OS",
+                                      "RUNNER_ARCH")}}
+
+
+def qualify_modules(recipe, installed, public, scratch, commands, certificate):
+    old = historical_modules(input_bytes(recipe["baseline"]["module_tsv"], recipe),
+                             recipe["required_modules"])
+    module_root = installed / "lib/modules" / recipe["config"]["new_release"]
+    require(module_root.is_dir(), "installed release missing")
+    selected = {}
+    for path in module_root.rglob("*.ko"):
+        if path.name in recipe["required_modules"]:
+            require(path.name not in selected, "duplicate installed module filename")
+            require(not path.is_symlink(), "installed module symlink")
+            selected[path.name] = path
+    require(set(selected) == set(recipe["required_modules"]), "15 modules missing")
+    records = []
+    (public / "modules").mkdir()
+    scratch.mkdir()
+    for name in recipe["required_modules"]:
+        path = selected[name]
+        data = regular_bytes(path)
+        require(digest(data) != old[name]["sha256"], "old module reused: " + name)
+        payload, signature = module_signature(data)
+        require_arm64_module(payload)
+        unsigned_path, der_path = scratch / (name + ".payload"), scratch / (name + ".der")
+        unsigned_path.write_bytes(payload)
+        der_path.write_bytes(signature)
+        commands.run(["openssl", "cms", "-verify", "-binary", "-inform", "DER",
+                      "-in", der_path, "-content", unsigned_path,
+                      "-certfile", certificate, "-nointern", "-noverify",
+                      "-out", "/dev/null"])
+        info = {}
+        for field in ("name", "vermagic", "depends", "sig_id", "sig_hashalgo",
+                      "signer", "sig_key"):
+            info[field] = commands.run(["modinfo", "-F", field, path]).decode().strip()
+        require(info["name"] == normalized_module(name[:-3]), "module name mismatch")
+        require(info["vermagic"] == recipe["config"]["new_release"] +
+                " SMP preempt mod_unload aarch64", "module vermagic mismatch")
+        require(info["sig_id"] == "PKCS#7" and info["sig_hashalgo"] == "sha512"
+                and info["signer"] and info["sig_key"], "module signature metadata")
+        copied = public / "modules" / name
+        copied.write_bytes(data)
+        copied.chmod(0o644)
+        require(regular_bytes(path) == data and regular_bytes(copied) == data,
+                "module changed while qualifying")
+        records.append({"filename": name, "name": info["name"],
+                        "installed_path": path.relative_to(module_root).as_posix(),
+                        "identity": identity(copied), "installed_identity": identity(path),
+                        "depends": info["depends"].split(",") if info["depends"] else [],
+                        "vermagic": info["vermagic"], "signature": {
+                            "sig_id": info["sig_id"], "hash": info["sig_hashalgo"],
+                            "signer": info["signer"], "key_id": info["sig_key"],
+                            "detached_bytes": len(signature),
+                            "detached_sha256": digest(signature),
+                            "verified_with_exact_generated_certificate": True}})
+    dependencies = regular_bytes(module_root / "modules.dep").decode()
+    check_dependency_closure(records, dependencies)
+    return records, {"installed_count": len(list(module_root.rglob("*.ko"))),
+                     "modules_dep": identity(module_root / "modules.dep"),
+                     "selected_count": len(records),
+                     "modinfo_and_depmod_closure": True}
+
+
+def source_check(recipe, archive, output):
+    output.mkdir()
+    commands = Commands(output / "diagnostics", clean_environment(recipe))
+    source, record = prepare(recipe, archive, output / "prepared", False, commands)
+    require(inventory(source, record["target_inventory"]) == record["target_inventory"],
+            "partial source changed after assembly")
+    print(json.dumps({"qualified_source": True, "mode": record["mode"],
+                      "receipt": str(output / "prepared/prepared-source.json"),
+                      "target_inventory_sha256": record["target_inventory_sha256"]}))
+
+
+def qualified_preflight(path, producer):
+    data = regular_bytes(path, 16 * 1024 * 1024)
+    value = json.loads(data)
+    require(isinstance(value, dict)
+            and value.get("schema") == "tb371fc-icc-prepared-source-v1"
+            and value.get("qualified_source") is True
+            and value.get("mode") == "patch-targets-only"
+            and value.get("source_commit") == BASE
+            and value.get("producer") == producer,
+            "source-only preflight does not match this producer")
+    require(len(value["operations"]) == 40
+            and all(row.get("completed") is True for row in value["operations"]),
+            "incomplete source-only operations")
+    require(digest(json_bytes(value["target_inventory"])) ==
+            value["target_inventory_sha256"], "preflight inventory identity")
+    source = path.parent / "linux-6.12.114"
+    require(inventory(source, value["target_inventory"]) == value["target_inventory"],
+            "retained source-only tree changed")
+    return value, identity(path)
+
+
+def build(recipe, archive, tool_archive, preflight_path, output, jobs):
+    require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
+    producer = source_identity()
+    require(not producer["tracked_status"], "build producer has tracked edits")
+    prior, prior_identity = qualified_preflight(preflight_path, producer)
+    output.mkdir()
+    commands = Commands(output / "diagnostics", clean_environment(recipe))
+    record = {"schema": "tb371fc-icc-kernel-bundle-v1",
+              "qualified_bundle": False, "producer": producer,
+              "source_only_preflight": prior_identity,
+              "source_only_inventory_sha256": prior["target_inventory_sha256"],
+              "source_commit": recipe["source_commit"],
+              "physical_or_guest_qualification": False}
+    out = output / "out"
+    private_key = out / "certs/signing_key.pem"
+    pending = output / "public.pending"
+    failure = None
+    try:
+        source, prepared = prepare(recipe, archive, output / "prepared", True, commands)
+        require(prepared["target_inventory"] == prior["target_inventory"],
+                "full assembly differs from source-only targets")
+        require(prepared["operations"] == prior["operations"],
+                "full assembly operation receipts differ")
+        full_before = json.loads(regular_bytes(
+            output / "prepared/full-source-inventory.json", 32 * 1024 * 1024))
+        out.mkdir()
+        installed = output / "installed"
+        installed.mkdir()
+        pending.mkdir()
+        require(not private_key.exists(), "signing key must be fresh")
+        prefix, tool_info = toolchain(recipe, tool_archive, output, commands)
+        record["toolchain"] = tool_info
+        baseline = regular_bytes(output / "prepared/baseline.config")
+        requested = requested_config(baseline, recipe)
+        (out / ".config").write_bytes(requested)
+        make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
+                "ARCH=arm64", "CROSS_COMPILE=" + prefix,
+                "HOSTCC=" + tool_info["tools"]["host_gcc"]["path"],
+                "KBUILD_MODPOST_WARN=", "KBUILD_MODPOST_NOFINAL="]
+        commands.run([*make, "olddefconfig"])
+        configured = regular_bytes(out / ".config")
+        write_json(output / "diagnostics/config-delta.json", config_delta(baseline, configured))
+        (output / "diagnostics/effective.config").write_bytes(configured)
+        record["config_delta"] = qualify_config(baseline, configured, recipe)
+        release = commands.run([*make, "-s", "kernelrelease"]).decode().strip()
+        require(release == recipe["config"]["new_release"], "new kernel release")
+        record["kernel_release"] = release
+        commands.run([*make, "-j" + str(jobs), "Image", "modules"])
+        require(regular_bytes(out / ".config") == configured, "config changed at build")
+        image_path = out / "arch/arm64/boot/Image"
+        image = regular_bytes(image_path)
+        require(len(image) > 64 and image[56:60] == b"ARMd", "Image AArch64 header")
+        require(digest(image) != recipe["baseline"]["image"]["sha256"],
+                "old Image reused")
+        require(extract_ikconfig(image) == configured, "new Image/config binding")
+        builtin = regular_bytes(out / "modules.builtin")
+        osm = [line for line in builtin.decode().splitlines() if line in
+               ("drivers/interconnect/qcom/icc-osm-l3.ko",
+                "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
+        require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
+        commands.run([*make, "modules_install", "INSTALL_MOD_PATH=" + str(installed),
+                      "INSTALL_MOD_STRIP=1", "DEPMOD=" +
+                      tool_info["tools"]["host_depmod"]["path"]])
+        cert_path = out / "certs/signing_key.x509"
+        cert = regular_bytes(cert_path, 64 * 1024)
+        require(len(cert) > 256 and image.count(cert) == 1, "generated certificate/Image")
+        require(regular_bytes(out / "certs/x509_certificate_list") == b"",
+                "unexpected additional built-in certificates")
+        require(private_key.is_file() and not private_key.is_symlink(),
+                "new Kbuild signing key not found")
+        cert_pem = output / "generated-certificate.pem"
+        commands.run(["openssl", "x509", "-inform", "DER", "-in", cert_path,
+                      "-out", cert_pem])
+        cert_description = commands.run(["openssl", "x509", "-inform", "DER",
+                                        "-in", cert_path, "-noout", "-text"]).decode()
+        require("Public Key Algorithm: rsaEncryption" in cert_description,
+                "generated certificate is not RSA")
+        records, closure = qualify_modules(recipe, installed, pending,
+                                           output / "signature-checks", commands, cert_pem)
+        record["modules"] = records
+        record["dependency_closure"] = closure
+        record["generated_certificate"] = identity(cert_path)
+        record["key_policy"] = {"new_default_kbuild_key": True,
+                                "public_certificate_in_Image_once": True,
+                                "private_key_uploaded": False}
+        for name, data in {"Image": image, "config": configured,
+                           "signing-certificate.der": cert,
+                           "Module.symvers": regular_bytes(out / "Module.symvers"),
+                           "modules.builtin": builtin,
+                           "modules.order": regular_bytes(out / "modules.order")}.items():
+            (pending / name).write_bytes(data)
+            (pending / name).chmod(0o644)
+        record["public_files"] = inventory(pending)
+        # A directory upload is safe only after proving this exact leaf whitelist.
+        require(set(record["public_files"]) ==
+                {"Image", "config", "signing-certificate.der", "Module.symvers",
+                 "modules.builtin", "modules.order"} |
+                {"modules/" + name for name in recipe["required_modules"]},
+                "public output whitelist mismatch")
+        write_json(output / "diagnostics/source-only-preflight.json", prior)
+        require(source_identity() == producer, "producer changed during build")
+        require(identity(preflight_path) == prior_identity, "source-only receipt changed")
+        qualified_preflight(preflight_path, producer)
+        require(inventory(source) == full_before, "kernel source changed during build")
+        require(identity(archive) == prepared["archive"], "kernel archive changed")
+        require(identity(tool_archive) == tool_info["archive"], "toolchain archive changed")
+        require(regular_bytes(image_path) == image
+                and regular_bytes(out / ".config") == configured
+                and regular_bytes(cert_path) == cert, "final build inputs changed")
+        for row in records:
+            require(identity(installed / "lib/modules" / release / row["installed_path"])
+                    == row["installed_identity"], "installed module changed at receipt")
+        require(inventory(pending) == record["public_files"], "public output changed")
+    except BaseException as exc:
+        failure = exc
+        record["error"] = type(exc).__name__ + ": " + str(exc)
+    finally:
+        try:
+            if private_key.exists() or private_key.is_symlink():
+                private_key.unlink()
+            record["private_key_removed"] = not private_key.exists()
+            require(record["private_key_removed"], "private key cleanup failed")
+        except Exception as exc:
+            record["private_key_removed"] = False
+            record["cleanup_error"] = type(exc).__name__ + ": " + str(exc)
+            if failure is None:
+                failure = exc
+        record["qualified_bundle"] = failure is None
+        write_json(output / "diagnostics/build-receipt.json", record)
+    if failure is not None:
+        raise failure
+    try:
+        write_json(pending / "bundle.json", record)
+        pending.rename(output / "public")
+    except Exception as exc:
+        record["qualified_bundle"] = False
+        record["error"] = "public artifact sealing failed: " + str(exc)
+        write_json(output / "diagnostics/build-receipt.json", record)
+        raise
+    print(json.dumps({"qualified_bundle": True,
+                      "bundle": str(output / "public/bundle.json"),
+                      "Image": record["public_files"]["Image"],
+                      "signed_modules": len(record["modules"]),
+                      "guest_executed": False}))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="mode", required=True)
+    for name in ("source-check", "build"):
+        command = sub.add_parser(name)
+        command.add_argument("--kernel-archive", type=Path, required=True)
+        command.add_argument("--output", type=Path, required=True)
+        if name == "build":
+            command.add_argument("--toolchain-archive", type=Path, required=True)
+            command.add_argument("--source-check-receipt", type=Path, required=True)
+            command.add_argument("--jobs", type=int, default=2)
+    args = parser.parse_args(argv)
+    recipe = load_recipe()
+    archive = args.kernel_archive.resolve(strict=True)
+    output = args.output.resolve()
+    require(not output.exists(), "output must be new; preserve prior failures")
+    if args.mode == "source-check":
+        source_check(recipe, archive, output)
+    else:
+        build(recipe, archive, args.toolchain_archive.resolve(strict=True),
+              args.source_check_receipt.resolve(strict=True), output, args.jobs)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (ContractError, OSError, ValueError, lzma.LZMAError,
+            tarfile.TarError, subprocess.SubprocessError) as error:
+        print(type(error).__name__ + ": " + str(error), file=sys.stderr)
+        raise SystemExit(1)
