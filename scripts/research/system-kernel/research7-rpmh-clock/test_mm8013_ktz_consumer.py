@@ -317,8 +317,9 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             out.mkdir()
             snapshots = consumer.snapshot_artifacts(artifacts, out, expected)
             try:
-                snapshots["Image"]["path"].unlink()
-                snapshots["Image"]["path"].write_bytes(b"Image")
+                replacement = snapshots["Image"]["path"].with_name("Image.replacement")
+                replacement.write_bytes(b"Image")
+                os.replace(replacement, snapshots["Image"]["path"])
                 with self.assertRaisesRegex(ValueError, "replaced"):
                     consumer.verify_snapshots(snapshots)
             finally:
