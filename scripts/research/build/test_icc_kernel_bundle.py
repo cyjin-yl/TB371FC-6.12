@@ -233,7 +233,8 @@ class BundleContractTests(unittest.TestCase):
         self.assertEqual(self.recipe["toolchain"]["sha256"],
                          "53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29")
 
-    def fake_binutils_build(self, root, wrong_subprogram=False):
+    def fake_binutils_build(self, root, wrong_subprogram=False, wrong_cc1=False,
+                           include_in_tooldir=False):
         """Ordinary fake host files/commands; no compiler or configure is executed."""
         recipe = copy.deepcopy(self.recipe)
         original_root = root / "toolchain"
@@ -245,6 +246,9 @@ class BundleContractTests(unittest.TestCase):
         for path, data in ((compiler, b"fixed GCC fixture"), (cc1, b"fixed cc1 fixture"),
                            (old_as, b"old assembler fixture")):
             path.write_bytes(data)
+        alternate_cc1 = bindir / "cc1-alternate"
+        if wrong_cc1:
+            alternate_cc1.write_bytes(cc1.read_bytes())
         archive = root / "binutils.tar.xz"
         with tarfile.open(archive, "w:xz") as tar:
             data = b"public configure fixture\n"
@@ -262,11 +266,15 @@ class BundleContractTests(unittest.TestCase):
                 self.calls.append(argv)
                 install = root / "binutils/install"
                 if argv[-1] == "-print-prog-name=cc1":
-                    return (str(cc1) + "\n").encode()
+                    path = (alternate_cc1 if wrong_cc1 and any(arg.startswith("-B") for arg in argv)
+                            else cc1)
+                    return (str(path) + "\n").encode()
                 if argv[0] == "make" and argv[1] == "install-binutils":
                     (install / "bin").mkdir()
                     tooldir = install / "aarch64-linux/bin"
                     tooldir.mkdir(parents=True)
+                    if include_in_tooldir:
+                        (tooldir / "include").mkdir()
                     for suffix in ("as", "ld", "ar", "nm", "objcopy", "objdump", "readelf", "strip"):
                         path = install / "bin" / ("aarch64-linux-" + suffix)
                         path.write_bytes(("new " + suffix).encode())
@@ -299,6 +307,28 @@ class BundleContractTests(unittest.TestCase):
                                  record["selected_tools"][suffix]["sha256"])
             self.assertIn(["make", "-j2", "all-binutils", "all-gas", "all-ld"], commands.calls)
             self.assertEqual(bundle.identity(archive), record["archive"])
+
+    def test_gcc_prefix_keeps_original_cc1_and_excludes_include_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, record, commands, archive = self.fake_binutils_build(root)
+            self.assertIn([*record["cc_argv"], "-print-prog-name=cc1"], commands.calls)
+            for key in ("resolved", "bytes", "sha256", "mode"):
+                self.assertEqual(record["gcc_resolved_cc1"][key], record["cc1_unchanged"][key])
+            include = root / "binutils/install/aarch64-linux/bin/include"
+            self.assertEqual(record["gcc_prefix_include"], {"path": str(include), "absent": True})
+            original_archive = root / "gcc.tar.xz"
+            original_archive.write_bytes(b"fixed GCC archive fixture")
+            original = {"archive": bundle.identity(original_archive)}
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+            include.mkdir()
+            with self.assertRaisesRegex(bundle.ContractError, "include entry at final retention"):
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+        for options, message in (({"wrong_cc1": True}, "different cc1 path"),
+                                 ({"include_in_tooldir": True}, "prefix contains an include entry")):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as directory:
+                with self.assertRaisesRegex(bundle.ContractError, message):
+                    self.fake_binutils_build(Path(directory), **options)
 
     def test_installed_binutils_does_not_qualify_old_gcc_assembler_selection(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -178,13 +178,15 @@ stage of the earlier CI probe failed.
 Kbuild receives explicit LD, AR, NM, OBJCOPY, OBJDUMP, READELF and STRIP paths.
 CC remains the original GCC with a -B path to the new binutils tool directory.
 The exact GCC invocation must resolve as and ld to the recorded new tool
-bytes; installation or version strings alone are insufficient. GCC -B also
-affects header/library searches, so this directory contains the intended
-executables without a replacement C sysroot. The original extracted tools
-remain recorded under toolchain for provenance; actual Kbuild binutils,
-GCC subprogram resolution and make variables are in binutils_toolchain.
-The compiler, cc1, selected tools and both archives are checked again before
-the final receipt.
+bytes and cc1 to its original resolved path, bytes and mode. Installation or
+version strings alone are insufficient. GCC -B also affects header/library
+searches, so the recipe explicitly rejects any include entry under that
+prefix, including a symlink, and passes no replacement --sysroot. The original
+extracted tools remain recorded under toolchain for provenance; actual
+Kbuild binutils, GCC subprogram resolution and make variables are in
+binutils_toolchain. The compiler, both cc1 resolutions, selected tools,
+both archives and the absent include entry are checked again before the
+final receipt.
 
 The actual effective config must also report GCC 140200 and assembler/linker
 24400, matching the selected GCC 14.2.0/binutils 2.44. These tool selections

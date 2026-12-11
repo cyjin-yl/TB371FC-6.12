@@ -879,6 +879,14 @@ def build_binutils(recipe, archive, output, commands, compiler_prefix, original)
         selected[suffix] = row
     tooldir = install / rule["target"] / "bin"
     cc = [kbuild_tool_path(compiler), "-B" + kbuild_tool_path(tooldir) + "/"]
+    include = tooldir / "include"
+    require(not include.exists() and not include.is_symlink(),
+            "GCC -B prefix contains an include entry")
+    selected_cc1_path = commands.run([*cc, "-print-prog-name=cc1"]).decode().strip()
+    selected_cc1 = selected_tool_identity(Path(selected_cc1_path), original_root)
+    require(selected_cc1["resolved"] == cc1_before["resolved"],
+            "GCC -B selected a different cc1 path")
+    require_same_tool(selected_cc1, cc1_before, "GCC -B cc1")
     resolved_by_gcc = {}
     for suffix in ("as", "ld"):
         path = commands.run([*cc, "-print-prog-name=" + suffix]).decode().strip()
@@ -899,6 +907,8 @@ def build_binutils(recipe, archive, output, commands, compiler_prefix, original)
               "source_release": rule["release_commit"], "configure": [str(x) for x in configure],
               "selected_tools": selected, "gcc_resolved_subprograms": resolved_by_gcc,
               "gcc_unchanged": gcc_before, "cc1_unchanged": cc1_before,
+              "gcc_resolved_cc1": selected_cc1,
+              "gcc_prefix_include": {"path": str(include), "absent": True},
               "cc_argv": cc, "kbuild_variables": variables}
     write_json(output / "diagnostics/binutils-toolchain.json", record)
     return variables, record
@@ -907,7 +917,7 @@ def build_binutils(recipe, archive, output, commands, compiler_prefix, original)
 def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutils_archive):
     require(identity(archive) == tool_info["archive"], "GCC archive changed")
     require(identity(binutils_archive) == binutils_info["archive"], "binutils archive changed")
-    for name in ("gcc_unchanged", "cc1_unchanged"):
+    for name in ("gcc_unchanged", "cc1_unchanged", "gcc_resolved_cc1"):
         expected = binutils_info[name]
         actual = selected_tool_identity(Path(expected["path"]), output / "toolchain")
         require(actual == expected, "original compiler component changed: " + name)
@@ -918,6 +928,9 @@ def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutil
     for name, expected in binutils_info["gcc_resolved_subprograms"].items():
         actual = selected_tool_identity(Path(expected["path"]), output / "binutils/install")
         require(actual == expected, "GCC-selected subprogram changed: " + name)
+    include = Path(binutils_info["gcc_prefix_include"]["path"])
+    require(not include.exists() and not include.is_symlink(),
+            "GCC -B prefix contains an include entry at final retention")
 
 
 def qualify_modules(recipe, installed, public, scratch, commands, certificate):
