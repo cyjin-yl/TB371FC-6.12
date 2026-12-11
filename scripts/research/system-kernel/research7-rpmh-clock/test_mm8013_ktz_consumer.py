@@ -16,6 +16,33 @@ from unittest import mock
 import mm8013_ktz_consumer as consumer
 
 
+# Independent execution-seal contract.  These are the four seals the README
+# promises on every execution object (QEMU, Image, initramfs.cpio.gz,
+# consumer.dtb and the baseline DTB): F_SEAL_WRITE|F_SEAL_GROW|F_SEAL_SHRINK|
+# F_SEAL_SEAL forbids in-place rewrite, growth and shrinking by the execution
+# UID even after an O_RDWR reopen of the descriptor.
+#
+# The expectation is defined here, in the test, with the Linux UAPI bit numbers
+# spelled out literally.  It is deliberately NOT derived from
+# consumer.EXECUTION_SEALS: deriving it would make the expectation track the
+# implementation, so a regression dropping F_SEAL_GROW would quietly narrow what
+# the suite demands and the no-growth promise would be lost while every test
+# still passed.
+EXPECTED_SEALS = (
+    ("F_SEAL_WRITE", 0x8),
+    ("F_SEAL_GROW", 0x4),
+    ("F_SEAL_SHRINK", 0x2),
+    ("F_SEAL_SEAL", 0x1),
+)
+EXPECTED_SEAL_LABELS = tuple(label for label, _ in EXPECTED_SEALS)
+EXPECTED_SEAL_MASK = sum(value for _, value in EXPECTED_SEALS)
+
+
+def expected_seal_labels(seals):
+    """Labels of an observed seal set, read strictly against the test contract."""
+    return tuple(label for label, value in EXPECTED_SEALS if seals & value)
+
+
 class ConsumerAcceptanceTests(unittest.TestCase):
     def setUp(self):
         self.lines = [f"{consumer.MARKER}step={step} actual={value} expected={value}"
@@ -93,12 +120,16 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             target.unlink(missing_ok=True)
             os.replace(saved, target)
 
-    def _assert_same_inode_write_rejected(self, descriptor):
+    def _assert_same_inode_write_rejected(self, descriptor, content=None):
         descriptor = str(descriptor)
         self.assertTrue(descriptor.startswith("/proc/self/fd/"))
         fd = int(descriptor.rsplit("/", 1)[1])
         seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
-        self.assertEqual(seals & consumer.EXECUTION_SEAL_MASK, consumer.EXECUTION_SEAL_MASK)
+        self.assertEqual(seals & EXPECTED_SEAL_MASK, EXPECTED_SEAL_MASK,
+                         "execution descriptor lacks the README seal contract")
+        self.assertEqual(expected_seal_labels(seals), EXPECTED_SEAL_LABELS)
+        if content is not None:
+            self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), content)
         reopened = os.open(descriptor, os.O_RDWR)
         try:
             with self.assertRaises(OSError) as caught:
@@ -106,6 +137,42 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             self.assertEqual(caught.exception.errno, errno.EPERM)
         finally:
             os.close(reopened)
+
+    def _assert_immutable_execution_bytes(self, fd, content):
+        """Assert the seal contract plus WRITE, GROW and SHRINK all being refused.
+
+        A no-growth regression that keeps write-seal testing intact passes
+        today's assertions, so the growth and shrink cases are exercised on the
+        same descriptor as the exact, already-sealed execution bytes.
+        """
+        fd = int(fd)
+        before = os.pread(fd, os.fstat(fd).st_size, 0)
+        self.assertEqual(before, content, "execution bytes differ from the verified source bytes")
+        self.assertGreater(len(before), 0)
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        self.assertEqual(seals & EXPECTED_SEAL_MASK, EXPECTED_SEAL_MASK)
+        self.assertEqual(expected_seal_labels(seals), EXPECTED_SEAL_LABELS)
+        # In-place rewrite through an O_RDWR reopen of the same inode.
+        self._assert_same_inode_write_rejected(f"/proc/self/fd/{fd}", before)
+        # Shrink to zero (F_SEAL_SHRINK), kept next to the growth case so a
+        # regression is attributable to a single byte about to be refused.
+        with self.assertRaises(OSError) as shrunk:
+            os.ftruncate(fd, 0)
+        self.assertEqual(shrunk.exception.errno, errno.EPERM)
+        # Growth beyond the current length: the F_SEAL_GROW promise.  It fails on
+        # its own, so losing the seal cannot be hidden by the write path still
+        # being closed.  Both a one-byte growth and a much larger offset are
+        # tried, because a grown but still-zero-filled tail is still a change.
+        for grown in (len(before) + 1, 4096):
+            with self.subTest(grown=grown):
+                with self.assertRaises(OSError) as caught:
+                    os.ftruncate(fd, grown)
+                self.assertEqual(caught.exception.errno, errno.EPERM)
+        with self.assertRaises(OSError) as shrunk:
+            os.ftruncate(fd, 1)
+        self.assertEqual(shrunk.exception.errno, errno.EPERM)
+        self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), before)
+        self.assertEqual(consumer.fd_bytes(fd), before)
 
     def _run_fixture(self, root, serial, replace_source=False, replace_launch_paths=False,
                      replace_qemu_path=False, replace_guard=False):
@@ -230,13 +297,11 @@ class ConsumerAcceptanceTests(unittest.TestCase):
                 for name, item in snapshots.items():
                     with self.subTest(name=name):
                         before = consumer.fd_bytes(item["fd"])
-                        self.assertEqual(item["seals"], [label for label, _ in consumer.EXECUTION_SEALS])
-                        self._assert_same_inode_write_rejected(item["descriptor"])
-                        with self.assertRaises(OSError) as caught:
-                            os.ftruncate(item["fd"], 0)
-                        self.assertEqual(caught.exception.errno, errno.EPERM)
-                        self._assert_same_inode_write_rejected(item["descriptor"])
-                        self.assertEqual(consumer.fd_bytes(item["fd"]), before)
+                        self.assertEqual(tuple(item["seals"]), EXPECTED_SEAL_LABELS)
+                        self._assert_immutable_execution_bytes(item["fd"],
+                                                              (artifacts / name).read_bytes())
+                        self.assertEqual(before, (artifacts / name).read_bytes())
+                        self._assert_same_inode_write_rejected(item["descriptor"], before)
             finally:
                 for item in snapshots.values():
                     os.close(item["fd"])
@@ -251,9 +316,9 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             inherited = set(args.boundary_observations["pass_fds"])
             self.assertEqual(inherited, {record["qemu_fd"], *record["launch_fds"].values()})
             self.assertEqual(set(record["pass_fds"]), inherited)
-            self.assertEqual(record["qemu_seals"], [label for label, _ in consumer.EXECUTION_SEALS])
+            self.assertEqual(tuple(record["qemu_seals"]), EXPECTED_SEAL_LABELS)
             for seals in record["launch_seals"].values():
-                self.assertEqual(seals, [label for label, _ in consumer.EXECUTION_SEALS])
+                self.assertEqual(tuple(seals), EXPECTED_SEAL_LABELS)
             bound = [(record["argv"][0], record["qemu_fd"])]
             bound += [(record["argv"][record["argv"].index(flag) + 1], record["launch_fds"][name])
                       for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"),
