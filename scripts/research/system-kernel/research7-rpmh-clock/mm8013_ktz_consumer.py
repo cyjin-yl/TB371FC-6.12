@@ -2826,12 +2826,13 @@ def adc5_multi_expected_steps():
     return steps + [("final-quiet", 1), ("complete", 0)]
 
 
-def adc5_multi_record_error(text, record_index, payload):
+def adc5_multi_record_error(text, record_index, payload, *, stage="top-level"):
     """Describe one rejected tail without publishing any of its text.
 
     LF-based physical line numbers refer to the same immutable serial text;
     other splitlines separators must not advance the physical line number.
     """
+    require(stage in ("top-level", "child-irq", "child-cpu"), "unknown ADC5 diagnostic stage")
     physical_line, selected = 1, 0
     for source_line in text.splitlines(keepends=True):
         if "TB371FC_ADC5_MULTI_EVENTS_V1" in source_line:
@@ -2853,7 +2854,7 @@ def adc5_multi_record_error(text, record_index, payload):
     raw = payload.encode("utf-8")
     # Existing snapshot/line budgets bound this fixed-field message below 240
     # characters. The digest covers the complete tail, excluding its terminator.
-    return ("malformed or failing multi ADC5 record; stage=top-level "
+    return (f"malformed or failing multi ADC5 record; stage={stage} "
             f"physical_line={physical_line} record_index={record_index} "
             f"bytes={len(raw)} sha256={sha(raw)} kind={kind}")
 
@@ -2934,7 +2935,8 @@ def validate_adc5_multi_log(text):
             require(cursor < len(lines), "multi ADC5 snapshot lacks a child row")
             match = re.fullmatch(r"record=irq snapshot=(\d+) sid=(\d+) virq=(\d+) hwirq=(\d+) "
                                  r"periph=(\d+) irq=(\d+) apid=(\d+) total=(\d+)", lines[cursor])
-            require(match is not None, "multi ADC5 child IRQ row has a different record type")
+            if match is None:
+                raise ValueError(adc5_multi_record_error(text, cursor, lines[cursor], stage="child-irq"))
             got_id, got_sid, virq, got_hwirq, peripheral, irq, got_apid, total = map(int, match.groups())
             require((got_id, got_sid, got_hwirq, peripheral, irq, got_apid) ==
                     (snapshot_id, sid, hwirq, 0x31, 0, apid) and
@@ -2946,7 +2948,8 @@ def validate_adc5_multi_log(text):
                 require(cursor < len(lines), "multi ADC5 CPU vector is incomplete")
                 match = re.fullmatch(r"record=irq-cpu snapshot=(\d+) sid=(\d+) cpu=(\d+) count=(\d+)",
                                      lines[cursor])
-                require(match is not None, "multi ADC5 CPU vector contains another record type")
+                if match is None:
+                    raise ValueError(adc5_multi_record_error(text, cursor, lines[cursor], stage="child-cpu"))
                 got_id, got_sid, cpu, count = map(int, match.groups())
                 require((got_id, got_sid) == (snapshot_id, sid) and 0 <= cpu < 8 and
                         cpu not in counts and 0 <= count <= 0xffffffff,

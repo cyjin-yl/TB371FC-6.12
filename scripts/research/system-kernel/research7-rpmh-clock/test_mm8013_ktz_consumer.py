@@ -1232,14 +1232,14 @@ int main(void)
             with self.subTest(nodes=value), self.assertRaises(ValueError):
                 consumer.pdc_comparison_nodes(value, before, strings)
 
-    def _adc5_multi_rejection_fields(self, text):
+    def _adc5_multi_rejection_fields(self, text, *, stage="top-level"):
         with self.assertRaises(ValueError) as caught:
             consumer.validate_adc5_multi_log(text)
         message = str(caught.exception)
         self.assertLessEqual(len(message), 240)
         self.assertTrue(message.isascii())
         match = re.fullmatch(
-            r"malformed or failing multi ADC5 record; stage=top-level "
+            r"malformed or failing multi ADC5 record; stage=" + re.escape(stage) + " "
             r"physical_line=(\d+) record_index=(\d+) bytes=(\d+) "
             r"sha256=([0-9a-f]{64}) kind=([a-z-]+)", message)
         self.assertIsNotNone(match, message)
@@ -1301,10 +1301,36 @@ int main(void)
         self.assertEqual((len(result["irq_snapshots"]), len(result["conversions"])), (27, 6))
 
     def test_adc5_multi_rejection_diagnostic_does_not_replace_nested_error(self):
-        serial = self._adc5_multi_serial().replace("record=irq snapshot=0 ", "record=other snapshot=0 ", 1)
+        serial = self._adc5_multi_serial().replace("record=irq snapshot=0 ", "record=irq snapshot=1 ", 1)
         with mock.patch.object(consumer, "adc5_multi_record_error", side_effect=AssertionError("wrong rejection point")):
-            with self.assertRaisesRegex(ValueError, "multi ADC5 child IRQ row has a different record type"):
+            with self.assertRaisesRegex(ValueError, "multi ADC5 child identity or snapshot association differs"):
                 consumer.validate_adc5_multi_log(serial)
+
+    def test_adc5_multi_child_rejection_locates_and_hashes_exact_tail(self):
+        marker = consumer.ADC5_MULTI_MARKER
+        original = self._adc5_multi_serial().splitlines()
+        for stage, target in (("child-irq", "record=irq snapshot=0 sid=0 "),
+                              ("child-cpu", "record=irq-cpu snapshot=0 sid=0 cpu=0 ")):
+            for payload, kind in (("record=irq", "irq"),
+                                  ("record=private-fixture-kind value=/private/fixture-child " +
+                                   "\u6e29" * 900, "other")):
+                with self.subTest(stage=stage, kind=kind):
+                    at = next(i for i, row in enumerate(original) if marker + target in row)
+                    rows = list(original)
+                    rows[at] = "[   12.397817] " + marker + payload
+                    prefix = "ordinary line\nfragment\u2028same physical line\rmore text\n"
+                    text = prefix + "\n".join(rows) + "\n"
+                    fields, message = self._adc5_multi_rejection_fields(text, stage=stage)
+                    self.assertEqual(fields, {
+                        "physical_line": prefix.count("\n") + at + 1,
+                        "record_index": sum("TB371FC_ADC5_MULTI_EVENTS_V1" in row
+                                            for row in original[:at]),
+                        "bytes": len(payload.encode("utf-8")),
+                        "sha256": hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+                        "kind": kind})
+                    self.assertNotIn("private-fixture-kind", message)
+                    self.assertNotIn("/private/fixture-child", message)
+                    self.assertNotIn("\u6e29", message)
 
     def _adc5_multi_serial(self, *, delta_overrides=None, deliveries=(3, 4, 6, 1, 2, 7)):
         # Entirely authored text: no guest, IIO getter or interrupt is executed.
