@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -48,6 +49,7 @@ QEMU_SHA = "86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc"
 QEMU_SOURCE_COMMIT = "242faf8b00acb1c0b5e07626ce9a6f1bada28e84"
 MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
 QEMU_BOARD_SHA = "ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c"
+QEMU_CONTRACT_SCHEMA = "tb371fc-qemu-artifact-contract-v1"
 METADATA_STEPS = {"mm-unknown-register", "ktz-request", "complete"}
 
 
@@ -85,6 +87,50 @@ def load_guard(name, raw, path):
     module.__file__ = str(path)
     exec(compile(raw, str(path), "exec"), module.__dict__)
     return module
+
+
+def validate_qemu_contract(contract):
+    """An explicit new artifact identity does not select a different guard."""
+    fields = {"schema", "repository", "source_commit", "source_tree", "qemu_sha256",
+              "qemu_bytes", "board_sha256", "model_only_sha256"}
+    require(isinstance(contract, dict) and set(contract) == fields,
+            "QEMU artifact contract fields differ")
+    require(contract["schema"] == QEMU_CONTRACT_SCHEMA and
+            contract["repository"] == "cyjin-yl/qemu-tb371fc",
+            "QEMU artifact contract schema/repository differs")
+    for name in ("source_commit", "source_tree", "qemu_sha256", "board_sha256", "model_only_sha256"):
+        size = 40 if name in ("source_commit", "source_tree") else 64
+        value = contract[name]
+        require(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{%d}" % size, value),
+                "QEMU artifact contract digest is malformed: " + name)
+    require(type(contract["qemu_bytes"]) is int and contract["qemu_bytes"] > 0,
+            "QEMU artifact contract size must be a positive integer")
+    require(contract["model_only_sha256"] == MODEL_ONLY_SHA,
+            "QEMU artifact contract cannot replace the canonical guard")
+    return contract
+
+
+def read_qemu_contract(path, expected_sha256):
+    """Read at most 16 KiB once and bind the caller's selected contract bytes."""
+    require(isinstance(expected_sha256, str) and re.fullmatch(r"[0-9a-f]{64}", expected_sha256),
+            "QEMU artifact contract SHA256 must be supplied explicitly")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode),
+                "QEMU artifact contract must be a regular file")
+        raw = stream.read(16385)
+    require(len(raw) <= 16384, "QEMU artifact contract exceeds 16 KiB")
+    require(sha(raw) == expected_sha256, "QEMU artifact contract SHA256 differs")
+
+    def unique_keys(pairs):
+        value = {}
+        for name, entry in pairs:
+            require(name not in value, "duplicate QEMU artifact contract field: " + name)
+            value[name] = entry
+        return value
+
+    contract = validate_qemu_contract(json.loads(raw, object_pairs_hook=unique_keys))
+    return {"sha256": expected_sha256, "bytes": len(raw), "contract": contract}
 
 
 def output_dir(path):
@@ -423,7 +469,8 @@ def validate_run_log(text):
     return validate_log(text)
 
 
-def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_raw=None):
+def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_raw=None,
+                         artifact_contract=None):
     """Reject a different executable, source checkout, board file or guard.
 
     The run path supplies bytes already read from its private executable fd and
@@ -436,14 +483,27 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
     identities = {"qemu": {"sha256": sha(qemu_raw), "bytes": len(qemu_raw)},
                   "model_only_guard": {"sha256": sha(guard_raw), "bytes": len(guard_raw)},
                   "qemu_board_source": {"sha256": sha(board_raw), "bytes": len(board_raw)}}
-    require(identities["qemu"]["sha256"] == QEMU_SHA, "QEMU artifact digest differs from pinned checkpoint")
+    selected = (validate_qemu_contract(artifact_contract["contract"])
+                if artifact_contract is not None else None)
+    qemu_sha = selected["qemu_sha256"] if selected else QEMU_SHA
+    source_commit = selected["source_commit"] if selected else QEMU_SOURCE_COMMIT
+    board_sha = selected["board_sha256"] if selected else QEMU_BOARD_SHA
+    require(identities["qemu"]["sha256"] == qemu_sha, "QEMU artifact digest differs from pinned checkpoint")
+    if selected:
+        require(identities["qemu"]["bytes"] == selected["qemu_bytes"],
+                "QEMU artifact size differs from selected contract")
     require(identities["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
             "canonical model-only guard digest differs from pinned checkpoint")
-    require(identities["qemu_board_source"]["sha256"] == QEMU_BOARD_SHA,
+    require(identities["qemu_board_source"]["sha256"] == board_sha,
             "QEMU TB371FC board source differs from pinned checkpoint")
     commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
                             check=True, capture_output=True, text=True, timeout=10).stdout.strip()
-    require(commit == QEMU_SOURCE_COMMIT, "QEMU source commit differs from pinned checkpoint")
+    require(commit == source_commit, "QEMU source commit differs from pinned checkpoint")
+    if selected:
+        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD^{tree}"],
+                              check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+        require(tree == selected["source_tree"], "QEMU source tree differs from selected contract")
+        identities.update(qemu_source_tree=tree, qemu_artifact_contract=artifact_contract)
     return dict(identities, qemu_source_commit=commit)
 
 
@@ -606,6 +666,12 @@ def run_guest(args):
     snapshots = {}
     executable = None
     try:
+        contract_path = getattr(args, "qemu_contract", None)
+        contract_sha = getattr(args, "qemu_contract_sha256", None)
+        require((contract_path is None) == (contract_sha is None),
+                "--qemu-contract and --qemu-contract-sha256 are required together")
+        artifact_contract = (read_qemu_contract(contract_path, contract_sha)
+                             if contract_path is not None else None)
         build_record = json.loads((artifacts / "build.json").read_text())
         require(build_record.get("build_completed") is True, "successful separate build record required")
         profile = build_record["profile"]
@@ -623,7 +689,8 @@ def run_guest(args):
         guard_path = qemu_source / "tb371fc/scripts/model_only.py"
         guard_raw = read_verified_bytes(guard_path)
         record.update(verify_qemu_identity(executable["path"], qemu_source, guard_path,
-                                           qemu_raw=qemu_raw, guard_raw=guard_raw))
+                                           qemu_raw=qemu_raw, guard_raw=guard_raw,
+                                           artifact_contract=artifact_contract))
         executable["expected"] = record["qemu"]
         verify_snapshots({"qemu": executable})
         guard = load_guard("consumer_model_only", guard_raw, guard_path)
@@ -701,6 +768,9 @@ def main():
     p = sub.add_parser("run")
     p.add_argument("--qemu", type=Path, required=True)
     p.add_argument("--qemu-source", type=Path, required=True)
+    p.add_argument("--qemu-contract", type=Path,
+                   help="explicit new artifact identity JSON; the historical checkpoint remains the default")
+    p.add_argument("--qemu-contract-sha256", help="exact SHA256 of --qemu-contract; required with that option")
     p.add_argument("--artifacts", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)

@@ -106,8 +106,42 @@ test "$(sha256sum /cloud/qemu-build/qemu-system-aarch64 | cut -d' ' -f1)" = \
   86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc
 ```
 
-启动器会拒绝不同 QEMU digest、source commit、guard 或板级源码；PR 中没有公开二进制
-下载地址，不以重新编译或替换 guard 绕过该绑定。
+未提供下述显式 artifact 合同时，启动器继续拒绝不同 QEMU digest、source commit、guard
+或板级源码。历史固定入口保持原样。
+
+## 选择新的固定 CI 产物
+
+联合 QEMU 的后续构建使用独立的 artifact 合同，不修改上述历史默认值。合同是仓库外的
+普通 JSON 文件，最大16KiB，必须同时提供它的 SHA256。文件只读取一次；未知字段、重复
+字段、不完整 digest、非整数大小和另一 repository 均被拒绝。所有字段都必须出现：
+
+| 字段 | 含义与格式 |
+| --- | --- |
+| `schema` | 固定 `tb371fc-qemu-artifact-contract-v1` |
+| `repository` | 固定 `cyjin-yl/qemu-tb371fc` |
+| `source_commit` | 实际构建 checkout 的40位小写 Git commit SHA；PR CI可能使用合成 merge |
+| `source_tree` | 该 checkout 的40位小写 tree SHA |
+| `qemu_sha256` / `qemu_bytes` | 选定实际 ELF 的64位 SHA256和正整数文件大小 |
+| `board_sha256` | 对应 checkout 的 `hw/arm/lenovo-tb371fc.c` SHA256 |
+| `model_only_sha256` | 必须等于上文固定 canonical guard SHA256，合同不能选择另一个 guard |
+
+合同各值来自已经核对的 CI 构建回执和实际 artifact。先核对下载归档及其中 ELF、
+`source-commit.txt` 与 `qemu.sha256`，再保存这一明确选择；构建 job 消费自己的 ELF 时，
+也应将已核对的构建身份写为合同，并记录该合同的 SHA256。选择合同本身不是编译来源
+证明、数字签名或 guest 运行结果，不能把另一提交/二进制的结果沿用到它上面。
+
+```sh
+python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py run \
+  --qemu /cloud/qemu-build/qemu-system-aarch64 --qemu-source /cloud/qemu-tb371fc \
+  --qemu-contract /cloud/qualified/qemu-contract.json \
+  --qemu-contract-sha256 "$TB371FC_QEMU_CONTRACT_SHA256" \
+  --artifacts /cloud/mm8013-ktz-build --output /cloud/mm8013-ktz-new-artifact-run
+```
+
+两个新选项必须成对提供。实际 fd 绑定的 ELF 大小/摘要、板级源码、Git commit与tree
+必须全部吻合，canonical guard仍按固定摘要验证并执行原样字节。合同的完整内容、大小、
+摘要及实际 source tree会写入新运行回执。现有 Image/模块保留、DT profile、稳定输入fd、
+TCG、禁止宿主转发、184条有序输出核验及159/25分类均不因选择新 artifact而改变。
 
 ## 运行与判定
 
