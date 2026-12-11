@@ -250,6 +250,9 @@ def bundle_fixture(root):
                             "sig_id": "PKCS#7", "hash": "sha512", "signer": "synthetic", "key_id": "fixture",
                             "detached_bytes": len(signature), "detached_sha256": consumer.sha(signature),
                             "verified_with_exact_generated_certificate": True}})
+    # The producer records an identity of modules.dep, not a per-module map.
+    # This synthetic text is not added to the 21 public payloads.
+    dep_text = "".join(row["installed_path"] + ":\n" for row in modules).encode("ascii")
     record = {"schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
               "physical_or_guest_qualification": False, "kernel_release": "6.12.114-tb371fc-icc1",
               "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
@@ -263,7 +266,8 @@ def bundle_fixture(root):
               "source_only_preflight": {"bytes": 1, "sha256": "3" * 64, "mode": "0644"},
               "source_only_inventory_sha256": "4" * 64,
               "dependency_closure": {"installed_count": 15, "selected_count": 15,
-                                     "modinfo_and_depmod_closure": True, "modules_dep": {}}}
+                                     "modinfo_and_depmod_closure": True,
+                                     "modules_dep": identity(dep_text)}}
     (root / "modules").mkdir()
     for name, data in payloads.items():
         (root / name).write_bytes(data); (root / name).chmod(0o644)
@@ -500,6 +504,56 @@ class CpufreqConsumerContractTests(unittest.TestCase):
         candidate["modules"][0]["identity"]["mode"] = "0755"
         with self.assertRaises(ValueError):
             consumer.cpufreq_bundle_record(candidate)
+
+    def test_modules_dep_identity_preserves_producer_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); record, pin = bundle_fixture(root)
+            dep_text = "".join("kernel/fixtures/" + row["filename"] + ":\n"
+                               for row in record["modules"]).encode("ascii")
+            self.assertEqual(record["dependency_closure"]["modules_dep"],
+                             {"bytes": len(dep_text), "sha256": consumer.sha(dep_text), "mode": "0644"})
+            summary, raw = consumer.read_cpufreq_bundle(root, pin)
+            self.assertTrue(summary["producer_dependency_closure_verification"])
+            self.assertFalse(summary["consumer_dependency_graph_reverification"])
+            self.assertNotIn("modules.dep", raw)
+            self.assertEqual(len(raw), 22)
+        # The original depmod file mode is not the public-copy mode contract.
+        record["dependency_closure"]["modules_dep"]["mode"] = "0600"
+        self.assertEqual(consumer.cpufreq_bundle_record(record), record["public_files"])
+
+    def test_modules_dep_identity_requires_exact_typed_nonempty_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, _ = bundle_fixture(Path(tmp))
+        valid = record["dependency_closure"]["modules_dep"]
+        invalid = [None, [], {}, {"module.ko": []},
+                   {key: value for key, value in valid.items() if key != "mode"},
+                   {**valid, "extra": 0}]
+        for key, values in (
+                ("bytes", (False, True, 0, -1, "1", 1.5, 128 * 1024 * 1024 + 1)),
+                ("sha256", ("", "a" * 63, "A" * 64, "z" * 64, None, 1)),
+                ("mode", ("", "644", "0o644", "8888", "06444", 644, None))):
+            invalid.extend({**valid, key: value} for value in values)
+        for index, identity in enumerate(invalid):
+            candidate = copy.deepcopy(record)
+            candidate["dependency_closure"]["modules_dep"] = identity
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                consumer.cpufreq_bundle_record(candidate)
+
+    def test_bundle_roots_are_direct_before_read_or_retention_walk(self):
+        for symlink, directory in ((True, True), (True, False), (False, False)):
+            with self.subTest(symlink=symlink, directory=directory), \
+                 mock.patch.object(consumer.Path, "is_symlink", return_value=symlink), \
+                 mock.patch.object(consumer.Path, "is_dir", return_value=directory), \
+                 mock.patch.object(consumer.Path, "rglob",
+                                   side_effect=AssertionError("root must be checked before traversal")), \
+                 mock.patch.object(consumer, "read_observation_snapshot",
+                                   side_effect=AssertionError("root must be checked before payload read")), \
+                 mock.patch.object(consumer, "verify_retained_observation",
+                                   side_effect=AssertionError("root must be checked before retained payload read")):
+                with self.assertRaisesRegex(ValueError, "root must be a direct directory"):
+                    consumer.read_cpufreq_bundle(Path("ordinary-root-fixture"), "a" * 64)
+                with self.assertRaisesRegex(ValueError, "root must be a direct directory"):
+                    consumer.verify_cpufreq_bundle_retained(Path("ordinary-root-fixture"), {})
 
     def test_bundle_flags_release_closure_and_signing_policy_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -13,11 +13,13 @@
 | 新 Linux public bundle | schema 为 tb371fc-icc-kernel-bundle-v1，qualified_bundle=true，release 为 6.12.114-tb371fc-icc1；physical_or_guest_qualification=false | 外部 bundle.json SHA；Image、config、证书、Module.symvers、modules.builtin、modules.order 和全部 15 模块的精确 bytes/SHA/mode；Image 内 IKCONFIG 和证书；模块 ABI、PKCS#7 尾部和生产者签名资格 |
 | 实际 QEMU ELF/source/guard | 现有显式 QEMU artifact contract，另核 SO01、DF01 和 TSENS VERSION 实现的源码 SHA | 使用已核 ELF 的私有副本和描述符启动；运行前后 ELF/launch inputs 身份保持；原 canonical model-only guard |
 
-bundle.json 自身不在 public_files 内，因此其 SHA 必须作为独立参数提供。没有默认 artifact ID、下载 URL、占位 SHA 或自动选取“最新”产物。目录必须恰好含上述 21 个 public payload 和 bundle.json；未知文件、符号链接、缺项或文件变化均拒绝。私钥不属于输入。
+bundle.json 自身不在 public_files 内，因此其 SHA 必须作为独立参数提供。没有默认 artifact ID、下载 URL、占位 SHA 或自动选取“最新”产物。目录必须恰好含上述 21 个 public payload 和 bundle.json；根路径本身必须是直接目录，读取与保留复核两入口都先拒绝根符号链接，不调用 resolve() 将它转换为已接受路径。未知文件、子项符号链接、缺项或文件变化均拒绝。私钥不属于输入。
 
 配置必须明确保持 MODULE_COMPRESS=n，缺少该项也拒绝。Linux 6.12.114 没有 MODULE_COMPRESS_NONE 这个配置符号，不能拿它代替真实开关。还要求 MODULE_SIG、MODULE_SIG_ALL、MODULE_SIG_FORCE、SHA512/RSA、MODULES、ARM_QCOM_CPUFREQ_HW、CPU_FREQ、CPU_FREQ_GOV_PERFORMANCE 和 INTERCONNECT_QCOM_OSM_L3 为内建的相应配置，保留独立 icc1 release。模块禁止使用旧 R17 字节；所有 15 个模块必须属于与新 Image 相同的构建/签名 cohort。
 
 生产者用该次生成的公钥证书实际验证模块签名。接收端重算签名载荷身份、ABI、证书与 Image 的绑定，并明确记录 consumer_cryptographic_reverification=false；它没有另行执行密码学签名验算。真正 guest 中仍由 MODULE_SIG_FORCE 执行内核模块加载检查。沿用的 184 项只实际加载 KTZ 模块，不能把它推广为另外 14 个模块全部运行成功。
+
+生产者的 dependency_closure.modules_dep 是原 modules.dep 文件的 {bytes, sha256, mode} 身份，接收端严格检查这三个字段的类型、正有界长度、完整 SHA256 和权限格式；它不是逐模块依赖表。固定 [f280 生产器](https://github.com/cyjin-yl/TB371FC-6.12/blob/f280a8b3623825d2dd8fe3aaf7930613cce697c7/scripts/research/build/icc_kernel_bundle.py) 在返回这份身份前，分别检查 modinfo 的 depends 名称和 modules.dep 的路径都限于选定 cohort。公开的 21 个 payload 没有原始 modules.dep，因此接收端不能独立重算该文件 SHA 或重做 depmod 图比较，也不宣称两种依赖表示逐边完全相等。摘要明确记录 producer_dependency_closure_verification=true、consumer_dependency_graph_reverification=false；依赖资格仍绑定外部固定 manifest 与 producer，不能由身份字典本身替代原始图证据。
 
 构建工具只替换旧 initramfs 中的 init 和全部 15 个模块，其他 archive entry、权限和内容保持。新 Image 从已资格 bundle 复制。这里的 kernel_rebuilt=false / modules_rebuilt=false 表示本输入工具没有再编译或重签；新内核及模块的生产资格属于独立 bundle producer。构建记录和运行记录都保留该 producer commit/tree、source_commit 和 public_files 身份。
 

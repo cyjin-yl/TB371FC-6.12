@@ -912,6 +912,17 @@ def cpufreq_bundle_record(record):
             type(closure.get("selected_count")) is int and closure["selected_count"] == 15 and
             type(closure.get("installed_count")) is int and closure["installed_count"] >= 15 and
             type(closure.get("modules_dep")) is dict, "producer dependency closure is missing")
+    # The fixed producer stores the original modules.dep identity here, not
+    # its graph. Raw modules.dep is not one of the 21 public payloads.
+    dep_identity = closure["modules_dep"]
+    require(set(dep_identity) == {"bytes", "sha256", "mode"} and
+            type(dep_identity["bytes"]) is int and
+            0 < dep_identity["bytes"] <= CPUFREQ_BUNDLE_MAX_BYTES and
+            type(dep_identity["sha256"]) is str and
+            re.fullmatch(r"[0-9a-f]{64}", dep_identity["sha256"]) is not None and
+            type(dep_identity["mode"]) is str and
+            re.fullmatch(r"[0-7]{4}", dep_identity["mode"]) is not None,
+            "producer modules.dep identity is incomplete")
     require(original_identity_matches_public(record.get("generated_certificate"), files["signing-certificate.der"]) and
             type(record.get("config_delta")) is dict and
             record["config_delta"].get("CONFIG_INTERCONNECT_QCOM_OSM_L3") == {"from": "m", "to": "y"} and
@@ -956,6 +967,8 @@ def read_cpufreq_bundle(directory, expected_sha):
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
     directory = Path(directory)
+    require(not directory.is_symlink() and directory.is_dir(),
+            "icc1 bundle root must be a direct directory")
     manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
@@ -1025,12 +1038,16 @@ def read_cpufreq_bundle(directory, expected_sha):
                "public_files": files, "required_config": required_config,
                "new_signed_module_count": 15, "old_modules_reused": 0,
                "producer_signature_verification": True, "consumer_cryptographic_reverification": False,
+               "producer_dependency_closure_verification": True,
+               "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
     return summary, raw
 
 
 def verify_cpufreq_bundle_retained(directory, raw):
     directory = Path(directory)
+    require(not directory.is_symlink() and directory.is_dir(),
+            "retained icc1 bundle root must be a direct directory")
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "retained icc1 bundle contains a symbolic link")
