@@ -9,7 +9,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import shlex
 import shutil
 import struct
 import subprocess
@@ -27,6 +26,7 @@ BASE_DTB_SHA256 = "75bb32c27841d674155e93b230e97001ea0ee8ef94ca9ce4c7fe418a32c38
 BASE_DTB_BYTES = 138529
 ADC5_BINDING_HEADER_SHA256 = "de30a5f7f117824e1fc290c4b140f7ca36cbaea1b2bbb20eefd8bb5bd68846ed"
 DTB_LIMIT = 2 * 1024 * 1024
+DEPENDENCY_TARGET = "tb371fc-adc5-declarations"
 OLD_CHANNELS = {
     0: (0, 1, 6, 0x4c, 0x4d, 0x4e),
     2: (0, 1, 6, 9, 0x4f),
@@ -150,6 +150,29 @@ class _ImmutableDtb:
         return self.data
 
 
+def fdt_metadata(data):
+    """Retain semantic header fields and the bounded memory reservation map."""
+    require(len(data) >= 40, "short FDT header")
+    magic, total, structure, strings, reserve, version, compatible, boot_cpu, slen, size = \
+        struct.unpack_from(">10I", data)
+    require(magic == 0xD00DFEED and version >= 17 and 40 <= total <= len(data),
+            "unexpected FDT header")
+    blocks = ((structure, structure + size), (strings, strings + slen))
+    require(all(40 <= start <= end <= total for start, end in blocks)
+            and reserve >= 40 and reserve % 8 == 0, "invalid FDT block bounds")
+    reservations = []
+    while reserve + 16 <= total:
+        require(all(reserve + 16 <= start or reserve >= end for start, end in blocks),
+                "FDT reservation map overlaps a data block")
+        address, length = struct.unpack_from(">2Q", data, reserve)
+        reserve += 16
+        if address == length == 0:
+            return {"version": version, "last_comp_version": compatible,
+                    "boot_cpuid_phys": boot_cpu, "memory_reservations": reservations}
+        reservations.append({"address": address, "size": length})
+    raise ValueError("unterminated FDT reservation map")
+
+
 def read_snapshot(path, *, baseline=False):
     with Path(path).open("rb") as stream:
         data = stream.read(DTB_LIMIT + 1)
@@ -158,20 +181,69 @@ def read_snapshot(path, *, baseline=False):
     if baseline:
         require(ident == {"bytes": BASE_DTB_BYTES, "sha256": BASE_DTB_SHA256},
                 "baseline DTB identity differs from the frozen multi input")
+    metadata = fdt_metadata(data)
     nodes, _ = consumer.read_dtb(_ImmutableDtb(data))
-    return nodes, ident
+    return nodes, ident, metadata
 
 
 def check_files(baseline, candidate):
-    before, base_identity = read_snapshot(baseline, baseline=True)
-    after, candidate_identity = read_snapshot(candidate)
+    before, base_identity, base_metadata = read_snapshot(baseline, baseline=True)
+    after, candidate_identity, candidate_metadata = read_snapshot(candidate)
+    require(candidate_metadata == base_metadata, "FDT semantic header or reservations changed")
     return {**check_nodes(before, after), "baseline_dtb": base_identity,
-            "declaration_dtb": candidate_identity}
+            "declaration_dtb": candidate_identity, "fdt_metadata": candidate_metadata,
+            "semantic_header_and_reservations_unchanged": True}
+
+
+def cpp_dependencies(text):
+    """Decode the single fixed-target Make rule emitted by CPP, without a shell."""
+    rule = text.replace("\\\n", " ").removesuffix("\n")
+    prefix = DEPENDENCY_TARGET + ":"
+    require(rule.startswith(prefix) and "\n" not in rule,
+            "expected one CPP dependency rule with the fixed target")
+    body, paths, word, index = rule[len(prefix):], [], [], 0
+    while index < len(body):
+        char = body[index]
+        if char in (" ", "\t"):
+            if word:
+                paths.append("".join(word))
+                word = []
+            index += 1
+        elif char == "$":
+            require(body[index:index + 2] == "$$", "unexpected CPP Make variable syntax")
+            word.append("$")
+            index += 2
+        elif char == "\\":
+            end = index
+            while end < len(body) and body[end] == "\\":
+                end += 1
+            count = end - index
+            following = body[end:end + 1]
+            if following in (" ", "\t"):
+                word.append("\\" * (count // 2))
+                if count % 2:
+                    word.append(following)
+                    end += 1
+            elif following == "#":
+                # GCC quotes '#' with one backslash, retaining earlier ones.
+                word.append("\\" * (count - 1) + "#")
+                end += 1
+            else:
+                word.append("\\" * count)
+            index = end
+        else:
+            require(char != "#", "unquoted comment in CPP dependency rule")
+            word.append(char)
+            index += 1
+    if word:
+        paths.append("".join(word))
+    require(paths, "CPP dependency rule has no inputs")
+    return paths
 
 
 def build(args):
     # Check before creating anything, and never rebuild the comparison profile.
-    before, baseline_identity = read_snapshot(args.baseline_dtb, baseline=True)
+    before, baseline_identity, baseline_metadata = read_snapshot(args.baseline_dtb, baseline=True)
     source = args.linux_source.resolve()
     header = source / "include/dt-bindings/iio/qcom,spmi-vadc.h"
     require(identity(header)["sha256"] == ADC5_BINDING_HEADER_SHA256,
@@ -182,10 +254,7 @@ def build(args):
               "build_completed": False, "guest_started": False, "runtime_qualified": False,
               "kernel_init_or_modules_built": False, "old_profiles_rebuilt": False,
               "baseline_dtb": {"path": str(args.baseline_dtb.resolve()), **baseline_identity},
-              "static_builder": identity(Path(__file__).resolve()),
-              "existing_consumer_helper": identity(HERE / "mm8013_ktz_consumer.py"),
-              "tools": {"cpp": identity(Path(shutil.which(str(args.cpp)) or args.cpp).resolve()),
-                        "dtc": identity(args.dtc.resolve())}, "commands": []}
+              "tools": {}, "commands": []}
 
     def run(name, command):
         command = [str(arg) for arg in command]
@@ -199,6 +268,12 @@ def build(args):
         require(result.returncode == 0, f"{name} failed; see {log}")
 
     try:
+        record["static_builder"] = identity(Path(__file__).resolve())
+        record["existing_consumer_helper"] = identity(HERE / "mm8013_ktz_consumer.py")
+        cpp = Path(shutil.which(str(args.cpp)) or args.cpp).resolve()
+        dtc = args.dtc.resolve()
+        record["tools"]["cpp"] = identity(cpp)
+        record["tools"]["dtc"] = identity(dtc)
         overlay = out / "overlay"
         overlay.mkdir()
         originals = sorted((REPO / "mainline-port/arch/arm64/boot/dts/qcom").glob("sm8250-lenovo-tb371fc*.dts"))
@@ -206,21 +281,22 @@ def build(args):
         for path in originals:
             shutil.copyfile(path, overlay / path.name)
         consumer.normalize_overlay(overlay)
-        run("preprocess-dtb", [args.cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
-                               "-MD", "-MF", out / "declarations.d",
+        run("preprocess-dtb", [cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
+                               "-MD", "-MF", out / "declarations.d", "-MT", DEPENDENCY_TARGET,
                                "-I" + str(source / "scripts/dtc/include-prefixes"),
                                "-I" + str(source / "include"),
                                "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
                                overlay / DTS, "-o", out / "declarations.dts.pp"])
-        dependencies = (out / "declarations.d").read_text().replace("\\\n", " ")
-        require(":" in dependencies, "missing CPP dependency target")
+        dependencies = cpp_dependencies((out / "declarations.d").read_text())
         record["preprocessor_dependencies"] = [identity(Path(path))
-                                                for path in shlex.split(dependencies.split(":", 1)[1])]
-        run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o",
+                                                for path in dependencies]
+        run("compile-dtb", [dtc, "-I", "dts", "-O", "dtb", "-o",
                             out / "declarations.dtb", out / "declarations.dts.pp"])
-        after, new_identity = read_snapshot(out / "declarations.dtb")
+        after, new_identity, new_metadata = read_snapshot(out / "declarations.dtb")
+        require(new_metadata == baseline_metadata, "FDT semantic header or reservations changed")
         record["dt_contract"] = {**check_nodes(before, after), "baseline_dtb": baseline_identity,
-                                 "declaration_dtb": new_identity}
+                                 "declaration_dtb": new_identity, "fdt_metadata": new_metadata,
+                                 "semantic_header_and_reservations_unchanged": True}
         record["declaration_dtb"] = {"path": str(out / "declarations.dtb"), **new_identity}
         record["build_completed"] = True
     except Exception as exc:

@@ -1266,7 +1266,7 @@ int main(void)
         payload = "record=value"
         text = ("ordinary line\n" + marker + "step=sid0-iio-identity actual=1 expected=1\r\n"
                 "kernel fragment\u2028same physical line\rmore text\n" +
-                "ignored prefix " + marker + payload + "\n")
+                "[   12.397817] " + marker + payload + "\n")
         fields, _ = self._adc5_multi_rejection_fields(text)
         self.assertEqual((fields["physical_line"], fields["record_index"], fields["kind"]), (4, 1, "value"))
         self.assertEqual(fields["sha256"], hashlib.sha256(payload.encode()).hexdigest())
@@ -1505,6 +1505,23 @@ int main(void)
         self.assertFalse(result["proc_snapshot_is_hardware_atomic"])
         self.assertFalse(result["physical_samples_obtained"])
         self.assertFalse(result["permanent_quiescence_proven"])
+
+    def test_adc5_multi_records_reject_unexpected_console_prefixes(self):
+        valid = self._adc5_multi_serial()
+        marker = consumer.ADC5_MULTI_MARKER
+        for kind in ("step=", "record=metadata ", "record=snapshot ", "record=irq ",
+                     "record=irq-cpu ", "record=conversion-begin ", "record=value "):
+            row = next(line for line in valid.splitlines() if line.startswith(marker + kind))
+            for prefix in (" ", "console: ", "[   12.397817] console: ", "[   12.x] ", "[\t12.397817] "):
+                with self.subTest(kind=kind, prefix=prefix), self.assertRaisesRegex(ValueError, "serial marker"):
+                    consumer.validate_adc5_multi_log(valid.replace(row, prefix + row, 1))
+
+    def test_adc5_multi_marker_requires_one_name_and_its_space_delimiter(self):
+        valid = self._adc5_multi_serial()
+        marker = consumer.ADC5_MULTI_MARKER
+        for replacement in (marker.rstrip(" "), marker.rstrip(" ") + "\t", marker + marker):
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(ValueError, "serial marker"):
+                consumer.validate_adc5_multi_log(valid.replace(marker, replacement, 1))
 
     def test_adc5_multi_six_cross_cpu_deliveries_do_not_claim_unrelated_parent(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1835,6 +1852,50 @@ int main(void)
                           result["selected_reference_getters"]), (28, 0, 6))
         self.assertEqual((multi["checks"], len(multi["conversions"]), len(multi["irq_snapshots"])), (30, 6, 27))
         self.assertFalse(result["physical_adc_values_or_calibration_verified"])
+
+    def test_adc5_28_record_boundaries_preserve_transport_and_source_line_numbers(self):
+        valid = self._adc5_28_serial()
+        expected = consumer.validate_adc5_28_inventory(valid, consumer.validate_adc5_multi_log(valid))
+        for prefix in ("", "[   12.397817] "):
+            for ending in ("\n", "\r\n"):
+                with self.subTest(prefix=prefix, ending=ending):
+                    rows = [prefix + line if line.startswith("TB371FC_") else line
+                            for line in valid.splitlines()]
+                    serial = ending.join(["unrelated boot log"] + rows) + ending
+                    multi = consumer.validate_adc5_multi_log(serial)
+                    result = consumer.validate_adc5_28_inventory(serial, multi)
+                    self.assertEqual((multi["checks"], multi["metadata_records"], multi["serial_records"]),
+                                     (30, 30, 828))
+                    self.assertEqual(result["metadata_records"], 32)
+                    for kind in ("channels", "endpoints"):
+                        self.assertEqual([item["serial_line"] for item in result[kind]],
+                                         [item["serial_line"] + 1 for item in expected[kind]])
+
+    def test_adc5_28_records_reject_unexpected_console_prefixes(self):
+        valid = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(valid)
+        marker = consumer.ADC5_28_MARKER
+        for kind in ("channel", "endpoint", "complete"):
+            row = next(line for line in valid.splitlines() if line.startswith(marker + "record=" + kind + " "))
+            for prefix in (" ", "console: ", "[   12.397817] console: ", "[   12.x] ", "[\t12.397817] "):
+                with self.subTest(kind=kind, prefix=prefix), self.assertRaisesRegex(ValueError, "serial marker"):
+                    consumer.validate_adc5_28_inventory(valid.replace(row, prefix + row, 1), multi)
+
+    def test_adc5_28_marker_requires_one_name_and_its_space_delimiter(self):
+        valid = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(valid)
+        marker = consumer.ADC5_28_MARKER
+        for replacement in (marker.rstrip(" "), marker.rstrip(" ") + "\t", marker + marker):
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(ValueError, "serial marker"):
+                consumer.validate_adc5_28_inventory(valid.replace(marker, replacement, 1), multi)
+
+    def test_adc5_28_identity_and_baseline_use_the_same_record_boundaries(self):
+        valid = self._adc5_28_serial()
+        multi = consumer.validate_adc5_multi_log(valid)
+        for payload in ("record=metadata sid=0 key=parent-of-node ", "record=snapshot id=0 phase=baseline "):
+            row = consumer.ADC5_MULTI_MARKER + payload
+            with self.subTest(payload=payload), self.assertRaisesRegex(ValueError, "serial marker"):
+                consumer.validate_adc5_28_inventory(valid.replace(row, "console: " + row, 1), multi)
 
     def test_adc5_28_metadata_rejects_missing_duplicate_and_extra_records(self):
         valid = self._adc5_28_serial()
