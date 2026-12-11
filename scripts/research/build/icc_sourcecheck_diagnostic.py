@@ -14,18 +14,18 @@ import zipfile
 
 REPOSITORY = "cyjin-yl/TB371FC-6.12"
 BRANCH = "codex/icc-sourcecheck-diagnostic-20261211-847964cc"
-RUN = 48725546519
-HEAD = "68395d13b0142e8a62eb1a5c9414140d4ca00944"
-CHECKOUT = "64626e46bdcd78afeb0512aaf1f84a12b9503deb"
-TREE = "e34a38002f2e42be474056e72ace79a0072a1e34"
-ARTIFACT = 16492651491
-NAME = "tb371fc-icc-diagnostics-48725546519-1"
-ZIP_BYTES = 24941
-ZIP_SHA = "09c6d8ce16ec7a9c2086027ad816b51ff5def0c03504a62c32919e014b103774"
+RUN = 48729729698
+HEAD = "2821f9aa6f5acb1e8bb1dc6f2e6db14241f178ab"
+CHECKOUT = "924152154c37c51f278b423d58a2c2ef39b344c9"
+TREE = "2cadc7513898d52ae8ede0d9a025c398989da280"
+ARTIFACT = 16493039255
+NAME = "tb371fc-icc-diagnostics-48729729698-1"
+ZIP_BYTES = 30930
+ZIP_SHA = "4a0648dec255886d67413471dc58b1633040d424b3899309ee886a34097cf0bc"
 ROLES = {
     "commands.json": "source-check/diagnostics/commands.json",
-    "047.stdout": "source-check/diagnostics/047.stdout",
-    "047.stderr": "source-check/diagnostics/047.stderr",
+    "059.stdout": "source-check/diagnostics/059.stdout",
+    "059.stderr": "source-check/diagnostics/059.stderr",
     "prepared-source.json": "source-check/prepared/prepared-source.json",
 }
 OWN_FILES = (
@@ -101,7 +101,7 @@ def main():
                 and os.environ.get("GITHUB_EVENT_NAME") == "push"
                 and os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH
                 and os.environ.get("GITHUB_RUN_ATTEMPT") == "1",
-                "only the authorized first diagnostic push is admitted")
+                "only the authorized diagnostic push attempt 1 is admitted")
         initial = producer()
         result["producer"] = initial
         result["diagnostic_run_id"] = os.environ.get("GITHUB_RUN_ID")
@@ -162,17 +162,17 @@ def main():
                 selections[role] = {"archive_path": member.filename, **identity(data)}
         require(len(prefixes) == 1, "selected members have different archive roots")
         records = json.loads(raw["commands.json"])
-        require(type(records) is list and len(records) == 47
+        require(type(records) is list and len(records) == 59
                 and all(r["number"] == i + 1 for i, r in enumerate(records)),
                 "command sequence differs")
         require(all(r["exit_code"] == 0 for r in records[:-1]), "earlier command failed")
         last = records[-1]
-        require(last["number"] == 47 and last["exit_code"] == 1
+        require(last["number"] == 59 and last["exit_code"] == 1
                 and last["argv"][:-1] ==
                     ["git", "apply", "--recount", "--whitespace=nowarn", "--check"]
-                and last["argv"][-1].endswith("/patches/29.patch"),
-                "command 47 is not the recorded operation 29 check")
-        for role in ("047.stdout", "047.stderr"):
+                and last["argv"][-1].endswith("/patches/39.patch"),
+                "command 59 is not the recorded operation 39 check")
+        for role in ("059.stdout", "059.stderr"):
             original = last["stdout" if role.endswith("stdout") else "stderr"]
             require(original["name"] == role and original["bytes"] == len(raw[role])
                     and original["sha256"] == identity(raw[role])["sha256"],
@@ -186,22 +186,22 @@ def main():
                 and prepared["producer"].get("tree") == TREE,
                 "failed source receipt identity mismatch")
         operations = prepared["operations"]
-        require(len(operations) == 29
+        require(len(operations) == 39
                 and all(r["completed"] is True for r in operations[:-1])
-                and operations[-1]["sequence"] == 29
+                and operations[-1]["sequence"] == 39
                 and operations[-1]["completed"] is False
                 and operations[-1]["input"]["sha256"] ==
-                    "a075b79368ba8489d4ecfacfc3849d73d444efde2162d81619e9d7c5e10c9fa1",
+                    "bf2494508449c3afc8ae014f86b446e00aa67ff2fc51e8a3b2b9eb03338a6f8b",
                 "failed operation differs")
         require(archive.read_bytes() == zipped and producer() == initial,
                 "diagnostic source or retained ZIP changed")
         require(all((report / role).read_bytes() == data for role, data in raw.items()),
                 "retained member changed")
         result.update({"diagnostic_completed": True, "selected_members": selections,
-                       "command_47": last, "operation_29": operations[-1],
+                       "command_59": last, "operation_39": operations[-1],
                        "source_error": prepared.get("error"),
-                       "stderr_utf8": raw["047.stderr"].decode("utf-8"),
-                       "stderr_base64": base64.b64encode(raw["047.stderr"]).decode("ascii")})
+                       "stderr_utf8": raw["059.stderr"].decode("utf-8"),
+                       "stderr_base64": base64.b64encode(raw["059.stderr"]).decode("ascii")})
     except Exception as error:
         result["error"] = type(error).__name__ + ": " + str(error)
         raise
