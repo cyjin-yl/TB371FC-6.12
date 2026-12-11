@@ -49,6 +49,12 @@ PID1 在任何 I2C 或 brightness 写入前检查专用 QEMU DT 身份与内核 
 每次完整 `/proc/interrupts` 读取同时记录三个 child；目标须独立增加1，另外两者的逐 CPU
 向量保持。它使用独立 marker、1024行上限与 mode1 trace 合同，保留旧 single ADC 的
 512行预算及 mode0/mode1 验收，不增加 DT 通道或执行额外两次 single 请求。
+第七个 `build --adc5-28-multi-events` profile 使用独立 DT 身份，观察 28 个 IIO
+input 名称及 label metadata，并在同一 trace 核对主线 probe 的 3/4/3 次版本读取，见
+[28 通道 metadata 与六 reference consumer](README-mm8013-ktz-pdc-llcc-adc5-28-consumer.md)。
+它继续只请求原来的六次 reference 转换；新增 11 个声明不获得模拟量或真机校准资格。
+原来的四个 [static-only 声明入口](README.adc5-dt-declarations.md) 文件保持原字节，
+其 DT 仍被 runtime helper 拒绝，不能与第七个 profile 的专用 DT 身份互换。
 
 ## 可复现构建
 

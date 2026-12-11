@@ -35,8 +35,14 @@ typedef unsigned long usize;
 #ifndef CONSUMER_ADC5_MULTI_EVENTS
 #define CONSUMER_ADC5_MULTI_EVENTS 0
 #endif
+#ifndef CONSUMER_ADC5_28_INVENTORY
+#define CONSUMER_ADC5_28_INVENTORY 0
+#endif
 #if CONSUMER_ADC5_EVENTS && CONSUMER_ADC5_MULTI_EVENTS
 #error "ADC5 single and multi consumers are mutually exclusive"
+#endif
+#if CONSUMER_ADC5_28_INVENTORY && !CONSUMER_ADC5_MULTI_EVENTS
+#error "ADC5 28-channel inventory requires the six-reference multi consumer"
 #endif
 
 struct timespec { long sec, nsec; };
@@ -1021,6 +1027,135 @@ static long adc5_multi_find_iio(struct adc5_identity ids[ADC5_MULTI_ENDPOINTS])
 	return 1;
 }
 
+#if CONSUMER_ADC5_28_INVENTORY
+/* Linux 6.12.114 ADC5 type plus explicit DT label determines these names.
+ * Directory enumeration and the generic IIO label getter do not read_raw.
+ * Only adc5_multi_convert() below opens a processed input, for ref0/ref1.
+ */
+struct adc5_inventory_channel {
+	unsigned sid, selector;
+	const char *type, *label;
+};
+static const struct adc5_inventory_channel adc5_inventory_channels[] = {
+	{ 0, 0x00, "voltage", "ref_gnd" },
+	{ 0, 0x01, "voltage", "vref_1p25" },
+	{ 0, 0x06, "temp", "die_temp" },
+	{ 0, 0x4c, "temp", "xo_therm" },
+	{ 0, 0x4d, "temp", "skin_therm" },
+	{ 0, 0x4e, "temp", "pa_therm1" },
+	{ 0, 0x83, "voltage", "vph_pwr" },
+	{ 0, 0x85, "voltage", "vcoin" },
+	{ 2, 0x00, "voltage", "ref_gnd" },
+	{ 2, 0x01, "voltage", "vref_1p25" },
+	{ 2, 0x06, "temp", "die_temp" },
+	{ 2, 0x07, "voltage", "usb_in_i_uv" },
+	{ 2, 0x08, "voltage", "usb_in_v_div_16" },
+	{ 2, 0x09, "temp", "chg_temp" },
+	{ 2, 0x0e, "temp", "smb1390_therm" },
+	{ 2, 0x1e, "voltage", "chg_mid" },
+	{ 2, 0x4b, "temp", "bat_id" },
+	{ 2, 0x4e, "temp", "smb1355_therm" },
+	{ 2, 0x4f, "temp", "conn_therm" },
+	{ 2, 0x83, "voltage", "vph_pwr" },
+	{ 2, 0x99, "voltage", "chg_sbux" },
+	{ 4, 0x00, "voltage", "ref_gnd" },
+	{ 4, 0x01, "voltage", "vref_1p25" },
+	{ 4, 0x06, "temp", "die_temp" },
+	{ 4, 0x4d, "temp", "camera_flash_therm" },
+	{ 4, 0x4e, "temp", "skin_msm_therm" },
+	{ 4, 0x4f, "temp", "pa_therm2" },
+	{ 4, 0x83, "voltage", "vph_pwr" },
+};
+_Static_assert(sizeof(adc5_inventory_channels) / sizeof(adc5_inventory_channels[0]) == 28,
+	       "exact ADC5 declaration inventory");
+
+static int adc5_inventory_name(char name[96], const struct adc5_inventory_channel *channel,
+			       int label)
+{
+	const char *parts[] = { "in_", channel->type, "_", channel->label,
+			       label ? "_label" : "_input" };
+	usize at = 0;
+	for (unsigned i = 0; i < 5; i++) {
+		usize n = length(parts[i]);
+		if (n >= 96 - at) return 0;
+		for (usize j = 0; j < n; j++) name[at++] = parts[i][j];
+	}
+	name[at] = 0;
+	return 1;
+}
+
+static int adc5_inventory_suffix(const char *name, const char *suffix)
+{
+	usize n = length(name), s = length(suffix);
+	return n >= s && equal(name + n - s, suffix);
+}
+
+static void adc5_inventory_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_ADC5_28_INVENTORY_V1 record=");
+	adc5_append(record);
+}
+
+static long adc5_observe_inventory(const struct adc5_identity *id, unsigned sid)
+{
+	struct adc5_directory dir;
+	long rc = adc5_dir_open(&dir, id->path);
+	long closed;
+	if (rc < 0) return rc;
+	char entry[256], attribute[96];
+	u32 wanted = 0, input_seen = 0, label_seen = 0;
+	unsigned input_count = 0, label_count = 0;
+	for (unsigned i = 0; i < 28; i++)
+		if (adc5_inventory_channels[i].sid == sid) wanted |= 1U << i;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (!adc5_prefix(entry, "in_")) continue;
+		int is_label = adc5_inventory_suffix(entry, "_label");
+		if (!is_label && !adc5_inventory_suffix(entry, "_input")) continue;
+		unsigned i = 0;
+		for (; i < 28; i++) {
+			const struct adc5_inventory_channel *channel = &adc5_inventory_channels[i];
+			if (channel->sid != sid) continue;
+			if (!adc5_inventory_name(attribute, channel, is_label)) { rc = -7; goto done; }
+			if (equal(entry, attribute)) break;
+		}
+		if (i == 28) { rc = -22; break; }
+		u32 *seen = is_label ? &label_seen : &input_seen;
+		if (*seen & (1U << i)) { rc = -17; break; }
+		*seen |= 1U << i;
+		if (is_label) label_count++; else input_count++;
+	}
+done:
+	closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	if (!wanted || input_seen != wanted || label_seen != wanted) return -2;
+	for (unsigned i = 0; i < 28; i++) {
+		const struct adc5_inventory_channel *channel = &adc5_inventory_channels[i];
+		if (channel->sid != sid) continue;
+		char input[96], path[ADC5_PATH_CAP], value[64];
+		if (!adc5_inventory_name(attribute, channel, 1) ||
+		    !adc5_inventory_name(input, channel, 0) || !adc5_path(path, id->path, attribute)) return -7;
+		/* attribute is always the label name; input is emitted but never opened. */
+		rc = adc5_read_all(path, value, sizeof(value));
+		if (rc <= 0) return rc < 0 ? rc : -22;
+		usize expected = length(channel->label);
+		if ((usize)rc != expected + 1 || value[rc - 1] != '\n') return -22;
+		value[rc - 1] = 0;
+		if (!equal(value, channel->label)) return -22;
+		adc5_inventory_begin("channel");
+		adc5_integer("sid", sid); adc5_integer("selector", channel->selector);
+		adc5_field("iio", id->entry); adc5_field("type", channel->type);
+		adc5_field("input", input); adc5_field("label_attribute", attribute);
+		adc5_field("label", value); adc5_end();
+	}
+	adc5_inventory_begin("endpoint"); adc5_integer("sid", sid);
+	adc5_field("iio", id->entry); adc5_integer("inputs", input_count);
+	adc5_integer("labels", label_count); adc5_end();
+	return input_count;
+}
+#endif
+
 static int adc5_multi_irq_row(const char *p, const char *end,
 			     struct adc5_multi_snapshot *snapshot, unsigned *found)
 {
@@ -1204,6 +1339,9 @@ static void observe_adc5_multi_events(void)
 	const char *attribute_steps[] = {"sid0-reference-attributes", "sid2-reference-attributes", "sid4-reference-attributes"};
 	const char *irq_steps[] = {"sid0-irq-identity", "sid2-irq-identity", "sid4-irq-identity"};
 	long rc = 0;
+#if CONSUMER_ADC5_28_INVENTORY
+	unsigned inventory_channels = 0;
+#endif
 	for (unsigned attempt = 0; attempt < 300; attempt++) {
 		rc = adc5_multi_find_iio(ids);
 		if (rc < 0) adc5_abort("iio-discovery", rc);
@@ -1226,7 +1364,18 @@ static void observe_adc5_multi_events(void)
 		adc5_multi_metadata(endpoint, "ref1-attribute", adc5_attrs[1]);
 		adc5_multi_metadata(endpoint, "ref0-label", "ref_gnd");
 		adc5_multi_metadata(endpoint, "ref1-label", "vref_1p25");
+#if CONSUMER_ADC5_28_INVENTORY
+		long count = adc5_observe_inventory(id, adc5_multi_endpoints[endpoint].sid);
+		if (count < 0) adc5_abort("28-channel-inventory", count);
+		inventory_channels += (unsigned)count;
+#endif
 	}
+#if CONSUMER_ADC5_28_INVENTORY
+	if (inventory_channels != 28) adc5_abort("28-channel-count", -22);
+	adc5_inventory_begin("complete"); adc5_integer("endpoints", 3);
+	adc5_integer("channels", inventory_channels); adc5_integer("label_reads", inventory_channels);
+	adc5_integer("added_input_reads", 0); adc5_end();
+#endif
 	adc5_multi_read_irq(&adc5_multi_snapshots[0]);
 	adc5_multi_emit_irq(0, "baseline", 0, &adc5_multi_snapshots[0]);
 	for (unsigned endpoint = 0; endpoint < ADC5_MULTI_ENDPOINTS; endpoint++) {
