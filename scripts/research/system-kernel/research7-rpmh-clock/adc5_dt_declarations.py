@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Compile/check only the opt-in ADC5 declaration DT, never a guest or init.
+
+The fixed 17-channel multi-consumer DT is an immutable comparison input.  This
+entry point does not add a runtime profile or relax mm8013_ktz_consumer.py.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shlex
+import shutil
+import struct
+import subprocess
+import time
+
+import mm8013_ktz_consumer as consumer
+
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[3]
+DTS = "sm8250-lenovo-tb371fc-adc5-28-declarations-qemu-6.12.dts"
+BASE_COMMIT = "2c97c9b8cecd6f6336539e0fc9005ffdf65711eb"
+BASE_TREE = "3eccc343fc9b50001f2f9b20593a25ca068fd072"
+BASE_DTB_SHA256 = "75bb32c27841d674155e93b230e97001ea0ee8ef94ca9ce4c7fe418a32c384fd"
+BASE_DTB_BYTES = 138529
+ADC5_BINDING_HEADER_SHA256 = "de30a5f7f117824e1fc290c4b140f7ca36cbaea1b2bbb20eefd8bb5bd68846ed"
+DTB_LIMIT = 2 * 1024 * 1024
+OLD_CHANNELS = {
+    0: (0, 1, 6, 0x4c, 0x4d, 0x4e),
+    2: (0, 1, 6, 9, 0x4f),
+    4: (0, 1, 6, 0x4d, 0x4e, 0x4f),
+}
+# Exact stock-declared properties, not inferred hardware values or samples.
+# SID, selector, label, prescaling, optional settle, ratiometric presence.
+ADDITIONS = (
+    (0, 0x83, "vph_pwr", (1, 3), None, False),
+    (0, 0x85, "vcoin", (1, 3), None, False),
+    (2, 0x07, "usb_in_i_uv", (1, 1), None, False),
+    (2, 0x08, "usb_in_v_div_16", (1, 16), None, False),
+    (2, 0x0e, "smb1390_therm", (1, 1), 200, False),
+    (2, 0x1e, "chg_mid", (1, 6), None, False),
+    (2, 0x4b, "bat_id", (1, 1), 200, True),
+    (2, 0x4e, "smb1355_therm", (1, 1), 200, True),
+    (2, 0x83, "vph_pwr", (1, 3), None, False),
+    (2, 0x99, "chg_sbux", (1, 3), None, False),
+    (4, 0x83, "vph_pwr", (1, 3), None, False),
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def cells(*values):
+    return struct.pack(">" + "I" * len(values), *values)
+
+
+def adc_path(sid):
+    return f"/soc@0/spmi@c440000/pmic@{sid:x}/adc@3100"
+
+
+def added_nodes():
+    result = {}
+    for sid, channel, label, prescale, settle, ratiometric in ADDITIONS:
+        props = {"reg": cells(channel), "label": label.encode("ascii") + b"\0",
+                 "qcom,pre-scaling": cells(*prescale)}
+        if settle is not None:
+            props["qcom,hw-settle-time"] = cells(settle)
+        if ratiometric:
+            props["qcom,ratiometric"] = b""
+        result[f"{adc_path(sid)}/channel@{channel:x}"] = props
+    return result
+
+
+def identity_bytes(data):
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def identity(path):
+    return {"path": str(path), **identity_bytes(Path(path).read_bytes())}
+
+
+def properties_json(props):
+    return {key: {"hex": raw.hex(), **identity_bytes(raw)}
+            for key, raw in sorted(props.items())}
+
+
+def inventory(nodes):
+    result = {}
+    for sid in OLD_CHANNELS:
+        parent = adc_path(sid)
+        require(parent in nodes, f"missing ADC controller for SID{sid}")
+        children = {path: props for path, props in nodes.items()
+                    if path.rsplit("/", 1)[0] == parent}
+        selectors = []
+        for path, props in children.items():
+            require(len(props.get("reg", b"")) == 4, f"invalid channel reg: {path}")
+            value = struct.unpack(">I", props["reg"])[0]
+            require(path == f"{parent}/channel@{value:x}", f"channel name/reg differs: {path}")
+            selectors.append(value)
+        require(len(selectors) == len(set(selectors)), f"repeated channel selector for SID{sid}")
+        result[sid] = sorted(selectors)
+    return result
+
+
+def check_nodes(before, after):
+    """Compare the entire tree; there are no ignored nodes or properties."""
+    require(inventory(before) == {sid: list(values) for sid, values in OLD_CHANNELS.items()},
+            "baseline is not the exact 17-channel inventory")
+    expected = added_nodes()
+    require(not (before.keys() & expected.keys()), "new declaration already exists in baseline")
+    require(after.keys() == before.keys() | expected.keys(), "DT node inventory delta is not exactly eleven")
+    for path, props in before.items():
+        require(after[path] == props, f"existing DT properties changed: {path}")
+    for path, props in expected.items():
+        require(after[path] == props, f"new declaration properties differ: {path}")
+    counts = {sid: len(channels) for sid, channels in inventory(after).items()}
+    require(counts == {0: 8, 2: 13, 4: 7}, "28-channel inventory differs")
+    return {
+        "schema": "tb371fc-adc5-28-declarations-static-contract-v1",
+        "declarations_only": True,
+        "base_source_commit": BASE_COMMIT,
+        "base_source_tree": BASE_TREE,
+        "before_node_count": len(before), "after_node_count": len(after),
+        "added_nodes": {path: properties_json(props) for path, props in sorted(expected.items())},
+        "removed_nodes": [], "changed_existing_properties": [],
+        "channel_counts_by_sid": counts,
+        "existing_17_channels": {
+            f"{adc_path(sid)}/channel@{channel:x}": properties_json(before[f"{adc_path(sid)}/channel@{channel:x}"])
+            for sid, channels in OLD_CHANNELS.items() for channel in channels
+        },
+        "all_existing_properties_and_phandles_unchanged": True,
+        "inherited_runtime_profile": "mm8013-ktz-pdc-llcc-adc5-multi-events-v1",
+        "runtime_profile_added": False,
+        "runtime_helper_must_reject_this_dtb": True,
+        "runtime_qualified": False, "physical_samples_or_calibration_verified": False,
+        "physical_supply_irq_or_timing_verified": False,
+    }
+
+
+class _ImmutableDtb:
+    """Reuse the existing FDT reader against the same bytes used for its hash."""
+    def __init__(self, data):
+        self.data = data
+
+    def read_bytes(self):
+        return self.data
+
+
+def read_snapshot(path, *, baseline=False):
+    with Path(path).open("rb") as stream:
+        data = stream.read(DTB_LIMIT + 1)
+    require(len(data) <= DTB_LIMIT, "DTB exceeds the bounded static input size")
+    ident = identity_bytes(data)
+    if baseline:
+        require(ident == {"bytes": BASE_DTB_BYTES, "sha256": BASE_DTB_SHA256},
+                "baseline DTB identity differs from the frozen multi input")
+    nodes, _ = consumer.read_dtb(_ImmutableDtb(data))
+    return nodes, ident
+
+
+def check_files(baseline, candidate):
+    before, base_identity = read_snapshot(baseline, baseline=True)
+    after, candidate_identity = read_snapshot(candidate)
+    return {**check_nodes(before, after), "baseline_dtb": base_identity,
+            "declaration_dtb": candidate_identity}
+
+
+def build(args):
+    # Check before creating anything, and never rebuild the comparison profile.
+    before, baseline_identity = read_snapshot(args.baseline_dtb, baseline=True)
+    source = args.linux_source.resolve()
+    header = source / "include/dt-bindings/iio/qcom,spmi-vadc.h"
+    require(identity(header)["sha256"] == ADC5_BINDING_HEADER_SHA256,
+            "ADC channel header differs from Linux v6.12.114")
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    record = {"schema": "tb371fc-adc5-28-declarations-build-v1", "declarations_only": True,
+              "build_completed": False, "guest_started": False, "runtime_qualified": False,
+              "kernel_init_or_modules_built": False, "old_profiles_rebuilt": False,
+              "baseline_dtb": {"path": str(args.baseline_dtb.resolve()), **baseline_identity},
+              "static_builder": identity(Path(__file__).resolve()),
+              "existing_consumer_helper": identity(HERE / "mm8013_ktz_consumer.py"),
+              "tools": {"cpp": identity(Path(shutil.which(str(args.cpp)) or args.cpp).resolve()),
+                        "dtc": identity(args.dtc.resolve())}, "commands": []}
+
+    def run(name, command):
+        command = [str(arg) for arg in command]
+        log = out / f"{name}.log"
+        started = time.monotonic()
+        with log.open("x") as stream:
+            result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+        record["commands"].append({"name": name, "argv": command, "exit_code": result.returncode,
+                                   "elapsed_seconds": round(time.monotonic() - started, 6),
+                                   "log": identity(log)})
+        require(result.returncode == 0, f"{name} failed; see {log}")
+
+    try:
+        overlay = out / "overlay"
+        overlay.mkdir()
+        originals = sorted((REPO / "mainline-port/arch/arm64/boot/dts/qcom").glob("sm8250-lenovo-tb371fc*.dts"))
+        record["copied_dts_sources"] = [identity(path) for path in originals]
+        for path in originals:
+            shutil.copyfile(path, overlay / path.name)
+        consumer.normalize_overlay(overlay)
+        run("preprocess-dtb", [args.cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
+                               "-MD", "-MF", out / "declarations.d",
+                               "-I" + str(source / "scripts/dtc/include-prefixes"),
+                               "-I" + str(source / "include"),
+                               "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
+                               overlay / DTS, "-o", out / "declarations.dts.pp"])
+        dependencies = (out / "declarations.d").read_text().replace("\\\n", " ")
+        require(":" in dependencies, "missing CPP dependency target")
+        record["preprocessor_dependencies"] = [identity(Path(path))
+                                                for path in shlex.split(dependencies.split(":", 1)[1])]
+        run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o",
+                            out / "declarations.dtb", out / "declarations.dts.pp"])
+        after, new_identity = read_snapshot(out / "declarations.dtb")
+        record["dt_contract"] = {**check_nodes(before, after), "baseline_dtb": baseline_identity,
+                                 "declaration_dtb": new_identity}
+        record["declaration_dtb"] = {"path": str(out / "declarations.dtb"), **new_identity}
+        record["build_completed"] = True
+    except Exception as exc:
+        record["error"] = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        with (out / "build.json").open("x") as stream:
+            json.dump(record, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+    print(json.dumps({"build_completed": True, "declarations_only": True,
+                      "runtime_qualified": False, "output": str(out)}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build_parser = commands.add_parser("build", help="compile only the new declaration DT")
+    build_parser.add_argument("--linux-source", type=Path, required=True)
+    build_parser.add_argument("--dtc", type=Path, required=True)
+    build_parser.add_argument("--cpp", default="cpp")
+    build_parser.add_argument("--baseline-dtb", type=Path, required=True)
+    build_parser.add_argument("--output", type=Path, required=True)
+    check_parser = commands.add_parser("check", help="compare an already compiled DT to the frozen baseline")
+    check_parser.add_argument("--baseline-dtb", type=Path, required=True)
+    check_parser.add_argument("--dtb", type=Path, required=True)
+    check_parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "build":
+        build(args)
+    else:
+        result = check_files(args.baseline_dtb, args.dtb)
+        with args.output.open("x") as stream:
+            json.dump(result, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+        print(json.dumps({"static_contract_passed": True, "runtime_qualified": False,
+                          "output": str(args.output)}))
+
+
+if __name__ == "__main__":
+    main()
