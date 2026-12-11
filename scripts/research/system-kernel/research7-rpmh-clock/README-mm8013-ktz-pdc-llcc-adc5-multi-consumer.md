@@ -122,6 +122,19 @@ step=NAME actual=N expected=N
 quiet、六组 value/IRQ delta/peer quiet、final quiet、complete，共30项。
 这30项是新增合同计数，不能并入或改写原184/159/25统计。
 
+### 格式拒绝时的有限诊断
+
+multi serial 解析器仍拒绝不符合既有完整格式的记录。顶层格式兜底分支的错误字符串
+附带固定 `stage=top-level`、从 1 开始的 LF 物理行号、从 0 开始的 multi 记录序号、
+marker 后完整 UTF-8 payload 的字节数与 SHA256，以及固定 allowlist 中的 `kind`。
+payload 摘要不包含行结束符。诊断只使用本次解析的同一份 immutable serial 内容，
+不输出原始记录、路径或未知类型 token；在既有文件和记录预算内，完整错误不超过
+240 字符。其他拒绝分支及全部成功解析结果保持原样。
+
+这些字段用于定位被拒文本，不能证明硬件、IRQ、console 交错或 guest 写入故障。
+最后一个 `complete` 标记也不能替代完整解析和同轮 trace 验收。诊断不修改 C、DTS、
+转换序列或模型行为，17 通道 multi profile 与 28 通道库存 profile 仍分别选择。
+
 ## 六次目标转换的完整事件链
 
 [固定 ADC5 模型](https://github.com/cyjin-yl/qemu-tb371fc/blob/dadda4c80b13bb756b0bdb84b96dc771c70e44f5/tb371fc/docs/spmi-adc5-reference.md)

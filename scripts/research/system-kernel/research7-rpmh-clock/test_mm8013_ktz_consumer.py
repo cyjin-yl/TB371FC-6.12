@@ -3,6 +3,7 @@
 """Negative acceptance tests; generated marker strings are not guest evidence."""
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import os
@@ -1230,6 +1231,80 @@ int main(void)
         for value in variants:
             with self.subTest(nodes=value), self.assertRaises(ValueError):
                 consumer.pdc_comparison_nodes(value, before, strings)
+
+    def _adc5_multi_rejection_fields(self, text):
+        with self.assertRaises(ValueError) as caught:
+            consumer.validate_adc5_multi_log(text)
+        message = str(caught.exception)
+        self.assertLessEqual(len(message), 240)
+        self.assertTrue(message.isascii())
+        match = re.fullmatch(
+            r"malformed or failing multi ADC5 record; stage=top-level "
+            r"physical_line=(\d+) record_index=(\d+) bytes=(\d+) "
+            r"sha256=([0-9a-f]{64}) kind=([a-z-]+)", message)
+        self.assertIsNotNone(match, message)
+        line, index, size, digest, kind = match.groups()
+        return {"physical_line": int(line), "record_index": int(index),
+                "bytes": int(size), "sha256": digest, "kind": kind}, message
+
+    def test_adc5_multi_rejection_diagnostic_locates_same_payload(self):
+        marker = consumer.ADC5_MULTI_MARKER
+        rows = self._adc5_multi_serial().splitlines()
+        at = next(i for i, row in enumerate(rows) if marker + "record=snapshot id=0 " in row)
+        payload = "record=snapshot"
+        prefix = ["ordinary kernel fixture", "another non-record line"]
+        text = "\n".join(prefix + rows[:at] + [marker + payload] + rows[at + 1:]) + "\n"
+        fields, _ = self._adc5_multi_rejection_fields(text)
+        self.assertEqual(fields, {
+            "physical_line": len(prefix) + at + 1,
+            "record_index": sum("TB371FC_ADC5_MULTI_EVENTS_V1" in row for row in rows[:at]),
+            "bytes": len(payload.encode()), "sha256": hashlib.sha256(payload.encode()).hexdigest(),
+            "kind": "snapshot"})
+
+    def test_adc5_multi_rejection_physical_lines_count_lf_not_other_separators(self):
+        marker = consumer.ADC5_MULTI_MARKER
+        payload = "record=value"
+        text = ("ordinary line\n" + marker + "step=sid0-iio-identity actual=1 expected=1\r\n"
+                "kernel fragment\u2028same physical line\rmore text\n" +
+                "ignored prefix " + marker + payload + "\n")
+        fields, _ = self._adc5_multi_rejection_fields(text)
+        self.assertEqual((fields["physical_line"], fields["record_index"], fields["kind"]), (4, 1, "value"))
+        self.assertEqual(fields["sha256"], hashlib.sha256(payload.encode()).hexdigest())
+
+    def test_adc5_multi_rejection_kind_is_allowlisted(self):
+        cases = [("record=" + kind, kind) for kind in
+                 ("metadata", "conversion-begin", "value", "snapshot", "irq", "irq-cpu", "error")]
+        cases += [("step=complete", "step"), ("FAIL", "fail"),
+                  ("record=private-fixture-kind value=/private/fixture-only", "other")]
+        for payload, kind in cases:
+            with self.subTest(kind=kind):
+                fields, message = self._adc5_multi_rejection_fields(consumer.ADC5_MULTI_MARKER + payload + "\n")
+                self.assertEqual((fields["physical_line"], fields["record_index"], fields["kind"]), (1, 0, kind))
+                self.assertEqual(fields["sha256"], hashlib.sha256(payload.encode()).hexdigest())
+                self.assertNotIn("private-fixture-kind", message)
+                self.assertNotIn("/private/fixture-only", message)
+
+    def test_adc5_multi_rejection_hashes_utf8_without_disclosing_payload(self):
+        prefix = "record=private-fixture-kind "
+        payload = prefix + "\u6e29" * (1024 - len(prefix))
+        fields, message = self._adc5_multi_rejection_fields(consumer.ADC5_MULTI_MARKER + payload + "\n")
+        self.assertEqual(fields["bytes"], len(payload.encode("utf-8")))
+        self.assertEqual(fields["sha256"], hashlib.sha256(payload.encode("utf-8")).hexdigest())
+        self.assertEqual(fields["kind"], "other")
+        self.assertNotIn("private-fixture-kind", message)
+        self.assertNotIn("\u6e29", message)
+
+    def test_adc5_multi_rejection_diagnostic_is_not_used_on_success(self):
+        with mock.patch.object(consumer, "adc5_multi_record_error", side_effect=AssertionError("diagnostic on success")):
+            result = consumer.validate_adc5_multi_log(self._adc5_multi_serial())
+        self.assertEqual((result["checks"], result["metadata_records"], result["serial_records"]), (30, 30, 828))
+        self.assertEqual((len(result["irq_snapshots"]), len(result["conversions"])), (27, 6))
+
+    def test_adc5_multi_rejection_diagnostic_does_not_replace_nested_error(self):
+        serial = self._adc5_multi_serial().replace("record=irq snapshot=0 ", "record=other snapshot=0 ", 1)
+        with mock.patch.object(consumer, "adc5_multi_record_error", side_effect=AssertionError("wrong rejection point")):
+            with self.assertRaisesRegex(ValueError, "multi ADC5 child IRQ row has a different record type"):
+                consumer.validate_adc5_multi_log(serial)
 
     def _adc5_multi_serial(self, *, delta_overrides=None, deliveries=(3, 4, 6, 1, 2, 7)):
         # Entirely authored text: no guest, IIO getter or interrupt is executed.
