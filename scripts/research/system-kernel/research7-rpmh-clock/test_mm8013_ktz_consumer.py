@@ -161,9 +161,12 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         self.assertEqual(shrunk.exception.errno, errno.EPERM)
         # Growth beyond the current length: the F_SEAL_GROW promise.  It fails on
         # its own, so losing the seal cannot be hidden by the write path still
-        # being closed.  Both a one-byte growth and a much larger offset are
-        # tried, because a grown but still-zero-filled tail is still a change.
-        for grown in (len(before) + 1, 4096):
+        # being closed.  Both targets must be strictly larger than the object:
+        # ftruncate to the current length is not a growth, so a fixed 4096 target
+        # would silently succeed (and leave the bytes unchanged) for a legal 4 KiB
+        # DTB and turn a valid object into a spurious failure.
+        for grown in (len(before) + 1, max(len(before) + 1, 4097)):
+            self.assertGreater(grown, len(before))
             with self.subTest(grown=grown):
                 with self.assertRaises(OSError) as caught:
                     os.ftruncate(fd, grown)
@@ -305,6 +308,32 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             finally:
                 for item in snapshots.values():
                     os.close(item["fd"])
+
+    def test_sealed_growth_targets_stay_strictly_above_a_4k_object(self):
+        # A legal 4 KiB artifact must not be misjudged: a growth target equal to
+        # the current length is not a growth, so ftruncate to it succeeds and
+        # leaves the bytes unchanged.  Both growth targets must be strictly
+        # larger than the object.
+        for size in (1, 4095, 4096, 4097, 8192):
+            with self.subTest(size=size):
+                content = bytes((index * 7 + 3) & 0xff for index in range(size))
+                fd, seals = consumer.sealed_memfd(f"boundary-{size}", content)
+                try:
+                    self.assertEqual(tuple(seals), EXPECTED_SEAL_LABELS)
+                    self.assertEqual(fcntl.fcntl(fd, fcntl.F_GET_SEALS), EXPECTED_SEAL_MASK)
+                    before = os.pread(fd, os.fstat(fd).st_size, 0)
+                    self.assertEqual(before, content)
+                    for grown in (len(before) + 1, max(len(before) + 1, 4097)):
+                        self.assertGreater(grown, len(before))
+                        with self.subTest(grown=grown):
+                            with self.assertRaises(OSError) as caught:
+                                os.ftruncate(fd, grown)
+                            self.assertEqual(caught.exception.errno, errno.EPERM)
+                            # The refused growth must not have changed a byte.
+                            self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), before)
+                    self.assertEqual(consumer.fd_bytes(fd), before)
+                finally:
+                    os.close(fd)
 
     def test_qemu_and_launch_arguments_bind_to_sealed_memfds(self):
         with tempfile.TemporaryDirectory() as directory:
