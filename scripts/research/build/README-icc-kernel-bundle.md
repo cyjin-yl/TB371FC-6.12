@@ -127,6 +127,49 @@ In particular, its repository config-fragment patch is not applied to upstream
 source as though it were a kernel patch. This recipe extracts the complete,
 fixed IKCONFIG from the sealed R17 Image and qualifies its exact hash instead.
 
+### Explicit opt-in for the inherited early page-table pool
+
+Operation 6 inherits a 256-page embedded allocation pool from the historical
+vendor-kernel handoff work. The old operation 17 selected that pool using only
+the root compatible `lenovo,tb371fc`. A compatible identifies a board, not a
+particular kexec handoff. A QEMU consumer DT with that same compatible therefore
+also selected a finite pool that normal page-table construction can exhaust.
+
+Operation 17 now applies the recipe-owned
+`icc-bundle/0004-arm64-tb371fc-page-table-pool-opt-in.patch`.
+Default boot restores the exact upstream memblock allocation and failure check.
+The historical pool is selected only when both the root compatible matches
+and the explicit early parameter `tb371fc.early_pgtable_pool=1` is present.
+No parameter or `=0` keeps memblock; missing or malformed values clear the
+opt-in and return `-EINVAL`. Only the exact strings `0` and `1` are accepted.
+A nonmatching board or missing flattened DT continues to use memblock even
+with an opt-in. The consumer launcher does not enable this experimental option.
+
+The array remains ordinary BSS with its original 256-page limit and panic.
+Already used page-table pages are neither reset nor recycled. KPTI, rodata,
+mapping protections, memory size and timeouts are unchanged. For example, under
+4 KiB pages and page-granular direct mapping, a new PTE page covers 2 MiB, so an
+otherwise empty 1 GiB mapping needs 512 leaf PTE pages plus upper levels. This
+is a conditional capacity illustration, not a measurement of an artifact's
+exact config, allocation count or physical device state.
+
+Fixed upstream [`setup_arch()`](https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/kernel/setup.c)
+parses early parameters before `arm64_memblock_init()` and `paging_init()`.
+The [`mmu.c`](https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/mm/mmu.c)
+name `create_kpti_ng_temp_pgd` is an alias of the common locked mapping helper;
+that symbol in a stack alone does not establish a KPTI-specific allocation.
+The old
+[board-only scope patch](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch)
+and prior bundle identities remain historical inputs, not newly qualified runs.
+
+The ordinary host tests compile the allocator/parameter code extracted from
+the new patch with small memblock and FDT stubs. They check default/0/1 behavior,
+invalid-value clearing, board scope, retained pool use and both allocation
+failure paths. The existing source-only gate still applies all 41 operations
+to the fixed source and records the resulting target identities. A new normal
+bundle build and separately bound guest are needed to qualify the changed
+kernel; an earlier build or guest result is not transferred to it.
+
 ## Config and toolchain contract
 
 The source archive is the official linux-6.12.114.tar.xz, 148,721,296 bytes,

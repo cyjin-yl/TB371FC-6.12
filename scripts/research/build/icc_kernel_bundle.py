@@ -37,6 +37,8 @@ SOURCE_FILES = (
     "0002-misc-ctn730-wlc-wiring-context.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0003-drm-panel-nt36523-display-helper.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0004-arm64-tb371fc-page-table-pool-opt-in.patch",
 )
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192

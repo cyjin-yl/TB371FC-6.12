@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import struct
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -423,6 +424,162 @@ class BundleContractTests(unittest.TestCase):
         receipt = prepared / "prepared-source.json"
         bundle.write_json(receipt, value)
         return receipt, producer, value
+
+    def test_early_page_table_pool_recipe_uses_the_scoped_opt_in_patch(self):
+        op = self.recipe["operations"][16]
+        self.assertEqual((op["sequence"], op["op"], op["header_map"], op["exclude"]),
+                         (17, "patch", {}, []))
+        self.assertEqual(op["input"]["kind"], "recipe")
+        self.assertEqual(op["input"]["path"],
+                         "mainline-port/backports/linux-6.12/icc-bundle/"
+                         "0004-arm64-tb371fc-page-table-pool-opt-in.patch")
+        self.assertIn(op["input"]["path"], bundle.SOURCE_FILES)
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "page-table opt-in patch")
+        self.assertEqual(bundle.patch_paths(data), ["arch/arm64/mm/mmu.c"])
+
+    def test_early_page_table_pool_actual_c_selection_and_limits(self):
+        # Compile the new-image text of the actual allocator hunk. This checks
+        # production C with ordinary host memblock/FDT stubs, not a Python copy
+        # of its decision. No kernel, old failure, guest or device is executed.
+        op = self.recipe["operations"][16]
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "page-table opt-in patch")
+        blocks = []
+        for line in data.decode().splitlines():
+            if line.startswith("@@ "):
+                blocks.append([])
+            elif blocks and line.startswith((" ", "+")):
+                blocks[-1].append(line[1:])
+        self.assertEqual(len(blocks), 2)
+        production = "\n".join(blocks[1]) + "\n"
+        self.assertTrue(production.startswith("#define TB371FC_EARLY_PGTABLE_POOL_PAGES 256\n"))
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "allocator.c"
+            executable = Path(directory) / "allocator"
+            source.write_text(r"""
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <setjmp.h>
+typedef unsigned char u8;
+typedef unsigned long phys_addr_t;
+#define __init
+#define __initdata
+#define __aligned(n) __attribute__((aligned(n)))
+#define PAGE_SIZE 4096UL
+#define EINVAL 22
+#define MEMBLOCK_ALLOC_NOLEAKTRACE 0x7fffffffUL
+#define __pa_symbol(p) ((phys_addr_t)(uintptr_t)(p))
+#define early_param(name, function) static const char *registered_parameter = name
+static void *initial_boot_params = (void *)1;
+static bool fixture_compatible = true;
+static unsigned memblock_calls, compatible_calls;
+static phys_addr_t memblock_result = 0x80000000UL;
+static jmp_buf panic_target;
+static bool expect_panic;
+static const char *panic_message;
+static void panic(const char *message) __attribute__((noreturn));
+static void panic(const char *message)
+{
+	panic_message = message;
+	if (!expect_panic) {
+		fputs(message, stderr);
+		exit(70);
+	}
+	longjmp(panic_target, 1);
+}
+static phys_addr_t memblock_phys_alloc_range(phys_addr_t size,
+		phys_addr_t alignment, phys_addr_t minimum, phys_addr_t maximum)
+{
+	if (size != PAGE_SIZE || alignment != PAGE_SIZE || minimum != 0 ||
+	    maximum != MEMBLOCK_ALLOC_NOLEAKTRACE) exit(71);
+	memblock_calls++;
+	return memblock_result;
+}
+static unsigned long of_get_flat_dt_root(void) { return 0; }
+static int of_flat_dt_is_compatible(unsigned long root, const char *compatible)
+{
+	if (root != 0 || strcmp(compatible, "lenovo,tb371fc")) exit(72);
+	compatible_calls++;
+	return fixture_compatible;
+}
+""" + production + r"""
+
+#define CHECK(condition) do { if (!(condition)) { \
+	fprintf(stderr, "control-flow check failed at line %d\n", __LINE__); return 1; \
+} } while (0)
+int main(void)
+{
+	CHECK(!strcmp(registered_parameter, "tb371fc.early_pgtable_pool"));
+	CHECK(!tb371fc_early_pgtable_pool_enabled);
+	CHECK(early_pgtable_alloc(12) == memblock_result);
+	CHECK(memblock_calls == 1 && compatible_calls == 0);
+	CHECK(tb371fc_early_pgtable_pool_used == 0);
+	CHECK(tb371fc_early_pgtable_pool_setup("1") == 0);
+	CHECK(early_pgtable_alloc(12) == __pa_symbol(tb371fc_early_pgtable_pool));
+	CHECK(tb371fc_early_pgtable_pool_used == 1 && memblock_calls == 1);
+	CHECK(tb371fc_early_pgtable_pool_setup("0") == 0);
+	CHECK(early_pgtable_alloc(12) == memblock_result);
+	CHECK(tb371fc_early_pgtable_pool_used == 1 && memblock_calls == 2);
+	CHECK(tb371fc_early_pgtable_pool_setup("1") == 0);
+	fixture_compatible = false;
+	CHECK(early_pgtable_alloc(12) == memblock_result);
+	CHECK(tb371fc_early_pgtable_pool_used == 1 && memblock_calls == 3);
+	fixture_compatible = true;
+	initial_boot_params = NULL;
+	CHECK(early_pgtable_alloc(12) == memblock_result);
+	CHECK(tb371fc_early_pgtable_pool_used == 1 && memblock_calls == 4);
+	initial_boot_params = (void *)1;
+	char *invalid[] = {NULL, "", "true", "01", "2", "-1", "1x"};
+	for (unsigned i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+		CHECK(tb371fc_early_pgtable_pool_setup("1") == 0);
+		CHECK(tb371fc_early_pgtable_pool_setup(invalid[i]) == -EINVAL);
+		CHECK(!tb371fc_early_pgtable_pool_enabled);
+		CHECK(early_pgtable_alloc(12) == memblock_result);
+		CHECK(tb371fc_early_pgtable_pool_used == 1);
+	}
+	CHECK(tb371fc_early_pgtable_pool_setup("1") == 0);
+	unsigned prior_memblock_calls = memblock_calls;
+	CHECK(early_pgtable_alloc(12) ==
+	      __pa_symbol(tb371fc_early_pgtable_pool + PAGE_SIZE));
+	CHECK(tb371fc_early_pgtable_pool_used == 2);
+	for (unsigned i = 2; i < 256; i++)
+		CHECK(early_pgtable_alloc(12) ==
+		      __pa_symbol(tb371fc_early_pgtable_pool + i * PAGE_SIZE));
+	CHECK(tb371fc_early_pgtable_pool_used == 256);
+	expect_panic = true;
+	if (setjmp(panic_target) == 0) {
+		early_pgtable_alloc(12);
+		return 2;
+	}
+	expect_panic = false;
+	CHECK(!strcmp(panic_message, "TB371FC embedded early page-table pool exhausted\n"));
+	CHECK(tb371fc_early_pgtable_pool_used == 256 && memblock_calls == prior_memblock_calls);
+	CHECK(tb371fc_early_pgtable_pool_setup("0") == 0);
+	memblock_result = 0;
+	expect_panic = true;
+	if (setjmp(panic_target) == 0) {
+		early_pgtable_alloc(12);
+		return 3;
+	}
+	expect_panic = false;
+	CHECK(!strcmp(panic_message, "Failed to allocate page table page\n"));
+	CHECK(tb371fc_early_pgtable_pool_used == 256);
+	return 0;
+}
+""")
+            compiled = subprocess.run(
+                ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-unused-parameter", str(source), "-o", str(executable)],
+                capture_output=True, text=True, timeout=30, check=False)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr[:4096])
+            result = subprocess.run([str(executable)], capture_output=True, text=True,
+                                    timeout=5, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr[:4096])
 
     def test_fixed_base_order_and_three_explicit_mappings(self):
         self.assertEqual(self.recipe["source_commit"], bundle.BASE)

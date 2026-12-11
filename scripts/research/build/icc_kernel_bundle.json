@@ -562,11 +562,10 @@
     {
       "op": "patch",
       "input": {
-        "path": "mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch",
-        "kind": "git",
-        "git_blob_sha": "e39afc1e5741d30b968f53831ef50dadd4b0010a",
-        "bytes": 1947,
-        "sha256": "d47f00e8cb4c9d90f5d56a07a3e362cadddfbcfc8d2f802985b5abbba04ea8c5"
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0004-arm64-tb371fc-page-table-pool-opt-in.patch",
+        "kind": "recipe",
+        "bytes": 2933,
+        "sha256": "248fe75c1d40f7b64706eec30abe0f10c6ff1a645823ac4e2192bd42e85b3b6c"
       },
       "header_map": {},
       "exclude": [],
