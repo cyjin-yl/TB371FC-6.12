@@ -124,6 +124,41 @@ generic MMIO write trace 发生在 callback 之前，read trace 也没有 MemTxR
 trace 不是成功证明。资格必须与同一次 guest 的启动、PID1、全部旧观察、25 次读取、
 无 fault / model error、QEMU 正常退出及 immutable raw 保留检查合取。
 
+## 整记录输出与首次失败
+
+[首次实际运行48723260607](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48723260607)
+使用已通过42项器件合同的 QEMU9f8539a 和 Linux920e。QEMU 正常退出且内核/PID1
+可见，但 ADC5 向量解析失败，TSENS 验证尚未进入。原 serial746–748行中，
+regulator printk 将 snapshot3/SID2/CPU2 的 marker 切断。
+[只读原件检查](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48724818584)
+未重新执行 guest；[失败回执](https://github.com/cyjin-yl/qemu-tb371fc/pull/153#issuecomment-7611734766)
+保持失败，不拼接原串口为成功。
+
+旧 producer 已整行缓冲后写 TTY，仍会与内核 console 输出交错。本修正仅在
+`CONSUMER_TSENS_REFERENCE` 下把所有协议行交给 `/dev/kmsg`；旧七个 profile
+的 TTY 实现和 command 保留，严格 host parser 和硬件合同均不放宽。
+
+固定 Linux6.12.114 的
+[printk 实现](https://github.com/gregkh/linux/blob/v6.12.114/kernel/printk/printk.c)
+及 [/dev/kmsg ABI](https://github.com/gregkh/linux/blob/v6.12.114/Documentation/ABI/testing/dev-kmsg)
+确定这些边界：
+
+- 每条只含可打印 ASCII 与末尾 LF，最多960字节含LF，给1024字节内核记录上限、
+  NUL和console前缀留余量。原256/1024字节缓冲上限也保留，过长直接失败。
+- 每条只接受一次完整 write；只有 EINTR 可有界重试。部分/零写入和其他错误均失败，
+  不能把尾部当成另一条 kmsg。
+- 默认限流丢弃也可能返回全长，所以 command 显式设 `printk.devkmsg=on`。
+  PID1 只写打开设备，并核 `/proc/sys/kernel/printk_devkmsg` 完整值为 `on\n`，
+  否则在原 TTY 输出失败并关机。
+- 只在本 profile 去掉 `keep_bootcon`，让正式console注册后正常注销early console，
+  防止同UART重复输出。保留earlycon、日志级别和诊断标志；已打开的UART描述符保留，
+  避免额外关闭路径改变其激活状态。
+
+write全长只证明入口接受，不证明最终串口送达。完整serial、严格计数、MMIO、
+唯一正常关机尾部、前后身份仍须共同通过。新增普通fixture检查kernel时间前缀下的
+完整profile，并要求断裂marker、重复console记录继续拒绝。普通测试不替代修正后的
+新guest；这段说明不声称它已运行成功。
+
 ## 收据与旧 profile 边界
 
 新 serial marker 是 `TB371FC_TSENS_REFERENCE_V1`，严格顺序共 58 条：1 config、
@@ -142,8 +177,9 @@ LLCC、ADC multi、ADC28 probe 和 TSENS 必须共享同一 trace 身份；唯�
 不残留已通过的 domain。每次真实运行还必须固定源 commit/tree、helper/C/DTS 与
 输入、实际 ELF 前后身份及 guard；静态源 SHA 和普通测试不能代替这些实际记录。
 
-新 command 只在原 ADC28 command 上移除 `tsens_driver_init` 一项 blacklist，并增加
-四个显式 qcom-tsens24xx globals。其余 blacklist、纯 TCG、CPU SP、guard、stdio、
+新 command 在原 ADC28 command 上移除 `tsens_driver_init` 一项 blacklist，增加
+四个显式 qcom-tsens24xx globals，并仅为本 profile 移除 `keep_bootcon`、增加
+`printk.devkmsg=on`，采用下述整记录输出。其余 blacklist、纯 TCG、CPU SP、guard、stdio、
 无 host forwarding、PDC legacy reference 与 LLCC/ADC 合同保持。DT 和 kernel 不禁用
 thermal 工作线程，也不写 emul_temp。sealed Image 和 15 模块不重建。
 
