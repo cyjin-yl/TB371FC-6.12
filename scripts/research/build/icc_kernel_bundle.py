@@ -902,9 +902,10 @@ def build_binutils(recipe, archive, output, commands, compiler_prefix, original)
         selected[suffix] = row
     tooldir = install / rule["target"] / "bin"
     cc = [kbuild_tool_path(compiler), "-B" + kbuild_tool_path(tooldir) + "/"]
-    include = tooldir / "include"
-    require(not include.exists() and not include.is_symlink(),
-            "GCC -B prefix contains an include entry")
+    for entry in ("include", "include-fixed"):
+        path = tooldir / entry
+        require(not path.exists() and not path.is_symlink(),
+                "GCC -B prefix contains an " + entry + " entry")
     selected_cc1_path = commands.run([*cc, "-print-prog-name=cc1"]).decode().strip()
     selected_cc1 = selected_tool_identity(Path(selected_cc1_path), original_root)
     require(selected_cc1["resolved"] == cc1_before["resolved"],
@@ -931,13 +932,17 @@ def build_binutils(recipe, archive, output, commands, compiler_prefix, original)
               "selected_tools": selected, "gcc_resolved_subprograms": resolved_by_gcc,
               "gcc_unchanged": gcc_before, "cc1_unchanged": cc1_before,
               "gcc_resolved_cc1": selected_cc1,
-              "gcc_prefix_include": {"path": str(include), "absent": True},
+              "gcc_prefix": str(tooldir),
+              "gcc_prefix_include": {"path": str(tooldir / "include"), "absent": True},
+              "gcc_prefix_include_fixed": {"path": str(tooldir / "include-fixed"),
+                                           "absent": True},
               "cc_argv": cc, "kbuild_variables": variables}
     write_json(output / "diagnostics/binutils-toolchain.json", record)
     return variables, record
 
 
-def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutils_archive):
+def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutils_archive,
+                              commands):
     require(identity(archive) == tool_info["archive"], "GCC archive changed")
     require(identity(binutils_archive) == binutils_info["archive"], "binutils archive changed")
     for name in ("gcc_unchanged", "cc1_unchanged", "gcc_resolved_cc1"):
@@ -951,9 +956,22 @@ def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutil
     for name, expected in binutils_info["gcc_resolved_subprograms"].items():
         actual = selected_tool_identity(Path(expected["path"]), output / "binutils/install")
         require(actual == expected, "GCC-selected subprogram changed: " + name)
-    include = Path(binutils_info["gcc_prefix_include"]["path"])
-    require(not include.exists() and not include.is_symlink(),
-            "GCC -B prefix contains an include entry at final retention")
+    for key, entry in (("gcc_prefix_include", "include"),
+                       ("gcc_prefix_include_fixed", "include-fixed")):
+        path = Path(binutils_info[key]["path"])
+        require(not path.exists() and not path.is_symlink(),
+                "GCC -B prefix contains an " + entry + " entry at final retention")
+    # A cc1 planted into the -B prefix during the build would hijack compiler
+    # selection without changing any recorded tool path, so reject a prefix cc1
+    # entry and re-resolve cc1 through the actual Kbuild CC arguments.
+    prefix_cc1 = Path(binutils_info["gcc_prefix"]) / "cc1"
+    require(not prefix_cc1.exists() and not prefix_cc1.is_symlink(),
+            "GCC -B prefix contains a cc1 entry at final retention")
+    cc1_path = commands.run([*binutils_info["cc_argv"],
+                             "-print-prog-name=cc1"]).decode().strip()
+    cc1_retained = selected_tool_identity(Path(cc1_path), output / "toolchain")
+    require(cc1_retained == binutils_info["gcc_resolved_cc1"],
+            "GCC -B cc1 resolution changed at final retention")
 
 
 def qualify_modules(recipe, installed, public, scratch, commands, certificate):
@@ -1181,7 +1199,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         require(inventory(source) == full_before, "kernel source changed during build")
         require(identity(archive) == prepared["archive"], "kernel archive changed")
         verify_toolchain_retained(tool_info, binutils_info, output,
-                                  tool_archive, binutils_archive)
+                                  tool_archive, binutils_archive, commands)
         require(regular_bytes(image_path) == image
                 and regular_bytes(out / ".config") == configured
                 and regular_bytes(cert_path) == cert, "final build inputs changed")

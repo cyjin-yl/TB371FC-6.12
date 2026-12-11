@@ -261,7 +261,7 @@ class BundleContractTests(unittest.TestCase):
                          "53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29")
 
     def fake_binutils_build(self, root, wrong_subprogram=False, wrong_cc1=False,
-                           include_in_tooldir=False):
+                           include_in_tooldir=False, include_fixed_in_tooldir=False):
         """Ordinary fake host files/commands; no compiler or configure is executed."""
         recipe = copy.deepcopy(self.recipe)
         original_root = root / "toolchain"
@@ -302,6 +302,8 @@ class BundleContractTests(unittest.TestCase):
                     tooldir.mkdir(parents=True)
                     if include_in_tooldir:
                         (tooldir / "include").mkdir()
+                    if include_fixed_in_tooldir:
+                        (tooldir / "include-fixed").mkdir()
                     for suffix in ("as", "ld", "ar", "nm", "objcopy", "objdump", "readelf", "strip"):
                         path = install / "bin" / ("aarch64-linux-" + suffix)
                         path.write_bytes(("new " + suffix).encode())
@@ -319,6 +321,21 @@ class BundleContractTests(unittest.TestCase):
         variables, record = bundle.build_binutils(
             recipe, archive, root, commands, str(compiler)[:-3], original)
         return variables, record, commands, archive
+
+    @staticmethod
+    def retention_commands(cc1_path):
+        """Fake commands for verify_toolchain_retained; answers cc1 with a fixed path."""
+        class RetentionCommands:
+            def __init__(self):
+                self.calls = []
+
+            def run(self, argv, cwd=None, preview_stderr=False):
+                argv = [str(arg) for arg in argv]
+                self.calls.append(argv)
+                if argv[-1] == "-print-prog-name=cc1":
+                    return (str(cc1_path) + "\n").encode()
+                return b""
+        return RetentionCommands()
 
     def test_actual_gcc_subprogram_selection_and_kbuild_overrides(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -343,19 +360,77 @@ class BundleContractTests(unittest.TestCase):
             for key in ("resolved", "bytes", "sha256", "mode"):
                 self.assertEqual(record["gcc_resolved_cc1"][key], record["cc1_unchanged"][key])
             include = root / "binutils/install/aarch64-linux/bin/include"
+            include_fixed = root / "binutils/install/aarch64-linux/bin/include-fixed"
+            prefix = root / "binutils/install/aarch64-linux/bin"
+            self.assertEqual(record["gcc_prefix"], str(prefix))
             self.assertEqual(record["gcc_prefix_include"], {"path": str(include), "absent": True})
+            self.assertEqual(record["gcc_prefix_include_fixed"],
+                             {"path": str(include_fixed), "absent": True})
             original_archive = root / "gcc.tar.xz"
             original_archive.write_bytes(b"fixed GCC archive fixture")
             original = {"archive": bundle.identity(original_archive)}
-            bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+            retention = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                             retention)
+            self.assertIn([*record["cc_argv"], "-print-prog-name=cc1"], retention.calls)
             include.mkdir()
             with self.assertRaisesRegex(bundle.ContractError, "include entry at final retention"):
-                bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 self.retention_commands(record["gcc_resolved_cc1"]["path"]))
+            include.rmdir()
+            include_fixed.mkdir()
+            with self.assertRaisesRegex(bundle.ContractError,
+                                        "include-fixed entry at final retention"):
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 self.retention_commands(record["gcc_resolved_cc1"]["path"]))
         for options, message in (({"wrong_cc1": True}, "different cc1 path"),
-                                 ({"include_in_tooldir": True}, "prefix contains an include entry")):
+                                 ({"include_in_tooldir": True}, "prefix contains an include entry"),
+                                 ({"include_fixed_in_tooldir": True},
+                                  "prefix contains an include-fixed entry")):
             with self.subTest(options=options), tempfile.TemporaryDirectory() as directory:
                 with self.assertRaisesRegex(bundle.ContractError, message):
                     self.fake_binutils_build(Path(directory), **options)
+
+    def test_gcc_prefix_cc1_planted_at_retention_is_rejected(self):
+        for make_symlink in (False, True):
+            name = "symlink" if make_symlink else "regular file"
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                _, record, _, archive = self.fake_binutils_build(root)
+                original_archive = root / "gcc.tar.xz"
+                original_archive.write_bytes(b"fixed GCC archive fixture")
+                original = {"archive": bundle.identity(original_archive)}
+                retention = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 retention)
+                planted = root / "binutils/install/aarch64-linux/bin/cc1"
+                if make_symlink:
+                    planted.symlink_to(record["gcc_resolved_cc1"]["path"])
+                else:
+                    planted.write_bytes(b"planted cc1")
+                with self.assertRaisesRegex(bundle.ContractError,
+                                            "prefix contains a cc1 entry at final retention"):
+                    bundle.verify_toolchain_retained(original, record, root, original_archive,
+                                                     archive, retention)
+
+    def test_gcc_prefix_cc1_reresolution_must_match_recorded_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, record, _, archive = self.fake_binutils_build(root)
+            original_archive = root / "gcc.tar.xz"
+            original_archive.write_bytes(b"fixed GCC archive fixture")
+            original = {"archive": bundle.identity(original_archive)}
+            same = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive, same)
+            # Simulate -print-prog-name=cc1 resolving to a different cc1 at retention
+            # while every recorded tool path keeps its original bytes.
+            alternate = Path(record["gcc_resolved_cc1"]["path"]).parent / "cc1-reresolved"
+            alternate.write_bytes(b"different cc1 bytes at retention")
+            replaced = self.retention_commands(alternate)
+            with self.assertRaisesRegex(bundle.ContractError,
+                                        "cc1 resolution changed at final retention"):
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 replaced)
 
     def test_installed_binutils_does_not_qualify_old_gcc_assembler_selection(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -369,10 +444,13 @@ class BundleContractTests(unittest.TestCase):
             original_archive = root / "gcc.tar.xz"
             original_archive.write_bytes(b"fixed GCC archive fixture")
             original = {"archive": bundle.identity(original_archive)}
-            bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+            retention = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                             retention)
             Path(record["selected_tools"]["nm"]["path"]).write_bytes(b"different tool bytes")
             with self.assertRaises(bundle.ContractError):
-                bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 self.retention_commands(record["gcc_resolved_cc1"]["path"]))
 
     def test_binutils_failure_preview_is_audited_and_keeps_signature_build_private(self):
         data = b"normal binutils build error\n"
