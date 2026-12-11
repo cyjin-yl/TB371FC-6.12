@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Ordinary CPUFreq reference contract fixtures. Never a guest or device test."""
+import contextlib
 import copy
+import io
+import os
 import gzip
 import json
 from pathlib import Path
@@ -637,6 +640,230 @@ class CpufreqConsumerContractTests(unittest.TestCase):
         del modules["drm.ko"]
         with self.assertRaises(ValueError):
             consumer.replace_cpufreq_payloads(original, b"init", modules)
+
+
+def ufs_serial_fixture(failed=None):
+    # Ordinary synthetic sysfs/protocol fixture, independent of production constants.
+    hci = "/sys/devices/platform/soc@0/1d84000.ufshc"
+    scsi = hci + "/host0/target0:0:0/0:0:0:0"
+    rows = [
+        f"record=identity name=hci path={hci}",
+        f"record=identity name=block path={scsi}/block/sda",
+        f"record=identity name=scsi path={scsi}",
+        "record=identity name=iommu_group path=/sys/kernel/iommu_groups/7",
+    ]
+    checks = (("hci_bound", 1), ("phy_bound", 1), ("block_parent", 1), ("scsi_lun0", 1),
+              ("iommu_dma_strict", 1), ("block_open", 1), ("sector_bytes", 4096),
+              ("capacity_bytes", 67108864), ("direct_write_bytes", 32768),
+              ("flush_rc", 0), ("direct_read_equal", 1), ("close_rc", 0),
+              ("reopen_equal", 1), ("final_close_rc", 0))
+    for name, expected in checks:
+        actual = -5 if name == failed else expected
+        rows.append(f"record=check name={name} actual={actual} expected={expected}")
+    rows.append(f"record=result checks=14 failures={int(failed is not None)}")
+    return "".join("[   1.250000] TB371FC_UFS_REFERENCE_V1 " + row + "\n" for row in rows).encode()
+
+
+class UfsReferenceContractTests(unittest.TestCase):
+    def config(self):
+        return b"\n".join((
+            b"CONFIG_SCSI=y", b"CONFIG_BLK_DEV_SD=y", b"CONFIG_SCSI_UFSHCD=y",
+            b"CONFIG_SCSI_UFSHCD_PLATFORM=y", b"CONFIG_SCSI_UFS_QCOM=y",
+            b"CONFIG_PHY_QCOM_QMP=y", b"CONFIG_PHY_QCOM_QMP_UFS=y",
+            b"CONFIG_ARM_SMMU=y", b"CONFIG_IOMMU_DEFAULT_DMA_STRICT=y")) + b"\n"
+
+    def test_build_run_opt_in_must_match_and_is_cpu_profile_only(self):
+        self.assertIsNone(consumer.bind_ufs_reference_configuration(False, consumer.PROFILE, {}))
+        config = consumer.ufs_reference_configuration(True, consumer.CPUFREQ_PROFILE)
+        self.assertEqual(config["disk_bytes"], 67108864)
+        self.assertEqual(config["lun"], 0)
+        self.assertEqual(consumer.bind_ufs_reference_configuration(
+            True, consumer.CPUFREQ_PROFILE, {"ufs_reference_configuration": config}), config)
+        for enabled, profile, build in (
+            (True, consumer.PROFILE, {}),
+            (True, consumer.CPUFREQ_PROFILE, {}),
+            (False, consumer.CPUFREQ_PROFILE, {"ufs_reference_configuration": config}),
+            (1, consumer.CPUFREQ_PROFILE, {"ufs_reference_configuration": config}),
+            (True, consumer.CPUFREQ_PROFILE, {"ufs_reference_configuration": dict(config, lun=False)}),
+        ):
+            with self.subTest(enabled=enabled, profile=profile), self.assertRaises(ValueError):
+                consumer.bind_ufs_reference_configuration(enabled, profile, build)
+
+    def test_actual_config_requires_built_in_phy_and_strict_dma(self):
+        self.assertEqual(consumer.check_ufs_kernel_config(self.config())["CONFIG_PHY_QCOM_QMP_UFS"], "y")
+        for symbol in ("CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS",
+                       "CONFIG_SCSI_UFS_QCOM", "CONFIG_BLK_DEV_SD",
+                       "CONFIG_ARM_SMMU", "CONFIG_IOMMU_DEFAULT_DMA_STRICT"):
+            with self.subTest(symbol=symbol), self.assertRaises(ValueError):
+                consumer.check_ufs_kernel_config(self.config().replace(
+                    (symbol + "=y").encode(), (symbol + "=m").encode()))
+        with self.assertRaises(ValueError):
+            consumer.check_ufs_kernel_config(self.config() + b"CONFIG_PHY_QCOM_QMP_UFS=y\n")
+
+    def test_ufs_command_changes_one_blacklist_item_and_adds_only_lun0(self):
+        options = {"profile": consumer.CPUFREQ_PROFILE, "pdc_trace": Path("trace"),
+                   "tsens_configuration": tsens.CONFIG}
+        old = consumer.command(Path("qemu"), Path("inputs"), **options)
+        self.assertEqual(old, consumer.command(Path("qemu"), Path("inputs"), ufs_disk=None, **options))
+        new = consumer.command(Path("qemu"), Path("inputs"), ufs_disk=Path("private/lun0.raw"), **options)
+        expected = list(old)
+        at = expected.index("-append") + 1
+        expected[at] = expected[at].replace("ufs_qcom_pltform_init,", "", 1)
+        self.assertEqual(new[:-6], expected)
+        self.assertIn("dwc3_qcom_driver_init", new[new.index("-append") + 1])
+        self.assertEqual(json.loads(new[-5]), {"driver": "file", "node-name": "ufs-reference-file",
+                                             "filename": "private/lun0.raw"})
+        self.assertEqual(new[-3], "driver=raw,node-name=ufs-reference-disk,file=ufs-reference-file")
+        self.assertEqual(new[-1], "ufs-lu,bus=ufs0,drive=ufs-reference-disk,lun=0")
+        with self.assertRaises(ValueError):
+            consumer.command(Path("qemu"), Path("inputs"), ufs_disk=Path("disk"))
+
+    def test_fixture_is_new_empty_disk_and_descriptor_stays_bound(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture = consumer.create_ufs_fixture(root)
+            try:
+                self.assertTrue(fixture["initial"]["entire_disk_zero"])
+                self.assertEqual(fixture["initial"]["bytes"], 67108864)
+                with self.assertRaises(FileExistsError):
+                    consumer.create_ufs_fixture(root)
+                argv = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.CPUFREQ_PROFILE,
+                    pdc_trace=Path("trace"), tsens_configuration=tsens.CONFIG, ufs_disk=fixture["path"])
+                bound = consumer.bind_ufs_fixture_descriptor(argv, fixture)
+                self.assertEqual(json.loads(bound[-5])["filename"], f"/proc/self/fd/{fixture['fd']}")
+                self.assertEqual(os.pread(fixture["fd"], 4096, 0), bytes(4096))
+            finally:
+                os.close(fixture["fd"])
+
+    def test_serial_requires_complete_ordered_real_checks_and_ownership(self):
+        good = ufs_serial_fixture()
+        parsed = consumer.validate_ufs_reference_log(good)
+        self.assertTrue(parsed["checks_passed"])
+        self.assertEqual(parsed["check_count"], 14)
+        failed = consumer.validate_ufs_reference_log(ufs_serial_fixture("flush_rc"))
+        self.assertFalse(failed["checks_passed"])
+        self.assertEqual(failed["failure_count"], 1)
+        for raw in (good.rsplit(b"\n", 2)[0] + b"\n",
+                    good + good.splitlines(keepends=True)[0],
+                    good.replace(b"/host0/target0:0:0/0:0:0:0/block/sda",
+                                 b"/host1/target1:0:0/1:0:0:0/block/sda", 1),
+                    good.replace(b"name=phy_bound actual=1 expected=1",
+                                 b"name=hci_bound actual=1 expected=1", 1)):
+            with self.subTest(raw=consumer.sha(raw)), self.assertRaises(ValueError):
+                consumer.validate_ufs_reference_log(raw)
+
+    def test_host_reads_written_payload_and_unchanged_rest_of_owned_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = consumer.create_ufs_fixture(Path(directory))
+            try:
+                before = consumer.observe_ufs_reference(ufs_serial_fixture(), fixture)
+                self.assertFalse(before["host_payload_verified"])
+                expected = bytes((i * 37 + 0x61) & 255 for i in range(32768))
+                self.assertEqual(os.pwrite(fixture["fd"], expected, 4194304), 32768)
+                os.fsync(fixture["fd"])
+                observed = consumer.observe_ufs_reference(ufs_serial_fixture(), fixture)
+                self.assertTrue(observed["host_payload_verified"])
+                self.assertFalse(observed["passed"])  # Retention/launch admission has not run.
+                os.pwrite(fixture["fd"], b"x", 0)
+                self.assertFalse(consumer.observe_ufs_reference(
+                    ufs_serial_fixture(), fixture)["host_payload_verified"])
+            finally:
+                os.close(fixture["fd"])
+
+    def test_ufs_retention_does_not_promote_full_profile_or_overwrite_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); fixture = consumer.create_ufs_fixture(root)
+            try:
+                os.pwrite(fixture["fd"], consumer.ufs_payload(), 4194304)
+                raw = ufs_serial_fixture(); path = root / "serial.log"; path.write_bytes(raw)
+                observations = {"serial": (raw, consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES))}
+                record = {"guest_checks_completed": False, "error": "CPUFreq strict floor rejected"}
+                consumer.retain_ufs_reference(record, observations, fixture, path, True)
+                self.assertTrue(record["ufs_reference"]["passed"])
+                self.assertFalse(record["guest_checks_completed"])
+                self.assertEqual(record["error"], "CPUFreq strict floor rejected")
+                path.write_bytes(b"changed retained serial\n")
+                consumer.retain_ufs_reference(record, observations, fixture, path, True)
+                self.assertFalse(record["ufs_reference"]["passed"])
+                self.assertEqual(record["error"], "CPUFreq strict floor rejected")
+            finally:
+                os.close(fixture["fd"])
+
+    def test_run_preserves_cpu_failure_and_ufs_failure_separately(self):
+        # Run the actual launcher control flow with a fake process boundary.
+        # It writes an owned test file; no guest, target program or QEMU runs.
+        for cpu_failure in (True, False):
+            with self.subTest(cpu_failure=cpu_failure), tempfile.TemporaryDirectory() as directory, \
+                    contextlib.ExitStack() as stack:
+                root = Path(directory)
+                old = existing.ConsumerAcceptanceTests(); old.setUp()
+                stack.callback(old.doCleanups)
+                args = old._run_fixture(root, ufs_serial_fixture().decode())
+                args.ufs_reference = True
+                args.icc_bundle_sha256 = "1" * 64
+                args.qemu_contract = root / "contract.json"
+                args.qemu_contract_sha256 = "2" * 64
+                build = json.loads((args.artifacts / "build.json").read_text())
+                build.update(profile=consumer.CPUFREQ_PROFILE,
+                             tsens_reference_configuration=tsens.CONFIG,
+                             ufs_reference_configuration=consumer.ufs_reference_configuration(
+                                 True, consumer.CPUFREQ_PROFILE))
+                (args.artifacts / "build.json").write_text(json.dumps(build))
+                for name in ("hw/misc/qcom-tsens24xx.c", "hw/misc/qcom-cpufreq-hw.c",
+                             "hw/misc/qcom-devfreq-fw.c", "hw/intc/qcom-pdc.c",
+                             "hw/misc/qcom-sm8250-llcc.c", "hw/misc/qcom-sm8250-llcc-data.inc",
+                             "hw/misc/qcom-spmi-adc5.c", "hw/misc/qcom-spmi-pmic-arb.c",
+                             "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events"):
+                    path = args.qemu_source / name; path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("ordinary source identity fixture\n")
+                for key in ("TSENS_MODEL_SOURCE_SHA", "CPUFREQ_MODEL_SOURCE_SHA", "CPUFREQ_L3_MODEL_SOURCE_SHA"):
+                    stack.enter_context(mock.patch.object(consumer, key,
+                        consumer.sha(b"ordinary source identity fixture\n")))
+                stack.enter_context(mock.patch.object(consumer, "read_qemu_contract", return_value={"fixture": True}))
+                stack.enter_context(mock.patch.object(consumer, "check_dtb", return_value={
+                    "tsens_reference": {"configuration": tsens.CONFIG}, "cpufreq_reference": {}}))
+                stack.enter_context(mock.patch.object(consumer, "check_cpufreq_runtime_payloads",
+                    return_value=({}, {"config": self.config()})))
+                stack.enter_context(mock.patch.object(consumer, "verify_cpufreq_bundle_retained"))
+                prior = consumer.subprocess.run.side_effect
+                def simulated(argv, stdout, **kwargs):
+                    node = json.loads(argv[-5])
+                    fd = int(node["filename"].rsplit("/", 1)[1])
+                    self.assertIn(fd, kwargs["pass_fds"])
+                    if cpu_failure:
+                        os.pwrite(fd, consumer.ufs_payload(), 4194304)
+                    (args.output / "pdc-mmio.log").write_bytes(b"qemu_system_shutdown_request reason=6\n")
+                    return prior(argv, stdout, **kwargs)
+                stack.enter_context(mock.patch.object(consumer.subprocess, "run", side_effect=simulated))
+                if cpu_failure:
+                    stack.enter_context(mock.patch.object(consumer, "validate_profile_run",
+                        side_effect=ValueError("fixture CPUFreq strict floor rejection")))
+                    message = "fixture CPUFreq strict floor rejection"
+                else:
+                    stack.enter_context(mock.patch.object(consumer, "validate_profile_run",
+                        return_value={"guest_checks_completed": True}))
+                    message = "UFS reference did not pass"
+                with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, message):
+                    consumer.run_guest(args)
+                report = json.loads((args.output / "run.json").read_text())
+                self.assertFalse(report["guest_checks_completed"])
+                self.assertEqual(report["ufs_reference"]["passed"], cpu_failure)
+                self.assertIn(message, report["error"])
+                self.assertEqual(report["ufs_reference"]["serial"]["sha256"], consumer.sha(ufs_serial_fixture()))
+
+    def test_ufs_records_cannot_satisfy_cpu_selected_transition_or_l3_vote(self):
+        dt = consumer.check_cpufreq_dtb(dt_nodes(), strings)
+        serial = consumer.validate_cpufreq_log(serial_fixture() + ufs_serial_fixture().decode(), dt)
+        self.assertEqual(serial["transition_count"], 6)
+        rows = []
+        for row in trace_fixture().decode().splitlines():
+            if "qcom-devfreq-fw-performance" in row:
+                row = row.replace("value 0x1 ", "value 0x3 ").replace("value 0x2 ", "value 0x3 ")
+            rows.append(row)
+        with self.assertRaisesRegex(ValueError, "sync floor"):
+            consumer.validate_cpufreq_trace(Path("unused"), serial,
+                                            snapshot=("\n".join(rows) + "\n").encode())
+
 
 
 if __name__ == "__main__":

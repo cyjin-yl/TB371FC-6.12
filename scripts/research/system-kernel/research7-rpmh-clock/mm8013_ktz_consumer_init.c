@@ -44,6 +44,12 @@ typedef unsigned long usize;
 #ifndef CONSUMER_CPUFREQ_REFERENCE
 #define CONSUMER_CPUFREQ_REFERENCE 0
 #endif
+#ifndef CONSUMER_UFS_REFERENCE
+#define CONSUMER_UFS_REFERENCE 0
+#endif
+#if CONSUMER_UFS_REFERENCE && !CONSUMER_CPUFREQ_REFERENCE
+#error "UFS reference requires the retained icc1 CPUFreq profile"
+#endif
 #if CONSUMER_CPUFREQ_REFERENCE && !CONSUMER_TSENS_REFERENCE
 #error "CPUFreq reference requires the retained TSENS/ADC28 consumer"
 #endif
@@ -2183,6 +2189,182 @@ static void observe_cpufreq_reference(void)
 }
 #endif
 
+
+#if CONSUMER_UFS_REFERENCE
+/* Ordinary block I/O from QEMU ad2753 tb371fc/tests/ufs-guest.c.
+ * This branch needs no stock contents, handoff state, RPMB or inline crypto.
+ * Linux v6.12.114 arm64 fcntl/asm-generic unistd/linux fs.h define these ABI
+ * values. O_DIRECT and page-aligned buffers keep reads out of the page cache.
+ */
+#define UFS_DISK_BYTES (64UL * 1024 * 1024)
+#define UFS_IO_OFFSET (4UL * 1024 * 1024)
+#define UFS_IO_BYTES 32768UL
+#define UFS_ARM64_O_DIRECT 0200000
+#define UFS_ARM64_O_CLOEXEC 02000000
+#define UFS_BLKSSZGET 0x1268
+#define UFS_BLKGETSIZE64 0x80081272UL
+static u8 ufs_write_buffer[UFS_IO_BYTES] __attribute__((aligned(4096)));
+static u8 ufs_read_buffer[UFS_IO_BYTES] __attribute__((aligned(4096)));
+
+static void ufs_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_UFS_REFERENCE_V1 record=");
+	adc5_append(record);
+}
+
+static int ufs_lun_zero(const char *path)
+{
+	const char *leaf = path;
+	for (const char *p = path; *p; p++) if (*p == '/') leaf = p + 1;
+	const char *p = leaf;
+	while (*p >= '0' && *p <= '9') p++;
+	return p != leaf && equal(p, ":0:0:0");
+}
+
+static int ufs_block_name(const char *name)
+{
+	if (name[0] != 's' || name[1] != 'd' || !name[2]) return 0;
+	for (const char *p = name + 2; *p; p++)
+		if (*p < 'a' || *p > 'z') return 0;
+	return 1;
+}
+
+static long ufs_find_block(const char *hci, char *block, char *scsi, char *device)
+{
+	struct adc5_directory dir;
+	char name[64], raw[ADC5_PATH_CAP], candidate[ADC5_PATH_CAP];
+	char parent[ADC5_PATH_CAP];
+	long rc = adc5_dir_open(&dir, "/sys/class/block");
+	unsigned found = 0;
+	if (rc < 0) return rc;
+	while ((rc = adc5_dir_next(&dir, name, sizeof(name))) > 0) {
+		if (!ufs_block_name(name)) continue;
+		if (adc5_target("/sys/class/block", name, raw, candidate) != 1 ||
+		    !adc5_prefix(candidate, hci) || candidate[length(hci)] != '/' ||
+		    adc5_target(candidate, "device", raw, parent) != 1 ||
+		    !adc5_prefix(parent, hci) || parent[length(hci)] != '/' ||
+		    !ufs_lun_zero(parent)) continue;
+		if (++found != 1 || !adc5_copy(block, ADC5_PATH_CAP, candidate) ||
+		    !adc5_copy(scsi, ADC5_PATH_CAP, parent) ||
+		    !adc5_path(device, "/dev", name)) {
+			rc = -22;
+			break;
+		}
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	return found == 1 ? 1 : 0;
+}
+
+static int ufs_dma_strict(const char *hci, char *group)
+{
+	char raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], mode[16];
+	if (adc5_target(hci, "iommu_group", raw, group) != 1 ||
+	    !adc5_prefix(group, "/sys/kernel/iommu_groups/")) return 0;
+	const char *p = group + length("/sys/kernel/iommu_groups/");
+	if (!*p) return 0;
+	for (; *p; p++) if (*p < '0' || *p > '9') return 0;
+	if (!adc5_path(path, group, "type")) return 0;
+	return adc5_read_all(path, mode, sizeof(mode)) == 4 && equal(mode, "DMA\n");
+}
+
+static int ufs_payload_equal(void)
+{
+	for (usize i = 0; i < UFS_IO_BYTES; i++)
+		if (ufs_read_buffer[i] != ufs_write_buffer[i]) return 0;
+	return 1;
+}
+
+static void observe_ufs_reference(void)
+{
+	static const char *names[] = {
+		"hci_bound", "phy_bound", "block_parent", "scsi_lun0",
+		"iommu_dma_strict", "block_open", "sector_bytes", "capacity_bytes",
+		"direct_write_bytes", "flush_rc", "direct_read_equal", "close_rc",
+		"reopen_equal", "final_close_rc",
+	};
+	static const long expected[] = {
+		1, 1, 1, 1, 1, 1, 4096, UFS_DISK_BYTES, UFS_IO_BYTES, 0, 1, 0, 1, 0,
+	};
+	long actual[sizeof(expected) / sizeof(expected[0])];
+	char hci[ADC5_PATH_CAP] = "unavailable", block[ADC5_PATH_CAP] = "unavailable";
+	char scsi[ADC5_PATH_CAP] = "unavailable", group[ADC5_PATH_CAP] = "unavailable";
+	char raw[ADC5_PATH_CAP], device[ADC5_PATH_CAP];
+	long fd = -1, rc = 0, found = 0;
+	u32 sector = 0;
+	unsigned long capacity = 0;
+	unsigned failures = 0;
+	for (unsigned i = 0; i < sizeof(actual) / sizeof(actual[0]); i++) actual[i] = -125;
+	if (adc5_target("/sys/bus/platform/devices", "1d84000.ufshc", raw, hci) != 1)
+		goto done;
+	/* A bounded ordinary discovery wait, before the unchanged CPUFreq sequence. */
+	for (unsigned attempt = 0; attempt < 3000; attempt++) {
+		found = ufs_find_block(hci, block, scsi, device);
+		if (found == 1) break;
+		delay();
+	}
+	actual[0] = pdc_link_has_suffix("/sys/bus/platform/devices/1d84000.ufshc/driver",
+	                                "/ufshcd-qcom");
+	actual[1] = pdc_link_has_suffix("/sys/bus/platform/devices/1d87000.phy/driver",
+	                                "/qcom-qmp-ufs-phy");
+	actual[2] = found == 1;
+	actual[3] = found == 1 && ufs_lun_zero(scsi);
+	actual[4] = ufs_dma_strict(hci, group);
+	if (!actual[0] || !actual[1] || !actual[2] || !actual[3] || !actual[4]) goto done;
+	fd = open_path(device, O_RDWR | UFS_ARM64_O_DIRECT | UFS_ARM64_O_CLOEXEC);
+	actual[5] = fd >= 0 ? 1 : fd;
+	if (fd < 0) goto done;
+	rc = S3(29, fd, UFS_BLKSSZGET, &sector);
+	actual[6] = rc < 0 ? rc : (long)sector;
+	rc = S3(29, fd, UFS_BLKGETSIZE64, &capacity);
+	actual[7] = rc < 0 ? rc : (capacity <= UFS_DISK_BYTES ? (long)capacity : -75);
+	if (actual[6] != 4096 || actual[7] != (long)UFS_DISK_BYTES) goto done;
+	for (usize i = 0; i < UFS_IO_BYTES; i++) {
+		ufs_write_buffer[i] = (u8)((i * 37 + 0x61) & 255);
+		ufs_read_buffer[i] = 0;
+	}
+	actual[8] = S4(68, fd, ufs_write_buffer, UFS_IO_BYTES, UFS_IO_OFFSET);
+	actual[9] = S1(82, fd);
+	rc = S4(67, fd, ufs_read_buffer, UFS_IO_BYTES, UFS_IO_OFFSET);
+	actual[10] = rc < 0 ? rc : (rc == (long)UFS_IO_BYTES && ufs_payload_equal());
+	actual[11] = S1(57, fd);
+	fd = -1;
+	fd = open_path(device, O_RDWR | UFS_ARM64_O_DIRECT | UFS_ARM64_O_CLOEXEC);
+	if (fd < 0) {
+		actual[12] = fd;
+		goto done;
+	}
+	for (usize i = 0; i < UFS_IO_BYTES; i++) ufs_read_buffer[i] = 0;
+	rc = S4(67, fd, ufs_read_buffer, UFS_IO_BYTES, UFS_IO_OFFSET);
+	actual[12] = rc < 0 ? rc : (rc == (long)UFS_IO_BYTES && ufs_payload_equal());
+	actual[13] = S1(57, fd);
+	fd = -1;
+done:
+	if (fd >= 0) {
+		rc = S1(57, fd);
+		if (actual[13] == -125) actual[13] = rc;
+	}
+	const char *identity_names[] = {"hci", "block", "scsi", "iommu_group"};
+	const char *identity_paths[] = {hci, block, scsi, group};
+	for (unsigned i = 0; i < 4; i++) {
+		ufs_begin("identity");
+		adc5_field("name", identity_names[i]); adc5_field("path", identity_paths[i]); adc5_end();
+	}
+	for (unsigned i = 0; i < sizeof(actual) / sizeof(actual[0]); i++) {
+		ufs_begin("check"); adc5_field("name", names[i]);
+		adc5_signed("actual", actual[i]); adc5_signed("expected", expected[i]); adc5_end();
+		if (actual[i] != expected[i]) failures++;
+	}
+	ufs_begin("result");
+	adc5_integer("checks", sizeof(actual) / sizeof(actual[0]));
+	adc5_integer("failures", failures); adc5_end();
+	/* Continue all pre-existing domains even after a failed UFS sub-check. */
+}
+#endif
+
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -2214,6 +2396,9 @@ __attribute__((noreturn)) void _start(void)
 	check("aarch64", equal(u.machine, "aarch64"), 1);
 	require_text("qemu-profile", "/sys/firmware/devicetree/base/chosen/tb371fc,qemu-consumer-profile", CONSUMER_PROFILE);
 	require_text("qemu-model", "/sys/firmware/devicetree/base/model", CONSUMER_MODEL);
+#if CONSUMER_UFS_REFERENCE
+	observe_ufs_reference();
+#endif
 #if CONSUMER_PDC_LEGACY
 	observe_pdc_legacy();
 #endif

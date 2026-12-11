@@ -119,3 +119,63 @@ TSENS 的三个值是明确的合成测试输入，包括 minor3 的 watchdog �
 - [SO01 模型源码](https://github.com/cyjin-yl/qemu-tb371fc/blob/d0c26e9c210efe06dc3eb70e9bed8826b731215a/hw/misc/qcom-cpufreq-hw.c) 与 [DF01 模型源码](https://github.com/cyjin-yl/qemu-tb371fc/blob/d0c26e9c210efe06dc3eb70e9bed8826b731215a/hw/misc/qcom-devfreq-fw.c)：仅接受对应固定实现 SHA，分别为 c428fd2085e128915290610d8ce48423066f9e40bf6f364909e029c07d7471ea 和 ce529e9ce637958039c7072512628b1ccd757a5b7aaf80ac59a04edb398d21fe。
 
 统一硬件事实与跨 OS 边界继续遵循 QEMU [cross-project-hardware-contract.md](https://github.com/cyjin-yl/qemu-tb371fc/blob/d0c26e9c210efe06dc3eb70e9bed8826b731215a/tb371fc/docs/cross-project-hardware-contract.md)。继承的 initcall_blacklist 仍覆盖显示/GPU/视频 CC、UFS/USB/SDHCI 等未执行路径；FSA active、原 184、ADC28、TSENS 与本 CPUFreq reference 的联合通过，也不能称整板、物理电源管理或 macOS 启动已经完成。
+
+## 默认关闭的 UFS 原生消费者扩展
+
+UFS 扩展仅接在本 CPUFreq profile 上。输入构建和运行都必须显式添加
+`--ufs-reference`；两处开关、build.json 中的
+`ufs_reference_configuration` 和编译宏 `CONSUMER_UFS_REFERENCE=1`
+必须一致。未启用时原九个 profile、DT、blacklist 和运行参数保持原行为。
+它不修改 full DT 的供电、PHY、IOMMU 或两条 ICC 路径；只从启动参数中
+移除 `ufs_qcom_pltform_init`。USB、显示、SDHCI 等其余限制继续保留。
+
+运行前从同一已验证 bundle 的 config 确认 SCSI、SD、UFS core/platform/QCOM、
+QMP 父选项与 UFS PHY、ARM_SMMU 和默认 strict DMA 全为 built-in。
+模块形式的 QMP UFS 不能依靠这份只装载既有 KTZ 模块的 PID1 自行闭合；
+本扩展不添加或绕过模块签名，也不改变原十五模块集合。
+config 声明仅是前置条件，实际 IOMMU group 的 `type` 仍必须读到 `DMA`。
+
+每次运行在新的仓库外运行目录中独占创建 `ufs-reference-lun0.raw`：
+64 MiB、全零、LUN0。它是明确的合成存储输入，不含 stock 分区或六 LUN 内容。
+现有 model-only guard 验证 file/raw backend 和 ufs-lu；QEMU 通过保留的文件
+描述符打开同一 inode。该盘属于可变运行输出，不能放入要求字节不变的
+Image、DT、initramfs 或 QEMU ELF 快照集合，也不能用 handoff 或 identity
+mapping 代替真实 Linux SMMU 设置。
+
+新 PID1 在核对原 profile/model 后、原 CPUFreq 采样之前执行十四项独立检查：
+HCI/PHY binding；由真实 sysfs 链确认 HCI→SCSI LUN0→block 归属；
+strict DMA group；块设备打开；4096-byte 逻辑块与 64 MiB 容量；
+32 KiB 对齐 direct write、fsync、direct read，以及 close/reopen 后再次读回。
+它通过既有完整 printk record 接口写出四条身份、十四条检查和一条结果。
+UFS 失败会输出实际有限结果并继续原设备观测，不把 CPUFreq 失败改成成功。
+
+数据通路复用固定 QEMU
+[ufs-guest.c](https://github.com/cyjin-yl/qemu-tb371fc/blob/ad2753c6ad799f1f5d6016d0e8b71ac3726a1afa/tb371fc/tests/ufs-guest.c)
+的普通测试语义：32 KiB 位于 4 MiB，字节 i 为 `(i * 37 + 0x61) & 255`。
+主机从同一个磁盘描述符独立读回完整 64 MiB：指定范围必须等于该 pattern，
+其余字节必须仍为零。只比较前后 SHA 不足以通过这项门。
+既有 clean smoke kernel／生成 DT 的通过不能代替本 full DT 的真实 probe；
+本片也不验证 RPMB、ICE、真实闪存或物理校准。
+
+build.json 的新增字段是 `ufs_reference_configuration` 和
+`ufs_kernel_config`。launch.json 还记录不可变的 `ufs_fixture_initial`
+与 `ufs_fixture_fd`；run.json 保留这些值，并新增 `ufs_reference` 子结果。
+最终磁盘身份只写入 `ufs_reference.final_disk`，不覆盖初始身份。
+子结果单独记录原串口快照身份、逐项结果、主机盘内容核验和保留检查。
+仅在固定来源/ELF已准入、QEMU 与所有不可变 launch FD 在退出后核验、
+原串口 snapshot 与保留文件一致、盘内容独立正确时，UFS 子项才可通过。
+超时、异常退出或无法验证的输入不会取得该子项资格。
+
+原 CPUFreq 的 55 records、六次转换、十八条反馈、真实 DOMAIN_STATE 和 L3
+逐项判断保持不变。其它消费者仍可能使 strict sync barrier 保留 floor。
+UFS 子项通过可以与原总验收失败同时出现；原 error、三个整体状态 flag
+及其他 domain 结果不会由 UFS 子项覆盖。总验收全部通过还必须满足 UFS
+子项，因此 UFS 缺失、失败或不完整也不能取得新的整体成功。
+
+正常 source CI 在原九项构建之后，复用已经安装的交叉编译器和相同严格 flags，
+实际编译一次 UFS 宏开启的 PID1，并保存 ELF/source SHA、尺寸、实际编译参数、
+compiler 版本和 checkout commit。仅上传这个编译所得 ELF 与 compile-only.json。
+该步骤明确 `qualified_icc1_bundle=false`、`runnable_inputs_built=false`、
+`guest_started=false`、`ufs_native_probe_executed=false`。
+它只证明新 C 分支编译；真实 probe、完整存储请求和本 profile 的联合验收
+仍需后续明确启用后的正常运行。
