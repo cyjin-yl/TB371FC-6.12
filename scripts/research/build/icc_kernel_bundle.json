@@ -929,6 +929,34 @@
       },
       "target": "drivers/misc/tb371fc-ctn730-proto.h",
       "sequence": 41
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0005-serial-core-report-after-power-up.patch",
+        "kind": "recipe",
+        "bytes": 3144,
+        "sha256": "63f0173c51df29fc7154e31b3825eab66f363fec9144485db5e8b5e2c6d68085"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 42,
+      "target_identity": {
+        "target": "drivers/tty/serial/serial_core.c",
+        "before": {
+          "bytes": 95593,
+          "sha256": "abd402df05bd971601c8ad9169fa1cc38aa76df49615d6cb15e05a0e06e430e6"
+        },
+        "after": {
+          "bytes": 95593,
+          "sha256": "91cde15d1d209a04d651d5d25c66c952407b12412b304df1a04ca897cd93cf33"
+        },
+        "upstream": {
+          "repository": "gregkh/linux",
+          "ref": "v6.12.114",
+          "git_blob_sha": "230df69c9f932f7b3c017982937b6c4c92290709"
+        }
+      }
     }
   ],
   "binutils": {
