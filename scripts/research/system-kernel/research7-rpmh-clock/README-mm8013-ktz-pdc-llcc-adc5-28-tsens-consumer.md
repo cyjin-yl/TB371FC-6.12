@@ -116,6 +116,11 @@ MMIO 行也会被拒绝，因为缺少完整地址/leaf 的记录不能安全地
 - 每个已声明 channel 的低/高 threshold 按主线 set_trips 的两步 RMW 设置，随后分别
   unmask LOW/UPPER；对固定 below-trip 输入最终低界为 -40000 mC，高界为 90000 mC，
   两个 GPU zone 高界为 85000 mC。临界 threshold 只允许原 reference 读值。
+- 每个改变 threshold、`TM_INT_EN`、uplow mask 或 watchdog/critical mask 的写，都必须
+  有同 controller、同地址、匹配旧值且尚未消费的 fresh read。`tsens_read_irq_state()`
+  的初始 snapshot 读不计作更新读；配对不要求 read/write 位于同一 CPU，因为 fast_io
+  MMIO 的 map spinlock 只覆盖单次 RMW。minor>2 的 watchdog 第二次操作只读回
+  `0x4000ffff`，不虚构第二次写；该 post-write read 必须先于 `TM_INT_EN=7`。
 - `tsens_set_interrupt_v2(enable=true)` 只 unmask；CLEAR 的 1→0 脉冲属于 disable
   分支。本片不要求或接受 CLEAR/critical 写入，也不接受后续 deactivate、再配置或
   TSENS 的 GIC INTID538..541 交付。其他原有 ADC/PDC/LLCC 事件仍走各自完整合同。
@@ -158,6 +163,21 @@ write全长只证明入口接受，不证明最终串口送达。完整serial、
 唯一正常关机尾部、前后身份仍须共同通过。新增普通fixture检查kernel时间前缀下的
 完整profile，并要求断裂marker、重复console记录继续拒绝。普通测试不替代修正后的
 新guest；这段说明不声称它已运行成功。
+
+已有真实 transport guest 为 QEMU PR #153 的
+[run 48729596418](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48729596418)，
+使用 Linux `62405dd519b2fffc7e9b5db1d90227a67990ff42`，不是冻结 head
+`722f2298f4ce6947fbdb2da3b015308133c595f0` 的整树构建。两者的 transport producer
+`mm8013_ktz_consumer_init.c` blob 均为
+`fe46eba9f85e2b675666719fc97ecb15d2611589`，冻结 head 的 launcher blob 为
+`f1e2140a6866a621ccaeae71b0e3e3d345f0fd14`。该成功 guest 的 retained artifact
+`16492744217` 已由本次修复后的当前 parser 重新验证：QEMU exit 0、
+`guest_checks_completed=true`、ADC5 multi 30 checks、TSENS 489 个 MMIO event、
+50 个 STATUS read，serial/trace SHA256 分别为
+`8e89d734c4688d5eaee954293e4787ad6ff155c9f75c32bba2a13f700ebce207` 与
+`ceba5905bb2951abded00ea094fa99dcc5cf0a14ee7c4c20cca242a91ffd8667`。
+这是对已有真实 guest 字节的 transport/RMW 复核，没有重新执行 QEMU，也不把该 run
+记作最终新 head 的整树 guest 回执；本次 head 只改变校验器、测试和文档。
 
 ## 收据与旧 profile 边界
 

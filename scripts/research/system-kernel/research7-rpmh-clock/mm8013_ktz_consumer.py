@@ -2535,9 +2535,22 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
                        "registers": {4: 0, 8: 0, 0xc: 0, 0x10: 0xffffffff,
                                      0x14: 0, 0x18: 0, 0x1c: 0xc000ffff},
                        "thresholds": [0x7ff800] * count, "threshold_steps": [0] * count,
+                       "snapshot_threshold_reads": [0] * count,
+                       "snapshot_mask_reads": [0] * count, "active_channel": None,
+                       "rmw_reads": {}, "watchdog_read_pending": False,
+                       "watchdog_post_write_read": False,
                        "mask_cleared": set(),
                        "status_lines": [[] for _ in range(count)]})
     event_count, last_line = 0, 0
+
+    def take_rmw_read(state, offset, value):
+        reads = state["rmw_reads"].get(offset, [])
+        for index in range(len(reads) - 1, -1, -1):
+            if reads[index][0] == value:
+                reads.pop(index)
+                return
+        raise ValueError("TSENS RMW write lacks a fresh matching read")
+
     for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
         require(len(line) <= 4096, "TSENS trace line exceeds its bounded format")
         require("qcom-tsens24xx:" not in line, "TSENS model reported an unsupported access")
@@ -2548,7 +2561,8 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
                     "TSENS interrupt delivery is outside this below-trip reference slice")
         match = mmio.fullmatch(line)
         if match is None:
-            require("memory_region_ops_read" not in line and "memory_region_ops_write" not in line,
+            require(not line.startswith("memory_region_ops_") and
+                    "memory_region_ops_read" not in line and "memory_region_ops_write" not in line,
                     "malformed MMIO record prevents complete TSENS STATUS coverage")
             require("qcom-tsens24xx" not in line, "unrecognized TSENS trace record")
             continue
@@ -2576,6 +2590,11 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
         state = states[controller]
         state["events"] += 1
         count = TSENS_CONTROLLERS[controller][2]
+        if state["watchdog_read_pending"]:
+            require(region == "tm" and offset == 0x1c and op == "read" and value == 0x4000ffff,
+                    "TSENS watchdog post-write read is missing or differs")
+            state["watchdog_read_pending"] = False
+            state["watchdog_post_write_read"] = True
         if region == "srot" and offset == 0:
             require(op == "read" and value == config["version_word"] and not state["version_lines"] and
                     not state["control_lines"], "TSENS VERSION is unknown, changed, written or repeated")
@@ -2594,6 +2613,7 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
             require(channel < count and op == "read" and value == expected_status,
                     "TSENS STATUS lacks VALID, differs from the synthetic sample, or is outside the DT inventory")
             state["status_lines"][channel].append(line_number)
+            state["active_channel"] = channel
             continue
         if 0x60 <= offset < 0xa0:
             require((offset - 0x60) // 4 < count and op == "read" and value == 0x7ff,
@@ -2603,27 +2623,43 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
             channel = (offset - 0x20) // 4
             require(channel < count, "TSENS threshold is outside the DT inventory")
             before = state["thresholds"][channel]
+            state["active_channel"] = channel
             if op == "read":
                 require(value == before, "TSENS threshold readback differs")
+                if state["threshold_steps"][channel] == 0 and state["snapshot_threshold_reads"][channel] < 2:
+                    state["snapshot_threshold_reads"][channel] += 1
+                else:
+                    state["rmw_reads"].setdefault(offset, []).append((value, line_number))
             else:
                 step = state["threshold_steps"][channel]
                 high = 850 if (controller, channel) in {(0, 15), (1, 8)} else 900
                 expected = (before & ~0xfff) | ((-400) & 0xfff) if step == 0 else (high << 12) | ((-400) & 0xfff)
                 require(step < 2 and value == expected and registers[4] == 7,
                         "TSENS threshold write differs from the fixed below-trip initialization")
+                take_rmw_read(state, offset, before)
                 state["thresholds"][channel] = value
                 state["threshold_steps"][channel] += 1
             continue
         require(offset in registers, "TSENS register is outside this finite initialization contract")
         if op == "read":
             require(value == registers[offset], "TSENS register readback differs from prior writes")
+            channel = state["active_channel"]
+            if (offset == 0x10 and channel is not None and state["threshold_steps"][channel] == 0 and
+                    state["snapshot_mask_reads"][channel] < 2):
+                state["snapshot_mask_reads"][channel] += 1
+            else:
+                state["rmw_reads"].setdefault(offset, []).append((value, line_number))
             continue
         before = registers[offset]
         if offset == 4:
-            require(before == 0 and value == 7, "TSENS IRQ enable was repeated or deactivated")
+            require(before == 0 and value == 7 and (minor <= 2 or state["watchdog_post_write_read"]),
+                    "TSENS IRQ enable was repeated, deactivated or preceded the watchdog post-write read")
+            take_rmw_read(state, offset, before)
         elif offset == 0x1c:
             require(minor > 2 and before == 0xc000ffff and value == 0x4000ffff and registers[4] == 0,
                     "TSENS watchdog mask configuration differs from explicit VERSION branch")
+            take_rmw_read(state, offset, before)
+            state["watchdog_read_pending"] = True
         elif offset == 0x10:
             changed = before ^ value
             require(changed != 0 and changed & (changed - 1) == 0 and value == (before & ~changed),
@@ -2635,6 +2671,7 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
             require(bit % 16 < count and state["threshold_steps"][bit % 16] == 2 and
                     bit not in state["mask_cleared"],
                     "TSENS unmask is extra, repeated or before its thresholds")
+            take_rmw_read(state, offset, before)
             state["mask_cleared"].add(bit)
         else:
             raise ValueError("TSENS register write is outside this initialization slice")
@@ -2648,6 +2685,7 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
                 state["registers"][4] == 7 and state["registers"][0xc] == 0 and
                 state["registers"][0x10] == expected_mask and
                 state["registers"][0x1c] == (0x4000ffff if minor > 2 else 0xc000ffff) and
+                (minor <= 2 or state["watchdog_post_write_read"]) and
                 state["mask_cleared"] == wanted_bits and
                 all(step == 2 for step in state["threshold_steps"]), "TSENS initialization trace is incomplete")
         controllers.append({"controller": controller, "version_word": config["version_word"],
