@@ -159,6 +159,41 @@ CPUFREQ_MODULES = (
     "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko", "s5k4h7.ko",
     "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
 )
+USB_MODULE_PROFILE = "usb21-v1"
+USB_EXTRA_MODULES = (
+    "aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
+    "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko",
+)
+USB_MODULES = CPUFREQ_MODULES + USB_EXTRA_MODULES
+USB_LOAD_ROOTS = ("phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
+                  "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "ps5169.ko")
+USB_MARKER = "TB371FC_USB_REFERENCE_V1 "
+USB_NODE_PREFIX = "/sys/firmware/devicetree/base"
+USB_PROVIDERS = (
+    ("wrapper", "/soc@0/usb@a6f8800", "platform", "dwc3-qcom", "qcom,sm8250-dwc3"),
+    ("core", "/soc@0/usb@a6f8800/usb@a600000", "platform", "dwc3", "snps,dwc3"),
+    ("hs_phy", "/soc@0/phy@88e3000", "platform", "qcom-snps-hs-femto-v2-phy", "qcom,sm8250-usb-hs-phy"),
+    ("ss_phy", "/soc@0/phy@88e8000", "platform", "qcom-qmp-combo-phy", "qcom,sm8250-qmp-usb3-dp-phy"),
+    ("vbus", "/soc@0/spmi@c440000/pmic@2/usb-vbus-regulator@1100", "platform",
+     "qcom-usb-vbus-regulator", "qcom,pm8150b-vbus-reg"),
+    ("typec", "/soc@0/spmi@c440000/pmic@2/typec@1500", "platform",
+     "qcom,pmic-typec", "qcom,pm8150b-typec"),
+    ("retimer", "/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28", "i2c",
+     "ps5169", "parade,ps5169"),
+    ("sbu_mux", "/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42", "i2c",
+     "fsa4480", "fcs,fsa4480"),
+)
+USB_REQUIRED_CONFIG = {
+    **{key: "y" for key in (
+        "CONFIG_USB", "CONFIG_USB_DWC3", "CONFIG_USB_DWC3_QCOM", "CONFIG_USB_DWC3_DUAL_ROLE",
+        "CONFIG_USB_XHCI_HCD", "CONFIG_USB_XHCI_PLATFORM", "CONFIG_USB_GADGET",
+        "CONFIG_USB_ROLE_SWITCH", "CONFIG_TYPEC", "CONFIG_TYPEC_MUX_FSA4480",
+        "CONFIG_DRM_BRIDGE", "CONFIG_PHY_QCOM_QMP")},
+    **{key: "m" for key in (
+        "CONFIG_DRM", "CONFIG_DRM_AUX_BRIDGE", "CONFIG_DRM_AUX_HPD_BRIDGE",
+        "CONFIG_PHY_QCOM_QMP_COMBO", "CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2",
+        "CONFIG_TYPEC_TCPM", "CONFIG_TYPEC_QCOM_PMIC", "CONFIG_REGULATOR_QCOM_USB_VBUS")},
+}
 CPUFREQ_BUNDLE_SOURCE = "920e1db2525283d98831803c4be2ee217c396aa6"
 CPUFREQ_OLD_MODULES_SHA = "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"
 CPUFREQ_BUNDLE_MAX_BYTES = 128 * 1024 * 1024
@@ -833,7 +868,7 @@ def cpufreq_integer(value, low, high, label):
     return value
 
 
-def cpufreq_bundle_record(record):
+def cpufreq_bundle_record(record, *, usb_reference=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -845,6 +880,10 @@ def cpufreq_bundle_record(record):
             record.get("kernel_release") == CPUFREQ_RELEASE and
             record.get("source_commit") == CPUFREQ_BUNDLE_SOURCE,
             "a qualified same-build icc1 bundle is required; no old-kernel fallback")
+    require(type(usb_reference) is bool and
+            (record.get("module_profile") == USB_MODULE_PROFILE if usb_reference else
+             "module_profile" not in record), "bundle module profile requires matching USB opt-in")
+    cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
     producer = record.get("producer")
     require(type(producer) is dict and producer.get("tracked_status") == "" and
             all(type(producer.get(k)) is str and re.fullmatch(r"[0-9a-f]{40}", producer[k])
@@ -857,7 +896,7 @@ def cpufreq_bundle_record(record):
         "fresh signing-key policy or private-key cleanup differs")
     files = record.get("public_files")
     wanted = {"Image", "config", "Module.symvers", "modules.builtin", "modules.order",
-              "signing-certificate.der"} | {"modules/" + name for name in CPUFREQ_MODULES}
+              "signing-certificate.der"} | {"modules/" + name for name in cohort}
     require(type(files) is dict and set(files) == wanted, "bundle public payload inventory differs")
     for row in files.values():
         require(type(row) is dict and set(row) == {"bytes", "sha256", "mode"} and
@@ -874,11 +913,11 @@ def cpufreq_bundle_record(record):
                 type(original["sha256"]) is str and original["sha256"] == copied["sha256"] and
                 type(original["mode"]) is str and re.fullmatch(r"[0-7]{4}", original["mode"]) is not None)
     modules = record.get("modules")
-    require(type(modules) is list and len(modules) == 15 and
+    require(type(modules) is list and len(modules) == len(cohort) and
             all(type(row) is dict for row in modules) and
-            [row.get("filename") for row in modules] == list(CPUFREQ_MODULES),
+            [row.get("filename") for row in modules] == list(cohort),
             "same-build signed module cohort differs")
-    names = {name[:-3].replace("-", "_") for name in CPUFREQ_MODULES}
+    names = {name[:-3].replace("-", "_") for name in cohort}
     installed_paths = set()
     for row in modules:
         name = row["filename"]
@@ -909,11 +948,11 @@ def cpufreq_bundle_record(record):
         cpufreq_integer(signature.get("detached_bytes"), 1, 1024 * 1024, "module signature size")
     closure = record.get("dependency_closure")
     require(type(closure) is dict and closure.get("modinfo_and_depmod_closure") is True and
-            type(closure.get("selected_count")) is int and closure["selected_count"] == 15 and
-            type(closure.get("installed_count")) is int and closure["installed_count"] >= 15 and
+            type(closure.get("selected_count")) is int and closure["selected_count"] == len(cohort) and
+            type(closure.get("installed_count")) is int and closure["installed_count"] >= len(cohort) and
             type(closure.get("modules_dep")) is dict, "producer dependency closure is missing")
     # The fixed producer stores the original modules.dep identity here, not
-    # its graph. Raw modules.dep is not one of the 21 public payloads.
+    # its graph. Raw modules.dep is not one of the public payloads.
     dep_identity = closure["modules_dep"]
     require(set(dep_identity) == {"bytes", "sha256", "mode"} and
             type(dep_identity["bytes"]) is int and
@@ -962,7 +1001,7 @@ def cpufreq_config(raw):
     return required
 
 
-def read_cpufreq_bundle(directory, expected_sha):
+def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -972,7 +1011,7 @@ def read_cpufreq_bundle(directory, expected_sha):
     manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
-    files = cpufreq_bundle_record(record)
+    files = cpufreq_bundle_record(record, usb_reference=usb_reference)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1014,7 +1053,8 @@ def read_cpufreq_bundle(directory, expected_sha):
     for row in record["modules"]:
         name = row["filename"]
         data = raw["modules/" + name]
-        require(sha(data) != old[name] and data.endswith(magic), "old or unsigned module cannot join icc1")
+        require((name not in old or sha(data) != old[name]) and data.endswith(magic),
+                "old or unsigned module cannot join icc1")
         end = len(data) - len(magic)
         require(end >= 12, "module signature trailer is truncated")
         trailer = data[end - 12:end]
@@ -1036,11 +1076,15 @@ def read_cpufreq_bundle(directory, expected_sha):
                "producer_commit": record["producer"]["commit"], "producer_tree": record["producer"]["tree"],
                "source_commit": record["source_commit"], "kernel_release": CPUFREQ_RELEASE,
                "public_files": files, "required_config": required_config,
-               "new_signed_module_count": 15, "old_modules_reused": 0,
+               "new_signed_module_count": len(record["modules"]), "old_modules_reused": 0,
                "producer_signature_verification": True, "consumer_cryptographic_reverification": False,
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
+    if usb_reference:
+        summary["module_profile"] = USB_MODULE_PROFILE
+        summary["usb_module_plan"] = usb_module_plan(record)
+        summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
     return summary, raw
 
 
@@ -1205,6 +1249,354 @@ UFS_CONFIG_KEYS = (
     "CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS", "CONFIG_ARM_SMMU",
     "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
 )
+
+
+def usb_reference_configuration(enabled, profile):
+    require(type(enabled) is bool, "USB opt-in must be an explicit boolean")
+    if not enabled:
+        return None
+    require(profile == CPUFREQ_PROFILE, "USB reference requires the qualified icc1 CPUFreq profile")
+    return {"schema": "tb371fc-usb-reference-v1", "module_profile": USB_MODULE_PROFILE,
+            "module_cohort_count": 21, "provenance": "synthetic",
+            "scope": "module-load/provider-and-class-metadata/no-peer-observation",
+            "external_peer_injected": False}
+
+
+def bind_usb_reference_configuration(enabled, profile, build_record):
+    expected = usb_reference_configuration(enabled, profile)
+    if expected is None:
+        require("usb_reference_configuration" not in build_record and
+                "usb_module_plan" not in build_record and "usb_module_header" not in build_record,
+                "USB-enabled inputs require an explicit --usb-reference at run time")
+    else:
+        actual = build_record.get("usb_reference_configuration")
+        require(type(actual) is dict and set(actual) == set(expected) and
+                all(type(actual[key]) is type(value) and actual[key] == value
+                    for key, value in expected.items()), "USB build/run configuration differs")
+    return expected
+
+
+def check_usb_kernel_config(raw):
+    require(type(raw) is bytes and 0 < len(raw) < 1024 * 1024, "bounded USB kernel config required")
+    values = {}
+    for line in raw.decode("ascii").splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
+        disabled = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if match or disabled:
+            key, value = match.groups() if match else (disabled.group(1), "n")
+            require(key not in values, "duplicate USB kernel configuration symbol")
+            values[key] = value
+    require(all(values.get(key) == value for key, value in USB_REQUIRED_CONFIG.items()),
+            "USB21 built-in/modular delivery configuration differs")
+    return dict(USB_REQUIRED_CONFIG)
+
+
+def usb_module_plan(record):
+    """Sort the authenticated modinfo graph; this does not re-run depmod."""
+    cpufreq_bundle_record(record, usb_reference=True)
+    rows = {row["name"]: row for row in record["modules"]}
+    graph = {}
+    for name, row in rows.items():
+        deps = tuple(dep.replace("-", "_") for dep in row["depends"])
+        require(len(deps) == len(set(deps)) and all(dep in rows for dep in deps),
+                "USB module dependencies are duplicated or outside the exact cohort")
+        graph[name] = tuple(sorted(deps))
+    state, all_order = {}, []
+    def visit(name, order):
+        require(state.get(name) != 1, "USB module dependency cycle")
+        if state.get(name) == 2:
+            return
+        state[name] = 1
+        for dep in graph[name]:
+            visit(dep, order)
+        state[name] = 2
+        order.append(name)
+    # Reject cycles even in packaged modules outside the five load roots.
+    for name in rows:
+        visit(name, all_order)
+    state, selected = {}, []
+    for filename in USB_LOAD_ROOTS:
+        visit(filename[:-3].replace("-", "_"), selected)
+    require(5 <= len(selected) <= 21 and len(selected) == len(set(selected)),
+            "USB module load closure is not bounded")
+    plan = {"schema": "tb371fc-usb-module-load-plan-v1", "module_profile": USB_MODULE_PROFILE,
+            "roots": list(USB_LOAD_ROOTS),
+            "modules": [{"name": name, "filename": rows[name]["filename"],
+                         "identity": rows[name]["identity"], "depends": list(graph[name])}
+                        for name in selected]}
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return plan
+
+
+def usb_module_header(plan, manifest_sha):
+    """Only fixed filenames/names and authenticated SHA strings enter C tokens."""
+    require(type(manifest_sha) is str and re.fullmatch(r"[0-9a-f]{64}", manifest_sha),
+            "USB module header requires the external manifest pin")
+    require(type(plan) is dict and set(plan) == {"schema", "module_profile", "roots", "modules", "sha256"},
+            "USB module header plan shape differs")
+    unsigned = {key: value for key, value in plan.items() if key != "sha256"}
+    require(plan["sha256"] == sha(json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode("ascii")) and
+            plan["schema"] == "tb371fc-usb-module-load-plan-v1" and
+            plan["module_profile"] == USB_MODULE_PROFILE and plan["roots"] == list(USB_LOAD_ROOTS) and
+            type(plan["modules"]) is list and 5 <= len(plan["modules"]) <= 21,
+            "USB module header plan identity differs")
+    lines, seen = [], set()
+    for row in plan["modules"]:
+        require(type(row) is dict and set(row) == {"name", "filename", "identity", "depends"} and
+                row["filename"] in USB_MODULES and
+                row["name"] == row["filename"][:-3].replace("-", "_") and row["name"] not in seen and
+                type(row["depends"]) is list and len(row["depends"]) <= 21 and
+                all(type(dep) is str for dep in row["depends"]) and
+                len(row["depends"]) == len(set(row["depends"])) and set(row["depends"]) <= seen,
+                "USB module header is not a topological exact-name plan")
+        ident = row["identity"]
+        require(type(ident) is dict and set(ident) == {"bytes", "sha256", "mode"} and
+                type(ident["bytes"]) is int and 0 < ident["bytes"] < CPUFREQ_BUNDLE_MAX_BYTES and
+                ident["mode"] == "0644" and type(ident["sha256"]) is str and
+                re.fullmatch(r"[0-9a-f]{64}", ident["sha256"]), "USB module header identity differs")
+        lines.append("    {" + ", ".join(json.dumps(value) for value in
+                     (row["name"], row["filename"], ident["sha256"])) + "},")
+        seen.add(row["name"])
+    require({name[:-3].replace("-", "_") for name in USB_LOAD_ROOTS} <= seen,
+            "USB module header omits a required root")
+    return ("/* Generated from the externally pinned same-build USB21 manifest. */\n"
+            "#define CONSUMER_USB_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
+            "#define CONSUMER_USB_PLAN_SHA " + json.dumps(plan["sha256"]) + "\n"
+            "#define CONSUMER_USB_MODULE_COUNT " + str(len(lines)) + "\n"
+            "#define CONSUMER_USB_MODULE_ROWS \\\n" + " \\\n".join(lines) + "\n").encode("ascii")
+
+
+def replace_usb_cpufreq_payloads(original, init, modules):
+    require(set(modules) == set(USB_MODULES), "USB21 archive cohort differs")
+    base = replace_cpufreq_payloads(original, init, {name: modules[name] for name in CPUFREQ_MODULES})
+    entries = parse_newc(base)
+    require(entries[-1][0] == "TRAILER!!!", "USB archive needs its original terminal trailer")
+    inode = max(fields[0] for _, fields, _ in entries) + 1
+    require(inode + len(USB_EXTRA_MODULES) <= 0xffffffff, "USB archive inode space exhausted")
+    added = []
+    for index, name in enumerate(USB_EXTRA_MODULES):
+        path, data = "lib/modules/" + name, modules[name]
+        fields = [inode + index, 0o100644, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(path) + 1, 0]
+        added.append((path, fields, data))
+    output = bytearray()
+    for name, fields, data in [*entries[:-1], *added, entries[-1]]:
+        output += b"070701" + b"".join(f"{value:08x}".encode() for value in fields)
+        output += name.encode("ascii") + b"\0"
+        output += b"\0" * (-len(output) % 4)
+        output += data
+        output += b"\0" * (-len(output) % 4)
+    after = parse_newc(bytes(output))
+    new_names = {row[0] for row in added}
+    require([(n, f, d) for n, f, d in after if n not in new_names] == entries,
+            "USB append changed the retained 15-module archive skeleton")
+    require({n: d for n, _, d in after if n.endswith(".ko")} ==
+            {"lib/modules/" + name: data for name, data in modules.items()},
+            "USB21 archive payloads differ")
+    return bytes(output)
+
+
+def check_usb_reference_dtb(path):
+    nodes, strings = read_dtb(path)
+    for role, node, _, _, compatible in USB_PROVIDERS:
+        require(node in nodes and effective_status(nodes, node) == "enabled" and
+                compatible in strings(nodes[node].get("compatible", b"")),
+                "USB provider declaration differs: " + role)
+    wrapper, core, hs, ss, vbus, typec, retimer, mux = (row[1] for row in USB_PROVIDERS)
+    connector = typec + "/connector"
+    require(connector in nodes and strings(nodes[connector].get("compatible", b"")) == ["usb-c-connector"] and
+            nodes[connector].get("power-role") == b"dual\0" and
+            nodes[connector].get("data-role") == b"dual\0" and
+            nodes[core].get("dr_mode") == b"otg\0" and nodes[core].get("usb-role-switch") == b"",
+            "USB connector must retain native dual-role operation")
+    def handle(node):
+        raw = nodes[node].get("phandle", b"")
+        require(len(raw) == 4 and raw not in (b"\0" * 4, b"\xff" * 4),
+                "USB DT provider phandle differs")
+        return raw
+    require(nodes[core].get("phys") == handle(hs) + handle(ss) + struct.pack(">I", 0) and
+            nodes[core].get("phy-names") == b"usb2-phy\0usb3-phy\0" and
+            nodes[typec].get("vdd-vbus-supply") == handle(vbus),
+            "USB PHY/VBUS provider references differ")
+    # The unchanged full-tree baseline check remains responsible for every
+    # clock/reset/ICC/supply/graph property. These joins bind observed identities.
+    return {"providers": [{"role": role, "node": USB_NODE_PREFIX + node,
+                           "driver": "/sys/bus/" + bus + "/drivers/" + driver}
+                          for role, node, bus, driver, _ in USB_PROVIDERS],
+            "connector_node": USB_NODE_PREFIX + connector,
+            "hardware_properties_modified": False,
+            "class_device_of_node_assumed": False}
+
+
+def validate_usb_reference_log(raw, plan, manifest_sha):
+    """Qualify only the finite native module/link/class observations."""
+    require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES, "bounded USB serial snapshot required")
+    usb_module_header(plan, manifest_sha)
+    selected = []
+    for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+        if USB_MARKER not in line:
+            continue
+        require(line.count(USB_MARKER) == 1 and len(selected) < 70, "duplicate or excessive USB records")
+        payload = line.split(USB_MARKER, 1)[1]
+        require(0 < len(payload) <= 960 and re.fullmatch(r"[!-~]+(?: [!-~]+)*", payload),
+                "malformed USB record")
+        pairs = [token.split("=") for token in payload.split(" ")]
+        require(all(len(pair) == 2 and pair[0] and pair[1] for pair in pairs) and
+                len({pair[0] for pair in pairs}) == len(pairs), "ambiguous USB fields")
+        selected.append((number, dict(pairs)))
+    require(len(selected) == 49 + len(plan["modules"]), "incomplete or duplicated USB observations")
+    at, failures = 0, 0
+    def take(kind, keys):
+        nonlocal at
+        number, row = selected[at]
+        at += 1
+        require(row.get("record") == kind and set(row) == {"record", *keys},
+                "USB record order or field set differs")
+        return number, row
+    def integer(text, low=-4095, high=0):
+        require(re.fullmatch(r"-?(?:0|[1-9][0-9]{0,19})", text) is not None,
+                "USB integer format differs")
+        value = int(text)
+        require(low <= value <= high, "USB integer is outside its bounded range")
+        return value
+    def identity(role, key):
+        _, row = take("identity", ("role", "key", "value"))
+        require(row["role"] == role and row["key"] == key, "USB identity ordering differs")
+        return row["value"]
+    def path(value):
+        return (re.fullmatch(r"/sys/devices/platform/(?:[A-Za-z0-9_@,.:+-]+/)*[A-Za-z0-9_@,.:+-]+", value)
+                is not None and not {".", ".."}.intersection(value.split("/")))
+    _, config = take("configuration", ("module_profile", "manifest_sha256", "plan_sha256",
+                                        "module_count", "provider_count"))
+    require(config == {"record": "configuration", "module_profile": USB_MODULE_PROFILE,
+                       "manifest_sha256": manifest_sha, "plan_sha256": plan["sha256"],
+                       "module_count": str(len(plan["modules"])), "provider_count": "8"},
+            "USB native load-plan/manifest binding differs")
+    modules = []
+    for index, expected in enumerate(plan["modules"]):
+        number, row = take("module", ("index", "name", "filename", "sha256", "open_rc", "load_rc", "close_rc"))
+        require(row["index"] == str(index) and row["name"] == expected["name"] and
+                row["filename"] == expected["filename"] and row["sha256"] == expected["identity"]["sha256"],
+                "USB native module order or identity differs")
+        codes = {key: integer(row[key]) for key in ("open_rc", "load_rc", "close_rc")}
+        passed = all(value == 0 for value in codes.values())
+        failures += not passed
+        modules.append({"line": number, "name": row["name"], "filename": row["filename"],
+                        "sha256": row["sha256"], **codes, "passed": passed})
+    providers = {}
+    for index, (role, node, bus, driver, _) in enumerate(USB_PROVIDERS):
+        number, row = take("provider", ("index", "role", "rc"))
+        require(row["index"] == str(index) and row["role"] == role, "USB provider ordering differs")
+        rc = integer(row["rc"], high=1)
+        observed = {key: identity(role, key) for key in ("path", "node", "driver")}
+        if rc == 1:
+            require(path(observed["path"]) and observed["node"] == USB_NODE_PREFIX + node and
+                    observed["driver"] == "/sys/bus/" + bus + "/drivers/" + driver,
+                    "USB provider driver/OF join differs")
+        failures += rc != 1
+        providers[role] = {"line": number, "rc": rc, **observed}
+    if all(row["rc"] == 1 for row in providers.values()):
+        require(len({row["path"] for row in providers.values()}) == 8 and
+                providers["core"]["path"].startswith(providers["wrapper"]["path"] + "/"),
+                "USB provider paths are duplicated or the core has a different wrapper")
+    classes = {}
+    for role, parent_role in (("role_switch", "core"), ("typec_port", "typec")):
+        number, row = take("class", ("role", "rc"))
+        require(row["role"] == role, "USB class order differs")
+        rc = integer(row["rc"], high=1)
+        observed = {key: identity(role, key) for key in ("path", "parent", "entry")}
+        if rc == 1:
+            require(providers[parent_role]["rc"] == 1 and path(observed["path"]) and
+                    observed["parent"] == providers[parent_role]["path"] and
+                    observed["path"].startswith(observed["parent"] + "/") and
+                    observed["path"].rsplit("/", 1)[1] == observed["entry"],
+                    "USB class belongs to a different provider")
+            require((re.fullmatch(r"port[0-9]+", observed["entry"]) is not None if role == "typec_port" else
+                     observed["entry"].endswith("-role-switch")), "USB class entry name differs")
+        failures += rc != 1
+        classes[role] = {"line": number, "rc": rc, **observed}
+    links = {}
+    for name, expected_role in (("connector", "typec_port"), ("usb_role_switch", "role_switch")):
+        number, row = take("link", ("name", "rc", "value"))
+        require(row["name"] == name, "USB component link order differs")
+        rc = integer(row["rc"], high=1)
+        if rc == 1:
+            require(classes[expected_role]["rc"] == 1 and row["value"] == classes[expected_role]["path"],
+                    "USB component link points to a different class device")
+        if rc == -2:
+            require(row["value"] == "unavailable", "absent USB link contains an invented target")
+        links[name] = {"line": number, "rc": rc, "target": row["value"]}
+    link_codes = [row["rc"] for row in links.values()]
+    failures += link_codes not in ([1, 1], [-2, -2])
+    attributes = {}
+    expected_attributes = (
+        ("data_role", (b"[host] device\n", b"host [device]\n")),
+        ("power_role", (b"[source] sink\n", b"source [sink]\n")),
+        ("orientation", (b"none\n",)),
+    )
+    for name, allowed in expected_attributes:
+        number, row = take("attribute", ("name", "rc", "value_hex"))
+        require(row["name"] == name, "USB Type-C attribute order differs")
+        rc = integer(row["rc"], high=63)
+        if rc > 0:
+            require(re.fullmatch(r"(?:[0-9a-f]{2}){1,63}", row["value_hex"]) is not None,
+                    "USB Type-C attribute bytes are malformed")
+            value = bytes.fromhex(row["value_hex"])
+            require(len(value) == rc, "USB Type-C attribute byte count differs")
+        else:
+            require(row["value_hex"] == "-", "failed USB attribute contains invented bytes")
+            value = b""
+        passed = rc > 0 and value in allowed
+        failures += not passed
+        attributes[name] = {"line": number, "read_rc": rc, "raw_hex": row["value_hex"], "passed": passed}
+    number, row = take("unattached", ("scan_rc", "partner_count", "cable_count"))
+    scan_rc = integer(row["scan_rc"])
+    partners, cables = (integer(row[key], 0, 128) for key in ("partner_count", "cable_count"))
+    no_peer = scan_rc == 0 and partners == cables == 0
+    failures += not no_peer
+    unattached = {"line": number, "scan_rc": scan_rc, "partner_count": partners, "cable_count": cables,
+                  "no_peer_observed": no_peer}
+    _, row = take("window", ("started_ns", "completed_ns", "attempts"))
+    started, completed = (integer(row[key], 0, 2**64 - 1) for key in ("started_ns", "completed_ns"))
+    attempts = integer(row["attempts"], 1, 3000)
+    failures += not (started > 0 and completed >= started)
+    result_line, row = take("result", ("module_count", "providers", "classes", "failures"))
+    require(row == {"record": "result", "module_count": str(len(modules)), "providers": "8",
+                    "classes": "2", "failures": str(failures)} and at == len(selected),
+            "USB result differs from its actual finite observations")
+    return {"checks_passed": failures == 0, "failure_count": failures, "record_count": len(selected),
+            "complete_line": result_line, "modules": modules, "providers": providers, "classes": classes,
+            "component_links": links, "typec_attributes": attributes, "unattached": unattached,
+            "observation_window": {"started_ns": started, "completed_ns": completed, "attempts": attempts,
+                                   "atomic_or_persistent_state": False},
+            "hidden_role_attribute_read": False, "class_device_of_node_assumed": False,
+            "phy_ready_mmio_qualified": False, "host_or_gadget_enumeration_qualified": False,
+            "pd_exchange_or_physical_port_qualified": False}
+
+
+def retain_usb_reference(record, observations, serial_path, sources_verified, plan, manifest_sha,
+                         bundle_directory, bundle_raw):
+    """Retain the independent child without changing any whole-profile flag."""
+    child = {"passed": False, "launch_inputs_verified": bool(sources_verified),
+             "retained_serial_verified": False, "retained_bundle_verified": False,
+             "scope": "native module loads, provider/class links and a finite no-peer observation"}
+    snapshot = observations.get("serial")
+    try:
+        require(snapshot is not None and plan is not None and bundle_raw is not None,
+                "USB result lacks qualified inputs or a serial snapshot")
+        child["serial"] = snapshot[1]
+        child.update(validate_usb_reference_log(snapshot[0], plan, manifest_sha))
+        text = snapshot[0].decode("utf-8", errors="strict")
+        child["boot_and_pid1_observed"] = (
+            BOOT_BANNER in text and "Linux version " + CPUFREQ_RELEASE + " " in text and
+            MARKER + "step=pid1 actual=1 expected=1" in text)
+        verify_retained_observation(serial_path, snapshot[0], PDC_TRACE_MAX_BYTES, "USB serial")
+        child["retained_serial_verified"] = True
+        verify_cpufreq_bundle_retained(bundle_directory, bundle_raw)
+        child["retained_bundle_verified"] = True
+        child["passed"] = bool(sources_verified and child["checks_passed"] and child["boot_and_pid1_observed"])
+    except (OSError, UnicodeError, ValueError) as exc:
+        child["error"] = str(exc)[:240]
+    record["usb_reference"] = child
 
 
 def ufs_reference_configuration(enabled, profile):
@@ -1398,9 +1790,11 @@ def build_cpufreq(args):
         "adc5_multi_events", "adc5_28_multi_events", "tsens_reference")),
         "explicit consumer profiles are exclusive")
     ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
+    usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE)
+    usb_options = {"usb_reference": True} if usb_config is not None else {}
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
-                                         getattr(args, "icc_bundle_sha256", None))
+                                         getattr(args, "icc_bundle_sha256", None), **usb_options)
     if ufs_config is not None:
         check_ufs_kernel_config(payload["config"])
     dt_sources = cpufreq_dt_sources(args.linux_source.resolve())
@@ -1412,6 +1806,9 @@ def build_cpufreq(args):
     if ufs_config is not None:
         record["ufs_reference_configuration"] = ufs_config
         record["ufs_kernel_config"] = check_ufs_kernel_config(payload["config"])
+    if usb_config is not None:
+        record["usb_reference_configuration"] = usb_config
+        record["usb_module_plan"] = bundle["usb_module_plan"]
     def run(name, argv, env=None):
         argv = [str(value) for value in argv]
         with (out / (name + ".log")).open("x") as log:
@@ -1428,11 +1825,18 @@ def build_cpufreq(args):
         compressed = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
         require(sha(compressed) == INITRD_SHA, "historical archive skeleton differs")
         original = gzip.decompress(compressed)
+        usb_compile = []
+        if usb_config is not None:
+            header = out / "usb-module-plan.h"
+            header.write_bytes(usb_module_header(bundle["usb_module_plan"], args.icc_bundle_sha256))
+            record["usb_module_header"] = identity(header)
+            usb_compile = ["-DCONSUMER_USB_REFERENCE=1", "-include", str(header)]
         run("compile-init", [args.cc, *args.cc_arg,
             "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
             "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
             "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
             *(["-DCONSUMER_UFS_REFERENCE=1"] if ufs_config is not None else []),
+            *usb_compile,
             *tsens_compile_definitions(config),
             f'-DCONSUMER_PROFILE="{CPUFREQ_PROFILE}"', f'-DCONSUMER_MODEL="{CPUFREQ_MODEL}"',
             "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
@@ -1441,8 +1845,10 @@ def build_cpufreq(args):
         init = read_verified_bytes(out / "init")
         require(init[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", init, 18)[0] == 183,
                 "CPUFreq PID1 is not an AArch64 ELF")
-        modules = {name: payload["modules/" + name] for name in CPUFREQ_MODULES}
-        archive = replace_cpufreq_payloads(original, init, modules)
+        cohort = USB_MODULES if usb_config is not None else CPUFREQ_MODULES
+        modules = {name: payload["modules/" + name] for name in cohort}
+        archive = (replace_usb_cpufreq_payloads(original, init, modules) if usb_config is not None else
+                   replace_cpufreq_payloads(original, init, modules))
         (out / "initramfs.cpio.gz").write_bytes(gzip.compress(archive, mtime=0))
         env = dict(os.environ, LINUX_SRC=str(args.linux_source.resolve()), DTC=str(args.dtc.resolve()),
                    OUTPUT_DTB=str(out / "round17-baseline.dtb"))
@@ -1464,8 +1870,10 @@ def build_cpufreq(args):
                                           expected_profile=CPUFREQ_PROFILE)
         require(record["dt_contract"]["tsens_reference"]["configuration"] == config,
                 "CPUFreq input changed its explicit TSENS configuration")
+        if usb_config is not None:
+            record["usb_dt_contract"] = check_usb_reference_dtb(out / "consumer.dtb")
         record["inputs"] = {"round17_archive_skeleton": INITRD_SHA, "old_modules_reused": 0,
-                            "new_signed_modules": 15, "new_kernel": bundle["public_files"]["Image"],
+                            "new_signed_modules": len(cohort), "new_kernel": bundle["public_files"]["Image"],
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
                             "dts_source": identity(overlay / CPUFREQ_DTS)}
         record["artifacts"] = {name: identity(out / name) for name in
@@ -1481,15 +1889,23 @@ def build_cpufreq(args):
                       "output": str(out), "guest_started": False}))
 
 
-def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha):
-    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha)
+def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False):
+    options = {"usb_reference": True} if usb_reference else {}
+    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **options)
+    cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
+    if usb_reference:
+        header = usb_module_header(bundle["usb_module_plan"], expected_sha)
+        require(build_record.get("usb_module_plan") == bundle["usb_module_plan"] and
+                build_record.get("usb_module_header") == {"bytes": len(header), "sha256": sha(header)} and
+                read_verified_bytes(artifacts / "usb-module-plan.h") == header,
+                "USB compiled load-plan input changed")
     require(build_record.get("icc_kernel_bundle") == bundle, "icc1 build/retained bundle differs")
     require(read_verified_bytes(artifacts / "Image") == raw["Image"], "icc1 Image differs from the bundle")
     archive = cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
                             CPUFREQ_BUNDLE_MAX_BYTES, "icc1 initramfs")
     entries = parse_newc(archive)
     modules = {n: d for n, _, d in entries if n.endswith(".ko")}
-    require(modules == {"lib/modules/" + name: raw["modules/" + name] for name in CPUFREQ_MODULES},
+    require(modules == {"lib/modules/" + name: raw["modules/" + name] for name in cohort},
             "runtime archive did not replace every old ABI module")
     init = [d for n, _, d in entries if n == "init"]
     require(len(init) == 1 and {"bytes": len(init[0]), "sha256": sha(init[0])} ==
@@ -1497,6 +1913,8 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha):
     return bundle, raw
 
 def build(args):
+    require(not getattr(args, "usb_reference", False) or getattr(args, "cpufreq_reference", False),
+            "--usb-reference is exclusive to --cpufreq-reference")
     require(not getattr(args, "ufs_reference", False) or getattr(args, "cpufreq_reference", False),
             "--ufs-reference is exclusive to --cpufreq-reference")
     if getattr(args, "cpufreq_reference", False):
@@ -3873,9 +4291,10 @@ def verify_snapshots(snapshots):
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
-            tsens_configuration=None, ufs_disk=None):
+            tsens_configuration=None, ufs_disk=None, usb_reference=False):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
+    usb_reference_configuration(usb_reference, profile)
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
     if profile in TSENS_PROFILES:
         tsens_configuration = validate_tsens_configuration(tsens_configuration)
@@ -3901,6 +4320,9 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
         append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
     if ufs_disk is not None:
         append = append.replace("ufs_qcom_pltform_init,", "", 1)
+    if usb_reference:
+        require(append.count("dwc3_qcom_driver_init,") == 1, "USB blacklist item differs")
+        append = append.replace("dwc3_qcom_driver_init,", "", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
@@ -3971,6 +4393,8 @@ def run_guest(args):
     cpufreq_bundle_raw = None
     ufs_fixture = None
     ufs_sources_verified = False
+    usb_config = usb_plan = None
+    usb_sources_verified = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -3987,6 +4411,11 @@ def run_guest(args):
             getattr(args, "ufs_reference", False), profile, build_record)
         if ufs_config is not None:
             record["ufs_reference_configuration"] = ufs_config
+        usb_config = bind_usb_reference_configuration(
+            getattr(args, "usb_reference", False), profile, build_record)
+        usb_options = {"usb_reference": True} if usb_config is not None else {}
+        if usb_config is not None:
+            record["usb_reference_configuration"] = usb_config
         tsens_config = None
         if profile in TSENS_PROFILES:
             require(artifact_contract is not None, "TSENS requires an explicit new QEMU artifact contract")
@@ -4000,8 +4429,11 @@ def run_guest(args):
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         if profile == CPUFREQ_PROFILE:
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
-                artifacts, build_record, getattr(args, "icc_bundle_sha256", None))
+                artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options)
             record["icc_kernel_bundle"] = bundle
+            if usb_config is not None:
+                usb_plan = bundle["usb_module_plan"]
+                record["usb_module_plan"] = usb_plan
             if ufs_config is not None:
                 record["ufs_kernel_config"] = check_ufs_kernel_config(cpufreq_bundle_raw["config"])
         else:
@@ -4029,6 +4461,10 @@ def run_guest(args):
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
                                           expected_profile=profile)
+        if usb_config is not None:
+            record["usb_dt_contract"] = check_usb_reference_dtb(checked_paths["consumer.dtb"])
+            require(record["usb_dt_contract"] == build_record.get("usb_dt_contract"),
+                    "USB build/run DT observation contract differs")
         if profile in TSENS_PROFILES:
             require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
                     "retained DT configuration differs from the TSENS build contract")
@@ -4054,7 +4490,8 @@ def run_guest(args):
                                  out / "qemu.log" if args.diagnostics else None,
                                  artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace,
                                  tsens_configuration=tsens_config,
-                                 ufs_disk=ufs_fixture["path"] if ufs_fixture is not None else None)
+                                 ufs_disk=ufs_fixture["path"] if ufs_fixture is not None else None,
+                                 **usb_options)
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
         inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
@@ -4095,11 +4532,14 @@ def run_guest(args):
         verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
         ufs_sources_verified = ufs_fixture is not None
+        usb_sources_verified = usb_config is not None
         observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
         if pdc_trace is not None:
             observations["trace"] = read_pdc_trace(pdc_trace)
         serial_raw = observations["serial"][0]
         trace_raw = observations["trace"][0] if "trace" in observations else None
+        require((USB_MARKER.encode("ascii") in serial_raw) == (usb_config is not None),
+                "USB native records/opt-in association differs")
         # Keep every domain's result local until all evidence-retention checks
         # pass. The same immutable bytes supply parsing and qualified hashes.
         qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
@@ -4115,6 +4555,10 @@ def run_guest(args):
         if ufs_fixture is not None:
             retain_ufs_reference(record, observations, ufs_fixture, out / "serial.log", ufs_sources_verified)
             require(record["ufs_reference"]["passed"], "UFS reference did not pass its independent checks")
+        if usb_config is not None:
+            retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
+                                 usb_plan, args.icc_bundle_sha256, artifacts / "icc-bundle", cpufreq_bundle_raw)
+            require(record["usb_reference"]["passed"], "USB reference did not pass its independent checks")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -4158,6 +4602,10 @@ def run_guest(args):
             if "ufs_reference" not in record:
                 retain_ufs_reference(record, observations, ufs_fixture, out / "serial.log", ufs_sources_verified)
             os.close(ufs_fixture["fd"])
+        if usb_config is not None and "usb_reference" not in record:
+            retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
+                                 usb_plan, getattr(args, "icc_bundle_sha256", None),
+                                 artifacts / "icc-bundle", cpufreq_bundle_raw)
         for item in snapshots.values():
             os.close(item["fd"])
         if executable is not None:
@@ -4187,6 +4635,8 @@ def main():
                                help="ninth synthetic SO01/DF01 consumer; requires an externally pinned new icc1 bundle")
     p.add_argument("--ufs-reference", action="store_true",
                    help="opt-in UFS probe and fresh synthetic LUN0; requires --cpufreq-reference and built-in QMP UFS")
+    p.add_argument("--usb-reference", action="store_true",
+                   help="opt-in native USB module/provider metadata; requires CPUFreq and a USB21 bundle, no peer injection")
     p.add_argument("--icc-kernel-bundle", type=Path, help="qualified public icc1 bundle directory; never a private key")
     p.add_argument("--icc-bundle-sha256", help="externally verified bundle.json SHA256; no default artifact pin")
     p.add_argument("--tsens-reference-version", type=lambda value: int(value, 0),
@@ -4206,6 +4656,8 @@ def main():
     p.add_argument("--icc-bundle-sha256", help="required again for the ninth profile; bind its retained icc1 manifest")
     p.add_argument("--ufs-reference", action="store_true",
                    help="must match UFS-enabled inputs; creates one new synthetic 64 MiB LUN0")
+    p.add_argument("--usb-reference", action="store_true",
+                   help="must match USB21-enabled inputs; native no-peer observations, no role override")
     p.add_argument("--artifacts", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)

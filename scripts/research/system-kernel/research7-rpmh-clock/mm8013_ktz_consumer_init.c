@@ -47,6 +47,12 @@ typedef unsigned long usize;
 #ifndef CONSUMER_UFS_REFERENCE
 #define CONSUMER_UFS_REFERENCE 0
 #endif
+#ifndef CONSUMER_USB_REFERENCE
+#define CONSUMER_USB_REFERENCE 0
+#endif
+#if CONSUMER_USB_REFERENCE && !CONSUMER_CPUFREQ_REFERENCE
+#error "USB reference requires the retained icc1 CPUFreq profile"
+#endif
 #if CONSUMER_UFS_REFERENCE && !CONSUMER_CPUFREQ_REFERENCE
 #error "UFS reference requires the retained icc1 CPUFreq profile"
 #endif
@@ -2369,6 +2375,300 @@ done:
 #endif
 
 
+#if CONSUMER_USB_REFERENCE
+/*
+ * Linux v6.12.114 roles/class.c and typec/class.c register class devices
+ * with a parent and fwnode, but do not promise a class-device of_node link.
+ * Join their actual device link to separately observed platform providers.
+ * This is finite metadata observation, not a PHY/PD/peer traffic test.
+ */
+#ifndef CONSUMER_USB_MODULE_ROWS
+#error "USB requires the generated, authenticated USB21 load-plan header"
+#endif
+_Static_assert(CONSUMER_USB_MODULE_COUNT >= 5 && CONSUMER_USB_MODULE_COUNT <= 21,
+	       "bounded USB module closure");
+struct usb_module_definition { const char *name, *filename, *sha256; };
+static const struct usb_module_definition usb_modules[] = {CONSUMER_USB_MODULE_ROWS};
+_Static_assert(sizeof(usb_modules) / sizeof(usb_modules[0]) == CONSUMER_USB_MODULE_COUNT,
+	       "USB module header row count");
+struct usb_provider_definition { const char *role, *driver, *node; };
+static const struct usb_provider_definition usb_providers[] = {
+	{"wrapper", "/sys/bus/platform/drivers/dwc3-qcom",
+	 "/sys/firmware/devicetree/base/soc@0/usb@a6f8800"},
+	{"core", "/sys/bus/platform/drivers/dwc3",
+	 "/sys/firmware/devicetree/base/soc@0/usb@a6f8800/usb@a600000"},
+	{"hs_phy", "/sys/bus/platform/drivers/qcom-snps-hs-femto-v2-phy",
+	 "/sys/firmware/devicetree/base/soc@0/phy@88e3000"},
+	{"ss_phy", "/sys/bus/platform/drivers/qcom-qmp-combo-phy",
+	 "/sys/firmware/devicetree/base/soc@0/phy@88e8000"},
+	{"vbus", "/sys/bus/platform/drivers/qcom-usb-vbus-regulator",
+	 "/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@2/usb-vbus-regulator@1100"},
+	{"typec", "/sys/bus/platform/drivers/qcom,pmic-typec",
+	 "/sys/firmware/devicetree/base/soc@0/spmi@c440000/pmic@2/typec@1500"},
+	{"retimer", "/sys/bus/i2c/drivers/ps5169",
+	 "/sys/firmware/devicetree/base/soc@0/geniqup@ac0000/i2c@a84000/typec-retimer@28"},
+	{"sbu_mux", "/sys/bus/i2c/drivers/fsa4480",
+	 "/sys/firmware/devicetree/base/soc@0/geniqup@8c0000/i2c@894000/typec-mux@42"},
+};
+struct usb_observed_provider {
+	long rc;
+	char path[ADC5_PATH_CAP], node[ADC5_PATH_CAP], driver[ADC5_PATH_CAP];
+};
+struct usb_observed_class {
+	long rc;
+	char path[ADC5_PATH_CAP], parent[ADC5_PATH_CAP], entry[128];
+};
+static struct usb_observed_provider usb_observed[8];
+static struct usb_observed_class usb_role, usb_typec;
+static long usb_module_results[21][3];
+
+static void usb_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_USB_REFERENCE_V1 record="); adc5_append(record);
+}
+
+static void usb_identity(const char *role, const char *key, const char *value)
+{
+	usb_begin("identity"); adc5_field("role", role); adc5_field("key", key);
+	adc5_field("value", value); adc5_end();
+}
+
+static unsigned long usb_now(void)
+{
+	struct timespec t;
+	if (S2(113, 1, &t) != 0 || t.sec < 0 || t.nsec < 0 || t.nsec >= 1000000000L ||
+	    (unsigned long)t.sec > (~0UL - (unsigned long)t.nsec) / 1000000000UL) return 0;
+	return (unsigned long)t.sec * 1000000000UL + (unsigned long)t.nsec;
+}
+
+static int usb_control_entry(const char *name)
+{
+	return equal(name, ".") || equal(name, "..") || equal(name, "bind") ||
+	       equal(name, "unbind") || equal(name, "uevent") || equal(name, "module") ||
+	       equal(name, "new_id") || equal(name, "remove_id");
+}
+
+static long usb_find_provider(unsigned index)
+{
+	const struct usb_provider_definition *def = &usb_providers[index];
+	struct usb_observed_provider *id = &usb_observed[index];
+	struct adc5_directory dir;
+	char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP];
+	char node[ADC5_PATH_CAP], driver[ADC5_PATH_CAP];
+	unsigned found = 0;
+	adc5_copy(id->path, sizeof(id->path), "unavailable");
+	adc5_copy(id->node, sizeof(id->node), "unavailable");
+	adc5_copy(id->driver, sizeof(id->driver), "unavailable");
+	long rc = adc5_dir_open(&dir, def->driver);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (usb_control_entry(entry)) continue;
+		rc = adc5_target(def->driver, entry, raw, path);
+		if (rc < 0) break;
+		rc = adc5_target(path, "of_node", raw, node);
+		if (rc < 0) break;
+		if (!equal(node, def->node)) continue;
+		rc = adc5_target(path, "driver", raw, driver);
+		if (rc < 0) break;
+		if (!equal(driver, def->driver) || !adc5_prefix(path, "/sys/devices/platform/") || ++found != 1) {
+			rc = -22; break;
+		}
+		if (!adc5_copy(id->path, sizeof(id->path), path) ||
+		    !adc5_copy(id->node, sizeof(id->node), node) ||
+		    !adc5_copy(id->driver, sizeof(id->driver), driver)) { rc = -7; break; }
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	return found == 1 ? 1 : 0;
+}
+
+static int usb_typec_port_name(const char *name)
+{
+	if (!adc5_prefix(name, "port")) return 0;
+	const char *p = name + 4;
+	if (!*p) return 0;
+	for (; *p; p++) if (*p < '0' || *p > '9') return 0;
+	return 1;
+}
+
+static long usb_find_class(const char *directory, const char *parent,
+			   int typec, struct usb_observed_class *id)
+{
+	struct adc5_directory dir;
+	char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], actual[ADC5_PATH_CAP];
+	unsigned found = 0;
+	adc5_copy(id->path, sizeof(id->path), "unavailable");
+	adc5_copy(id->parent, sizeof(id->parent), "unavailable");
+	adc5_copy(id->entry, sizeof(id->entry), "unavailable");
+	long rc = adc5_dir_open(&dir, directory);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (equal(entry, ".") || equal(entry, "..") || (typec && !usb_typec_port_name(entry))) continue;
+		rc = adc5_target(directory, entry, raw, path);
+		if (rc < 0) break;
+		rc = adc5_target(path, "device", raw, actual);
+		if (rc < 0) break;
+		if (!equal(actual, parent)) continue;
+		if (!adc5_prefix(path, parent) || path[length(parent)] != '/' || ++found != 1) {
+			rc = -22; break;
+		}
+		if (!adc5_copy(id->path, sizeof(id->path), path) ||
+		    !adc5_copy(id->parent, sizeof(id->parent), actual) ||
+		    !adc5_copy(id->entry, sizeof(id->entry), entry)) { rc = -7; break; }
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	return found == 1 ? 1 : 0;
+}
+
+static long usb_observe_link(const char *dir, const char *leaf, const char *wanted, char *target)
+{
+	char raw[ADC5_PATH_CAP];
+	adc5_copy(target, ADC5_PATH_CAP, "unavailable");
+	long rc = adc5_target(dir, leaf, raw, target);
+	if (rc == 1 && !equal(target, wanted)) return -22;
+	return rc;
+}
+
+static long usb_partner_inventory(const char *port, unsigned *partners, unsigned *cables)
+{
+	struct adc5_directory dir;
+	char entry[128], wanted_partner[128], wanted_cable[128];
+	usize size = length(port);
+	*partners = *cables = 0;
+	if (size + 9 >= sizeof(wanted_partner)) return -7;
+	for (usize i = 0; i < size; i++) wanted_partner[i] = wanted_cable[i] = port[i];
+	if (!adc5_copy(wanted_partner + size, sizeof(wanted_partner) - size, "-partner") ||
+	    !adc5_copy(wanted_cable + size, sizeof(wanted_cable) - size, "-cable")) return -7;
+	long rc = adc5_dir_open(&dir, "/sys/class/typec");
+	if (rc < 0) return rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (equal(entry, wanted_partner)) (*partners)++;
+		if (equal(entry, wanted_cable)) (*cables)++;
+	}
+	long closed = S1(57, dir.fd);
+	return rc < 0 ? rc : closed < 0 ? closed : 0;
+}
+
+static int usb_attribute(const char *name, const char *one, const char *two)
+{
+	char path[ADC5_PATH_CAP], value[64], hex[129];
+	long rc = -7;
+	if (usb_typec.rc == 1 && adc5_path(path, usb_typec.path, name))
+		rc = adc5_read_all(path, value, sizeof(value));
+	if (rc >= 0) {
+		static const char digits[] = "0123456789abcdef";
+		for (long i = 0; i < rc; i++) {
+			hex[i * 2] = digits[(u8)value[i] >> 4];
+			hex[i * 2 + 1] = digits[(u8)value[i] & 15];
+		}
+		hex[rc * 2] = 0;
+	}
+	usb_begin("attribute"); adc5_field("name", name); adc5_signed("rc", rc);
+	adc5_field("value_hex", rc > 0 ? hex : "-"); adc5_end();
+	return rc > 0 && (equal(value, one) || (two && equal(value, two)));
+}
+
+static void observe_usb_reference(void)
+{
+	unsigned failures = 0, attempts = 0, partners = 0, cables = 0;
+	unsigned long started = usb_now();
+	int loads_ok = 1;
+	usb_begin("configuration"); adc5_field("module_profile", "usb21-v1");
+	adc5_field("manifest_sha256", CONSUMER_USB_MANIFEST_SHA);
+	adc5_field("plan_sha256", CONSUMER_USB_PLAN_SHA);
+	adc5_integer("module_count", CONSUMER_USB_MODULE_COUNT); adc5_integer("provider_count", 8); adc5_end();
+	for (unsigned i = 0; i < CONSUMER_USB_MODULE_COUNT; i++) {
+		const struct usb_module_definition *module = &usb_modules[i];
+		long *result = usb_module_results[i];
+		result[0] = result[1] = result[2] = -125;
+		if (loads_ok) {
+			char path[ADC5_PATH_CAP];
+			if (!adc5_path(path, "/lib/modules", module->filename)) result[0] = -7;
+			else {
+				long fd = open_path(path, O_RDONLY | ADC5_ARM64_O_CLOEXEC);
+				result[0] = fd < 0 ? fd : 0;
+				if (fd >= 0) {
+					/* No force/ignore-vermagic/signature flags and no retry of a partial load. */
+					result[1] = S3(273, fd, "", 0);
+					result[2] = S1(57, fd);
+				}
+			}
+		}
+		loads_ok = loads_ok && !result[0] && !result[1] && !result[2];
+		if (result[0] || result[1] || result[2]) failures++;
+		usb_begin("module"); adc5_integer("index", i); adc5_field("name", module->name);
+		adc5_field("filename", module->filename); adc5_field("sha256", module->sha256);
+		adc5_signed("open_rc", result[0]); adc5_signed("load_rc", result[1]);
+		adc5_signed("close_rc", result[2]); adc5_end();
+	}
+	/* Re-read each complete join per round. No accumulation of stale matches.
+	 * The original process deadline still bounds async probe and every syscall.
+	 */
+	for (unsigned round = 0; round < 3000; round++) {
+		int ready = 1;
+		attempts++;
+		for (unsigned i = 0; i < 8; i++) {
+			usb_observed[i].rc = usb_find_provider(i);
+			if (usb_observed[i].rc != 1) ready = 0;
+		}
+		usb_role.rc = usb_find_class("/sys/class/usb_role", usb_observed[1].path, 0, &usb_role);
+		usb_typec.rc = usb_find_class("/sys/class/typec", usb_observed[5].path, 1, &usb_typec);
+		if (usb_role.rc != 1 || usb_typec.rc != 1) ready = 0;
+		if (ready || !loads_ok) break;
+		delay();
+	}
+	for (unsigned i = 0; i < 8; i++) {
+		struct usb_observed_provider *id = &usb_observed[i];
+		usb_begin("provider"); adc5_integer("index", i); adc5_field("role", usb_providers[i].role);
+		adc5_signed("rc", id->rc); adc5_end();
+		usb_identity(usb_providers[i].role, "path", id->path);
+		usb_identity(usb_providers[i].role, "node", id->node);
+		usb_identity(usb_providers[i].role, "driver", id->driver);
+		if (id->rc != 1) failures++;
+	}
+	struct usb_observed_class *classes[] = {&usb_role, &usb_typec};
+	const char *class_names[] = {"role_switch", "typec_port"};
+	for (unsigned i = 0; i < 2; i++) {
+		usb_begin("class"); adc5_field("role", class_names[i]); adc5_signed("rc", classes[i]->rc); adc5_end();
+		usb_identity(class_names[i], "path", classes[i]->path);
+		usb_identity(class_names[i], "parent", classes[i]->parent);
+		usb_identity(class_names[i], "entry", classes[i]->entry);
+		if (classes[i]->rc != 1) failures++;
+	}
+	/* component_add/link creation can fail independently of device registration.
+	 * Report absent optional links; present links must still name the right peer.
+	 */
+	char connector[ADC5_PATH_CAP], switch_link[ADC5_PATH_CAP];
+	long first = usb_observe_link(usb_role.path, "connector", usb_typec.path, connector);
+	long second = usb_observe_link(usb_typec.path, "usb-role-switch", usb_role.path, switch_link);
+	usb_begin("link"); adc5_field("name", "connector"); adc5_signed("rc", first);
+	adc5_field("value", connector); adc5_end();
+	usb_begin("link"); adc5_field("name", "usb_role_switch"); adc5_signed("rc", second);
+	adc5_field("value", switch_link); adc5_end();
+	if (!((first == 1 && second == 1) || (first == -2 && second == -2))) failures++;
+	if (!usb_attribute("data_role", "[host] device\n", "host [device]\n")) failures++;
+	if (!usb_attribute("power_role", "[source] sink\n", "source [sink]\n")) failures++;
+	if (!usb_attribute("orientation", "none\n", 0)) failures++;
+	long scan = usb_typec.rc == 1 ? usb_partner_inventory(usb_typec.entry, &partners, &cables) : -125;
+	usb_begin("unattached"); adc5_signed("scan_rc", scan);
+	adc5_integer("partner_count", partners); adc5_integer("cable_count", cables); adc5_end();
+	if (scan != 0 || partners || cables) failures++;
+	unsigned long completed = usb_now();
+	usb_begin("window"); adc5_integer("started_ns", started); adc5_integer("completed_ns", completed);
+	adc5_integer("attempts", attempts); adc5_end();
+	if (!started || completed < started) failures++;
+	usb_begin("result"); adc5_integer("module_count", CONSUMER_USB_MODULE_COUNT);
+	adc5_integer("providers", 8); adc5_integer("classes", 2);
+	adc5_integer("failures", failures); adc5_end();
+	/* A USB failure remains independent; continue UFS and all original domains. */
+}
+#endif
+
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -2400,6 +2700,9 @@ __attribute__((noreturn)) void _start(void)
 	check("aarch64", equal(u.machine, "aarch64"), 1);
 	require_text("qemu-profile", "/sys/firmware/devicetree/base/chosen/tb371fc,qemu-consumer-profile", CONSUMER_PROFILE);
 	require_text("qemu-model", "/sys/firmware/devicetree/base/model", CONSUMER_MODEL);
+#if CONSUMER_USB_REFERENCE
+	observe_usb_reference();
+#endif
 #if CONSUMER_UFS_REFERENCE
 	observe_ufs_reference();
 #endif
