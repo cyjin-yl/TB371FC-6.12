@@ -91,13 +91,44 @@ ADC5_28_CHANNELS = (
     (4, 0x4d, "temp", "camera_flash_therm"), (4, 0x4e, "temp", "skin_msm_therm"),
     (4, 0x4f, "temp", "pa_therm2"), (4, 0x83, "voltage", "vph_pwr"),
 )
-ADC5_MULTI_PROFILES = (ADC5_MULTI_PROFILE, ADC5_28_PROFILE)
+TSENS_PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-tsens-reference-v1"
+TSENS_MODEL = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 28 channels TSENS synthetic reference QEMU consumer v1"
+TSENS_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-qemu-6.12.dts"
+TSENS_MARKER = "TB371FC_TSENS_REFERENCE_V1 "
+# QEMU #151, 90e2f954530433caed9be0fe62a10ad850104d45. A new ELF with
+# this VERSION implementation is required; the historical 032c ELF lacks it.
+TSENS_MODEL_SOURCE_SHA = "024206f26d5e49c17742e67086081d66b3054a71b3fea46d6655d9a9520b58f6"
+TSENS_DRIVER_SOURCE_SHA = "c69db793d439d22959a3247c5956155ebfe9137a30d6feb4c490cffb0d77a161"
+TSENS_CONFIG_KEYS = {"provenance", "version_word", "temperature_millicelsius", "boot_enable_mask"}
+TSENS_CHOSEN = {
+    "provenance": "tb371fc,qemu-tsens-reference-provenance",
+    "version_word": "tb371fc,qemu-tsens-reference-version",
+    "temperature_millicelsius": "tb371fc,qemu-tsens-reference-temperature-millicelsius",
+    "boot_enable_mask": "tb371fc,qemu-tsens-reference-boot-enable-mask",
+}
+TSENS_CONTROLLERS = ((0x0c263000, 0x0c222000, 16, 506, 508),
+                     (0x0c265000, 0x0c223000, 9, 507, 509))
+# Fixed 6.12.114 DT provider/channel mapping, not measured sensor placement.
+TSENS_ZONES = (
+    (0, 0, "aoss0-thermal"), (0, 1, "cpu0-thermal"), (0, 2, "cpu1-thermal"),
+    (0, 3, "cpu2-thermal"), (0, 4, "cpu3-thermal"), (0, 5, "cluster0-thermal"),
+    (0, 6, "cluster1-thermal"), (0, 7, "cpu4-top-thermal"), (0, 8, "cpu5-top-thermal"),
+    (0, 9, "cpu6-top-thermal"), (0, 10, "cpu7-top-thermal"),
+    (0, 11, "cpu4-bottom-thermal"), (0, 12, "cpu5-bottom-thermal"),
+    (0, 13, "cpu6-bottom-thermal"), (0, 14, "cpu7-bottom-thermal"),
+    (0, 15, "gpu-top-thermal"), (1, 0, "aoss1-thermal"), (1, 1, "wlan-thermal"),
+    (1, 2, "video-thermal"), (1, 3, "mem-thermal"), (1, 4, "q6-hvx-thermal"),
+    (1, 5, "camera-thermal"), (1, 6, "compute-thermal"), (1, 7, "npu-thermal"),
+    (1, 8, "gpu-bottom-thermal"),
+)
+ADC5_28_PROFILES = (ADC5_28_PROFILE, TSENS_PROFILE)
+ADC5_MULTI_PROFILES = (ADC5_MULTI_PROFILE, *ADC5_28_PROFILES)
 PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE, ADC5_PROFILE, *ADC5_MULTI_PROFILES)
 LLCC_PROFILES = (LLCC_PROFILE, ADC5_PROFILE, *ADC5_MULTI_PROFILES)
 PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL,
                   PDC_PROFILE: PDC_MODEL, LLCC_PROFILE: LLCC_MODEL,
                   ADC5_PROFILE: ADC5_MODEL, ADC5_MULTI_PROFILE: ADC5_MULTI_MODEL,
-                  ADC5_28_PROFILE: ADC5_28_MODEL}
+                  ADC5_28_PROFILE: ADC5_28_MODEL, TSENS_PROFILE: TSENS_MODEL}
 # Linux v6.12.114 drivers/soc/qcom/llcc-qcom.c sm8250_data (whole-file SHA above).
 # Primary source: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/soc/qcom/llcc-qcom.c?h=v6.12.114
 # sid, max_cap KiB, priority, fixed_size, bonus_ways, res_ways, cache_mode,
@@ -490,11 +521,16 @@ def check_dtb(path, baseline=None, expected_profile=None):
         require(nodes[parent].get("status", b"okay\0") == b"okay\0" and
                 nodes[node].get("status", b"okay\0") == b"okay\0", "consumer or bus disabled")
     delta, timer_cell_delta, pdc_contract, declaration_contract = [], [], None, None
+    tsens_contract = check_tsens_dtb(nodes, strings) if profile == TSENS_PROFILE else None
     require(profile not in PDC_PROFILES or baseline is not None, "PDC profile requires its baseline DTB")
     if baseline:
         before, _ = read_dtb(baseline)
         compared = nodes
-        if profile == ADC5_28_PROFILE:
+        if profile == TSENS_PROFILE:
+            compared = {name: dict(props) for name, props in compared.items()}
+            for key in TSENS_CHOSEN.values():
+                del compared["/chosen"][key]
+        if profile in ADC5_28_PROFILES:
             compared, declaration_contract = adc5_28_comparison_nodes(compared)
         if profile in PDC_PROFILES:
             compared, pdc_contract = pdc_comparison_nodes(compared, before, strings)
@@ -530,6 +566,8 @@ def check_dtb(path, baseline=None, expected_profile=None):
         result["adc5_multi_events_reference"] = check_adc5_multi_dtb(nodes, strings)
     if declaration_contract is not None:
         result["adc5_28_declarations_reference"] = declaration_contract
+    if tsens_contract is not None:
+        result["tsens_reference"] = tsens_contract
     return result
 
 
@@ -634,7 +672,97 @@ def adc5_28_comparison_nodes(nodes):
                       "physical_adc_samples_or_calibration_verified": False}
 
 
+def validate_tsens_configuration(config):
+    require(type(config) is dict and set(config) == TSENS_CONFIG_KEYS,
+            "TSENS synthetic configuration fields differ")
+    require(config["provenance"] == "synthetic", "TSENS inputs must be declared synthetic")
+    require(all(type(config[key]) is int for key in TSENS_CONFIG_KEYS - {"provenance"}),
+            "TSENS synthetic inputs require integers, not booleans or strings")
+    version, temperature, mask = (config[key] for key in
+                                  ("version_word", "temperature_millicelsius", "boot_enable_mask"))
+    require(0 <= version <= 0xffffffff and version >> 28 == 2,
+            "TSENS consumer requires an explicit complete v2 reference VERSION word")
+    require(100 <= temperature <= 83900 and temperature % 100 == 0,
+            "TSENS first-slice temperature must be nonzero 100..83900 mC in steps of 100")
+    require(mask == 0xffff, "TSENS class-global boot mask must explicitly cover the 25 DT channels")
+    return dict(config)
+
+
+def tsens_build_configuration(args, enabled):
+    values = [getattr(args, name, None) for name in
+              ("tsens_reference_version", "tsens_reference_temperature_millicelsius",
+               "tsens_reference_boot_enable_mask")]
+    if not enabled:
+        require(all(value is None for value in values), "TSENS-only inputs require --tsens-reference")
+        return None
+    require(all(value is not None for value in values), "all three TSENS reference inputs are required")
+    return validate_tsens_configuration(dict(zip(
+        ("provenance", "version_word", "temperature_millicelsius", "boot_enable_mask"),
+        ("synthetic", *values))))
+
+
+def tsens_compile_definitions(config):
+    if config is None:
+        return []
+    config = validate_tsens_configuration(config)
+    return [f"-DCONSUMER_TSENS_REFERENCE_VERSION={config['version_word']}",
+            f"-DCONSUMER_TSENS_REFERENCE_TEMPERATURE={config['temperature_millicelsius']}",
+            f"-DCONSUMER_TSENS_REFERENCE_BOOT_MASK={config['boot_enable_mask']}"]
+
+
+def check_tsens_dtb(nodes, strings):
+    chosen = nodes.get("/chosen", {})
+    raw = {key: chosen.get(prop) for key, prop in TSENS_CHOSEN.items()}
+    require(raw["provenance"] == b"synthetic\0", "TSENS DT must identify synthetic inputs")
+    require(all(type(raw[key]) is bytes and len(raw[key]) == 4 for key in
+                TSENS_CONFIG_KEYS - {"provenance"}), "TSENS DT reference cells are not complete DWORDs")
+    config = validate_tsens_configuration({"provenance": "synthetic", **{
+        key: struct.unpack(">I", raw[key])[0] for key in TSENS_CONFIG_KEYS - {"provenance"}}})
+    controllers = []
+    for controller, (tm, srot, count, uplow, critical) in enumerate(TSENS_CONTROLLERS):
+        node = f"/soc@0/thermal-sensor@{tm:x}"
+        props = nodes.get(node, {})
+        require(effective_status(nodes, node) == "enabled" and set(props) == {
+            "compatible", "reg", "#qcom,sensors", "interrupts", "interrupt-names",
+            "#thermal-sensor-cells", "phandle"}, "TSENS provider property inventory differs")
+        require(strings(props["compatible"]) == ["qcom,sm8250-tsens", "qcom,tsens-v2"] and
+                props["reg"] == struct.pack(">8I", 0, tm, 0, 0x1ff, 0, srot, 0, 0x1ff) and
+                props["#qcom,sensors"] == struct.pack(">I", count) and
+                props["#thermal-sensor-cells"] == struct.pack(">I", 1) and
+                props["interrupts"] == struct.pack(">6I", 0, uplow, 4, 0, critical, 4) and
+                strings(props["interrupt-names"]) == ["uplow", "critical"] and
+                type(props["phandle"]) is bytes and len(props["phandle"]) == 4,
+                "TSENS provider cells or resources differ")
+        phandle = struct.unpack(">I", props["phandle"])[0]
+        require(phandle > 0 and phandle not in [row["phandle"] for row in controllers],
+                "TSENS provider phandle is missing or duplicated")
+        controllers.append({"controller": controller, "node": node, "phandle": phandle,
+                            "tm_base": tm, "srot_base": srot, "channels": count})
+    zones = []
+    for controller, channel, name in TSENS_ZONES:
+        node = "/thermal-zones/" + name
+        props = nodes.get(node, {})
+        phandle = controllers[controller]["phandle"]
+        require(effective_status(nodes, node) == "enabled" and
+                props.get("thermal-sensors") == struct.pack(">2I", phandle, channel) and
+                props.get("polling-delay-passive") == struct.pack(">I", 250) and
+                "polling-delay" not in props, "TSENS zone mapping or polling declaration differs")
+        zones.append({"controller": controller, "channel": channel, "type": name,
+                      "node": node, "phandle": phandle})
+    provider_handles = {row["phandle"] for row in controllers}
+    mapped = {name for name, props in nodes.items() if
+              type(props.get("thermal-sensors")) is bytes and len(props["thermal-sensors"]) >= 4 and
+              struct.unpack(">I", props["thermal-sensors"][:4])[0] in provider_handles}
+    require(mapped == {row["node"] for row in zones}, "TSENS DT zone inventory is not exactly 25")
+    return {"configuration": config, "controllers": controllers, "zones": zones, "zone_count": 25,
+            "mapping_basis": "unique type + DT provider/channel + observed provider binding",
+            "zone_provider_symlink_assumed": False, "physical_version_known": False,
+            "physical_temperature_or_calibration_verified": False}
+
+
 def build(args):
+    tsens_reference = getattr(args, "tsens_reference", False)
+    tsens_config = tsens_build_configuration(args, tsens_reference)
     out = output_dir(args.output)
     pdc_legacy = getattr(args, "pdc_legacy", False)
     llcc_reference = getattr(args, "llcc_reference", False)
@@ -642,13 +770,15 @@ def build(args):
     adc5_multi_events = getattr(args, "adc5_multi_events", False)
     adc5_28_events = getattr(args, "adc5_28_multi_events", False)
     require(sum(bool(x) for x in (pdc_legacy, llcc_reference, adc5_events, adc5_multi_events,
-                                  adc5_28_events, args.component_only)) <= 1,
+                                  adc5_28_events, tsens_reference, args.component_only)) <= 1,
             "explicit consumer profiles are exclusive")
-    profile = ADC5_28_PROFILE if adc5_28_events else ADC5_MULTI_PROFILE if adc5_multi_events else ADC5_PROFILE if adc5_events else LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
+    profile = TSENS_PROFILE if tsens_reference else ADC5_28_PROFILE if adc5_28_events else ADC5_MULTI_PROFILE if adc5_multi_events else ADC5_PROFILE if adc5_events else LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
     model = PROFILE_MODELS[profile]
-    dts = ADC5_28_DTS if adc5_28_events else ADC5_MULTI_DTS if adc5_multi_events else ADC5_DTS if adc5_events else LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
+    dts = TSENS_DTS if tsens_reference else ADC5_28_DTS if adc5_28_events else ADC5_MULTI_DTS if adc5_multi_events else ADC5_DTS if adc5_events else LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
     record = {"profile": profile, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": []}
+    if tsens_reference:
+        record["tsens_reference_configuration"] = tsens_config
     def run(name, command, env=None):
         command = [str(x) for x in command]
         with (out / f"{name}.log").open("x") as log:
@@ -677,8 +807,10 @@ def build(args):
         run("compile-init", [args.cc, *args.cc_arg, *(["-DCONSUMER_PDC_LEGACY=1"] if profile in PDC_PROFILES else []),
                              *(["-DCONSUMER_LLCC_REFERENCE=1"] if profile in LLCC_PROFILES else []),
                              *(["-DCONSUMER_ADC5_EVENTS=1"] if adc5_events else []),
-                             *(["-DCONSUMER_ADC5_MULTI_EVENTS=1"] if adc5_multi_events or adc5_28_events else []),
-                             *(["-DCONSUMER_ADC5_28_INVENTORY=1"] if adc5_28_events else []),
+                             *(["-DCONSUMER_ADC5_MULTI_EVENTS=1"] if profile in ADC5_MULTI_PROFILES else []),
+                             *(["-DCONSUMER_ADC5_28_INVENTORY=1"] if profile in ADC5_28_PROFILES else []),
+                             *(["-DCONSUMER_TSENS_REFERENCE=1"] if tsens_reference else []),
+                             *tsens_compile_definitions(tsens_config),
                              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
                              f'-DCONSUMER_PROFILE="{profile}"', f'-DCONSUMER_MODEL="{model}"',
                              "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-pie",
@@ -698,12 +830,16 @@ def build(args):
         normalize_overlay(overlay)
         source = args.linux_source.resolve()
         run("preprocess-dtb", [args.cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
+                               *tsens_compile_definitions(tsens_config),
                                "-I" + str(source / "scripts/dtc/include-prefixes"), "-I" + str(source / "include"),
                                "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
                                overlay / dts, "-o", out / "consumer.dts.pp"])
         run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o", out / "consumer.dtb", out / "consumer.dts.pp"])
         record["dt_contract"] = check_dtb(out / "consumer.dtb", out / "round17-baseline.dtb",
                                           expected_profile=profile)
+        if tsens_reference:
+            require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
+                    "built TSENS configuration differs from explicit caller inputs")
         record["inputs"] = {"round17_kernel": IMAGE_SHA, "round17_initramfs": INITRD_SHA,
                             "ktz_module": KTZ_SHA, "modules_preserved": len(expected_modules),
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
@@ -2263,11 +2399,287 @@ def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None, i
 
 
 
-def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None):
+def validate_tsens_log(text, configuration, dt_contract):
+    """Join unique thermal types to the live DT and two observed providers.
+
+    Thermal class devices in 6.12 have no provider of_node symlink. This is a
+    source/DT association, not a claim of exclusive probe or getter ownership.
+    """
+    config = validate_tsens_configuration(configuration)
+    require(type(dt_contract) is dict and dt_contract.get("configuration") == config and
+            type(dt_contract.get("controllers")) is list and len(dt_contract["controllers"]) == 2 and
+            type(dt_contract.get("zones")) is list and len(dt_contract["zones"]) == 25,
+            "TSENS serial requires the same checked DT configuration and inventory")
+    records = []
+    for line in text.splitlines():
+        if TSENS_MARKER not in line:
+            continue
+        require(line.count(TSENS_MARKER) == 1 and len(line) <= 2048,
+                "TSENS serial record is duplicated or oversized")
+        payload = line.split(TSENS_MARKER, 1)[1]
+        fields = {}
+        for token in payload.split(" "):
+            key, sep, value = token.partition("=")
+            require(sep == "=" and re.fullmatch(r"[a-z][a-z0-9_]*", key) and key not in fields and
+                    value and len(value) <= 512 and all(32 < ord(c) < 127 and c != "=" for c in value),
+                    "malformed TSENS serial field")
+            fields[key] = value
+        require(fields.get("record") != "error", "TSENS guest reported a failed observation")
+        records.append(fields)
+        require(len(records) <= 128, "TSENS serial record budget exceeded")
+    cursor = 0
+
+    def take(kind, keys):
+        nonlocal cursor
+        require(cursor < len(records), "TSENS serial observation is incomplete")
+        row = records[cursor]
+        cursor += 1
+        require(row.get("record") == kind and set(row) == {"record", *keys},
+                "TSENS record order or field inventory differs")
+        return row
+
+    def unsigned(value):
+        require(type(value) is str and re.fullmatch(r"0|[1-9][0-9]*", value) and len(value) <= 20,
+                "TSENS numeric field is not canonical unsigned decimal")
+        value = int(value)
+        require(value <= 0xffffffffffffffff, "TSENS numeric field overflow")
+        return value
+
+    def check(step, expected):
+        row = take("check", {"step", "actual", "expected"})
+        require(row["step"] == step and unsigned(row["actual"]) == expected and
+                unsigned(row["expected"]) == expected, "TSENS check failed or changed order")
+
+    row = take("config", TSENS_CONFIG_KEYS)
+    observed = {key: row[key] if key == "provenance" else unsigned(row[key]) for key in TSENS_CONFIG_KEYS}
+    require(validate_tsens_configuration(observed) == config, "TSENS guest configuration differs")
+    check("synthetic-config", 1)
+    controllers = []
+    for controller in range(2):
+        row = take("controller", {"controller", "device_path", "driver", "driver_link",
+                                  "of_node", "of_node_link", "phandle"})
+        expected = dt_contract["controllers"][controller]
+        require(unsigned(row["controller"]) == controller and expected["controller"] == controller and
+                row["device_path"].startswith("/sys/devices/platform/") and
+                posixpath.normpath(row["device_path"]) == row["device_path"] and
+                row["driver"] == "/sys/bus/platform/drivers/qcom-tsens" and
+                row["of_node"] == "/sys/firmware/devicetree/base" + expected["node"] and
+                posixpath.normpath(posixpath.join(row["device_path"], row["driver_link"])) == row["driver"] and
+                posixpath.normpath(posixpath.join(row["device_path"], row["of_node_link"])) == row["of_node"] and
+                unsigned(row["phandle"]) == expected["phandle"],
+                "TSENS provider binding or live DT identity differs")
+        require(row["device_path"] not in [p["device_path"] for p in controllers],
+                "TSENS providers share a device")
+        controllers.append({**row, "controller": controller, "phandle": expected["phandle"]})
+    check("provider-count", 2)
+    zones = []
+    for seq, (controller, channel, name) in enumerate(TSENS_ZONES):
+        row = take("zone", {"controller", "channel", "type", "entry", "device_path", "class_link",
+                            "dt_zone_path", "provider_phandle", "mode"})
+        expected = dt_contract["zones"][seq]
+        require((expected["controller"], expected["channel"], expected["type"]) ==
+                (controller, channel, name), "TSENS checked DT ordering differs")
+        require(unsigned(row["controller"]) == controller and unsigned(row["channel"]) == channel and
+                row["type"] == name and re.fullmatch(r"thermal_zone(?:0|[1-9][0-9]*)", row["entry"]) and
+                row["device_path"] == "/sys/devices/virtual/thermal/" + row["entry"] and
+                posixpath.normpath(posixpath.join("/sys/class/thermal", row["class_link"])) == row["device_path"] and
+                row["dt_zone_path"] == "/sys/firmware/devicetree/base" + expected["node"] and
+                unsigned(row["provider_phandle"]) == controllers[controller]["phandle"] and
+                row["mode"] == "enabled", "TSENS thermal type or DT provider/channel association differs")
+        require(row["entry"] not in [z["entry"] for z in zones], "TSENS thermal class entry is duplicated")
+        zones.append({**row, "controller": controller, "channel": channel,
+                      "provider_phandle": controllers[controller]["phandle"]})
+    check("zone-count", 25)
+    samples = []
+    for seq, zone in enumerate(zones):
+        row = take("sample", {"seq", "controller", "channel", "entry", "type",
+                              "temperature_millicelsius", "start_ns", "end_ns"})
+        start, end = unsigned(row["start_ns"]), unsigned(row["end_ns"])
+        require(unsigned(row["seq"]) == seq and unsigned(row["controller"]) == zone["controller"] and
+                unsigned(row["channel"]) == zone["channel"] and row["entry"] == zone["entry"] and
+                row["type"] == zone["type"] and unsigned(row["temperature_millicelsius"]) ==
+                config["temperature_millicelsius"] and end >= start and
+                (not samples or start >= samples[-1]["end_ns"]), "TSENS getter value, identity or time differs")
+        samples.append({**row, "seq": seq, "controller": zone["controller"], "channel": zone["channel"],
+                        "temperature_millicelsius": config["temperature_millicelsius"],
+                        "start_ns": start, "end_ns": end})
+    check("sample-count", 25)
+    check("complete", 0)
+    require(cursor == len(records), "extra TSENS serial observations are not qualified")
+    return {"configuration": config, "controllers": controllers, "zones": zones, "samples": samples,
+            "zone_count": 25, "explicit_sysfs_read_operations": 25, "checks": 5, "records": len(records),
+            "mapping_basis": "unique type + live DT provider/channel + observed provider binding",
+            "zone_provider_symlink_assumed": False, "physical_version": None,
+            "all_status_valid_requires_same_run_trace": True, "one_to_one_getter_trace_attribution": False,
+            "sample_freshness_qualified": False, "physical_temperature_accuracy_qualified": False,
+            "irq_delivery_qualified": False, "watchdog_events_qualified": False}
+
+
+def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
+    """Require the universal VALID invariant, including automatic core reads.
+
+    The finite init state below comes from the fixed v2 driver and the explicit
+    model reference reset contract. No physical reset or IRQ is inferred.
+    Generic writes trace before callback completion; this joins the whole guest.
+    """
+    config = validate_tsens_configuration(serial["configuration"])
+    raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
+    mmio = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
+                      r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
+    iar = re.compile(r"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x([0-9a-f]+) value 0x([0-9a-f]+)")
+    minor = (config["version_word"] >> 16) & 0xfff
+    expected_status = (1 << 21) | (config["temperature_millicelsius"] // 100)
+    states = []
+    for _, _, count, _, _ in TSENS_CONTROLLERS:
+        states.append({"version_lines": [], "control_lines": [], "events": 0,
+                       "registers": {4: 0, 8: 0, 0xc: 0, 0x10: 0xffffffff,
+                                     0x14: 0, 0x18: 0, 0x1c: 0xc000ffff},
+                       "thresholds": [0x7ff800] * count, "threshold_steps": [0] * count,
+                       "mask_cleared": set(),
+                       "status_lines": [[] for _ in range(count)]})
+    event_count, last_line = 0, 0
+    for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+        require(len(line) <= 4096, "TSENS trace line exceeds its bounded format")
+        require("qcom-tsens24xx:" not in line, "TSENS model reported an unsupported access")
+        if line.startswith("gicv3_icc_iar1_read"):
+            gic = iar.fullmatch(line)
+            require(gic is not None, "malformed GIC IAR observation")
+            require(int(gic.group(2), 16) & 0xffffff not in {538, 539, 540, 541},
+                    "TSENS interrupt delivery is outside this below-trip reference slice")
+        match = mmio.fullmatch(line)
+        if match is None:
+            require("memory_region_ops_read" not in line and "memory_region_ops_write" not in line,
+                    "malformed MMIO record prevents complete TSENS STATUS coverage")
+            require("qcom-tsens24xx" not in line, "unrecognized TSENS trace record")
+            continue
+        op, cpu, address, value, size, name = match.groups()
+        address, value = int(address, 16), int(value, 16)
+        selected = None
+        for controller, (tm, srot, count, _, _) in enumerate(TSENS_CONTROLLERS):
+            if srot <= address < srot + 0x1ff:
+                selected = (controller, "srot", address - srot)
+            if tm <= address < tm + 0x1ff:
+                selected = (controller, "tm", address - tm)
+        if selected is None:
+            require(not name.startswith("qcom-tsens24xx"), "TSENS trace leaf has an unknown address")
+            continue
+        controller, region, offset = selected
+        expected_name = ("qcom-tsens24xx-version" if region == "srot" and offset == 0 else
+                         "qcom-tsens24xx-srot-control" if region == "srot" and offset == 4 else
+                         "qcom-tsens24xx-tm-registers" if region == "tm" and 4 <= offset < 0xe0 else None)
+        require(expected_name is not None and name == expected_name and 0 <= int(cpu) < 8 and
+                int(size) == 4 and address % 4 == 0 and value <= 0xffffffff,
+                "TSENS region, address, alignment or access width differs")
+        event_count += 1
+        require(event_count <= 16384, "TSENS trace event budget exceeded")
+        last_line = line_number
+        state = states[controller]
+        state["events"] += 1
+        count = TSENS_CONTROLLERS[controller][2]
+        if region == "srot" and offset == 0:
+            require(op == "read" and value == config["version_word"] and not state["version_lines"] and
+                    not state["control_lines"], "TSENS VERSION is unknown, changed, written or repeated")
+            state["version_lines"].append(line_number)
+            continue
+        require(len(state["version_lines"]) == 1, "TSENS access preceded explicit VERSION")
+        if region == "srot":
+            require(op == "read" and value == (1 | (config["boot_enable_mask"] << 3)),
+                    "TSENS enable identity changed or control was written")
+            state["control_lines"].append(line_number)
+            continue
+        require(state["control_lines"], "TSENS TM access preceded enabled control check")
+        registers = state["registers"]
+        if 0xa0 <= offset < 0xe0:
+            channel = (offset - 0xa0) // 4
+            require(channel < count and op == "read" and value == expected_status,
+                    "TSENS STATUS lacks VALID, differs from the synthetic sample, or is outside the DT inventory")
+            state["status_lines"][channel].append(line_number)
+            continue
+        if 0x60 <= offset < 0xa0:
+            require((offset - 0x60) // 4 < count and op == "read" and value == 0x7ff,
+                    "TSENS critical threshold changed outside this init slice")
+            continue
+        if 0x20 <= offset < 0x60:
+            channel = (offset - 0x20) // 4
+            require(channel < count, "TSENS threshold is outside the DT inventory")
+            before = state["thresholds"][channel]
+            if op == "read":
+                require(value == before, "TSENS threshold readback differs")
+            else:
+                step = state["threshold_steps"][channel]
+                high = 850 if (controller, channel) in {(0, 15), (1, 8)} else 900
+                expected = (before & ~0xfff) | ((-400) & 0xfff) if step == 0 else (high << 12) | ((-400) & 0xfff)
+                require(step < 2 and value == expected and registers[4] == 7,
+                        "TSENS threshold write differs from the fixed below-trip initialization")
+                state["thresholds"][channel] = value
+                state["threshold_steps"][channel] += 1
+            continue
+        require(offset in registers, "TSENS register is outside this finite initialization contract")
+        if op == "read":
+            require(value == registers[offset], "TSENS register readback differs from prior writes")
+            continue
+        before = registers[offset]
+        if offset == 4:
+            require(before == 0 and value == 7, "TSENS IRQ enable was repeated or deactivated")
+        elif offset == 0x1c:
+            require(minor > 2 and before == 0xc000ffff and value == 0x4000ffff and registers[4] == 0,
+                    "TSENS watchdog mask configuration differs from explicit VERSION branch")
+        elif offset == 0x10:
+            changed = before ^ value
+            require(changed != 0 and changed & (changed - 1) == 0 and value == (before & ~changed),
+                    "TSENS uplow mask changed outside one-bit unmask setup")
+            bit = changed.bit_length() - 1
+            # tsens_set_trips() calls tsens_set_interrupt_v2(enable=true):
+            # only unmask. CLEAR 1->0 belongs to enable=false, outside this
+            # below-trip initialization path (fixed tsens.c:475-480,780-785).
+            require(bit % 16 < count and state["threshold_steps"][bit % 16] == 2 and
+                    bit not in state["mask_cleared"],
+                    "TSENS unmask is extra, repeated or before its thresholds")
+            state["mask_cleared"].add(bit)
+        else:
+            raise ValueError("TSENS register write is outside this initialization slice")
+        registers[offset] = value
+    controllers, status = [], []
+    for controller, state in enumerate(states):
+        tm, _, count, _, _ = TSENS_CONTROLLERS[controller]
+        wanted_bits = set(range(count)) | set(range(16, 16 + count))
+        expected_mask = 0xffffffff ^ (((1 << count) - 1) | (((1 << count) - 1) << 16))
+        require(len(state["version_lines"]) == 1 and state["control_lines"] and
+                state["registers"][4] == 7 and state["registers"][0xc] == 0 and
+                state["registers"][0x10] == expected_mask and
+                state["registers"][0x1c] == (0x4000ffff if minor > 2 else 0xc000ffff) and
+                state["mask_cleared"] == wanted_bits and
+                all(step == 2 for step in state["threshold_steps"]), "TSENS initialization trace is incomplete")
+        controllers.append({"controller": controller, "version_word": config["version_word"],
+                            "version_read_lines": state["version_lines"], "control_read_lines": state["control_lines"],
+                            "mmio_events": state["events"], "uplow_mask": expected_mask,
+                            "critical_mask": state["registers"][0x1c],
+                            "watchdog_mask_branch": minor > 2, "irq_enable": 7})
+        for channel, lines in enumerate(state["status_lines"]):
+            require(lines, "TSENS trace lacks a DT channel's valid STATUS")
+            status.append({"controller": controller, "channel": channel, "address": tm + 0xa0 + 4 * channel,
+                           "reads": len(lines), "valid_reads": len(lines), "invalid_reads": 0,
+                           "first_line": lines[0], "last_line": lines[-1], "raw_status": expected_status,
+                           "temperature_millicelsius": config["temperature_millicelsius"]})
+    require(len(status) == 25 and last_line < len(raw.decode("utf-8").splitlines()),
+            "TSENS trace lacks full coverage or terminal shutdown after its final access")
+    return {"trace": trace_identity, "trace_file_limit_bytes": limit, "configuration": config,
+            "controllers": controllers, "status_by_sensor": status, "mmio_events": event_count,
+            "status_reads": sum(row["reads"] for row in status), "invalid_status_reads": 0,
+            "channel_coverage": 25, "all_observed_status_valid": True, "initialization_observed": True,
+            "last_tsens_access_line": last_line, "guest_shutdown_trace_line": len(raw.decode("utf-8").splitlines()),
+            "physical_version": None, "one_to_one_getter_trace_attribution": False,
+            "sample_freshness_qualified": False, "physical_temperature_accuracy_qualified": False,
+            "irq_delivery_qualified": False, "watchdog_events_qualified": False}
+
+
+def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None,
+                         tsens_configuration=None, tsens_dt_contract=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
     result = validate_run_log(text)
-    require(("TB371FC_ADC5_28_INVENTORY_V1" in text) == (profile == ADC5_28_PROFILE),
+    require(("TB371FC_ADC5_28_INVENTORY_V1" in text) == (profile in ADC5_28_PROFILES),
             "28-channel inventory marker/profile association differs")
+    require((TSENS_MARKER in text) == (profile == TSENS_PROFILE), "TSENS marker/profile association differs")
     if profile in PDC_PROFILES:
         links = validate_pdc_log(text)
         require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
@@ -2285,11 +2697,15 @@ def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *,
     if profile in ADC5_MULTI_PROFILES:
         adc5 = validate_adc5_multi_log(text)
         trace = validate_adc5_multi_trace(pdc_trace, adc5, pdc_trace_limit,
-                                         snapshot=trace_snapshot, inventory28=profile == ADC5_28_PROFILE)
-        if profile == ADC5_28_PROFILE:
+                                         snapshot=trace_snapshot, inventory28=profile in ADC5_28_PROFILES)
+        if profile in ADC5_28_PROFILES:
             result.update(adc5_28_inventory=validate_adc5_28_inventory(text, adc5),
                           adc5_28_probe_trace=trace.pop("declaration_probe"))
         result.update(adc5_multi_events=adc5, adc5_multi_event_trace=trace)
+    if profile == TSENS_PROFILE:
+        tsens = validate_tsens_log(text, tsens_configuration, tsens_dt_contract)
+        result.update(tsens_reference=tsens, tsens_reference_trace=validate_tsens_trace(
+            pdc_trace, tsens, pdc_trace_limit, snapshot=trace_snapshot))
     return result
 
 
@@ -2400,9 +2816,14 @@ def verify_snapshots(snapshots):
                 "launch artifact bytes changed: " + name)
 
 
-def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None):
+def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
+            tsens_configuration=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
+    if profile == TSENS_PROFILE:
+        tsens_configuration = validate_tsens_configuration(tsens_configuration)
+    else:
+        require(tsens_configuration is None, "TSENS launch inputs cannot be applied to an old profile")
     # Bind the supplied QEMU-only DT to the stock-declared route. This is
     # the model's existing default, not the retained mainline fixture's PPI10.
     machine = ("tb371fc,hyp-timer-ppi=12,geni-i2c-enabled=on,ctn730-reference=on,ktz8866-reference=on,"
@@ -2417,6 +2838,8 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
               "genpd_power_off_unused,alsa_sound_last_init,clk_disable_unused")
     if profile in LLCC_PROFILES:
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
+    if profile == TSENS_PROFILE:
+        append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
@@ -2439,6 +2862,13 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             argv += ["-global", "qcom-sm8250-llcc.enabled-reference=on"]
     elif diagnostic_log:
         argv += ["-d", "unimp,guest_errors", "-D", str(diagnostic_log)]
+    if profile == TSENS_PROFILE:
+        argv += ["-global", "qcom-tsens24xx.enabled-reference=on",
+                 "-global", f"qcom-tsens24xx.reference-version={tsens_configuration['version_word']}",
+                 "-global", "qcom-tsens24xx.reference-temperature-millicelsius=" +
+                 str(tsens_configuration["temperature_millicelsius"]),
+                 "-global", "qcom-tsens24xx.reference-boot-enable-mask=" +
+                 str(tsens_configuration["boot_enable_mask"])]
     return argv
 
 
@@ -2477,6 +2907,14 @@ def run_guest(args):
         profile = build_record["profile"]
         require(profile in PROFILE_MODELS, "build profile identity differs")
         record["profile"] = profile
+        tsens_config = None
+        if profile == TSENS_PROFILE:
+            require(artifact_contract is not None, "TSENS requires an explicit new QEMU artifact contract")
+            tsens_config = validate_tsens_configuration(build_record.get("tsens_reference_configuration"))
+            record["tsens_reference_configuration"] = tsens_config
+        else:
+            require("tsens_reference_configuration" not in build_record,
+                    "old profile cannot acquire TSENS reference launch inputs")
         launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
         for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
@@ -2502,10 +2940,19 @@ def run_guest(args):
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
                                           expected_profile=profile)
+        if profile == TSENS_PROFILE:
+            require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
+                    "retained DT configuration differs from the TSENS build contract")
+            tsens_source = identity(qemu_source / "hw/misc/qcom-tsens24xx.c")
+            require(tsens_source["sha256"] == TSENS_MODEL_SOURCE_SHA,
+                    "TSENS source differs from the qualified VERSION reference implementation")
+            record["tsens_model_source"] = tsens_source
+            record["tsens_mainline_driver_source_sha256"] = TSENS_DRIVER_SOURCE_SHA
         pdc_trace = out / "pdc-mmio.log" if profile in PDC_PROFILES else None
         validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
                                  out / "qemu.log" if args.diagnostics else None,
-                                 artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace)
+                                 artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace,
+                                 tsens_configuration=tsens_config)
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
         inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
@@ -2549,7 +2996,9 @@ def run_guest(args):
         # Keep every domain's result local until all evidence-retention checks
         # pass. The same immutable bytes supply parsing and qualified hashes.
         qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
-                                         record.get("pdc_trace_file_limit_bytes"), trace_snapshot=trace_raw)
+                                         record.get("pdc_trace_file_limit_bytes"), trace_snapshot=trace_raw,
+                                         tsens_configuration=tsens_config,
+                                         tsens_dt_contract=record["dt_contract"].get("tsens_reference"))
         verify_retained_observation(out / "serial.log", serial_raw, PDC_TRACE_MAX_BYTES, "serial log")
         if pdc_trace is not None:
             verify_retained_observation(pdc_trace, trace_raw, PDC_TRACE_MAX_BYTES, "PDC trace")
@@ -2616,6 +3065,13 @@ def main():
     profile_group.add_argument("--adc5-events", action="store_true", help="PDC/LLCC plus two reference ADC5 conversions with IRQ/ACK evidence; no physical ADC qualification")
     profile_group.add_argument("--adc5-multi-events", action="store_true", help="PDC/LLCC plus six reference ADC5 conversions across SID0/2/4 with child IRQ isolation; no physical ADC qualification")
     profile_group.add_argument("--adc5-28-multi-events", action="store_true", help="28 IIO metadata channels and reference revision reads, retaining only the six existing ADC5 reference getters")
+    profile_group.add_argument("--tsens-reference", action="store_true", help="ADC28 plus 25 DT-mapped thermal reads with complete-trace VALID evidence; synthetic inputs required")
+    p.add_argument("--tsens-reference-version", type=lambda value: int(value, 0),
+                   help="explicit synthetic 32-bit v2 VERSION, never a physical default")
+    p.add_argument("--tsens-reference-temperature-millicelsius", type=lambda value: int(value, 0),
+                   help="explicit immutable synthetic temperature, 100..83900 mC in 100 mC steps")
+    p.add_argument("--tsens-reference-boot-enable-mask", type=lambda value: int(value, 0),
+                   help="explicit synthetic class-global 16-bit mask; this 25-zone profile requires 0xffff")
     p.add_argument("--output", type=Path, required=True)
     p.set_defaults(func=build)
     p = sub.add_parser("run")
