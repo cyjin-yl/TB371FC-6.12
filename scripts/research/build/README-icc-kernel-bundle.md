@@ -136,22 +136,108 @@ fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30.
 The old Image is only an authenticated source for this config; no old Image
 or module is reused as a newly built output.
 
-Only these functional config differences are allowed:
+The two requested kernel configuration changes remain exact:
 
 - CONFIG_INTERCONNECT_QCOM_OSM_L3 changes from m to y.
 - CONFIG_LOCALVERSION changes from "-tb371fc-round17" to "-tb371fc-icc1".
 
-CONFIG_CC_VERSION_TEXT, CONFIG_AS_VERSION and CONFIG_LD_VERSION may reflect
-the recorded toolchain. Every other effective olddefconfig difference fails
-the gate and is retained in config-delta.json for source review. The recipe
-does not silently add, remove or infer capability settings to make a build pass.
+CONFIG_CC_VERSION_TEXT, CONFIG_AS_VERSION and CONFIG_LD_VERSION remain the
+three tool identity fields. Other differences are rejected except for the
+thirteen exact optional transitions in config.guarded_changes, each subject
+to the functional guards below. These exceptions do not describe capability
+loss as text metadata and do not normalize all missing symbols to n.
 
-The kernel.org GCC 14.2.0 nolibc AArch64 toolchain archive is fixed by URL and
-SHA256 53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29;
-the official checksum URL is recorded in the recipe. Compiler target/version,
-compiler/binutils files, host tools, package versions, hosted-image metadata
-and config differences are recorded. This is a pinned input recipe, not a claim
-that Ubuntu package resolution or a fresh signing key is bit reproducible.
+The actual [run 48733733541](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48733733541)
+qualified its source-only assembly and independently repeated all 41
+operations in the full source tree, then completed olddefconfig with exit 0.
+Configuration qualification rejected 15 additional names; Image/modules
+compilation did not start. The [read-only configuration diagnostic](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48736350954)
+verified the two prepared receipts and all 20 delta entries against the
+retained effective config. It performed no assembly, compilation or guest
+execution. Those original results remain separate from future builds.
+
+### Original compiler, independently selected binutils
+
+The kernel.org GCC 14.2.0 nolibc AArch64 archive remains fixed by URL and
+SHA256 53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29.
+Its compiler and cc1 bytes remain unchanged. The build separately downloads
+the official [GNU binutils 2.44 release](https://sourceware.org/pipermail/binutils/2025-February/139195.html),
+SHA256 ce2017e059d63e67ddb9240e9d4ec49c2893605035cd60e92ad53177f4377237,
+and builds only binutils, gas and ld with the recorded host compiler under a
+new private prefix. It installs no host-system tools and does not overwrite
+the extracted GCC archive. zlib/zstd support is explicit; --with-zstd fails
+if its required host library is unavailable.
+
+Upstream [AArch64 DT_RELR support](https://sourceware.org/pipermail/binutils-cvs/2024-May/064882.html)
+was introduced before this release. The selected release is
+815d9a14cbbb3b81843f7566222c87fb22e7255d; its aarch64linux.sh loads dt-relr.sh
+and its BFD backend implements compact relative relocations. This source
+difference supports the new tool choice but does not identify which internal
+stage of the earlier CI probe failed.
+
+Kbuild receives explicit LD, AR, NM, OBJCOPY, OBJDUMP, READELF and STRIP paths.
+CC remains the original GCC with a -B path to the new binutils tool directory.
+The exact GCC invocation must resolve as and ld to the recorded new tool
+bytes; installation or version strings alone are insufficient. GCC -B also
+affects header/library searches, so this directory contains the intended
+executables without a replacement C sysroot. The original extracted tools
+remain recorded under toolchain for provenance; actual Kbuild binutils,
+GCC subprogram resolution and make variables are in binutils_toolchain.
+The compiler, cc1, selected tools and both archives are checked again before
+the final receipt.
+
+The actual effective config must also report GCC 140200 and assembler/linker
+24400, matching the selected GCC 14.2.0/binutils 2.44. These tool selections
+cannot be qualified by an unrelated installed version.
+CONFIG_TOOLS_SUPPORT_RELR and CONFIG_RELR must both remain y. The fixed
+Linux scripts/tools-support-relr.sh also runs with the exact selected
+CC/LD/NM/OBJCOPY environment after configuration qualification. Failure
+prevents kernel compilation. Its C source does not require libc; the
+separate user-program link probes must not be confused with RELR support.
+
+### Bounded configuration exceptions with actual consumer guards
+
+| Optional transition | Required guard on both actual configs |
+| --- | --- |
+| CC_CAN_LINK and CC_CAN_LINK_STATIC: y to absent | ARM64 remains y; SAMPLES is explicitly n; UAPI_HEADER_TEST and SAMPLE_CONNECTOR remain disabled with identical raw states; no SAMPLE_* is y or m |
+| Rust probe version 0 to 110001, LLVM version 0 to 230105, and the two named capability flags absent to y | RUST remains disabled with identical raw state; the complete four-field transition and the fixed 108800/109800 thresholds must agree |
+| PAHOLE_VERSION 0 to 125 and SPLIT_BTF/LANG_EXCLUDE absent to y | DEBUG_INFO_BTF and DEBUG_INFO_BTF_MODULES remain disabled with identical raw states; the complete three-field transition and 119/124 thresholds must agree |
+| DEBUG_INFO_COMPRESSED_ZSTD: n to absent | DEBUG_INFO remains y; exactly one of NONE/ZLIB stays selected and both alternatives retain their exact raw values |
+| The three TB371FC diagnostic marker declarations: absent to n | Only the three fixed op6 declarations may gain this explicit disabled representation; enabling a marker is rejected |
+
+These are optional, exact rules for the observed failure, not an open-ended
+version allowlist. New Rust/pahole versions or another capability transition
+remain failures until independently reviewed. A disabled guard may have an
+identical absent state where Kconfig hides the option; changing that state
+to or from n is not silently accepted. SAMPLES specifically must be present
+as n. The actual baseline/effective RUST, BTF and compression choices are
+evaluated during the build, not filled in from an assumption about the old
+runner.
+
+The fixed [init/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/init/Kconfig)
+contains a separate UAPI_HEADER_TEST dependency on CC_CAN_LINK outside the
+sample menu. [samples/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/samples/Kconfig)
+and [samples/connector/Makefile](https://github.com/gregkh/linux/blob/v6.12.114/samples/connector/Makefile)
+contain the other recorded exact references. CC_CAN_LINK_STATIC is defined
+in init/Kconfig; similarly named UM symbols are distinct. Before installing
+binutils, the full assembled source is checked against the fixed dependency
+file hashes and scanned for both exact symbols across all retained regular
+files. A new consumer/reference, changed source or different reference
+inventory fails before configuration. The recipe records those source
+hashes, line numbers and symbols.
+
+The fixed [lib/Kconfig.debug](https://github.com/gregkh/linux/blob/v6.12.114/lib/Kconfig.debug)
+provides the BTF and compression dependencies. The baseline and effective
+configs are parsed independently. A finite ICC_CONFIG_GUARD_VALUES_V1 record
+and config-guard-values.json expose the actual relevant option values before
+qualification; arbitrary config strings are not printed. Unknown or enabled
+consumers keep the build blocked. No target libc is claimed merely because
+a kernel-only build can proceed with its user-space samples disabled.
+
+Compiler/binutils identities, host tools, packages, hosted-image metadata,
+all actual config differences and guard values are retained. This is a
+pinned input recipe, not a claim that Ubuntu package resolution or a fresh
+signing key is bit reproducible.
 
 MODULE_SIG, MODULE_SIG_ALL, MODULE_SIG_FORCE and SHA512 signing remain enabled,
 MODVERSIONS and force-loading remain disabled, and module compression remains
@@ -210,6 +296,7 @@ Example on a normal build host, using new output directories:
     python3 -B scripts/research/build/icc_kernel_bundle.py build \
       --kernel-archive /absolute/linux-6.12.114.tar.xz \
       --toolchain-archive /absolute/fixed-toolchain.tar.xz \
+      --binutils-archive /absolute/binutils-2.44.tar.xz \
       --source-check-receipt /absolute/new-source-check/prepared/prepared-source.json \
       --output /absolute/new-build \
       --jobs 2
@@ -230,7 +317,8 @@ The successful public artifact has exactly:
 
 The always-retained diagnostic artifact includes ordinary-test stdout/stderr/
 exit records, source/build command stdout/stderr and argument receipts, prepared
-source receipts, effective config, config differences and the final build result.
+source receipts, config dependency inventory, selected binutils identities,
+effective config, config differences, guard values, RELR probe and the final build result.
 It excludes public.pending, source trees, full build/install directories,
 signature payload scratch, firmware and every private key. There is no QEMU,
 module loading, physical getter, flashing or guest execution in this workflow.
@@ -238,7 +326,8 @@ module loading, physical getter, flashing or guest execution in this workflow.
 Failed commands also emit an ICC_COMMAND_FAILURE_V1 JSON record marked
 diagnostic_only, after saving the original command receipt and full stdout/
 stderr identities. Text previews require an explicit opt-in and are limited
-to git apply and the audited make olddefconfig/kernelrelease calls. They
+to git apply, audited make olddefconfig/kernelrelease, and the exact unsigned
+binutils configure/build/install phases. They
 contain at most 8,192 stderr bytes, with full size/SHA, prefix size/SHA and a
 truncation flag. Invalid UTF-8 is displayed with backslash escapes; the
 artifact retains the original bytes. A preview read error is diagnostic

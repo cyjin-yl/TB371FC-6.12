@@ -32,6 +32,318 @@ class BundleContractTests(unittest.TestCase):
                 "\n").encode()
 
     @staticmethod
+    def encode_config(values):
+        return ("\n".join(name + "=" + value for name, value in sorted(values.items())) +
+                "\n").encode()
+
+    def guarded_configs(self, guards=None):
+        before = bundle.parse_config(self.config())
+        before.update({"CONFIG_ARM64": "y", "CONFIG_SAMPLES": "n",
+                       "CONFIG_SAMPLE_CONNECTOR": "n", "CONFIG_UAPI_HEADER_TEST": "n",
+                       "CONFIG_RUST": "n", "CONFIG_DEBUG_INFO_BTF": "n",
+                       "CONFIG_DEBUG_INFO_BTF_MODULES": "n", "CONFIG_DEBUG_INFO": "y",
+                       "CONFIG_DEBUG_INFO_COMPRESSED_NONE": "y",
+                       "CONFIG_DEBUG_INFO_COMPRESSED_ZLIB": "n"})
+        for name, rule in self.recipe["config"]["guarded_changes"].items():
+            if rule["from"] is not None:
+                before[name] = rule["from"]
+        after = dict(before)
+        for name, change in self.recipe["config"]["required_changes"].items():
+            after[name] = change["to"]
+        for name, rule in self.recipe["config"]["guarded_changes"].items():
+            if guards is None or rule["guard"] in guards:
+                if rule["to"] is None:
+                    after.pop(name, None)
+                else:
+                    after[name] = rule["to"]
+        return before, after
+
+    def accept_configs(self, before, after):
+        return bundle.qualify_config(self.encode_config(before),
+                                     self.encode_config(after), self.recipe)
+
+    def test_observed_guarded_deltas_with_restored_relr(self):
+        before, after = self.guarded_configs()
+        delta = self.accept_configs(before, after)
+        self.assertEqual(len(delta), 15)  # two requested plus thirteen guarded
+        self.assertNotIn("CONFIG_RELR", delta)
+        self.assertNotIn("CONFIG_TOOLS_SUPPORT_RELR", delta)
+        self.assertEqual(self.recipe["config"]["toolchain_metadata_only"],
+                         ["CONFIG_CC_VERSION_TEXT", "CONFIG_AS_VERSION", "CONFIG_LD_VERSION"])
+
+    def test_cc_link_loss_rejects_enabled_samples_and_uapi_headers(self):
+        for name in ("CONFIG_SAMPLES", "CONFIG_UAPI_HEADER_TEST",
+                     "CONFIG_SAMPLE_CONNECTOR", "CONFIG_SAMPLE_HIDRAW"):
+            with self.subTest(name=name):
+                before, after = self.guarded_configs({"disabled_userspace"})
+                before[name] = after[name] = "y"
+                with self.assertRaises(bundle.ContractError):
+                    self.accept_configs(before, after)
+
+    def test_cc_link_loss_needs_explicit_samples_disabled(self):
+        before, after = self.guarded_configs({"disabled_userspace"})
+        before.pop("CONFIG_SAMPLES")
+        after.pop("CONFIG_SAMPLES")
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+
+    def test_guarded_changes_reject_other_architecture(self):
+        before, after = self.guarded_configs({"disabled_userspace"})
+        before["CONFIG_ARM64"] = after["CONFIG_ARM64"] = "n"
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+
+    def test_disabled_consumer_cannot_change_representation_silently(self):
+        before, after = self.guarded_configs({"disabled_userspace"})
+        after.pop("CONFIG_UAPI_HEADER_TEST")
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+
+    def test_cc_probe_other_transition_is_not_generic_metadata(self):
+        before, after = self.guarded_configs({"disabled_userspace"})
+        after["CONFIG_CC_CAN_LINK"] = "n"
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+
+    def test_rust_probe_changes_reject_enabled_rust_or_partial_family(self):
+        before, after = self.guarded_configs({"disabled_rust"})
+        for case in ("enabled", "partial", "different-version"):
+            a, b = dict(before), dict(after)
+            if case == "enabled":
+                a["CONFIG_RUST"] = b["CONFIG_RUST"] = "y"
+            elif case == "partial":
+                b["CONFIG_RUSTC_LLVM_VERSION"] = a["CONFIG_RUSTC_LLVM_VERSION"]
+            else:
+                b["CONFIG_RUSTC_VERSION"] = "110002"
+            with self.subTest(case=case), self.assertRaises(bundle.ContractError):
+                self.accept_configs(a, b)
+
+    def test_pahole_probe_changes_reject_enabled_btf(self):
+        for name in ("CONFIG_DEBUG_INFO_BTF", "CONFIG_DEBUG_INFO_BTF_MODULES"):
+            before, after = self.guarded_configs({"disabled_btf"})
+            before[name] = after[name] = "y"
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                self.accept_configs(before, after)
+
+    def test_pahole_probe_changes_reject_partial_or_new_version(self):
+        before, after = self.guarded_configs({"disabled_btf"})
+        for case in ("partial", "different-version"):
+            b = dict(after)
+            if case == "partial":
+                b.pop("CONFIG_PAHOLE_HAS_SPLIT_BTF")
+            else:
+                b["CONFIG_PAHOLE_VERSION"] = "126"
+            with self.subTest(case=case), self.assertRaises(bundle.ContractError):
+                self.accept_configs(before, b)
+
+    def test_zstd_absence_requires_same_known_selected_choice(self):
+        for case in ("none", "zlib", "unknown", "changed", "debug-off"):
+            before, after = self.guarded_configs({"unselected_zstd"})
+            if case == "zlib":
+                before["CONFIG_DEBUG_INFO_COMPRESSED_NONE"] = after["CONFIG_DEBUG_INFO_COMPRESSED_NONE"] = "n"
+                before["CONFIG_DEBUG_INFO_COMPRESSED_ZLIB"] = after["CONFIG_DEBUG_INFO_COMPRESSED_ZLIB"] = "y"
+            elif case == "unknown":
+                before.pop("CONFIG_DEBUG_INFO_COMPRESSED_NONE")
+                after.pop("CONFIG_DEBUG_INFO_COMPRESSED_NONE")
+            elif case == "changed":
+                after["CONFIG_DEBUG_INFO_COMPRESSED_NONE"] = "n"
+                after["CONFIG_DEBUG_INFO_COMPRESSED_ZLIB"] = "y"
+            elif case == "debug-off":
+                before["CONFIG_DEBUG_INFO"] = after["CONFIG_DEBUG_INFO"] = "n"
+            with self.subTest(case=case):
+                if case in ("none", "zlib"):
+                    self.accept_configs(before, after)
+                else:
+                    with self.assertRaises(bundle.ContractError):
+                        self.accept_configs(before, after)
+
+    def test_new_marker_rules_never_enable_marker_or_generalize_absence(self):
+        before, after = self.guarded_configs({"disabled_new_marker"})
+        after["CONFIG_TB371FC_EARLY_FB_MARKER"] = "y"
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+        before, after = self.guarded_configs({"disabled_new_marker"})
+        after["CONFIG_UNRELATED_DISABLED"] = "n"
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+
+    def test_relr_loss_remains_hard_failure_even_with_valid_other_guards(self):
+        for name in ("CONFIG_RELR", "CONFIG_TOOLS_SUPPORT_RELR"):
+            before, after = self.guarded_configs()
+            after.pop(name)
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                self.accept_configs(before, after)
+        before, after = self.guarded_configs()
+        before["CONFIG_RELR"] = after["CONFIG_RELR"] = "n"
+        with self.assertRaises(bundle.ContractError):
+            self.accept_configs(before, after)
+
+    def test_guard_diagnostics_are_finite_and_do_not_print_config_strings(self):
+        before, after = self.guarded_configs()
+        after["CONFIG_RUST"] = '"unrelated private-path-like text"'
+        after["CONFIG_UNRELATED_TEXT"] = '"not a permitted diagnostic field"'
+        result = bundle.config_guard_values(self.encode_config(before), self.encode_config(after))
+        self.assertEqual(set(result["options"]), set(bundle.CONFIG_GUARD_KEYS))
+        self.assertEqual(result["options"]["CONFIG_RUST"]["after"],
+                         "<unexpected-option-value>")
+        self.assertNotIn("unrelated private-path-like text", json.dumps(result))
+        self.assertTrue(result["diagnostic_only"])
+        self.assertEqual(result["options"]["CONFIG_CC_CAN_LINK"]["after"], None)
+
+    def config_source_fixture(self, root):
+        data = b"config CC_CAN_LINK\nconfig CC_CAN_LINK_STATIC\n"
+        path = root / "init/Kconfig"
+        path.parent.mkdir()
+        path.write_bytes(data)
+        recipe = copy.deepcopy(self.recipe)
+        recipe["config"]["dependency_sources"] = {"init/Kconfig": {
+            "bytes": len(data), "sha256": bundle.digest(data)}}
+        recipe["config"]["cc_link_references"] = {"init/Kconfig": [
+            {"line": 1, "symbol": "CC_CAN_LINK"},
+            {"line": 2, "symbol": "CC_CAN_LINK_STATIC"}]}
+        return recipe
+
+    def test_source_reference_scan_excludes_distinct_longer_symbol(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.config_source_fixture(root)
+            (root / "other").write_bytes(b"CC_CAN_LINK_STATIC_NO_RUNTIME_DEPS\n")
+            value = bundle.qualify_config_sources(root, bundle.inventory(root), recipe)
+            self.assertEqual(value["cc_link_references"], recipe["config"]["cc_link_references"])
+            self.assertEqual(value["scanned_regular_files"], 2)
+
+    def test_source_reference_scan_rejects_new_consumer_and_changed_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.config_source_fixture(root)
+            (root / "new").write_bytes(b"obj-$(CONFIG_CC_CAN_LINK) += example.o\n")
+            with self.assertRaises(bundle.ContractError):
+                bundle.qualify_config_sources(root, bundle.inventory(root), recipe)
+            (root / "new").unlink()
+            inventory = bundle.inventory(root)
+            (root / "init/Kconfig").write_bytes(b"different source\n")
+            with self.assertRaises(bundle.ContractError):
+                bundle.qualify_config_sources(root, inventory, recipe)
+
+    def test_binutils_source_and_full_tool_set_are_explicit(self):
+        self.assertEqual(self.recipe["binutils"]["sha256"],
+                         "ce2017e059d63e67ddb9240e9d4ec49c2893605035cd60e92ad53177f4377237")
+        self.assertEqual(self.recipe["binutils"]["version"], "2.44")
+        self.assertEqual(self.recipe["toolchain"]["gcc_version"], "14.2.0")
+        self.assertEqual(self.recipe["toolchain"]["sha256"],
+                         "53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29")
+
+    def fake_binutils_build(self, root, wrong_subprogram=False):
+        """Ordinary fake host files/commands; no compiler or configure is executed."""
+        recipe = copy.deepcopy(self.recipe)
+        original_root = root / "toolchain"
+        bindir = original_root / "bin"
+        bindir.mkdir(parents=True)
+        compiler = bindir / "aarch64-linux-gcc"
+        cc1 = bindir / "cc1"
+        old_as = bindir / "as"
+        for path, data in ((compiler, b"fixed GCC fixture"), (cc1, b"fixed cc1 fixture"),
+                           (old_as, b"old assembler fixture")):
+            path.write_bytes(data)
+        archive = root / "binutils.tar.xz"
+        with tarfile.open(archive, "w:xz") as tar:
+            data = b"public configure fixture\n"
+            info = tarfile.TarInfo("binutils-2.44/configure")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        recipe["binutils"]["sha256"] = bundle.identity(archive)["sha256"]
+        (root / "diagnostics").mkdir()
+        original = {"tools": {"gcc": bundle.identity(compiler)}}
+        class FakeCommands:
+            def __init__(self):
+                self.calls = []
+            def run(self, argv, cwd=None, preview_stderr=False):
+                argv = [str(arg) for arg in argv]
+                self.calls.append(argv)
+                install = root / "binutils/install"
+                if argv[-1] == "-print-prog-name=cc1":
+                    return (str(cc1) + "\n").encode()
+                if argv[0] == "make" and argv[1] == "install-binutils":
+                    (install / "bin").mkdir()
+                    tooldir = install / "aarch64-linux/bin"
+                    tooldir.mkdir(parents=True)
+                    for suffix in ("as", "ld", "ar", "nm", "objcopy", "objdump", "readelf", "strip"):
+                        path = install / "bin" / ("aarch64-linux-" + suffix)
+                        path.write_bytes(("new " + suffix).encode())
+                        if suffix in ("as", "ld"):
+                            os.link(path, tooldir / suffix)
+                if argv[-1] == "--version":
+                    return b"GNU binutils fixture 2.44\n"
+                if argv[-1].startswith("-print-prog-name="):
+                    suffix = argv[-1].split("=", 1)[1]
+                    path = (old_as if wrong_subprogram and suffix == "as"
+                            else install / "aarch64-linux/bin" / suffix)
+                    return (str(path) + "\n").encode()
+                return b""
+        commands = FakeCommands()
+        variables, record = bundle.build_binutils(
+            recipe, archive, root, commands, str(compiler)[:-3], original)
+        return variables, record, commands, archive
+
+    def test_actual_gcc_subprogram_selection_and_kbuild_overrides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            variables, record, commands, archive = self.fake_binutils_build(root)
+            self.assertEqual({value.split("=", 1)[0] for value in variables},
+                             {"CC", "LD", "AR", "NM", "OBJCOPY", "OBJDUMP", "READELF", "STRIP"})
+            self.assertIn("-B" + str(root / "binutils/install/aarch64-linux/bin") + "/",
+                          variables[0])
+            self.assertEqual(set(record["gcc_resolved_subprograms"]), {"as", "ld"})
+            for suffix in ("as", "ld"):
+                self.assertEqual(record["gcc_resolved_subprograms"][suffix]["sha256"],
+                                 record["selected_tools"][suffix]["sha256"])
+            self.assertIn(["make", "-j2", "all-binutils", "all-gas", "all-ld"], commands.calls)
+            self.assertEqual(bundle.identity(archive), record["archive"])
+
+    def test_installed_binutils_does_not_qualify_old_gcc_assembler_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(bundle.ContractError):
+                self.fake_binutils_build(Path(directory), wrong_subprogram=True)
+
+    def test_retained_binutils_tool_change_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, record, _, archive = self.fake_binutils_build(root)
+            original_archive = root / "gcc.tar.xz"
+            original_archive.write_bytes(b"fixed GCC archive fixture")
+            original = {"archive": bundle.identity(original_archive)}
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+            Path(record["selected_tools"]["nm"]["path"]).write_bytes(b"different tool bytes")
+            with self.assertRaises(bundle.ContractError):
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+
+    def test_binutils_failure_preview_is_audited_and_keeps_signature_build_private(self):
+        data = b"normal binutils build error\n"
+        argv = ["make", "-j2", "all-binutils", "all-gas", "all-ld"]
+        result = bundle.command_failure_summary(
+            self.failure_record(data, argv), data, preview_stderr=True)
+        self.assertEqual(result["stderr_utf8_prefix"], data.decode())
+        argv = ["/tmp/fixed/source/binutils-2.44/configure", "--target=aarch64-linux"]
+        result = bundle.command_failure_summary(
+            self.failure_record(data, argv), data, preview_stderr=True)
+        self.assertEqual(result["stderr_utf8_prefix"], data.decode())
+        argv = ["make", "Image", "modules"]
+        result = bundle.command_failure_summary(
+            self.failure_record(data, argv), data, preview_stderr=True)
+        self.assertNotIn("stderr_utf8_prefix", result)
+
+    def test_effective_config_must_match_the_selected_compiler_and_binutils(self):
+        values = {"CONFIG_CC_IS_GCC": "y", "CONFIG_GCC_VERSION": "140200",
+                  "CONFIG_AS_VERSION": "24400", "CONFIG_LD_VERSION": "24400"}
+        self.assertEqual(bundle.qualify_selected_tool_config(self.encode_config(values)), values)
+        for name, wrong in (("CONFIG_CC_IS_GCC", "n"), ("CONFIG_GCC_VERSION", "130200"),
+                            ("CONFIG_AS_VERSION", "24200"), ("CONFIG_LD_VERSION", "24200")):
+            changed = dict(values)
+            changed[name] = wrong
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_selected_tool_config(self.encode_config(changed))
+
+    @staticmethod
     def small_patch():
         return (b"diff --git a/old/file.c b/old/file.c\n"
                 b"--- a/old/file.c\n+++ b/old/file.c\n"

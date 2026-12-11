@@ -74,7 +74,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential bison flex bc libssl-dev libelf-dev pkg-config \
-            kmod python3 curl xz-utils openssl dwarves
+            kmod python3 curl xz-utils openssl dwarves zlib1g-dev libzstd-dev texinfo
       - name: Fetch the fixed public source and toolchain archives
         shell: bash
         run: |
@@ -85,11 +85,16 @@ jobs:
           curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
             https://mirrors.edge.kernel.org/pub/tools/crosstool/files/bin/x86_64/14.2.0/x86_64-gcc-14.2.0-nolibc-aarch64-linux.tar.xz \
             -o "$BUNDLE_WORK/toolchain.tar.xz"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+            https://ftp.gnu.org/gnu/binutils/binutils-2.44.tar.xz \
+            -o "$BUNDLE_WORK/binutils-2.44.tar.xz"
           printf '%s  %s\n' \
             7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3 \
             "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
             53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29 \
-            "$BUNDLE_WORK/toolchain.tar.xz" | sha256sum --check --strict
+            "$BUNDLE_WORK/toolchain.tar.xz" \
+            ce2017e059d63e67ddb9240e9d4ec49c2893605035cd60e92ad53177f4377237 \
+            "$BUNDLE_WORK/binutils-2.44.tar.xz" | sha256sum --check --strict
       - name: Source-only assembly must pass before any kernel compilation
         shell: bash
         run: |
@@ -105,6 +110,7 @@ jobs:
           python3 -B scripts/research/build/icc_kernel_bundle.py build \
             --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
             --toolchain-archive "$BUNDLE_WORK/toolchain.tar.xz" \
+            --binutils-archive "$BUNDLE_WORK/binutils-2.44.tar.xz" \
             --source-check-receipt "$BUNDLE_WORK/source-check/prepared/prepared-source.json" \
             --output "$BUNDLE_WORK/build" \
             --jobs 2

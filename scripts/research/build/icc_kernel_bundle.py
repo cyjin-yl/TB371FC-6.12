@@ -308,13 +308,150 @@ def config_delta(before, after):
             for key in sorted(set(a) | set(b)) if a.get(key) != b.get(key)}
 
 
+CONFIG_GUARD_KEYS = (
+    "CONFIG_CC_IS_GCC", "CONFIG_GCC_VERSION", "CONFIG_AS_VERSION", "CONFIG_LD_VERSION",
+    "CONFIG_ARM64", "CONFIG_SAMPLES", "CONFIG_SAMPLE_CONNECTOR",
+    "CONFIG_UAPI_HEADER_TEST", "CONFIG_HEADERS_INSTALL",
+    "CONFIG_RUST", "CONFIG_RUSTC_VERSION", "CONFIG_RUSTC_LLVM_VERSION",
+    "CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES",
+    "CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS",
+    "CONFIG_DEBUG_INFO", "CONFIG_DEBUG_INFO_NONE", "CONFIG_DEBUG_INFO_BTF",
+    "CONFIG_DEBUG_INFO_BTF_MODULES", "CONFIG_DEBUG_INFO_COMPRESSED_NONE",
+    "CONFIG_DEBUG_INFO_COMPRESSED_ZLIB", "CONFIG_DEBUG_INFO_COMPRESSED_ZSTD",
+    "CONFIG_PAHOLE_VERSION", "CONFIG_PAHOLE_HAS_SPLIT_BTF",
+    "CONFIG_PAHOLE_HAS_LANG_EXCLUDE", "CONFIG_CC_CAN_LINK",
+    "CONFIG_CC_CAN_LINK_STATIC", "CONFIG_TOOLS_SUPPORT_RELR", "CONFIG_RELR",
+    "CONFIG_TB371FC_EARLY_FB_MARKER", "CONFIG_TB371FC_LATE_FB_MARKER",
+    "CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT",
+)
+
+
+def config_guard_values(before, after):
+    """Finite option values only; no arbitrary config strings or file paths."""
+    parsed = (parse_config(before), parse_config(after))
+    result = {"schema": "tb371fc-icc-config-guards-v1",
+              "diagnostic_only": True, "options": {}}
+    for name in CONFIG_GUARD_KEYS:
+        row = {}
+        for phase, values in zip(("before", "after"), parsed):
+            value = values.get(name)
+            row[phase] = (value if value is None or value in ("y", "m", "n")
+                          or re.fullmatch(r"[0-9]{1,12}", value)
+                          else "<unexpected-option-value>")
+        result["options"][name] = row
+    return result
+
+
+def require_disabled_unchanged(before, after, names):
+    for name in names:
+        require(before.get(name) == after.get(name)
+                and before.get(name) in (None, "n"),
+                "guard requires unchanged disabled option: " + name)
+
+
+def qualify_guarded_changes(before, after, delta, recipe):
+    allowed = recipe["config"]["guarded_changes"]
+    active = set(delta) & set(allowed)
+    for name in sorted(active):
+        rule = allowed[name]
+        require(delta[name] == {"from": rule["from"], "to": rule["to"]},
+                "guarded config transition mismatch: " + name)
+    if not active:
+        return
+    require(before.get("CONFIG_ARM64") == after.get("CONFIG_ARM64") == "y",
+            "guarded changes require unchanged ARM64")
+    guards = {allowed[name]["guard"] for name in active}
+    require(guards <= {"disabled_userspace", "disabled_rust", "disabled_btf",
+                       "unselected_zstd", "disabled_new_marker"},
+            "unknown config guard")
+    if "disabled_userspace" in guards:
+        # UAPI_HEADER_TEST is a separate CC_CAN_LINK consumer outside samples/.
+        require(before.get("CONFIG_SAMPLES") == after.get("CONFIG_SAMPLES") == "n",
+                "CC link capability loss requires SAMPLES=n")
+        require_disabled_unchanged(before, after,
+                                   ("CONFIG_UAPI_HEADER_TEST", "CONFIG_SAMPLE_CONNECTOR"))
+        for values in (before, after):
+            require(not any(name.startswith("CONFIG_SAMPLE_") and value in ("y", "m")
+                            for name, value in values.items()),
+                    "CC link capability loss with an enabled sample")
+    if "disabled_rust" in guards:
+        require_disabled_unchanged(before, after, ("CONFIG_RUST",))
+        names = {name for name, rule in allowed.items()
+                 if rule["guard"] == "disabled_rust"}
+        require(active & names == names, "partial Rust probe transition")
+        version = int(after["CONFIG_RUSTC_VERSION"])
+        require((after.get("CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES") == "y")
+                == (version >= 108800)
+                and (after.get("CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS") == "y")
+                == (version >= 109800), "Rust probe threshold mismatch")
+    if "disabled_btf" in guards:
+        require_disabled_unchanged(before, after,
+                                   ("CONFIG_DEBUG_INFO_BTF", "CONFIG_DEBUG_INFO_BTF_MODULES"))
+        names = {name for name, rule in allowed.items()
+                 if rule["guard"] == "disabled_btf"}
+        require(active & names == names, "partial pahole probe transition")
+        version = int(after["CONFIG_PAHOLE_VERSION"])
+        require((after.get("CONFIG_PAHOLE_HAS_SPLIT_BTF") == "y") == (version >= 119)
+                and (after.get("CONFIG_PAHOLE_HAS_LANG_EXCLUDE") == "y")
+                == (version >= 124), "pahole probe threshold mismatch")
+    if "unselected_zstd" in guards:
+        require(before.get("CONFIG_DEBUG_INFO") == after.get("CONFIG_DEBUG_INFO") == "y",
+                "unselected ZSTD guard needs unchanged DEBUG_INFO=y")
+        choices = ("CONFIG_DEBUG_INFO_COMPRESSED_NONE", "CONFIG_DEBUG_INFO_COMPRESSED_ZLIB")
+        selected_before = [name for name in choices if before.get(name) == "y"]
+        selected_after = [name for name in choices if after.get(name) == "y"]
+        require(len(selected_before) == 1 and selected_before == selected_after
+                and all(before.get(name) == after.get(name) for name in choices),
+                "debug compression selection changed or unknown")
+    # The three newly introduced marker declarations have exact absent -> n
+    # rules above. This does not normalize other absent options to disabled.
+
+
+def qualify_config_sources(source, source_inventory, recipe):
+    """Scan the actual assembled source; new exact CC consumers remain blocking."""
+    expected = recipe["config"]["dependency_sources"]
+    recorded = {}
+    for name, rule in expected.items():
+        safe_relative(name)
+        data = regular_bytes(source / name)
+        check_bytes(data, rule, "fixed config dependency " + name)
+        recorded[name] = identity(source / name)
+    token = re.compile(rb"(?<![A-Z0-9_])(?:CONFIG_)?(CC_CAN_LINK(?:_STATIC)?)(?![A-Z0-9_])")
+    found = {}
+    scanned_files = 0
+    for name, metadata in sorted(source_inventory.items()):
+        if "sha256" not in metadata:
+            continue
+        data = regular_bytes(source / name)
+        require(len(data) == metadata["bytes"] and digest(data) == metadata["sha256"],
+                "source changed before config dependency scan: " + name)
+        scanned_files += 1
+        if b"CC_CAN_LINK" not in data:
+            continue
+        rows = []
+        for number, line in enumerate(data.splitlines(), 1):
+            for match in token.finditer(line):
+                rows.append({"line": number, "symbol": match[1].decode("ascii")})
+        if rows:
+            found[name] = rows
+    require(found == recipe["config"]["cc_link_references"],
+            "unexpected CC link consumer/reference inventory: " +
+            ", ".join(sorted(set(found) ^ set(recipe["config"]["cc_link_references"]))))
+    return {"fixed_sources": recorded, "cc_link_references": found,
+            "scanned_regular_files": scanned_files,
+            "source_inventory_sha256": digest(json_bytes(source_inventory)),
+            "scope": "all retained regular files; exact tokens, not similarly named symbols"}
+
+
 def qualify_config(before, after, recipe):
     delta = config_delta(before, after)
     expected = recipe["config"]["required_changes"]
     metadata = set(recipe["config"]["toolchain_metadata_only"])
-    require(set(delta) <= set(expected) | metadata,
+    guarded = set(recipe["config"]["guarded_changes"])
+    require(set(delta) <= set(expected) | metadata | guarded,
             "unexpected olddefconfig changes: " +
-            ", ".join(sorted(set(delta) - set(expected) - metadata)))
+            ", ".join(sorted(set(delta) - set(expected) - metadata - guarded)))
+    qualify_guarded_changes(parse_config(before), parse_config(after), delta, recipe)
     for key, value in expected.items():
         require(delta.get(key) == value, "required config delta missing: " + key)
     actual = parse_config(after)
@@ -351,7 +488,14 @@ def command_failure_summary(record, stderr, preview_stderr=False):
                    and not any(x in ("Image", "modules", "modules_install") for x in argv))
     crypto_args = any(marker in arg for arg in argv for marker in
                       ("signing_key", "signature-checks", "sign-file"))
-    audited = (argv[:2] == ["git", "apply"] or make_config) and not crypto_args
+    binutils_config = (argv and Path(argv[0]).parts[-3:] ==
+                       ("source", "binutils-2.44", "configure")
+                       and "--target=aarch64-linux" in argv)
+    binutils_make = (argv and Path(argv[0]).name == "make" and
+                     (argv[1:] == ["-j2", "all-binutils", "all-gas", "all-ld"]
+                      or argv[1:] == ["install-binutils", "install-gas", "install-ld"]))
+    audited = (argv[:2] == ["git", "apply"] or make_config
+               or binutils_config or binutils_make) and not crypto_args
     if not preview_stderr or not audited:
         return summary
     check_bytes(stderr, record["stderr"], "failed command stderr")
@@ -652,13 +796,128 @@ def toolchain(recipe, archive, root, commands):
     packages = commands.run(["dpkg-query", "-W",
         "-f=$" "{Package}\t$" "{Version}\n", "build-essential", "bison", "flex", "bc",
         "libssl-dev", "libelf-dev", "pkg-config", "kmod", "python3", "xz-utils",
-        "openssl", "dwarves"])
+        "openssl", "dwarves", "zlib1g-dev", "libzstd-dev", "texinfo"])
     require(identity(archive) == metadata, "toolchain archive changed")
     return prefix, {"archive": metadata, "tools": tools,
                     "packages": packages.decode(),
                     "hosted_image": {key: os.environ.get(key) for key in
                                      ("ImageOS", "ImageVersion", "RUNNER_OS",
                                       "RUNNER_ARCH")}}
+
+
+def qualify_selected_tool_config(configured):
+    actual = parse_config(configured)
+    expected = {"CONFIG_CC_IS_GCC": "y", "CONFIG_GCC_VERSION": "140200",
+                "CONFIG_AS_VERSION": "24400", "CONFIG_LD_VERSION": "24400"}
+    require(all(actual.get(name) == value for name, value in expected.items()),
+            "effective config disagrees with selected GCC 14.2.0/binutils 2.44")
+    return {name: actual[name] for name in expected}
+
+
+def kbuild_tool_path(path):
+    value = str(path)
+    require(re.fullmatch(r"/[A-Za-z0-9_./+-]+", value) is not None,
+            "tool path cannot be represented safely in Kbuild CC")
+    return value
+
+
+def selected_tool_identity(path, root):
+    path = Path(path)
+    resolved = path.resolve(strict=True)
+    require(resolved.is_relative_to(root.resolve(strict=True)),
+            "selected tool escapes its private root")
+    return {"path": str(path), "resolved": str(resolved), **identity(resolved)}
+
+
+def require_same_tool(actual, expected, label):
+    require(all(actual[key] == expected[key] for key in ("bytes", "sha256", "mode")),
+            label + " selected different tool bytes")
+
+
+def build_binutils(recipe, archive, output, commands, compiler_prefix, original):
+    rule = recipe["binutils"]
+    metadata = identity(archive)
+    require(metadata["sha256"] == rule["sha256"], "binutils archive identity")
+    root = output / "binutils"
+    root.mkdir()
+    unpack = root / "source"
+    unpack.mkdir()
+    with tarfile.open(archive, "r:xz") as tar:
+        members = tar.getmembers()
+        require(members and all(PurePosixPath(m.name).parts
+                                and PurePosixPath(m.name).parts[0] == rule["root"]
+                                for m in members), "binutils archive root")
+        tar.extractall(unpack, members=members, filter="data")
+    source = unpack / rule["root"]
+    obj = root / "build"
+    obj.mkdir()
+    install = root / "install"
+    install.mkdir()
+    compiler = Path(compiler_prefix + "gcc")
+    original_root = output / "toolchain"
+    gcc_before = selected_tool_identity(compiler, original_root)
+    require_same_tool(gcc_before, original["tools"]["gcc"], "original GCC")
+    cc1_path = commands.run([compiler, "-print-prog-name=cc1"]).decode().strip()
+    cc1_before = selected_tool_identity(Path(cc1_path), original_root)
+    configure = [source / "configure", "--target=" + rule["target"],
+                 "--prefix=" + str(install), "--disable-nls",
+                 "--with-system-zlib", "--with-zstd"]
+    commands.run(configure, cwd=obj, preview_stderr=True)
+    commands.run(["make", "-j2", "all-binutils", "all-gas", "all-ld"],
+                 cwd=obj, preview_stderr=True)
+    commands.run(["make", "install-binutils", "install-gas", "install-ld"],
+                 cwd=obj, preview_stderr=True)
+    selected = {}
+    for suffix in ("as", "ld", "ar", "nm", "objcopy", "objdump", "readelf", "strip"):
+        path = install / "bin" / (rule["target"] + "-" + suffix)
+        row = selected_tool_identity(path, install)
+        version = commands.run([path, "--version"]).decode()
+        require(re.search(r"(?<![0-9.])" + re.escape(rule["version"]) +
+                          r"(?![0-9.])", version.splitlines()[0]) is not None,
+                "selected binutils version mismatch: " + suffix)
+        row["version"] = version
+        selected[suffix] = row
+    tooldir = install / rule["target"] / "bin"
+    cc = [kbuild_tool_path(compiler), "-B" + kbuild_tool_path(tooldir) + "/"]
+    resolved_by_gcc = {}
+    for suffix in ("as", "ld"):
+        path = commands.run([*cc, "-print-prog-name=" + suffix]).decode().strip()
+        row = selected_tool_identity(Path(path), install)
+        require_same_tool(row, selected[suffix], "GCC " + suffix)
+        resolved_by_gcc[suffix] = row
+    require(selected_tool_identity(compiler, original_root) == gcc_before,
+            "GCC changed while installing binutils")
+    require(selected_tool_identity(Path(cc1_path), original_root) == cc1_before,
+            "cc1 changed while installing binutils")
+    require(identity(archive) == metadata, "binutils archive changed")
+    variables = ["CC=" + " ".join(cc)]
+    variables += [name + "=" + kbuild_tool_path(Path(selected[suffix]["path"]))
+                  for name, suffix in (("LD", "ld"), ("AR", "ar"), ("NM", "nm"),
+                                       ("OBJCOPY", "objcopy"), ("OBJDUMP", "objdump"),
+                                       ("READELF", "readelf"), ("STRIP", "strip"))]
+    record = {"archive": metadata, "source_url": rule["url"],
+              "source_release": rule["release_commit"], "configure": [str(x) for x in configure],
+              "selected_tools": selected, "gcc_resolved_subprograms": resolved_by_gcc,
+              "gcc_unchanged": gcc_before, "cc1_unchanged": cc1_before,
+              "cc_argv": cc, "kbuild_variables": variables}
+    write_json(output / "diagnostics/binutils-toolchain.json", record)
+    return variables, record
+
+
+def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutils_archive):
+    require(identity(archive) == tool_info["archive"], "GCC archive changed")
+    require(identity(binutils_archive) == binutils_info["archive"], "binutils archive changed")
+    for name in ("gcc_unchanged", "cc1_unchanged"):
+        expected = binutils_info[name]
+        actual = selected_tool_identity(Path(expected["path"]), output / "toolchain")
+        require(actual == expected, "original compiler component changed: " + name)
+    for name, expected in binutils_info["selected_tools"].items():
+        actual = selected_tool_identity(Path(expected["path"]), output / "binutils/install")
+        require_same_tool(actual, expected, "retained " + name)
+        require(actual["resolved"] == expected["resolved"], "selected tool path changed: " + name)
+    for name, expected in binutils_info["gcc_resolved_subprograms"].items():
+        actual = selected_tool_identity(Path(expected["path"]), output / "binutils/install")
+        require(actual == expected, "GCC-selected subprogram changed: " + name)
 
 
 def qualify_modules(recipe, installed, public, scratch, commands, certificate):
@@ -753,7 +1012,7 @@ def qualified_preflight(path, producer):
     return value, identity(path)
 
 
-def build(recipe, archive, tool_archive, preflight_path, output, jobs):
+def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs):
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
@@ -778,25 +1037,51 @@ def build(recipe, archive, tool_archive, preflight_path, output, jobs):
                 "full assembly operation receipts differ")
         full_before = json.loads(regular_bytes(
             output / "prepared/full-source-inventory.json", 32 * 1024 * 1024))
+        record["config_dependency_sources"] = qualify_config_sources(source, full_before, recipe)
+        write_json(output / "diagnostics/config-source-contract.json",
+                   record["config_dependency_sources"])
         out.mkdir()
         installed = output / "installed"
         installed.mkdir()
         pending.mkdir()
         require(not private_key.exists(), "signing key must be fresh")
         prefix, tool_info = toolchain(recipe, tool_archive, output, commands)
+        tool_info["binutils_inventory_role"] = (
+            "original extracted archive; actual Kbuild tools are in binutils_toolchain")
         record["toolchain"] = tool_info
+        tool_variables, binutils_info = build_binutils(
+            recipe, binutils_archive, output, commands, prefix, tool_info)
+        record["binutils_toolchain"] = binutils_info
         baseline = regular_bytes(output / "prepared/baseline.config")
         requested = requested_config(baseline, recipe)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
                 "ARCH=arm64", "CROSS_COMPILE=" + prefix,
                 "HOSTCC=" + tool_info["tools"]["host_gcc"]["path"],
-                "KBUILD_MODPOST_WARN=", "KBUILD_MODPOST_NOFINAL="]
+                "KBUILD_MODPOST_WARN=", "KBUILD_MODPOST_NOFINAL=", *tool_variables]
         commands.run([*make, "olddefconfig"], preview_stderr=True)
         configured = regular_bytes(out / ".config")
         write_json(output / "diagnostics/config-delta.json", config_delta(baseline, configured))
         (output / "diagnostics/effective.config").write_bytes(configured)
+        guard_values = config_guard_values(baseline, configured)
+        record["config_guard_values"] = guard_values
+        write_json(output / "diagnostics/config-guard-values.json", guard_values)
+        print("ICC_CONFIG_GUARD_VALUES_V1 " +
+              json.dumps(guard_values, sort_keys=True, separators=(",", ":")), flush=True)
         record["config_delta"] = qualify_config(baseline, configured, recipe)
+        record["selected_tool_config"] = qualify_selected_tool_config(configured)
+        relr_env = dict(commands.env)
+        relr_env.update({"CC": " ".join(binutils_info["cc_argv"]),
+                         "LD": binutils_info["selected_tools"]["ld"]["path"],
+                         "NM": binutils_info["selected_tools"]["nm"]["path"],
+                         "OBJCOPY": binutils_info["selected_tools"]["objcopy"]["path"]})
+        relr_commands = Commands(output / "diagnostics/relr-probe", relr_env)
+        relr_commands.run([source / "scripts/tools-support-relr.sh"])
+        record["relr_probe"] = {"qualified": True,
+                                "script": identity(source / "scripts/tools-support-relr.sh"),
+                                "environment": {key: relr_env[key]
+                                                for key in ("CC", "LD", "NM", "OBJCOPY")},
+                                "command": relr_commands.records[-1]}
         release = commands.run([*make, "-s", "kernelrelease"],
                                preview_stderr=True).decode().strip()
         require(release == recipe["config"]["new_release"], "new kernel release")
@@ -859,7 +1144,8 @@ def build(recipe, archive, tool_archive, preflight_path, output, jobs):
         qualified_preflight(preflight_path, producer)
         require(inventory(source) == full_before, "kernel source changed during build")
         require(identity(archive) == prepared["archive"], "kernel archive changed")
-        require(identity(tool_archive) == tool_info["archive"], "toolchain archive changed")
+        verify_toolchain_retained(tool_info, binutils_info, output,
+                                  tool_archive, binutils_archive)
         require(regular_bytes(image_path) == image
                 and regular_bytes(out / ".config") == configured
                 and regular_bytes(cert_path) == cert, "final build inputs changed")
@@ -909,6 +1195,7 @@ def main(argv=None):
         command.add_argument("--output", type=Path, required=True)
         if name == "build":
             command.add_argument("--toolchain-archive", type=Path, required=True)
+            command.add_argument("--binutils-archive", type=Path, required=True)
             command.add_argument("--source-check-receipt", type=Path, required=True)
             command.add_argument("--jobs", type=int, default=2)
     args = parser.parse_args(argv)
@@ -920,6 +1207,7 @@ def main(argv=None):
         source_check(recipe, archive, output)
     else:
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
+              args.binutils_archive.resolve(strict=True),
               args.source_check_receipt.resolve(strict=True), output, args.jobs)
     return 0
 
