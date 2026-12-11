@@ -50,6 +50,14 @@
       "CONFIG_LOCALVERSION": {
         "from": "\"-tb371fc-round17\"",
         "to": "\"-tb371fc-icc1\""
+      },
+      "CONFIG_PHY_QCOM_QMP": {
+        "from": "m",
+        "to": "y"
+      },
+      "CONFIG_PHY_QCOM_QMP_UFS": {
+        "from": "m",
+        "to": "y"
       }
     },
     "toolchain_metadata_only": [
@@ -192,6 +200,16 @@
         "bytes": 3967,
         "sha256": "4c4607a2c10b2e843682337c0a4d32c7d31f122361d9e19c5ce1e12997683940",
         "url": "https://github.com/gregkh/linux/blob/v6.12.114/scripts/Makefile.modinst"
+      },
+      "drivers/phy/qualcomm/Kconfig": {
+        "bytes": 6929,
+        "sha256": "82f9417ed9d2ce03dce74cbbca090c9a12d46ba89b9a56f0be9478c1cd146875",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/phy/qualcomm/Kconfig"
+      },
+      "drivers/phy/qualcomm/Makefile": {
+        "bytes": 1378,
+        "sha256": "32b2ee0316418e11f72ae7e6b12b0c5437e35833ddc43eb6582a5bb7018686cc",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/drivers/phy/qualcomm/Makefile"
       }
     },
     "cc_link_references": {

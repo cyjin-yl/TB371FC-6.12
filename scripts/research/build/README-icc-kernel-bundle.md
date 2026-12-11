@@ -1,7 +1,8 @@
 # Separate ICC kernel and signed module bundle
 
 This recipe builds a new Linux 6.12.114 Image with OSM L3 interconnect support
-built in, plus a matching set of 15 newly built and signed modules. It leaves
+and the QMP UFS PHY driver built in, plus a matching set of 15 newly built
+and signed modules. It leaves
 the existing Image, modules, initramfs, device trees, consumer profiles and
 their receipts unchanged. A build result is an input for later consumers:
 it does not qualify ICC probe, CPUFreq policies, physical frequencies,
@@ -300,10 +301,12 @@ fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30.
 The old Image is only an authenticated source for this config; no old Image
 or module is reused as a newly built output.
 
-The two requested kernel configuration changes remain exact:
+The four requested kernel configuration changes are exact:
 
 - CONFIG_INTERCONNECT_QCOM_OSM_L3 changes from m to y.
 - CONFIG_LOCALVERSION changes from "-tb371fc-round17" to "-tb371fc-icc1".
+- CONFIG_PHY_QCOM_QMP changes from m to y.
+- CONFIG_PHY_QCOM_QMP_UFS changes from m to y.
 
 CONFIG_CC_VERSION_TEXT, CONFIG_AS_VERSION and CONFIG_LD_VERSION remain the
 three tool identity fields. Other differences are rejected except for the
@@ -319,6 +322,46 @@ compilation did not start. The [read-only configuration diagnostic](https://gith
 verified the two prepared receipts and all 20 delta entries against the
 retained effective config. It performed no assembly, compilation or guest
 execution. Those original results remain separate from future builds.
+
+### QMP UFS PHY delivery
+
+The fixed baseline and the retained effective config both select the QMP
+parent menu and UFS PHY as modules. The selected 15-module delivery does not
+include the UFS PHY module. This follow-up closes that build-input gap by
+making the parent menu and this one child built-in. It does not change the
+43 source operations, ingredient commit, kernel release, signature policy,
+or the selected module filename set.
+
+The fixed Linux 6.12.114
+[Qualcomm PHY Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/drivers/phy/qualcomm/Kconfig)
+declares PHY_QCOM_QMP as a tristate menu and PHY_QCOM_QMP_UFS as a child
+with that default. The child selects GENERIC_PHY. The matching
+[Makefile](https://github.com/gregkh/linux/blob/v6.12.114/drivers/phy/qualcomm/Makefile)
+builds phy-qcom-qmp-ufs.o from the child setting; the parent menu has no
+separate object or module. Both complete source files are pinned in
+config.dependency_sources and checked in the assembled source before
+configuration and compilation.
+
+Other QMP children retain their baseline settings even where their Kconfig
+default refers to the parent. There is no additional olddefconfig allowance:
+an unexpected sibling or dependency change remains a qualification failure.
+Both requested symbols require an explicit baseline m and effective y;
+missing values, rollback to m, or disabling either symbol are rejected.
+
+The Image's embedded IKCONFIG must still equal the effective config.
+The new ufs_phy_builtin result also requires the actual modules.builtin to
+contain exactly one phy-qcom-qmp-ufs entry, alongside the existing independent
+OSM L3 check. It records the two settings, matched entry and complete inventory
+bytes/SHA256 in the bundle and finite build summary. Ordinary host fixtures
+check the requested delta, unchanged siblings, rollback rejection, and
+missing or duplicate built-in entries. These fixtures do not build a kernel.
+
+All 15 selected modules are rebuilt and signed with the new Image as before.
+This change does not alter the UFS initcall blacklist or any consumer profile,
+prove UFS probe/storage I/O, or release the global interconnect sync barrier.
+Those require a separate real consumer run with its complete supplies and
+strict DMA/ICC observations. Build qualification remains distinct from
+physical or guest qualification.
 
 ### Original compiler, independently selected binutils
 
@@ -473,8 +516,9 @@ The complete baseline has 1,118 config symbols set to m; that count is not a
 prediction of the number of resulting .ko files or of build time.
 
 The new Image must contain the effective IKCONFIG and the generated public
-certificate. modules.builtin must identify icc-osm-l3 exactly once. Every
-selected module must have the new exact vermagic, the AArch64 relocatable ELF
+certificate. modules.builtin must identify icc-osm-l3 and phy-qcom-qmp-ufs
+exactly once each. Every selected module must have the new exact vermagic,
+the AArch64 relocatable ELF
 header, a PKCS#7 SHA512 signature verified with that exact generated public
 certificate, and new bytes distinct from its old sealed counterpart.
 Both modinfo and depmod dependency lists must close over the selected set.
