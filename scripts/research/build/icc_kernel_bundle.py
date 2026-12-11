@@ -39,6 +39,8 @@ SOURCE_FILES = (
     "0003-drm-panel-nt36523-display-helper.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0004-arm64-tb371fc-page-table-pool-opt-in.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0005-serial-core-report-after-power-up.patch",
 )
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
@@ -141,11 +143,11 @@ def load_recipe(path=RECIPE):
     require(isinstance(value, dict) and value.get("schema") == SCHEMA
             and value.get("source_commit") == BASE, "wrong recipe/base")
     ops = value.get("operations")
-    require(isinstance(ops, list) and len(ops) == 41, "wrong operation count")
-    require([op.get("sequence") for op in ops] == list(range(1, 42)),
+    require(isinstance(ops, list) and len(ops) == 42, "wrong operation count")
+    require([op.get("sequence") for op in ops] == list(range(1, 43)),
             "non-contiguous operation order")
     require(sum(op.get("op") == "copy" for op in ops) == 10
-            and sum(op.get("op") == "patch" for op in ops) == 31,
+            and sum(op.get("op") == "patch" for op in ops) == 32,
             "wrong source operation kinds")
     for op in ops:
         item = op["input"]
@@ -646,6 +648,11 @@ def prepare(recipe, archive, root, full, commands):
                     require(targets == [safe_relative(coverage["target"])]
                             and not op["exclude"] and not op["header_map"],
                             "upstream coverage must bind the complete single target")
+                if "target_identity" in op:
+                    target_identity = op["target_identity"]
+                    require(targets == [safe_relative(target_identity["target"])]
+                            and not op["exclude"] and not op["header_map"],
+                            "target identity must bind the complete single target")
                 require(set(op["exclude"]) <= set(targets),
                         "unused patch exclusion")
                 names.update(set(targets) - set(op["exclude"]))
@@ -683,12 +690,20 @@ def prepare(recipe, archive, root, full, commands):
                     item["upstream_coverage"] = {"contract": coverage}
                     item["upstream_coverage"]["before"] = upstream_coverage_identity(
                         source, coverage, "before")
+                if "target_identity" in op:
+                    target_identity = op["target_identity"]
+                    item["target_identity"] = {"contract": target_identity}
+                    item["target_identity"]["before"] = upstream_coverage_identity(
+                        source, target_identity, "before")
                 commands.run([*common, "--check", str(patch)], cwd=source,
                              preview_stderr=True)
                 commands.run([*common, str(patch)], cwd=source, preview_stderr=True)
                 if "upstream_coverage" in op:
                     item["upstream_coverage"]["after"] = upstream_coverage_identity(
                         source, coverage, "after")
+                if "target_identity" in op:
+                    item["target_identity"]["after"] = upstream_coverage_identity(
+                        source, target_identity, "after")
                 item["header_map"] = op["header_map"]
                 item["exclude"] = op["exclude"]
             item["completed"] = True
@@ -1022,7 +1037,7 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 41
+    require(len(value["operations"]) == 42
             and all(row.get("completed") is True for row in value["operations"]),
             "incomplete source-only operations")
     require(digest(json_bytes(value["target_inventory"])) ==

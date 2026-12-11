@@ -12,15 +12,16 @@ Its fixed source repository commit is
 [920e1db2525283d98831803c4be2ee217c396aa6](https://github.com/cyjin-yl/TB371FC-6.12/tree/920e1db2525283d98831803c4be2ee217c396aa6).
 Every original ingredient is read from that Git object and checked by blob
 identity, SHA256 and byte count. The current helper, recipe, test, workflow,
-README and all three derived patches have their own before/after identities in each
+README and all recipe-owned patches have their own before/after identities in each
 receipt; they are not described as a recovery of the interrupted local draft.
 
 ## Source assembly
 
-The recipe has 41 ordered operations: ten explicit copies and 31 checked
-patches. It preserves the original operation 1-40 IDs/order and appends the
-fixed CTN730 protocol-header copy as operation 41. R11 and subsequent patch
-order remain unchanged.
+The recipe has 42 ordered operations: ten explicit copies and 32 checked
+patches. Operations 1-41 retain their exact order and contents from producer
+`422f9ef48a36ee03ccf2643cd7239ae3aeca99f0`, including the CTN730 protocol-header
+copy at operation 41. Operation 42 appends the serial registration-report
+ordering patch described below; no inherited operation is replaced.
 
 | Stage | Operations |
 | --- | --- |
@@ -30,6 +31,7 @@ order remain unchanged.
 | Camera source integration | GT9772, HI1339, S5K4H7 and its binding are copied; explicit S5K4H7 context patch, GT9772/HI1339 wiring and S5K4H7 clock API patch follow |
 | R14/R16 | Display-helper dependency and CTN730 GPIO/IRQ corrections |
 | Required CTN730 include | Operation 41 copies the fixed protocol header before configuration or compilation |
+| Serial registration report | Operation 42 moves only the report call after the existing PM-on/console-unlock sequence |
 
 Three path adaptations change only the diff, old-file and new-file headers.
 The hunk bytes remain identical, and every run records both original and
@@ -165,10 +167,77 @@ and prior bundle identities remain historical inputs, not newly qualified runs.
 The ordinary host tests compile the allocator/parameter code extracted from
 the new patch with small memblock and FDT stubs. They check default/0/1 behavior,
 invalid-value clearing, board scope, retained pool use and both allocation
-failure paths. The existing source-only gate still applies all 41 operations
-to the fixed source and records the resulting target identities. A new normal
+failure paths. The source-only gate retains those 41 operations and applies
+the appended serial ordering patch, recording all resulting target identities. A new normal
 bundle build and separately bound guest are needed to qualify the changed
 kernel; an earlier build or guest result is not transferred to it.
+
+## Serial registration report ordering
+
+Operation 42 applies
+[0005-serial-core-report-after-power-up.patch](../../../mainline-port/backports/linux-6.12/icc-bundle/0005-serial-core-report-after-power-up.patch)
+to the fixed
+[Linux 6.12.114 serial core](https://github.com/gregkh/linux/blob/v6.12.114/drivers/tty/serial/serial_core.c).
+The only C change moves `uart_report_port(drv, port)` from before the
+initial `uart_change_pm(..., UART_PM_STATE_ON)` call to after the matching
+`console_unlock()` and before `register_console()`. It does not add a new
+clock, reset, GENI, or runtime-PM API. The existing non-console PM-off branch
+and all other statements in `uart_configure_port()` remain unchanged.
+
+Both source-only and full assembly require the complete target's exact
+before and after identity around the ordinary `git apply --check` / `git apply`
+pair. The existing target-identity helper is reused; no failed context,
+partial application or changed source can be accepted.
+
+| Target | Bytes | SHA256 |
+| --- | ---: | --- |
+| Fixed upstream `drivers/tty/serial/serial_core.c` | 95,593 | `abd402df05bd971601c8ad9169fa1cc38aa76df49615d6cb15e05a0e06e430e6` |
+| After only moving the report call and its blank line | 95,593 | `91cde15d1d209a04d651d5d25c66c952407b12412b304df1a04ca897cd93cf33` |
+
+The upstream blob is `230df69c9f932f7b3c017982937b6c4c92290709`. The new
+operation records that source, the patch identity and both complete target
+identities. A normal source check and full build must each complete all 42
+operations and agree on the resulting target inventory. Old 41-operation
+receipts cannot qualify this producer. The configuration, compiler/binutils,
+RELR, release, fresh-key policy, mandatory SHA512 signatures and 15-module
+closure remain the same contracts; a newly built bundle needs new artifact
+and member identities.
+
+This is a local ordering candidate, not an existing upstream backport.
+At fixed upstream master
+[`b3b75d4f18c4fe2f2be3cb718095483d46330808`](https://github.com/torvalds/linux/blob/b3b75d4f18c4fe2f2be3cb718095483d46330808/drivers/tty/serial/serial_core.c),
+the generic report still precedes PM-on. The corresponding
+[newer GENI driver](https://github.com/torvalds/linux/blob/b3b75d4f18c4fe2f2be3cb718095483d46330808/drivers/tty/serial/qcom_geni_serial.c)
+has a larger runtime-PM lifecycle: probe holds a reference across
+`uart_add_one_port()`, and successful console setup retains its own reference.
+That lifecycle is not backported by this patch.
+
+The [retained second-timeout trace context](https://github.com/cyjin-yl/qemu-tb371fc/pull/158#issuecomment-7621421867)
+establishes a UART access refusal before the first recorded SGI 2 reception.
+It does not contain the caller PC or prove that `uart_report_port()` issued
+that access. The earlier `config_port()` console-lock/unlock pair is also
+unchanged; its unlock can flush queued early-console messages before this
+new report position. This patch therefore covers only the identified
+registration-report ordering window, not every early-console handoff path
+or a proven cause of the timeout. It does not alter QEMU gate admission or
+infer physical clock votes, boot state, or calibration.
+
+The two new ordinary host contracts bind the unchanged 41-operation prefix
+and the exact new patch, then compile only the patched C function reconstructed
+from its hunk with small PM/console/port stubs. They check that report follows
+the PM-on call, occurs outside console and port locks, precedes registration,
+and preserves the normal non-console PM-off balance. They also retain the
+already-registered/RS485 branch and the unknown/missing-port returns. These
+stubs do not exercise real printk flushing, GENI resource failures, physical
+clock transitions or guest boot. The previous 72 methods remain present,
+with only the required operation-count/header-position expectations updated;
+there are 74 methods in the new source.
+
+Build qualification must come from this producer's own normal CI. Runtime
+qualification still requires one separately bound run with the original
+QEMU model, deadline and acceptance contract. Neither an earlier successful
+build nor this source-level ordering proof demonstrates that the timeout
+has been resolved.
 
 ## Config and toolchain contract
 
@@ -335,7 +404,7 @@ succeed.
 The source-only mode verifies the full source archive but extracts only
 patch/copy targets and the Makefile. Each patch must pass
 git apply --check --recount --whitespace=nowarn before application with the
-same options. Its receipt identifies all 41 operations, raw/effective patch
+same options. Its receipt identifies all 42 operations, raw/effective patch
 hashes, copied-source prior identities and the resulting target inventory.
 
 The full build requires that successful receipt from the same producer and

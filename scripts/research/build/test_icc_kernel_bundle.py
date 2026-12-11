@@ -418,7 +418,7 @@ class BundleContractTests(unittest.TestCase):
         value = {"schema": "tb371fc-icc-prepared-source-v1",
                  "mode": "patch-targets-only", "qualified_source": True,
                  "source_commit": bundle.BASE, "producer": producer,
-                 "operations": [{"completed": True} for _ in range(41)],
+                 "operations": [{"completed": True} for _ in range(42)],
                  "target_inventory": inventory,
                  "target_inventory_sha256": bundle.digest(bundle.json_bytes(inventory))}
         receipt = prepared / "prepared-source.json"
@@ -581,10 +581,247 @@ int main(void)
                                     timeout=5, check=False)
             self.assertEqual(result.returncode, 0, result.stderr[:4096])
 
+    def test_uart_report_patch_preserves_all_41_inputs_and_binds_target(self):
+        ops = self.recipe["operations"]
+        self.assertEqual(len(ops), 42)
+        self.assertEqual(bundle.digest(bundle.json_bytes(ops[:41])),
+                         "87a5d89357ff94d4eec90d27c8fd5458eff3e277d83315cd29ac31e034b09ebd")
+        op = ops[41]
+        self.assertEqual((op["sequence"], op["op"], op["header_map"], op["exclude"]),
+                         (42, "patch", {}, []))
+        self.assertEqual(op["input"]["kind"], "recipe")
+        self.assertEqual(op["input"]["path"],
+                         "mainline-port/backports/linux-6.12/icc-bundle/"
+                         "0005-serial-core-report-after-power-up.patch")
+        self.assertIn(op["input"]["path"], bundle.SOURCE_FILES)
+        target = "drivers/tty/serial/serial_core.c"
+        self.assertEqual(op["target_identity"], {
+            "target": target,
+            "before": {"bytes": 95593, "sha256":
+                       "abd402df05bd971601c8ad9169fa1cc38aa76df49615d6cb15e05a0e06e430e6"},
+            "after": {"bytes": 95593, "sha256":
+                      "91cde15d1d209a04d651d5d25c66c952407b12412b304df1a04ca897cd93cf33"},
+            "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                         "git_blob_sha": "230df69c9f932f7b3c017982937b6c4c92290709"}})
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "serial report ordering patch")
+        self.assertEqual(bundle.patch_paths(data), [target])
+        self.assertEqual(bundle.patch_edit_lines(data), [
+            (target, b"-\t\tuart_report_port(drv, port);\n"), (target, b"-\n"),
+            (target, b"+\t\tuart_report_port(drv, port);\n"), (target, b"+\n")])
+
+    def test_uart_report_actual_patched_c_power_lock_and_off_balance(self):
+        # Compile only the new-image function reconstructed from the real hunk.
+        # The fixed old-image digest is a provenance check, never an old run.
+        # Stub PM/locks check call ordering; they do not emulate printk flushing,
+        # the GENI resources, failure callbacks, clock voting or a guest.
+        op = self.recipe["operations"][41]
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "serial report ordering patch")
+        blocks = []
+        for line in data.splitlines(keepends=True):
+            if line.startswith(b"@@ "):
+                blocks.append([])
+            elif blocks and line[:1] in (b" ", b"+", b"-"):
+                blocks[-1].append(line)
+        self.assertEqual(len(blocks), 1)
+        before = b"".join(line[1:] for line in blocks[0] if line[:1] in (b" ", b"-"))
+        after = b"".join(line[1:] for line in blocks[0] if line[:1] in (b" ", b"+"))
+        self.assertEqual(bundle.digest(before),
+                         "92e8fa7cd451242a6f0666c232982e7419a60bedf7df4b207ba3d448c0f1c29f")
+        self.assertEqual(bundle.digest(after),
+                         "4aa52b60a99bd19fae98e91a66fd89911e7b3bd412f9c4c9e4bf7ac5fa6863d4")
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "uart-report.c"
+            executable = Path(directory) / "uart-report"
+            source.write_text(r"""
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+/* Symbolic fixture values, not a kernel ABI or device-register model. */
+#define UPF_AUTO_IRQ 1u
+#define UPF_BOOT_AUTOCONF 2u
+#define UPF_FIXED_TYPE 4u
+#define UART_CONFIG_IRQ 1u
+#define UART_CONFIG_TYPE 2u
+#define PORT_UNKNOWN 0u
+#define UART_PM_STATE_ON 0
+#define UART_PM_STATE_OFF 3
+#define TIOCM_DTR 2u
+#define SER_RS485_ENABLED 1u
+#define STUB_CHECK(condition) do { if (!(condition)) { \
+	fprintf(stderr, "stub ordering failed at line %d\n", __LINE__); exit(71); \
+} } while (0)
+struct console { bool registered; };
+struct uart_port;
+struct uart_ops {
+	void (*config_port)(struct uart_port *, unsigned int);
+	void (*set_mctrl)(struct uart_port *, unsigned int);
+};
+struct uart_port {
+	unsigned long iobase, mapbase;
+	void *membase;
+	unsigned int flags, type, mctrl;
+	struct { unsigned int flags; } rs485;
+	struct console *cons;
+	const struct uart_ops *ops;
+	bool fixture_console;
+};
+struct uart_driver { int unused; };
+struct uart_state { int pm; };
+static struct uart_driver fixture_driver;
+static struct uart_state fixture_state;
+static struct uart_port fixture_port;
+static struct console fixture_console;
+static unsigned int console_depth, irq_depth, report_calls, on_calls, off_calls;
+static char events[64];
+static unsigned int event_count;
+static void event(char value)
+{
+	STUB_CHECK(event_count + 1 < sizeof(events));
+	events[event_count++] = value;
+	events[event_count] = '\0';
+}
+static bool uart_console(struct uart_port *port) { return port->fixture_console; }
+static void console_lock(void)
+{
+	STUB_CHECK(console_depth == 0);
+	console_depth = 1;
+	event('L');
+}
+static void console_unlock(void)
+{
+	STUB_CHECK(console_depth == 1);
+	console_depth = 0;
+	event('U');
+}
+static void config_port(struct uart_port *port, unsigned int flags)
+{
+	STUB_CHECK(port == &fixture_port);
+	STUB_CHECK(console_depth == (port->fixture_console ? 1u : 0u));
+	STUB_CHECK(flags == UART_CONFIG_IRQ);
+	port->type = 1;
+	event('A');
+}
+static void uart_change_pm(struct uart_state *state, int mode)
+{
+	STUB_CHECK(state == &fixture_state && irq_depth == 0);
+	state->pm = mode;
+	if (mode == UART_PM_STATE_ON) { on_calls++; event('P'); }
+	else { STUB_CHECK(mode == UART_PM_STATE_OFF); off_calls++; event('p'); }
+}
+static void uart_port_lock_irqsave(struct uart_port *port, unsigned long *flags)
+{
+	STUB_CHECK(port == &fixture_port && irq_depth == 0);
+	irq_depth = 1;
+	*flags = 9;
+	event('I');
+}
+static void set_mctrl(struct uart_port *port, unsigned int value)
+{
+	STUB_CHECK(port == &fixture_port && value == TIOCM_DTR);
+	STUB_CHECK(fixture_state.pm == UART_PM_STATE_ON && irq_depth == 1);
+	event('M');
+}
+static void uart_port_unlock_irqrestore(struct uart_port *port, unsigned long flags)
+{
+	STUB_CHECK(port == &fixture_port && flags == 9 && irq_depth == 1);
+	irq_depth = 0;
+	event('i');
+}
+static void uart_rs485_config(struct uart_port *port)
+{
+	STUB_CHECK(port == &fixture_port && irq_depth == 0);
+	STUB_CHECK(fixture_state.pm == UART_PM_STATE_ON);
+	event('B');
+}
+static void uart_report_port(struct uart_driver *drv, struct uart_port *port)
+{
+	STUB_CHECK(drv == &fixture_driver && port == &fixture_port);
+	STUB_CHECK(fixture_state.pm == UART_PM_STATE_ON);
+	STUB_CHECK(console_depth == 0 && irq_depth == 0);
+	report_calls++;
+	event('R');
+}
+static bool console_is_registered(struct console *con) { return con->registered; }
+static void register_console(struct console *con)
+{
+	STUB_CHECK(con == &fixture_console && !con->registered && report_calls == 1);
+	STUB_CHECK(fixture_state.pm == UART_PM_STATE_ON && console_depth == 0);
+	con->registered = true;
+	event('C');
+}
+static const struct uart_ops fixture_ops = {
+	.config_port = config_port, .set_mctrl = set_mctrl
+};
+static void reset_fixture(bool is_console, bool registered)
+{
+	memset(&fixture_port, 0, sizeof(fixture_port));
+	fixture_port.mapbase = 1;
+	fixture_port.type = 1;
+	fixture_port.flags = UPF_AUTO_IRQ | UPF_BOOT_AUTOCONF | UPF_FIXED_TYPE;
+	fixture_port.mctrl = TIOCM_DTR | 0x100;
+	fixture_port.fixture_console = is_console;
+	fixture_port.cons = is_console ? &fixture_console : NULL;
+	fixture_port.ops = &fixture_ops;
+	fixture_console.registered = registered;
+	fixture_state.pm = UART_PM_STATE_OFF;
+	console_depth = irq_depth = report_calls = on_calls = off_calls = 0;
+	event_count = 0;
+	events[0] = '\0';
+}
+""" + after.decode("utf-8") + r"""
+#define CHECK(condition) do { if (!(condition)) { \
+	fprintf(stderr, "case failed at line %d: %s\n", __LINE__, events); return 1; \
+} } while (0)
+int main(void)
+{
+	reset_fixture(true, false);
+	uart_configure_port(&fixture_driver, &fixture_state, &fixture_port);
+	CHECK(!strcmp(events, "LAULPIMiBURC"));
+	CHECK(report_calls == 1 && on_calls == 1 && off_calls == 0);
+	CHECK(fixture_state.pm == UART_PM_STATE_ON && fixture_console.registered);
+	CHECK(console_depth == 0 && irq_depth == 0 && fixture_port.mctrl == TIOCM_DTR);
+
+	reset_fixture(false, false);
+	uart_configure_port(&fixture_driver, &fixture_state, &fixture_port);
+	CHECK(!strcmp(events, "APIMiBRp"));
+	CHECK(report_calls == 1 && on_calls == 1 && off_calls == 1);
+	CHECK(fixture_state.pm == UART_PM_STATE_OFF && console_depth == 0 && irq_depth == 0);
+
+	reset_fixture(true, true);
+	fixture_port.rs485.flags = SER_RS485_ENABLED;
+	uart_configure_port(&fixture_driver, &fixture_state, &fixture_port);
+	CHECK(!strcmp(events, "LAULPIiBUR"));
+	CHECK(report_calls == 1 && on_calls == 1 && off_calls == 0);
+
+	reset_fixture(false, false);
+	fixture_port.flags = 0;
+	fixture_port.type = PORT_UNKNOWN;
+	uart_configure_port(&fixture_driver, &fixture_state, &fixture_port);
+	CHECK(events[0] == '\0' && report_calls == 0 && on_calls == 0 && off_calls == 0);
+
+	reset_fixture(true, false);
+	fixture_port.mapbase = 0;
+	uart_configure_port(&fixture_driver, &fixture_state, &fixture_port);
+	CHECK(events[0] == '\0' && report_calls == 0 && on_calls == 0 && off_calls == 0);
+	return 0;
+}
+""")
+            compiled = subprocess.run(
+                ["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-unused-parameter", str(source), "-o", str(executable)],
+                capture_output=True, text=True, timeout=30, check=False)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr[:4096])
+            result = subprocess.run([str(executable)], capture_output=True, text=True,
+                                    timeout=5, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr[:4096])
+
     def test_fixed_base_order_and_three_explicit_mappings(self):
         self.assertEqual(self.recipe["source_commit"], bundle.BASE)
         ops = self.recipe["operations"]
-        self.assertEqual([op["sequence"] for op in ops], list(range(1, 42)))
+        self.assertEqual([op["sequence"] for op in ops], list(range(1, 43)))
         self.assertEqual(sum(op["op"] == "copy" for op in ops), 10)
         self.assertEqual([op["sequence"] for op in ops if op.get("header_map")],
                          [24, 25, 26])
@@ -634,7 +871,7 @@ int main(void)
             self.assertEqual(bundle.digest(b"".join(lines)), checksum)
 
     def test_fixed_protocol_header_is_explicit_final_copy(self):
-        op = self.recipe["operations"][-1]
+        op = self.recipe["operations"][40]
         self.assertEqual((op["sequence"], op["op"], op["target"]),
                          (41, "copy", "drivers/misc/tb371fc-ctn730-proto.h"))
         self.assertEqual(op["input"], {
@@ -648,7 +885,7 @@ int main(void)
     def test_missing_final_header_operation_rejected_at_build_admission(self):
         with tempfile.TemporaryDirectory() as directory:
             path, producer, value = self.preflight(Path(directory))
-            value["operations"].pop()
+            value["operations"].pop(40)
             bundle.write_json(path, value)
             with self.assertRaises(bundle.ContractError):
                 bundle.qualified_preflight(path, producer)
