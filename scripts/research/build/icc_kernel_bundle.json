@@ -957,6 +957,29 @@
           "git_blob_sha": "230df69c9f932f7b3c017982937b6c4c92290709"
         }
       }
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0006-backlight-tb371fc-align-software-default.patch",
+        "kind": "recipe",
+        "bytes": 1723,
+        "sha256": "ef6d80f220eb2b5a23877e8140576cbfde46145b70ae37425fda5361f04ce041"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 43,
+      "target_identity": {
+        "target": "drivers/video/backlight/tb371fc-ktz8866.c",
+        "before": {
+          "bytes": 6172,
+          "sha256": "eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99"
+        },
+        "after": {
+          "bytes": 6173,
+          "sha256": "20b3a90ee19504081ce618300417e8aaecc297b9adc1a78686f9c12abd20f35c"
+        }
+      }
     }
   ],
   "binutils": {

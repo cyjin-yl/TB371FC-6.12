@@ -41,6 +41,8 @@ SOURCE_FILES = (
     "0004-arm64-tb371fc-page-table-pool-opt-in.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0005-serial-core-report-after-power-up.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0006-backlight-tb371fc-align-software-default.patch",
 )
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
@@ -143,11 +145,11 @@ def load_recipe(path=RECIPE):
     require(isinstance(value, dict) and value.get("schema") == SCHEMA
             and value.get("source_commit") == BASE, "wrong recipe/base")
     ops = value.get("operations")
-    require(isinstance(ops, list) and len(ops) == 42, "wrong operation count")
-    require([op.get("sequence") for op in ops] == list(range(1, 43)),
+    require(isinstance(ops, list) and len(ops) == 43, "wrong operation count")
+    require([op.get("sequence") for op in ops] == list(range(1, 44)),
             "non-contiguous operation order")
     require(sum(op.get("op") == "copy" for op in ops) == 10
-            and sum(op.get("op") == "patch" for op in ops) == 32,
+            and sum(op.get("op") == "patch" for op in ops) == 33,
             "wrong source operation kinds")
     for op in ops:
         item = op["input"]
@@ -1037,7 +1039,7 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 42
+    require(len(value["operations"]) == 43
             and all(row.get("completed") is True for row in value["operations"]),
             "incomplete source-only operations")
     require(digest(json_bytes(value["target_inventory"])) ==

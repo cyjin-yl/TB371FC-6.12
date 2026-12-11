@@ -418,7 +418,7 @@ class BundleContractTests(unittest.TestCase):
         value = {"schema": "tb371fc-icc-prepared-source-v1",
                  "mode": "patch-targets-only", "qualified_source": True,
                  "source_commit": bundle.BASE, "producer": producer,
-                 "operations": [{"completed": True} for _ in range(42)],
+                 "operations": [{"completed": True} for _ in range(43)],
                  "target_inventory": inventory,
                  "target_inventory_sha256": bundle.digest(bundle.json_bytes(inventory))}
         receipt = prepared / "prepared-source.json"
@@ -583,7 +583,7 @@ int main(void)
 
     def test_uart_report_patch_preserves_all_41_inputs_and_binds_target(self):
         ops = self.recipe["operations"]
-        self.assertEqual(len(ops), 42)
+        self.assertEqual(len(ops), 43)
         self.assertEqual(bundle.digest(bundle.json_bytes(ops[:41])),
                          "87a5d89357ff94d4eec90d27c8fd5458eff3e277d83315cd29ac31e034b09ebd")
         op = ops[41]

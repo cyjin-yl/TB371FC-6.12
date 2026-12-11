@@ -17,11 +17,12 @@ receipt; they are not described as a recovery of the interrupted local draft.
 
 ## Source assembly
 
-The recipe has 42 ordered operations: ten explicit copies and 32 checked
-patches. Operations 1-41 retain their exact order and contents from producer
-`422f9ef48a36ee03ccf2643cd7239ae3aeca99f0`, including the CTN730 protocol-header
-copy at operation 41. Operation 42 appends the serial registration-report
-ordering patch described below; no inherited operation is replaced.
+The recipe has 43 ordered operations: ten explicit copies and 33 checked
+patches. Operations 1-42 retain their exact order, objects and input identities
+from producer `950f25f6415b72b6d22c34d6e5f5f4bc62d1cef2`, including the CTN730
+protocol-header copy at operation 41 and serial registration-report ordering
+patch at operation 42. Operation 43 aligns only the KTZ software default with
+the retained consumer contract; no inherited operation is replaced.
 
 | Stage | Operations |
 | --- | --- |
@@ -32,6 +33,7 @@ ordering patch described below; no inherited operation is replaced.
 | R14/R16 | Display-helper dependency and CTN730 GPIO/IRQ corrections |
 | Required CTN730 include | Operation 41 copies the fixed protocol header before configuration or compilation |
 | Serial registration report | Operation 42 moves only the report call after the existing PM-on/console-unlock sequence |
+| KTZ software default | Operation 43 changes only the prepared driver's default brightness from 128 to 1200 |
 
 Three path adaptations change only the diff, old-file and new-file headers.
 The hunk bytes remain identical, and every run records both original and
@@ -168,7 +170,8 @@ The ordinary host tests compile the allocator/parameter code extracted from
 the new patch with small memblock and FDT stubs. They check default/0/1 behavior,
 invalid-value clearing, board scope, retained pool use and both allocation
 failure paths. The source-only gate retains those 41 operations and applies
-the appended serial ordering patch, recording all resulting target identities. A new normal
+the appended serial ordering and KTZ software-default patches, recording all
+resulting target identities. A new normal
 bundle build and separately bound guest are needed to qualify the changed
 kernel; an earlier build or guest result is not transferred to it.
 
@@ -196,9 +199,9 @@ partial application or changed source can be accepted.
 
 The upstream blob is `230df69c9f932f7b3c017982937b6c4c92290709`. The new
 operation records that source, the patch identity and both complete target
-identities. A normal source check and full build must each complete all 42
-operations and agree on the resulting target inventory. Old 41-operation
-receipts cannot qualify this producer. The configuration, compiler/binutils,
+identities. A normal source check and full build must each complete all 43
+operations and agree on the resulting target inventory. Earlier 41- or
+42-operation receipts cannot qualify this producer. The configuration, compiler/binutils,
 RELR, release, fresh-key policy, mandatory SHA512 signatures and 15-module
 closure remain the same contracts; a newly built bundle needs new artifact
 and member identities.
@@ -238,6 +241,55 @@ qualification still requires one separately bound run with the original
 QEMU model, deadline and acceptance contract. Neither an earlier successful
 build nor this source-level ordering proof demonstrates that the timeout
 has been resolved.
+
+## KTZ software default for the new bundle
+
+Operation 43 applies
+[0006-backlight-tb371fc-align-software-default.patch](../../../mainline-port/backports/linux-6.12/icc-bundle/0006-backlight-tb371fc-align-software-default.patch)
+after all 42 retained operations. It changes one definition in the complete
+prepared `drivers/video/backlight/tb371fc-ktz8866.c`: the software default
+brightness becomes 1200 instead of 128. The value comes from the fixed
+[mainline-port driver](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/drivers/video/backlight/tb371fc-ktz8866.c)
+and agrees with `KTZ_INITIAL_BRIGHTNESS` in the retained
+[a1d6 consumer](https://github.com/cyjin-yl/TB371FC-6.12/blob/a1d6af8ff68a0ced6f8b912e356316a3773779ad/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c).
+The recipe still copies its original fixed
+[6.12 backport](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/backports/linux-6.12/tb371fc-ktz8866.c)
+at operation 1, with the original blob and byte identity. That backport
+contains 128; its full text differs from the mainline-port source only at
+this definition. No original input is silently substituted.
+
+The complete before image is reconstructed from that copy, followed by
+the exact operation 14 failed-probe cleanup and operation 23 shared-HWEN
+patches. These are the only retained patch targets affecting this C file.
+Their literal hunk contexts and declared old positions match without
+fuzz. The complete target before and after operation 43 is bound through
+the existing `target_identity` checks in both assembly modes:
+
+| Prepared target stage | Bytes | SHA256 |
+| --- | ---: | --- |
+| After the retained operations, before operation 43 | 6,172 | `eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99` |
+| After the one-line software-default change | 6,173 | `20b3a90ee19504081ce618300417e8aaecc297b9adc1a78686f9c12abd20f35c` |
+
+The regulator acquisition, 150-200 microsecond startup wait, synchronized
+two-device writes, probe cleanup and remove behavior remain unchanged.
+The initial software write/readback tuple changes from
+`04=00, 05=10, 08=7f` to `04=00, 05=96, 08=7f`. These are software-selected
+register values, not silicon reset values, optical brightness or a physical
+measurement. QEMU and the consumer's original 184-check acceptance are unchanged.
+
+At candidate preparation, the reported `wait-ktz-initial: 0 != 1` rejection
+did not provide the actual register values. That stage also rejects failed
+I2C transfers, and the original serial/trace readback was still pending.
+This patch aligns the demonstrated source contracts; it does not claim
+that a particular failed run has been diagnosed or that a later guest passes.
+
+The existing 74 host methods remain present; only required operation-count
+fixtures change, and the UART operation stays explicitly at index 41.
+The new patch and exact whole-file identities are exercised by the normal
+source-only and full-source assembly gates. Kernel configuration, ingredient
+commit, toolchain, signature policy and the 15-module name/dependency contract
+remain unchanged. A new Image and all matching modules must be built and
+signed together; no prior binary, module bytes or guest result qualify them.
 
 ## Config and toolchain contract
 
@@ -404,7 +456,7 @@ succeed.
 The source-only mode verifies the full source archive but extracts only
 patch/copy targets and the Makefile. Each patch must pass
 git apply --check --recount --whitespace=nowarn before application with the
-same options. Its receipt identifies all 42 operations, raw/effective patch
+same options. Its receipt identifies all 43 operations, raw/effective patch
 hashes, copied-source prior identities and the resulting target inventory.
 
 The full build requires that successful receipt from the same producer and
