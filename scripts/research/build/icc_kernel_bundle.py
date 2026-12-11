@@ -41,6 +41,8 @@ SOURCE_FILES = (
     "0004-arm64-tb371fc-page-table-pool-opt-in.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0005-serial-core-report-after-power-up.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0006-backlight-tb371fc-align-software-default.patch",
 )
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
@@ -143,11 +145,11 @@ def load_recipe(path=RECIPE):
     require(isinstance(value, dict) and value.get("schema") == SCHEMA
             and value.get("source_commit") == BASE, "wrong recipe/base")
     ops = value.get("operations")
-    require(isinstance(ops, list) and len(ops) == 42, "wrong operation count")
-    require([op.get("sequence") for op in ops] == list(range(1, 43)),
+    require(isinstance(ops, list) and len(ops) == 43, "wrong operation count")
+    require([op.get("sequence") for op in ops] == list(range(1, 44)),
             "non-contiguous operation order")
     require(sum(op.get("op") == "copy" for op in ops) == 10
-            and sum(op.get("op") == "patch" for op in ops) == 32,
+            and sum(op.get("op") == "patch" for op in ops) == 33,
             "wrong source operation kinds")
     for op in ops:
         item = op["input"]
@@ -470,6 +472,23 @@ def qualify_config(before, after, recipe):
     for key in metadata:
         require(actual.get(key) is not None, "missing tool metadata: " + key)
     return delta
+
+
+def qualify_ufs_phy_builtin(configured, builtin):
+    """Bind the UFS PHY built-in inventory to the effective Image config."""
+    values = parse_config(configured)
+    symbols = ("CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS")
+    require(all(values.get(name) == "y" for name in symbols),
+            "QMP parent and UFS PHY must both be explicitly built-in")
+    # PHY_QCOM_QMP is a menu; only the UFS child has an object/ko entry.
+    entries = [line for line in builtin.decode().splitlines() if line in
+               ("drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko",
+                "kernel/drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko")]
+    require(len(entries) == 1, "QMP UFS PHY is not present exactly once as built-in")
+    return {"configuration": {name: values[name] for name in symbols},
+            "builtin_entry": entries[0],
+            "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+            "physical_or_guest_qualification": False}
 
 
 def clean_environment(recipe):
@@ -1037,7 +1056,7 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 42
+    require(len(value["operations"]) == 43
             and all(row.get("completed") is True for row in value["operations"]),
             "incomplete source-only operations")
     require(digest(json_bytes(value["target_inventory"])) ==
@@ -1135,6 +1154,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                ("drivers/interconnect/qcom/icc-osm-l3.ko",
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
+        record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
         commands.run([*make, "modules_install", "INSTALL_MOD_PATH=" + str(installed),
                       "INSTALL_MOD_STRIP=1", "DEPMOD=" +
                       tool_info["tools"]["host_depmod"]["path"]])
@@ -1219,6 +1239,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       "bundle": str(output / "public/bundle.json"),
                       "Image": record["public_files"]["Image"],
                       "signed_modules": len(record["modules"]),
+                      "ufs_phy_builtin": record["ufs_phy_builtin"],
                       "guest_executed": False}))
 
 

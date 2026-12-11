@@ -66,11 +66,86 @@ class BundleContractTests(unittest.TestCase):
     def test_observed_guarded_deltas_with_restored_relr(self):
         before, after = self.guarded_configs()
         delta = self.accept_configs(before, after)
-        self.assertEqual(len(delta), 15)  # two requested plus thirteen guarded
+        self.assertEqual(len(delta), 17)  # four requested plus thirteen guarded
         self.assertNotIn("CONFIG_RELR", delta)
         self.assertNotIn("CONFIG_TOOLS_SUPPORT_RELR", delta)
         self.assertEqual(self.recipe["config"]["toolchain_metadata_only"],
                          ["CONFIG_CC_VERSION_TEXT", "CONFIG_AS_VERSION", "CONFIG_LD_VERSION"])
+
+    def test_ufs_phy_requested_config_preserves_other_qmp_children(self):
+        before = bundle.parse_config(self.config())
+        siblings = ("CONFIG_PHY_QCOM_QMP_COMBO", "CONFIG_PHY_QCOM_QMP_PCIE",
+                    "CONFIG_PHY_QCOM_QMP_PCIE_8996", "CONFIG_PHY_QCOM_QMP_USB")
+        before.update({name: "m" for name in siblings})
+        baseline = self.encode_config(before)
+        requested = bundle.requested_config(baseline, self.recipe)
+        actual = bundle.parse_config(requested)
+        for name in ("CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS"):
+            self.assertEqual(before[name], "m")
+            self.assertEqual(actual[name], "y")
+        for name in siblings:
+            self.assertEqual(actual[name], "m")
+        self.assertEqual(bundle.qualify_config(baseline, requested, self.recipe),
+                         self.recipe["config"]["required_changes"])
+        for name in siblings:
+            changed = dict(actual)
+            changed[name] = "y"
+            with self.subTest(sibling=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.encode_config(changed), self.recipe)
+
+    def test_ufs_phy_config_rejects_missing_baseline_and_effective_rollback(self):
+        before = bundle.parse_config(self.config())
+        after = bundle.parse_config(self.config(changed=True))
+        for name in ("CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS"):
+            for value in (None, "n", "y"):
+                changed = dict(before)
+                if value is None:
+                    changed.pop(name)
+                else:
+                    changed[name] = value
+                with self.subTest(stage="baseline", name=name, value=value):
+                    with self.assertRaises(bundle.ContractError):
+                        bundle.requested_config(self.encode_config(changed), self.recipe)
+            for value in (None, "n", "m"):
+                changed = dict(after)
+                if value is None:
+                    changed.pop(name)
+                else:
+                    changed[name] = value
+                with self.subTest(stage="effective", name=name, value=value):
+                    with self.assertRaises(bundle.ContractError):
+                        self.accept_configs(before, changed)
+
+    def test_ufs_phy_builtin_requires_the_real_child_entry(self):
+        configured = self.config(changed=True)
+        for prefix in ("", "kernel/"):
+            entry = prefix + "drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko"
+            builtin = ("drivers/interconnect/qcom/icc-osm-l3.ko\n" + entry + "\n").encode()
+            with self.subTest(prefix=prefix):
+                observed = bundle.qualify_ufs_phy_builtin(configured, builtin)
+                self.assertEqual(observed["configuration"],
+                                 {"CONFIG_PHY_QCOM_QMP": "y", "CONFIG_PHY_QCOM_QMP_UFS": "y"})
+                self.assertEqual(observed["builtin_entry"], entry)
+                self.assertEqual(observed["modules_builtin"],
+                                 {"bytes": len(builtin), "sha256": bundle.digest(builtin)})
+                self.assertIs(observed["physical_or_guest_qualification"], False)
+
+    def test_ufs_phy_builtin_rejects_config_or_inventory_disagreement(self):
+        configured = self.config(changed=True)
+        entry = b"drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko\n"
+        for builtin in (b"", b"drivers/interconnect/qcom/icc-osm-l3.ko\n",
+                        entry + entry, entry + b"kernel/" + entry):
+            with self.subTest(builtin=builtin), self.assertRaises(bundle.ContractError):
+                bundle.qualify_ufs_phy_builtin(configured, builtin)
+        for name in ("CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS"):
+            for value in (None, "n", "m"):
+                changed = bundle.parse_config(configured)
+                if value is None:
+                    changed.pop(name)
+                else:
+                    changed[name] = value
+                with self.subTest(name=name, value=value), self.assertRaises(bundle.ContractError):
+                    bundle.qualify_ufs_phy_builtin(self.encode_config(changed), entry)
 
     def test_module_compression_requires_explicit_disabled_in_both_configs(self):
         before = bundle.parse_config(self.config())
@@ -418,7 +493,7 @@ class BundleContractTests(unittest.TestCase):
         value = {"schema": "tb371fc-icc-prepared-source-v1",
                  "mode": "patch-targets-only", "qualified_source": True,
                  "source_commit": bundle.BASE, "producer": producer,
-                 "operations": [{"completed": True} for _ in range(42)],
+                 "operations": [{"completed": True} for _ in range(43)],
                  "target_inventory": inventory,
                  "target_inventory_sha256": bundle.digest(bundle.json_bytes(inventory))}
         receipt = prepared / "prepared-source.json"
@@ -583,7 +658,7 @@ int main(void)
 
     def test_uart_report_patch_preserves_all_41_inputs_and_binds_target(self):
         ops = self.recipe["operations"]
-        self.assertEqual(len(ops), 42)
+        self.assertEqual(len(ops), 43)
         self.assertEqual(bundle.digest(bundle.json_bytes(ops[:41])),
                          "87a5d89357ff94d4eec90d27c8fd5458eff3e277d83315cd29ac31e034b09ebd")
         op = ops[41]
@@ -821,7 +896,7 @@ int main(void)
     def test_fixed_base_order_and_three_explicit_mappings(self):
         self.assertEqual(self.recipe["source_commit"], bundle.BASE)
         ops = self.recipe["operations"]
-        self.assertEqual([op["sequence"] for op in ops], list(range(1, 43)))
+        self.assertEqual([op["sequence"] for op in ops], list(range(1, 44)))
         self.assertEqual(sum(op["op"] == "copy" for op in ops), 10)
         self.assertEqual([op["sequence"] for op in ops if op.get("header_map")],
                          [24, 25, 26])
