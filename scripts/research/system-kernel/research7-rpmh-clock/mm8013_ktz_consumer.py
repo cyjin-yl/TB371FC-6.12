@@ -136,6 +136,35 @@ CPUFREQ_NODE = "/soc@0/cpufreq@18591000"
 CPUFREQ_L3_NODE = "/soc@0/interconnect@18590000"
 CPUFREQ_GEM_NODE = "/soc@0/interconnect@9100000"
 CPUFREQ_MC_NODE = "/soc@0/interconnect@163d000"
+CPUFREQ_UFS_NODE = "/soc@0/ufshc@1d84000"
+CPUFREQ_ICC_DISABLED_CONSUMERS = (
+    "/soc@0/crypto@1dfa000",
+    "/soc@0/pmu@9091000",
+    "/soc@0/pmu@90b6400",
+    "/soc@0/usb@a6f8800",
+    "/soc@0/video-codec@aa00000",
+    "/soc@0/display-subsystem@ae00000",
+)
+CPUFREQ_ICC_PROVIDER_NODES = (
+    "/interconnect-qup-virt",
+    "/soc@0/interconnect@1500000",
+    "/soc@0/interconnect@1620000",
+    "/soc@0/interconnect@163d000",
+    "/soc@0/interconnect@16e0000",
+    "/soc@0/interconnect@1700000",
+    "/soc@0/interconnect@1733000",
+    "/soc@0/interconnect@1740000",
+    "/soc@0/interconnect@90c0000",
+    "/soc@0/interconnect@9100000",
+    "/soc@0/interconnect@9990000",
+    CPUFREQ_L3_NODE,
+)
+CPUFREQ_ICC_QNOC_PROVIDERS = 11
+CPUFREQ_ICC_OSM_L3_PROVIDERS = 1
+CPUFREQ_ICC_PROVIDERS = CPUFREQ_ICC_QNOC_PROVIDERS + CPUFREQ_ICC_OSM_L3_PROVIDERS
+CPUFREQ_ICC_SYNC_MAX_POLLS = 12001
+CPUFREQ_ICC_SYNC_MAX_NS = 120000000000
+CPUFREQ_ICC_SYNC_POLL_NS = 10000000
 CPUFREQ_CPUS = (0, 4, 7)
 CPUFREQ_MASKS = (0x0f, 0x70, 0x80)
 CPUFREQ_LVALS = ((21, 27, 32, 36), (37, 43, 49, 55), (44, 50, 56, 62))
@@ -547,6 +576,21 @@ def pdc_comparison_nodes(nodes, before, strings):
                         "physical_version_observed": False, "spi_type_window_consumed": False}
 
 
+def cpufreq_declaration_delta(before, after):
+    require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
+            after.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
+            "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
+    allowed = {(CPUFREQ_L3_NODE, "status")}
+    for node in CPUFREQ_ICC_DISABLED_CONSUMERS:
+        require(node in before and node in after and effective_status(before, node) == "enabled" and
+                effective_status(after, node) == "disabled",
+                "CPUFreq requires exactly six inherited consumer enabled-to-disabled declaration changes")
+        allowed.add((node, "status"))
+    require(CPUFREQ_UFS_NODE in after and effective_status(after, CPUFREQ_UFS_NODE) == "enabled",
+            "CPUFreq UFS reference node must remain enabled")
+    return allowed
+
+
 def check_dtb(path, baseline=None, expected_profile=None):
     nodes, strings = read_dtb(path)
     hwen = audit_hwen(nodes, strings)
@@ -595,10 +639,7 @@ def check_dtb(path, baseline=None, expected_profile=None):
         allowed = {("/", "model"), ("/chosen", "tb371fc,qemu-consumer-profile"),
                    (gate, "status"), ("/timer", "interrupts")}
         if profile == CPUFREQ_PROFILE:
-            require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
-                    nodes.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
-                    "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
-            allowed.add((CPUFREQ_L3_NODE, "status"))
+            allowed.update(cpufreq_declaration_delta(before, nodes))
         if component_only:
             allowed.add((FSA4480_NODE, "status"))
         require(set(delta) == allowed, "unscoped topology/IRQ/phandle change")
@@ -1116,6 +1157,20 @@ def check_cpufreq_dtb(nodes, strings):
             phandles[value] = name
     require(all(nodes.get("/chosen", {}).get(key) == value for key, value in CPUFREQ_CHOSEN.items()),
             "CPUFreq DT must explicitly declare synthetic SO01/DF01, nominal XO and shared DCVS0")
+    provider_nodes = {name for name, props in nodes.items() if "#interconnect-cells" in props}
+    require(provider_nodes == set(CPUFREQ_ICC_PROVIDER_NODES),
+            "CPUFreq DT ICC provider inventory differs")
+    provider_cells = {name: cells(nodes[name], "#interconnect-cells", 1)[0] for name in provider_nodes}
+    require(provider_cells[CPUFREQ_L3_NODE] == 1 and
+            sum(value == 1 for value in provider_cells.values()) == CPUFREQ_ICC_OSM_L3_PROVIDERS and
+            sum(value == 2 for value in provider_cells.values()) == CPUFREQ_ICC_QNOC_PROVIDERS,
+            "CPUFreq DT ICC provider cell inventory differs")
+    require(all(effective_status(nodes, name) == "enabled" for name in provider_nodes),
+            "CPUFreq ICC provider is disabled")
+    require(CPUFREQ_UFS_NODE in nodes and effective_status(nodes, CPUFREQ_UFS_NODE) == "enabled" and
+            strings(nodes[CPUFREQ_UFS_NODE].get("compatible", b"")) ==
+            ["qcom,sm8250-ufshc", "qcom,ufshc", "jedec,ufs-2.0"],
+            "CPUFreq UFS reference node must remain enabled with its inherited compatible")
     for node in (CPUFREQ_NODE, CPUFREQ_L3_NODE, CPUFREQ_GEM_NODE, CPUFREQ_MC_NODE):
         require(node in nodes and effective_status(nodes, node) == "enabled",
                 "CPUFreq ICC supplier is disabled or missing")
@@ -1182,7 +1237,216 @@ def check_cpufreq_dtb(nodes, strings):
             "frequency_node": CPUFREQ_NODE, "frequency_phandle": fph,
             "l3_node": CPUFREQ_L3_NODE, "l3_phandle": lph, "gem_phandle": gph, "mc_phandle": mph,
             "cpu0_interconnect_cells": icc, "l3_performance_offset": 0x320,
-            "physical_lut_or_voltage_verified": False}
+            "icc_provider_nodes": sorted(provider_nodes), "icc_provider_count": len(provider_nodes),
+            "icc_qnoc_provider_count": CPUFREQ_ICC_QNOC_PROVIDERS,
+            "icc_osm_l3_provider_count": CPUFREQ_ICC_OSM_L3_PROVIDERS,
+            "ufs_node": CPUFREQ_UFS_NODE, "physical_lut_or_voltage_verified": False}
+
+
+
+# The UFS extension is orthogonal to CPUFreq qualification and default-off.
+# Only its own freshly-created synthetic disk is writable.
+UFS_MARKER = "TB371FC_UFS_REFERENCE_V1 "
+UFS_DISK_BYTES = 64 * 1024 * 1024
+UFS_IO_OFFSET = 4 * 1024 * 1024
+UFS_IO_BYTES = 32768
+UFS_CHECKS = (
+    ("hci_bound", 1), ("phy_bound", 1), ("block_parent", 1), ("scsi_lun0", 1),
+    ("iommu_default_dma_strict", 1), ("block_open", 1), ("sector_bytes", 4096),
+    ("capacity_bytes", UFS_DISK_BYTES), ("direct_write_bytes", UFS_IO_BYTES),
+    ("fsync_rc", 0), ("direct_read_equal", 1), ("close_rc", 0),
+    ("reopen_equal", 1), ("final_close_rc", 0),
+)
+UFS_CONFIG_KEYS = (
+    "CONFIG_SCSI", "CONFIG_BLK_DEV_SD", "CONFIG_SCSI_UFSHCD",
+    "CONFIG_SCSI_UFSHCD_PLATFORM", "CONFIG_SCSI_UFS_QCOM",
+    "CONFIG_PHY_QCOM_QMP", "CONFIG_PHY_QCOM_QMP_UFS", "CONFIG_ARM_SMMU",
+    "CONFIG_IOMMU_DEFAULT_DMA_STRICT",
+)
+
+
+def ufs_reference_configuration(enabled, profile):
+    require(type(enabled) is bool, "UFS opt-in must be an explicit boolean")
+    if not enabled:
+        return None
+    require(profile == CPUFREQ_PROFILE, "UFS reference requires the qualified icc1 CPUFreq profile")
+    return {"schema": "tb371fc-ufs-reference-v1", "provenance": "synthetic",
+            "lun": 0, "disk_bytes": UFS_DISK_BYTES, "sector_bytes": 4096,
+            "io_offset": UFS_IO_OFFSET, "io_bytes": UFS_IO_BYTES}
+
+
+def bind_ufs_reference_configuration(enabled, profile, build_record):
+    expected = ufs_reference_configuration(enabled, profile)
+    if expected is None:
+        require("ufs_reference_configuration" not in build_record,
+                "UFS-enabled inputs require an explicit --ufs-reference at run time")
+    else:
+        actual = build_record.get("ufs_reference_configuration")
+        require(type(actual) is dict and set(actual) == set(expected) and
+                all(type(actual[key]) is type(value) and actual[key] == value
+                    for key, value in expected.items()), "UFS build/run configuration differs")
+    return expected
+
+
+def check_ufs_kernel_config(raw):
+    require(type(raw) is bytes and 0 < len(raw) < 1024 * 1024, "bounded UFS kernel config required")
+    values = {}
+    for line in raw.decode("ascii").splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
+        disabled = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if match or disabled:
+            key, value = match.groups() if match else (disabled.group(1), "n")
+            require(key not in values, "duplicate UFS kernel configuration symbol")
+            values[key] = value
+    require(all(values.get(key) == "y" for key in UFS_CONFIG_KEYS),
+            "UFS requires built-in SCSI/UFS/QMP_UFS/SMMU and the retained strict DMA default")
+    return {key: values[key] for key in UFS_CONFIG_KEYS}
+
+
+def ufs_payload():
+    return bytes((i * 37 + 0x61) & 255 for i in range(UFS_IO_BYTES))
+
+
+def read_ufs_fixture(fixture):
+    """Read the same owned inode; a disk is mutable, the executable inputs are not."""
+    path, fd = fixture["path"], fixture["fd"]
+    before, named = os.fstat(fd), path.stat(follow_symlinks=False)
+    require(stat.S_ISREG(before.st_mode) and stat.S_ISREG(named.st_mode) and
+            (before.st_dev, before.st_ino) == (named.st_dev, named.st_ino) and
+            before.st_size == UFS_DISK_BYTES, "UFS fixture identity/size changed")
+    digest = hashlib.sha256()
+    outside_zero = True
+    for at in range(0, UFS_DISK_BYTES, 1024 * 1024):
+        size = min(1024 * 1024, UFS_DISK_BYTES - at)
+        chunk = os.pread(fd, size, at)
+        require(len(chunk) == size, "short UFS fixture read")
+        digest.update(chunk)
+        first = max(0, min(size, UFS_IO_OFFSET - at))
+        last = max(0, min(size, UFS_IO_OFFSET + UFS_IO_BYTES - at))
+        if first == last:
+            outside_zero = outside_zero and not any(chunk)
+        else:
+            outside_zero = outside_zero and not any(chunk[:first]) and not any(chunk[last:])
+    payload = os.pread(fd, UFS_IO_BYTES, UFS_IO_OFFSET)
+    after = os.fstat(fd)
+    require(all(getattr(before, key) == getattr(after, key) for key in
+                ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")),
+            "UFS fixture changed during observation")
+    return {"bytes": before.st_size, "sha256": digest.hexdigest(),
+            "payload_bytes": len(payload), "payload_sha256": sha(payload),
+            "payload_matches_expected": payload == ufs_payload(),
+            "outside_payload_zero": outside_zero,
+            "entire_disk_zero": outside_zero and not any(payload)}
+
+
+def create_ufs_fixture(out):
+    path = out / "ufs-reference-lun0.raw"
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_RDWR, 0o600)
+    fixture = {"path": path, "fd": fd}
+    try:
+        os.ftruncate(fd, UFS_DISK_BYTES)
+        fixture["initial"] = read_ufs_fixture(fixture)
+        require(fixture["initial"]["entire_disk_zero"], "new UFS fixture is not empty")
+        return fixture
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def bind_ufs_fixture_descriptor(argv, fixture):
+    """Retain the validated regular-file backend through QEMU's pass_fds."""
+    bound = list(argv)
+    replaced = 0
+    for at in range(len(bound) - 1):
+        if bound[at] != "-blockdev" or not bound[at + 1].startswith("{"):
+            continue
+        node = json.loads(bound[at + 1])
+        if node.get("node-name") == "ufs-reference-file":
+            require(node == {"driver": "file", "node-name": "ufs-reference-file",
+                             "filename": str(fixture["path"])},
+                    "guard changed the UFS fixture backend")
+            node["filename"] = descriptor_path(fixture["fd"])
+            bound[at + 1] = json.dumps(node)
+            replaced += 1
+    require(replaced == 1, "exactly one owned UFS file backend is required")
+    return bound
+
+
+def validate_ufs_reference_log(raw):
+    require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES, "bounded UFS serial snapshot required")
+    selected = []
+    for line in raw.decode("utf-8", errors="strict").splitlines():
+        if UFS_MARKER in line:
+            require(line.count(UFS_MARKER) == 1, "repeated UFS marker")
+            value = line.split(UFS_MARKER, 1)[1]
+            require(len(value) <= 768, "oversized UFS record")
+            selected.append(value)
+    require(len(selected) == 4 + len(UFS_CHECKS) + 1, "incomplete or duplicated UFS records")
+    identities = {}
+    for name, line in zip(("hci", "block", "scsi", "iommu_group"), selected[:4]):
+        match = re.fullmatch(r"record=identity name=" + name + r" path=([!-<>-~]{1,512})", line)
+        require(match is not None, "invalid or reordered UFS identity")
+        identities[name] = match.group(1)
+    rows = []
+    for (name, expected), line in zip(UFS_CHECKS, selected[4:-1]):
+        match = re.fullmatch(r"record=check name=" + name +
+                            r" actual=(-?[0-9]{1,12}) expected=([0-9]{1,12})", line)
+        require(match is not None and int(match.group(2)) == expected,
+                "invalid, reordered or wrong UFS check")
+        actual = int(match.group(1))
+        rows.append({"name": name, "actual": actual, "expected": expected, "passed": actual == expected})
+    failures = sum(not row["passed"] for row in rows)
+    require(selected[-1] == f"record=result checks={len(UFS_CHECKS)} failures={failures}",
+            "UFS final result does not match its actual checks")
+    if not failures:
+        hci, block, scsi, group = (identities[name] for name in ("hci", "block", "scsi", "iommu_group"))
+        require(re.fullmatch(r"/sys/devices/(?:[A-Za-z0-9_@,.:+-]+/)*1d84000\.ufshc", hci) is not None and
+                re.fullmatch(re.escape(hci) + r"/host([0-9]+)/target\1:0:0/\1:0:0:0", scsi) is not None and
+                re.fullmatch(re.escape(scsi) + r"/block/sd[a-z]+", block) is not None and
+                re.fullmatch(r"/sys/kernel/iommu_groups/[0-9]+", group) is not None,
+                "UFS block/SCSI/IOMMU identities do not belong to the declared HCI/LUN0")
+    return {"checks_passed": failures == 0, "check_count": len(rows), "failure_count": failures,
+            "identities": identities, "checks": rows}
+
+
+def observe_ufs_reference(raw, fixture):
+    """A child result cannot set any of the existing whole-profile flags."""
+    record = {"passed": False, "retained_serial_verified": False,
+              "synthetic_lun": 0, "initial_disk": fixture["initial"]}
+    try:
+        record["serial"] = observation_identity(raw, PDC_TRACE_MAX_BYTES)
+        record.update(validate_ufs_reference_log(raw))
+    except (UnicodeError, ValueError) as exc:
+        record["error"] = str(exc)[:240]
+    try:
+        record["final_disk"] = read_ufs_fixture(fixture)
+        record["host_payload_verified"] = (record["final_disk"]["payload_matches_expected"] and
+                                           record["final_disk"]["outside_payload_zero"])
+    except (OSError, ValueError) as exc:
+        record["disk_error"] = str(exc)[:240]
+        record["host_payload_verified"] = False
+    return record
+
+
+def retain_ufs_reference(record, observations, fixture, serial_path, sources_verified):
+    """Keep finite UFS evidence even when another domain rejects the full run."""
+    if fixture is None:
+        return
+    snapshot = observations.get("serial")
+    if snapshot is None:
+        record["ufs_reference"] = {"passed": False, "error": "no serial snapshot",
+                                   "initial_disk": fixture["initial"]}
+        return
+    child = observe_ufs_reference(snapshot[0], fixture)
+    child["launch_inputs_verified"] = sources_verified
+    try:
+        verify_retained_observation(serial_path, snapshot[0], PDC_TRACE_MAX_BYTES, "UFS serial")
+        child["retained_serial_verified"] = True
+    except (OSError, ValueError) as exc:
+        child["retention_error"] = str(exc)[:240]
+    child["passed"] = bool(sources_verified and child["retained_serial_verified"] and
+                           child.get("checks_passed") and child.get("host_payload_verified"))
+    record["ufs_reference"] = child
 
 
 def build_cpufreq(args):
@@ -1191,15 +1455,21 @@ def build_cpufreq(args):
         "component_only", "pdc_legacy", "llcc_reference", "adc5_events",
         "adc5_multi_events", "adc5_28_multi_events", "tsens_reference")),
         "explicit consumer profiles are exclusive")
+    ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
                                          getattr(args, "icc_bundle_sha256", None))
+    if ufs_config is not None:
+        check_ufs_kernel_config(payload["config"])
     dt_sources = cpufreq_dt_sources(args.linux_source.resolve())
     out = output_dir(args.output)
     record = {"profile": CPUFREQ_PROFILE, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": [],
               "tsens_reference_configuration": config, "icc_kernel_bundle": bundle,
               "cpufreq_dt_sources": dt_sources}
+    if ufs_config is not None:
+        record["ufs_reference_configuration"] = ufs_config
+        record["ufs_kernel_config"] = check_ufs_kernel_config(payload["config"])
     def run(name, argv, env=None):
         argv = [str(value) for value in argv]
         with (out / (name + ".log")).open("x") as log:
@@ -1220,6 +1490,7 @@ def build_cpufreq(args):
             "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
             "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
             "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
+            *(["-DCONSUMER_UFS_REFERENCE=1"] if ufs_config is not None else []),
             *tsens_compile_definitions(config),
             f'-DCONSUMER_PROFILE="{CPUFREQ_PROFILE}"', f'-DCONSUMER_MODEL="{CPUFREQ_MODEL}"',
             "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
@@ -1284,6 +1555,8 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha):
     return bundle, raw
 
 def build(args):
+    require(not getattr(args, "ufs_reference", False) or getattr(args, "cpufreq_reference", False),
+            "--ufs-reference is exclusive to --cpufreq-reference")
     if getattr(args, "cpufreq_reference", False):
         return build_cpufreq(args)
     require(getattr(args, "icc_kernel_bundle", None) is None and getattr(args, "icc_bundle_sha256", None) is None,
@@ -3205,7 +3478,10 @@ def validate_cpufreq_log(text, dt_contract):
             dt_contract.get("lut_identity") == 0x534f3031 and dt_contract.get("l3_lut_identity") == 0x44463031 and
             dt_contract.get("xo_hz") == 19200000 and type(dt_contract.get("dcvs_control")) is int and
             dt_contract["dcvs_control"] == 0 and type(dt_contract.get("domains")) is list and
-            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]),
+            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]) and
+            dt_contract.get("icc_provider_count") == CPUFREQ_ICC_PROVIDERS and
+            dt_contract.get("icc_qnoc_provider_count") == CPUFREQ_ICC_QNOC_PROVIDERS and
+            dt_contract.get("icc_osm_l3_provider_count") == CPUFREQ_ICC_OSM_L3_PROVIDERS,
             "CPUFreq serial requires the checked same-run DT contract")
     records = []
     for physical_line, line in enumerate(text.splitlines(), 1):
@@ -3257,6 +3533,18 @@ def validate_cpufreq_log(text, dt_contract):
         providers.append({"role": role, "path": row["path"], "node": row["node"],
                           "driver": row["driver"], "phandle": int(row["phandle"]), "serial_line": number})
     require(providers[0]["path"] != providers[1]["path"], "CPUFreq and L3 provider path alias")
+    sync_line, sync = take("icc-sync", {"qnoc", "osm_l3", "providers", "polls", "started_ns", "completed_ns"})
+    sync_start, sync_end = num(sync["started_ns"]), num(sync["completed_ns"])
+    sync_polls = num(sync["polls"], 1, CPUFREQ_ICC_SYNC_MAX_POLLS)
+    require(num(sync["qnoc"]) == CPUFREQ_ICC_QNOC_PROVIDERS and
+            num(sync["osm_l3"]) == CPUFREQ_ICC_OSM_L3_PROVIDERS and
+            num(sync["providers"]) == CPUFREQ_ICC_PROVIDERS and
+            sync_start <= sync_end <= sync_start + CPUFREQ_ICC_SYNC_MAX_NS and
+            sync_end - sync_start >= (sync_polls - 1) * CPUFREQ_ICC_SYNC_POLL_NS,
+            "CPUFreq ICC provider sync inventory, deadline or poll spacing differs")
+    icc_sync = {"qnoc": CPUFREQ_ICC_QNOC_PROVIDERS, "osm_l3": CPUFREQ_ICC_OSM_L3_PROVIDERS,
+                "providers": CPUFREQ_ICC_PROVIDERS, "polls": sync_polls,
+                "started_ns": sync_start, "completed_ns": sync_end, "serial_line": sync_line}
     policies = []
     for domain in range(3):
         number, row = take("policy", {"domain", "policy", "related_mask", "affected_mask",
@@ -3323,11 +3611,11 @@ def validate_cpufreq_log(text, dt_contract):
         previous_end = ended
     complete_line, complete = take("complete", {"policies", "frequencies", "transitions", "feedback"})
     require(complete == {"record": "complete", "policies": "3", "frequencies": "12",
-                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 55,
+                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 56,
             "CPUFreq complete marker/count/order differs")
     return {"provenance": "synthetic", "records": len(records), "policies": policies, "providers": providers,
-            "prepared": prepared, "transitions": transitions, "transition_count": 6, "feedback_count": 18,
-            "complete_line": complete_line, "physical_dvfs_verified": False,
+            "icc_sync": icc_sync, "prepared": prepared, "transitions": transitions, "transition_count": 6,
+            "feedback_count": 18, "complete_line": complete_line, "physical_dvfs_verified": False,
             "icc_delivery_requires_same_trace": True, "reset_suspend_or_lmh_irq_verified": False}
 
 
@@ -3658,8 +3946,9 @@ def verify_snapshots(snapshots):
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
-            tsens_configuration=None):
+            tsens_configuration=None, ufs_disk=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
+    ufs_reference_configuration(ufs_disk is not None, profile)
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
     if profile in TSENS_PROFILES:
         tsens_configuration = validate_tsens_configuration(tsens_configuration)
@@ -3683,6 +3972,8 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
         append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
         # Submit whole printk records and hand earlycon over to the real console.
         append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
+    if ufs_disk is not None:
+        append = append.replace("ufs_qcom_pltform_init,", "", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
@@ -3719,6 +4010,11 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
                  "-global", "qcom-cpufreq-hw-epss.reference-boot-perf-index=0",
                  "-global", "qcom-devfreq-fw.enabled-reference=on",
                  "-global", "qcom-devfreq-fw.reference-boot-perf-index=0"]
+    if ufs_disk is not None:
+        argv += ["-blockdev", json.dumps({"driver": "file", "node-name": "ufs-reference-file",
+                                         "filename": str(ufs_disk)}),
+                 "-blockdev", "driver=raw,node-name=ufs-reference-disk,file=ufs-reference-file",
+                 "-device", "ufs-lu,bus=ufs0,drive=ufs-reference-disk,lun=0"]
     return argv
 
 
@@ -3746,6 +4042,8 @@ def run_guest(args):
     pdc_trace = None
     observations = {}
     cpufreq_bundle_raw = None
+    ufs_fixture = None
+    ufs_sources_verified = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -3758,6 +4056,10 @@ def run_guest(args):
         profile = build_record["profile"]
         require(profile in PROFILE_MODELS, "build profile identity differs")
         record["profile"] = profile
+        ufs_config = bind_ufs_reference_configuration(
+            getattr(args, "ufs_reference", False), profile, build_record)
+        if ufs_config is not None:
+            record["ufs_reference_configuration"] = ufs_config
         tsens_config = None
         if profile in TSENS_PROFILES:
             require(artifact_contract is not None, "TSENS requires an explicit new QEMU artifact contract")
@@ -3773,6 +4075,8 @@ def run_guest(args):
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
                 artifacts, build_record, getattr(args, "icc_bundle_sha256", None))
             record["icc_kernel_bundle"] = bundle
+            if ufs_config is not None:
+                record["ufs_kernel_config"] = check_ufs_kernel_config(cpufreq_bundle_raw["config"])
         else:
             require(getattr(args, "icc_bundle_sha256", None) is None and
                     "icc_kernel_bundle" not in build_record, "icc1 inputs cannot change an old profile")
@@ -3815,14 +4119,22 @@ def run_guest(args):
             record["cpufreq_model_sources"] = model_sources
             record["cpufreq_mainline_sources"] = {"cpufreq": CPUFREQ_DRIVER_SOURCE_SHA,
                                                   "osm_l3": CPUFREQ_L3_DRIVER_SOURCE_SHA}
+        if ufs_config is not None:
+            ufs_fixture = create_ufs_fixture(out)
+            record["ufs_fixture_initial"] = ufs_fixture["initial"]
         pdc_trace = out / "pdc-mmio.log" if profile in PDC_PROFILES else None
         validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
                                  out / "qemu.log" if args.diagnostics else None,
                                  artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace,
-                                 tsens_configuration=tsens_config)
+                                 tsens_configuration=tsens_config,
+                                 ufs_disk=ufs_fixture["path"] if ufs_fixture is not None else None)
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
         inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
+        if ufs_fixture is not None:
+            argv = bind_ufs_fixture_descriptor(argv, ufs_fixture)
+            inherited_fds += (ufs_fixture["fd"],)
+            record["ufs_fixture_fd"] = ufs_fixture["fd"]
         record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
                       launch_fds={name: item["fd"] for name, item in snapshots.items()},
@@ -3855,6 +4167,7 @@ def run_guest(args):
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
+        ufs_sources_verified = ufs_fixture is not None
         observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
         if pdc_trace is not None:
             observations["trace"] = read_pdc_trace(pdc_trace)
@@ -3872,6 +4185,9 @@ def run_guest(args):
             verify_retained_observation(pdc_trace, trace_raw, PDC_TRACE_MAX_BYTES, "PDC trace")
         if cpufreq_bundle_raw is not None:
             verify_cpufreq_bundle_retained(artifacts / "icc-bundle", cpufreq_bundle_raw)
+        if ufs_fixture is not None:
+            retain_ufs_reference(record, observations, ufs_fixture, out / "serial.log", ufs_sources_verified)
+            require(record["ufs_reference"]["passed"], "UFS reference did not pass its independent checks")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -3911,6 +4227,10 @@ def run_guest(args):
             observed_serial = observations["serial"][0].decode("utf-8", errors="replace")
             record["guest_kernel_boot_observed"] = BOOT_BANNER in observed_serial
             record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in observed_serial
+        if ufs_fixture is not None:
+            if "ufs_reference" not in record:
+                retain_ufs_reference(record, observations, ufs_fixture, out / "serial.log", ufs_sources_verified)
+            os.close(ufs_fixture["fd"])
         for item in snapshots.values():
             os.close(item["fd"])
         if executable is not None:
@@ -3938,6 +4258,8 @@ def main():
     profile_group.add_argument("--tsens-reference", action="store_true", help="ADC28 plus 25 DT-mapped thermal reads with complete-trace VALID evidence; synthetic inputs required")
     profile_group.add_argument("--cpufreq-reference", action="store_true",
                                help="ninth synthetic SO01/DF01 consumer; requires an externally pinned new icc1 bundle")
+    p.add_argument("--ufs-reference", action="store_true",
+                   help="opt-in UFS probe and fresh synthetic LUN0; requires --cpufreq-reference and built-in QMP UFS")
     p.add_argument("--icc-kernel-bundle", type=Path, help="qualified public icc1 bundle directory; never a private key")
     p.add_argument("--icc-bundle-sha256", help="externally verified bundle.json SHA256; no default artifact pin")
     p.add_argument("--tsens-reference-version", type=lambda value: int(value, 0),
@@ -3955,6 +4277,8 @@ def main():
                    help="explicit new artifact identity JSON; the historical checkpoint remains the default")
     p.add_argument("--qemu-contract-sha256", help="exact SHA256 of --qemu-contract; required with that option")
     p.add_argument("--icc-bundle-sha256", help="required again for the ninth profile; bind its retained icc1 manifest")
+    p.add_argument("--ufs-reference", action="store_true",
+                   help="must match UFS-enabled inputs; creates one new synthetic 64 MiB LUN0")
     p.add_argument("--artifacts", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)

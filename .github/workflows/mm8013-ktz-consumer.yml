@@ -133,3 +133,63 @@ jobs:
                             "runnable_inputs_built": False, "guest_started": False,
                             "dt_contract": result, "dt_sources": source_identity}, sort_keys=True))
           PY
+
+      - name: Compile opt-in UFS PID1 only; no probe or runnable kernel inputs
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import struct
+          import subprocess
+          source = Path("scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c")
+          output = Path(os.environ["RUNNER_TEMP"]) / "ufs-source-only"
+          output.mkdir()
+          elf = output / "init-ufs-source-only"
+          command = [
+              "aarch64-linux-gnu-gcc",
+              "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
+              "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
+              "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
+              "-DCONSUMER_UFS_REFERENCE=1",
+              "-DCONSUMER_TSENS_REFERENCE_VERSION=0x20030000",
+              "-DCONSUMER_TSENS_REFERENCE_TEMPERATURE=25000",
+              "-DCONSUMER_TSENS_REFERENCE_BOOT_MASK=0xffff",
+              '-DCONSUMER_PROFILE="mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"',
+              '-DCONSUMER_MODEL="Lenovo TB371FC ADC28 TSENS CPUFreq SO01 and L3 DF01 synthetic reference QEMU consumer v1"',
+              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
+              "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
+              "-fno-pie", "-nostdlib", "-static", "-no-pie",
+              "-Wl,--build-id=none", "-Wl,-e,_start", str(source), "-o", str(elf),
+          ]
+          source_raw = source.read_bytes()
+          subprocess.run(command, check=True)
+          raw = elf.read_bytes()
+          if raw[:6] != b"\x7fELF\x02\x01" or len(raw) < 64 or struct.unpack_from("<H", raw, 18)[0] != 183:
+              raise SystemExit("UFS source-only output is not an AArch64 ELF")
+          if source.read_bytes() != source_raw:
+              raise SystemExit("PID1 source changed during compilation")
+          def identity(data):
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          report = {
+              "schema": "tb371fc-ufs-compile-only-v1", "source_only_compiled": True,
+              "qualified_icc1_bundle": False, "runnable_inputs_built": False,
+              "guest_started": False, "ufs_native_probe_executed": False,
+              "checkout_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "compiler": subprocess.check_output([command[0], "--version"], text=True).splitlines()[0],
+              "command": command, "source": identity(source_raw), "elf": identity(raw),
+          }
+          (output / "compile-only.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          PY
+      - name: Retain only the opt-in UFS compile-only ELF and identity
+        uses: actions/upload-artifact@v4
+        with:
+          name: tb371fc-ufs-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ufs-source-only/init-ufs-source-only
+            ${{ runner.temp }}/ufs-source-only/compile-only.json
+          if-no-files-found: error
+          retention-days: 7
