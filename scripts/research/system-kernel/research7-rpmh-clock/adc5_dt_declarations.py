@@ -9,7 +9,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import shlex
 import shutil
 import struct
 import subprocess
@@ -141,13 +140,132 @@ def check_nodes(before, after):
     }
 
 
-class _ImmutableDtb:
-    """Reuse the existing FDT reader against the same bytes used for its hash."""
-    def __init__(self, data):
-        self.data = data
+def parse_make_dependencies(text):
+    """Parse the single GCC/CPP Make rule used for -MD/-MF dependencies.
 
-    def read_bytes(self):
-        return self.data
+    CPP emits Make syntax, not shell syntax: single quotes are literal, dollars
+    are doubled, and Make-special whitespace/#/colon/backslash are escaped.
+    """
+    text = text.replace("\\\r\n", " ").replace("\\\n", " ")
+    make_special = " \t#:\\%"
+
+    def find_rule_colon(value):
+        index = 0
+        while index < len(value):
+            if value[index] == "\\" and index + 1 < len(value) and value[index + 1] in make_special:
+                index += 2
+                continue
+            if value[index] == ":":
+                return index
+            index += 1
+        return None
+
+    colon = find_rule_colon(text)
+    require(colon is not None, "missing CPP dependency target")
+
+    words, current = [], []
+    index = colon + 1
+    while index < len(text):
+        char = text[index]
+        if char == "\\" and index + 1 < len(text) and text[index + 1] in make_special:
+            current.append(text[index + 1])
+            index += 2
+            continue
+        if char == "$" and current and current[-1] == "$":
+            current[-1] = "$"
+        elif char.isspace():
+            if current:
+                words.append("".join(current))
+                current = []
+        else:
+            current.append(char)
+        index += 1
+    require(not text.endswith("\\"), "trailing escape in CPP dependencies")
+    if current:
+        words.append("".join(current))
+    require(words, "empty CPP dependency list")
+    return words
+
+
+def read_fdt_snapshot(data):
+    """Decode the complete semantic FDT used by the declaration contract."""
+    require(len(data) >= 40, "short FDT")
+    (magic, total, off_struct, off_strings, off_reservations, version,
+     last_comp_version, boot_cpuid_phys, size_strings,
+     size_struct) = struct.unpack_from(">10I", data)
+    require(magic == 0xD00DFEED, "unexpected FDT magic")
+    require(version >= 17 and last_comp_version <= version, "unexpected FDT version")
+    require(total == len(data), "FDT total size differs from file size")
+    for offset, size, label in ((off_struct, size_struct, "structure"),
+                                (off_strings, size_strings, "strings"),
+                                (off_reservations, 0, "reservations")):
+        require(40 <= offset <= total, f"FDT {label} block outside file")
+    require(off_struct + size_struct <= total, "FDT structure block outside file")
+    require(off_strings + size_strings <= total, "FDT string block outside file")
+    require(size_struct % 4 == 0, "FDT structure block is not word-aligned")
+
+    reservations = []
+    offset = off_reservations
+    while True:
+        require(offset + 16 <= total, "unterminated FDT reservation map")
+        address, size = struct.unpack_from(">2I", data, offset)
+        offset += 16
+        if address == 0 and size == 0:
+            break
+        reservations.append({"address": address, "size": size})
+
+    limit = off_struct + size_struct
+    string_limit = off_strings + size_strings
+    nodes, stack = {}, []
+    offset = off_struct
+    while offset + 4 <= limit:
+        token = struct.unpack_from(">I", data, offset)[0]
+        offset += 4
+        if token == 1:  # FDT_BEGIN_NODE
+            end = data.find(b"\0", offset, limit)
+            require(end >= 0, "unterminated FDT node name")
+            name = data[offset:end].decode("ascii")
+            offset = (end + 4) & ~3
+            node = (stack[-1].rstrip("/") + "/" + name) if stack else "/"
+            require(node not in nodes, f"duplicate FDT node: {node}")
+            nodes[node] = {}
+            stack.append(node)
+        elif token == 2:  # FDT_END_NODE
+            require(stack, "unbalanced FDT node")
+            stack.pop()
+        elif token == 3:  # FDT_PROP
+            require(offset + 8 <= limit and stack, "bad FDT property")
+            length, nameoff = struct.unpack_from(">2I", data, offset)
+            offset += 8
+            require(offset + length <= limit and nameoff < size_strings,
+                    "FDT property outside block")
+            end = data.find(b"\0", off_strings + nameoff, string_limit)
+            require(end >= 0, "unterminated FDT property name")
+            name = data[off_strings + nameoff:end].decode("ascii")
+            require(name not in nodes[stack[-1]], f"duplicate FDT property: {stack[-1]}:{name}")
+            nodes[stack[-1]][name] = data[offset:offset + length]
+            offset = (offset + length + 3) & ~3
+        elif token == 4:  # FDT_NOP
+            continue
+        elif token == 9:  # FDT_END
+            require(not stack, "unclosed FDT node")
+            require(offset <= limit, "FDT end outside structure block")
+            return {"nodes": nodes, "reservation_map": reservations,
+                    "boot_cpuid_phys": boot_cpuid_phys,
+                    "last_comp_version": last_comp_version}
+        else:
+            raise ValueError(f"unexpected FDT token: {token}")
+    raise ValueError("missing FDT end")
+
+
+def check_fdt_contract(before, after):
+    """Require the complete declaration delta, including semantic FDT headers."""
+    result = check_nodes(before["nodes"], after["nodes"])
+    for field in ("reservation_map", "boot_cpuid_phys", "last_comp_version"):
+        require(before[field] == after[field], f"FDT {field} changed")
+    return {**result, "fdt_reservation_map_unchanged": True,
+            "fdt_boot_cpuid_phys_unchanged": True,
+            "fdt_last_comp_version_unchanged": True}
 
 
 def read_snapshot(path, *, baseline=False):
@@ -158,14 +276,13 @@ def read_snapshot(path, *, baseline=False):
     if baseline:
         require(ident == {"bytes": BASE_DTB_BYTES, "sha256": BASE_DTB_SHA256},
                 "baseline DTB identity differs from the frozen multi input")
-    nodes, _ = consumer.read_dtb(_ImmutableDtb(data))
-    return nodes, ident
+    return read_fdt_snapshot(data), ident
 
 
 def check_files(baseline, candidate):
     before, base_identity = read_snapshot(baseline, baseline=True)
     after, candidate_identity = read_snapshot(candidate)
-    return {**check_nodes(before, after), "baseline_dtb": base_identity,
+    return {**check_fdt_contract(before, after), "baseline_dtb": base_identity,
             "declaration_dtb": candidate_identity}
 
 
@@ -177,15 +294,16 @@ def build(args):
     require(identity(header)["sha256"] == ADC5_BINDING_HEADER_SHA256,
             "ADC channel header differs from Linux v6.12.114")
     out = args.output.resolve()
-    out.mkdir(parents=True, exist_ok=False)
+    tools = {"cpp": identity(Path(shutil.which(str(args.cpp)) or args.cpp).resolve()),
+             "dtc": identity(args.dtc.resolve())}
     record = {"schema": "tb371fc-adc5-28-declarations-build-v1", "declarations_only": True,
               "build_completed": False, "guest_started": False, "runtime_qualified": False,
               "kernel_init_or_modules_built": False, "old_profiles_rebuilt": False,
               "baseline_dtb": {"path": str(args.baseline_dtb.resolve()), **baseline_identity},
               "static_builder": identity(Path(__file__).resolve()),
               "existing_consumer_helper": identity(HERE / "mm8013_ktz_consumer.py"),
-              "tools": {"cpp": identity(Path(shutil.which(str(args.cpp)) or args.cpp).resolve()),
-                        "dtc": identity(args.dtc.resolve())}, "commands": []}
+              "tools": tools, "commands": []}
+    out.mkdir(parents=True, exist_ok=False)
 
     def run(name, command):
         command = [str(arg) for arg in command]
@@ -212,14 +330,13 @@ def build(args):
                                "-I" + str(source / "include"),
                                "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
                                overlay / DTS, "-o", out / "declarations.dts.pp"])
-        dependencies = (out / "declarations.d").read_text().replace("\\\n", " ")
-        require(":" in dependencies, "missing CPP dependency target")
+        dependencies = (out / "declarations.d").read_text()
         record["preprocessor_dependencies"] = [identity(Path(path))
-                                                for path in shlex.split(dependencies.split(":", 1)[1])]
+                                                for path in parse_make_dependencies(dependencies)]
         run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o",
                             out / "declarations.dtb", out / "declarations.dts.pp"])
         after, new_identity = read_snapshot(out / "declarations.dtb")
-        record["dt_contract"] = {**check_nodes(before, after), "baseline_dtb": baseline_identity,
+        record["dt_contract"] = {**check_fdt_contract(before, after), "baseline_dtb": baseline_identity,
                                  "declaration_dtb": new_identity}
         record["declaration_dtb"] = {"path": str(out / "declarations.dtb"), **new_identity}
         record["build_completed"] = True

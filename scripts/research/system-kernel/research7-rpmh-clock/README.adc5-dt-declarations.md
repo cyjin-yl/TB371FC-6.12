@@ -70,8 +70,10 @@ The output `declarations.dtb` is the opt-in DT. `build.json` records the tools,
 CPP dependencies, logs, baseline identity, new DT identity and complete static
 contract. The full node set must equal the baseline plus exactly the eleven
 specified paths. Every property of every old node must match, and each new
-node must contain exactly its source-backed property set. The result explicitly
-sets `declarations_only: true`, `runtime_profile_added: false` and
+node must contain exactly its source-backed property set. The FDT reservation
+map, `boot_cpuid_phys` and `last_comp_version` must also match; duplicate node or
+property names are rejected during decoding. The result explicitly sets
+`declarations_only: true`, `runtime_profile_added: false` and
 `runtime_qualified: false`.
 
 An already compiled DT can be checked without rebuilding anything:
@@ -87,10 +89,14 @@ python3 -m unittest discover \
 ```
 
 The small synthetic rejection tests cover missing/extra/wrong-SID nodes,
-property values and absence, old-node changes, resources, phandles and baseline
-identity. They do not stand in for a compiled-DT comparison or a guest run.
-DT compilation and this inventory contract are not `dtbs_check` or an ADC
-accuracy test. Keep each run's logs and identities outside the source tree.
+property values and absence, old-node changes, resources, phandles, baseline
+identity, binary FDT reservation/header changes, duplicate properties and CPP
+Make dependency escaping. The R7 workflow runs these tests, and the triggered
+MM8013 workflow executes the real declaration `build` and `check` entry points
+against the frozen multi-event DTB without starting QEMU. They do not stand in
+for a guest run. DT compilation and this inventory contract are not `dtbs_check`
+or an ADC accuracy test. Keep each run's logs and identities outside the source
+tree.
 
 ## Sources and limits
 

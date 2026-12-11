@@ -36,3 +36,5 @@ jobs:
         run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_early_pgtable.py
       - name: Check bounded tool probes and actual child cleanup
         run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_probe_runtime.py
+      - name: Check ADC5 declaration-only DT contract and binary FDT negatives
+        run: python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_adc5_dt_declarations.py -v
