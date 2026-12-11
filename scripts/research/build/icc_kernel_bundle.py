@@ -35,8 +35,11 @@ SOURCE_FILES = (
     "0001-media-i2c-s5k4h7-wiring-context.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0002-misc-ctn730-wlc-wiring-context.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0003-drm-panel-nt36523-display-helper.patch",
 )
 SIG_MAGIC = b"~Module signature appended~\n"
+FAILURE_STDERR_LIMIT = 8192
 
 
 class ContractError(RuntimeError):
@@ -335,6 +338,39 @@ def clean_environment(recipe):
     return env
 
 
+def command_failure_summary(record, stderr, preview_stderr=False):
+    """Diagnostic output only; crypto-bearing build/install calls stay metadata-only."""
+    summary = {"schema": "tb371fc-icc-command-failure-v1",
+               "diagnostic_only": True, "number": record["number"],
+               "exit_code": record["exit_code"],
+               "stdout": record["stdout"], "stderr": record["stderr"],
+               "stderr_preview_policy": "metadata-only"}
+    argv = record["argv"]
+    make_config = (argv and Path(argv[0]).name == "make"
+                   and argv[-1] in ("olddefconfig", "kernelrelease")
+                   and not any(x in ("Image", "modules", "modules_install") for x in argv))
+    crypto_args = any(marker in arg for arg in argv for marker in
+                      ("signing_key", "signature-checks", "sign-file"))
+    audited = (argv[:2] == ["git", "apply"] or make_config) and not crypto_args
+    if not preview_stderr or not audited:
+        return summary
+    check_bytes(stderr, record["stderr"], "failed command stderr")
+    # Do not print a private-key/signature envelope even in an audited phase.
+    if any(marker in stderr for marker in
+           (b"PRIVATE KEY", b"-----BEGIN PKCS7", b"-----BEGIN CMS",
+            b"-----BEGIN SIGNATURE")):
+        summary["stderr_preview_policy"] = "metadata-only-sensitive-envelope"
+        return summary
+    prefix = stderr[:FAILURE_STDERR_LIMIT]
+    summary.update({"stderr_preview_policy": "bounded-audited-command",
+                    "stderr_prefix_limit": FAILURE_STDERR_LIMIT,
+                    "stderr_prefix_bytes": len(prefix),
+                    "stderr_prefix_sha256": digest(prefix),
+                    "stderr_truncated": len(stderr) > len(prefix),
+                    "stderr_utf8_prefix": prefix.decode("utf-8", errors="backslashreplace")})
+    return summary
+
+
 class Commands:
     def __init__(self, directory, env):
         self.directory = Path(directory)
@@ -342,7 +378,7 @@ class Commands:
         self.env = env
         self.records = []
 
-    def run(self, argv, cwd=None):
+    def run(self, argv, cwd=None, preview_stderr=False):
         number = len(self.records) + 1
         out = self.directory / ("%03d.stdout" % number)
         err = self.directory / ("%03d.stderr" % number)
@@ -361,6 +397,16 @@ class Commands:
         write_json(self.directory / "commands.json", self.records)
         print("command %d: exit=%d elapsed=%.3fs" %
               (number, child.returncode, record["elapsed_seconds"]), flush=True)
+        if child.returncode != 0:
+            diagnostic = command_failure_summary(record, b"")
+            try:
+                if preview_stderr:
+                    diagnostic = command_failure_summary(
+                        record, regular_bytes(err), preview_stderr=True)
+            except Exception as error:
+                diagnostic["stderr_preview_error_type"] = type(error).__name__
+            print("ICC_COMMAND_FAILURE_V1 " +
+                  json.dumps(diagnostic, sort_keys=True, separators=(",", ":")), flush=True)
         require(child.returncode == 0,
                 "command %d failed; retain %s" % (number, self.directory))
         return regular_bytes(out)
@@ -407,6 +453,17 @@ def extract_sources(archive, target, names, full):
     return source
 
 
+def upstream_coverage_identity(source, coverage, phase):
+    require(phase in ("before", "after"), "unknown upstream coverage phase")
+    target = Path(source) / safe_relative(coverage["target"])
+    actual = identity(target)
+    expected = coverage[phase]
+    require(actual["bytes"] == expected["bytes"]
+            and actual["sha256"] == expected["sha256"],
+            "upstream coverage " + phase + " identity mismatch: " + coverage["target"])
+    return actual
+
+
 def prepare(recipe, archive, root, full, commands):
     root = Path(root)
     root.mkdir()
@@ -431,6 +488,12 @@ def prepare(recipe, archive, root, full, commands):
                     require_context_backport(data, original)
                 mapped = remap_patch(data, op["header_map"])
                 targets = patch_paths(mapped)
+                if "upstream_coverage" in op:
+                    coverage = op["upstream_coverage"]
+                    input_bytes(coverage["original"], recipe)
+                    require(targets == [safe_relative(coverage["target"])]
+                            and not op["exclude"] and not op["header_map"],
+                            "upstream coverage must bind the complete single target")
                 require(set(op["exclude"]) <= set(targets),
                         "unused patch exclusion")
                 names.update(set(targets) - set(op["exclude"]))
@@ -463,8 +526,17 @@ def prepare(recipe, archive, root, full, commands):
                 patch.write_bytes(mapped)
                 common = ["git", "apply", "--recount", "--whitespace=nowarn"]
                 common += ["--exclude=" + name for name in op["exclude"]]
-                commands.run([*common, "--check", str(patch)], cwd=source)
-                commands.run([*common, str(patch)], cwd=source)
+                if "upstream_coverage" in op:
+                    coverage = op["upstream_coverage"]
+                    item["upstream_coverage"] = {"contract": coverage}
+                    item["upstream_coverage"]["before"] = upstream_coverage_identity(
+                        source, coverage, "before")
+                commands.run([*common, "--check", str(patch)], cwd=source,
+                             preview_stderr=True)
+                commands.run([*common, str(patch)], cwd=source, preview_stderr=True)
+                if "upstream_coverage" in op:
+                    item["upstream_coverage"]["after"] = upstream_coverage_identity(
+                        source, coverage, "after")
                 item["header_map"] = op["header_map"]
                 item["exclude"] = op["exclude"]
             item["completed"] = True
@@ -720,12 +792,13 @@ def build(recipe, archive, tool_archive, preflight_path, output, jobs):
                 "ARCH=arm64", "CROSS_COMPILE=" + prefix,
                 "HOSTCC=" + tool_info["tools"]["host_gcc"]["path"],
                 "KBUILD_MODPOST_WARN=", "KBUILD_MODPOST_NOFINAL="]
-        commands.run([*make, "olddefconfig"])
+        commands.run([*make, "olddefconfig"], preview_stderr=True)
         configured = regular_bytes(out / ".config")
         write_json(output / "diagnostics/config-delta.json", config_delta(baseline, configured))
         (output / "diagnostics/effective.config").write_bytes(configured)
         record["config_delta"] = qualify_config(baseline, configured, recipe)
-        release = commands.run([*make, "-s", "kernelrelease"]).decode().strip()
+        release = commands.run([*make, "-s", "kernelrelease"],
+                               preview_stderr=True).decode().strip()
         require(release == recipe["config"]["new_release"], "new kernel release")
         record["kernel_release"] = release
         commands.run([*make, "-j" + str(jobs), "Image", "modules"])

@@ -12,7 +12,7 @@ Its fixed source repository commit is
 [920e1db2525283d98831803c4be2ee217c396aa6](https://github.com/cyjin-yl/TB371FC-6.12/tree/920e1db2525283d98831803c4be2ee217c396aa6).
 Every original ingredient is read from that Git object and checked by blob
 identity, SHA256 and byte count. The current helper, recipe, test, workflow,
-README and both context patches have their own before/after identities in each
+README and all three derived patches have their own before/after identities in each
 receipt; they are not described as a recovery of the interrupted local draft.
 
 ## Source assembly
@@ -82,6 +82,45 @@ Appending this copy retains historical operation IDs. Patch application does
 not compile C; the copy and its inventory check complete before olddefconfig
 or any compilation. The missing include was a separately identified source
 dependency, not an observed compiler failure in the first run.
+
+### R14 dependencies already covered by fixed upstream source
+
+The second normal
+[CI run 48729729698](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48729729698)
+passed its 41 normal and 41 optimized host tests and applied the R12 and S5
+patches, then stopped at operation 39, command 59. Its original stderr reports
+that panel/Kconfig:381 did not apply. This partial progress does not qualify
+all 41 source operations, the final header copy, or any kernel build. The two
+original failures are retained in [the PR record](https://github.com/cyjin-yl/TB371FC-6.12/pull/89#issuecomment-7612596707).
+
+The fixed
+[original R14 patch](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch)
+contains six hunks and twelve select additions. In the fixed
+[Linux 6.12.114 panel Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/panel/Kconfig),
+both DRM_DISPLAY_HELPER and DRM_DISPLAY_DP_HELPER are already present in
+DRM_PANEL_LG_SW43408, DRM_PANEL_RAYDIUM_RM692E5, DRM_PANEL_SAMSUNG_ATNA33XC20,
+DRM_PANEL_EDP and DRM_PANEL_VISIONOX_R66451. Operations 1-38 do not target
+this Kconfig. Only DRM_PANEL_NOVATEK_NT36523 lacks its two select lines.
+
+Operation 39 therefore uses an explicit
+[remaining NT36523 hunk](../../../mainline-port/backports/linux-6.12/icc-bundle/0003-drm-panel-nt36523-display-helper.patch).
+It is not a context-only copy of all twelve additions. The recipe records
+the original R14 identity, the five upstream-covered declarations, and these
+complete target identities:
+
+| Stage | Bytes | SHA256 |
+| --- | ---: | --- |
+| Before: exact fixed upstream Kconfig | 31,759 | 49daab2a6bf5b553b9d8d9a3d48e81cb0473d8153ba4033903a182b4474b4bca |
+| After: only the original NT two lines inserted | 31,816 | 25ae68e0997715712b920938d063bc051ff18543db22b8799cc257e5f81d7a0a |
+
+The expected after identity is a static byte derivation, not a claim that a
+runner has already produced it. Both source-only and full assembly must read
+and verify their actual target immediately before git apply --check, then
+verify the complete after file immediately after normal application. Each
+operation receipt records the actual stable bytes/SHA/mode and fixed coverage
+contract. No absolute run directory or transient timestamp enters that
+cross-assembly comparison. A wrong before or after file fails; there is no
+already-applied shortcut, ignored hunk, or removal of the original failure.
 
 The R17 whole-source assembler is not established by the historical receipts.
 In particular, its repository config-fragment patch is not applied to upstream
@@ -196,12 +235,30 @@ It excludes public.pending, source trees, full build/install directories,
 signature payload scratch, firmware and every private key. There is no QEMU,
 module loading, physical getter, flashing or guest execution in this workflow.
 
+Failed commands also emit an ICC_COMMAND_FAILURE_V1 JSON record marked
+diagnostic_only, after saving the original command receipt and full stdout/
+stderr identities. Text previews require an explicit opt-in and are limited
+to git apply and the audited make olddefconfig/kernelrelease calls. They
+contain at most 8,192 stderr bytes, with full size/SHA, prefix size/SHA and a
+truncation flag. Invalid UTF-8 is displayed with backslash escapes; the
+artifact retains the original bytes. A preview read error is diagnostic
+metadata and does not replace the original nonzero-exit failure.
+
+The make Image/modules and modules_install calls stay metadata-only because
+Kbuild can generate a private key or invoke sign-file within them. Direct
+OpenSSL, signature-related arguments and all other commands also stay
+metadata-only; a detected private-key/signature envelope is not previewed.
+Raw stdout is not printed by this failure summary. Successful Commands.run
+still returns its original stdout bytes to version, kernelrelease and
+modinfo consumers. The public artifact whitelist and private-key policy
+remain unchanged.
+
 The new workflow's path filters cover only its implementation, recipe,
-ordinary tests and dedicated context patches. README-only edits do not initiate
+ordinary tests and dedicated derived patches. README-only edits do not initiate
 a full kernel build. Feature branches are checked via pull_request; push
 builds are limited to main, avoiding a second build for an ordinary branch
 push followed by its pull request. Existing workflows and guards are unchanged.
-The seven recipe-owned source files do not match the existing R7 or MM8013/KTZ
+The eight recipe-owned source files do not match the existing R7 or MM8013/KTZ
 consumer path filters. A stacked pull request's actual base comparison can
 include older changes; choose its base deliberately rather than weakening
 those existing filters.

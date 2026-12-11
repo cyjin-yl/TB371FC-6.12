@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Host contract tests only. No kernel build, QEMU, device, or network access."""
 import copy
+from contextlib import redirect_stdout
 import gzip
 import io
 import json
@@ -126,6 +127,148 @@ class BundleContractTests(unittest.TestCase):
             bundle.write_json(path, value)
             with self.assertRaises(bundle.ContractError):
                 bundle.qualified_preflight(path, producer)
+
+    def test_r14_remaining_hunk_and_upstream_coverage_are_explicit(self):
+        op = self.recipe["operations"][38]
+        self.assertEqual(op["sequence"], 39)
+        self.assertNotIn("context_backport_of", op)
+        coverage = op["upstream_coverage"]
+        self.assertEqual(coverage["target"], "drivers/gpu/drm/panel/Kconfig")
+        self.assertEqual(coverage["original"]["sha256"],
+                         "bf2494508449c3afc8ae014f86b446e00aa67ff2fc51e8a3b2b9eb03338a6f8b")
+        self.assertEqual(coverage["before"], {
+            "bytes": 31759,
+            "sha256": "49daab2a6bf5b553b9d8d9a3d48e81cb0473d8153ba4033903a182b4474b4bca"})
+        self.assertEqual(coverage["after"], {
+            "bytes": 31816,
+            "sha256": "25ae68e0997715712b920938d063bc051ff18543db22b8799cc257e5f81d7a0a"})
+        self.assertEqual(coverage["already_present_configs"], [
+            "DRM_PANEL_LG_SW43408", "DRM_PANEL_RAYDIUM_RM692E5",
+            "DRM_PANEL_SAMSUNG_ATNA33XC20", "DRM_PANEL_EDP",
+            "DRM_PANEL_VISIONOX_R66451"])
+        self.assertEqual(coverage["remaining_config"], "DRM_PANEL_NOVATEK_NT36523")
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "remaining R14 hunk")
+        self.assertEqual(bundle.patch_paths(data), [coverage["target"]])
+        self.assertEqual(bundle.patch_edit_lines(data), [
+            (coverage["target"], b"+\tselect DRM_DISPLAY_HELPER\n"),
+            (coverage["target"], b"+\tselect DRM_DISPLAY_DP_HELPER\n")])
+
+    def test_upstream_coverage_requires_actual_before_and_after_bytes(self):
+        before, after = b"fixed before\n", b"fixed before\nonly added lines\n"
+        coverage = {"target": "Kconfig",
+                    "before": {"bytes": len(before), "sha256": bundle.digest(before)},
+                    "after": {"bytes": len(after), "sha256": bundle.digest(after)}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "Kconfig"
+            for phase, data in (("before", before), ("after", after)):
+                path.write_bytes(data)
+                actual = bundle.upstream_coverage_identity(root, coverage, phase)
+                self.assertEqual(actual["bytes"], len(data))
+                self.assertEqual(actual["sha256"], bundle.digest(data))
+                with self.assertRaises(bundle.ContractError):
+                    bundle.upstream_coverage_identity(
+                        root, coverage, "after" if phase == "before" else "before")
+                path.write_bytes(data + b"unrelated change\n")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.upstream_coverage_identity(root, coverage, phase)
+
+    @staticmethod
+    def failure_record(stderr, argv):
+        return {"number": 1, "exit_code": 1, "argv": argv,
+                "stdout": {"name": "001.stdout", "bytes": 0,
+                           "sha256": bundle.digest(b""), "mode": "0644"},
+                "stderr": {"name": "001.stderr", "bytes": len(stderr),
+                           "sha256": bundle.digest(stderr), "mode": "0644"}}
+
+    def test_failure_stderr_preview_is_bounded_and_keeps_full_identity(self):
+        data = b"plain source error\n" + b"x" * bundle.FAILURE_STDERR_LIMIT
+        record = self.failure_record(data, ["git", "apply", "--check", "fixed.patch"])
+        result = bundle.command_failure_summary(record, data, preview_stderr=True)
+        self.assertTrue(result["diagnostic_only"])
+        self.assertEqual(result["exit_code"], 1)
+        self.assertEqual(result["stderr"], record["stderr"])
+        self.assertEqual(result["stderr_prefix_bytes"], bundle.FAILURE_STDERR_LIMIT)
+        self.assertEqual(result["stderr_prefix_sha256"],
+                         bundle.digest(data[:bundle.FAILURE_STDERR_LIMIT]))
+        self.assertTrue(result["stderr_truncated"])
+        self.assertEqual(result["stderr_utf8_prefix"].encode(),
+                         data[:bundle.FAILURE_STDERR_LIMIT])
+        short = b"configuration error\n"
+        visible = bundle.command_failure_summary(
+            self.failure_record(short, ["make", "olddefconfig"]),
+            short, preview_stderr=True)
+        self.assertEqual(visible["stderr_utf8_prefix"], short.decode())
+        self.assertFalse(visible["stderr_truncated"])
+
+    def test_crypto_build_install_and_unknown_output_stay_metadata_only(self):
+        data = b"diagnostic content withheld\n"
+        for argv in (["openssl", "cms"], ["make", "Image", "modules"],
+                     ["make", "modules_install"], ["make", "modules", "olddefconfig"],
+                     ["make", "certs/signing_key.pem", "olddefconfig"], ["unknown-tool"]):
+            with self.subTest(argv=argv):
+                result = bundle.command_failure_summary(
+                    self.failure_record(data, argv), data, preview_stderr=True)
+                self.assertEqual(result["stderr_preview_policy"], "metadata-only")
+                self.assertNotIn("stderr_utf8_prefix", result)
+        result = bundle.command_failure_summary(
+            self.failure_record(data, ["git", "apply"]), data)
+        self.assertNotIn("stderr_utf8_prefix", result)
+        envelope = b"PRIVATE KEY envelope marker only; no key data\n"
+        result = bundle.command_failure_summary(
+            self.failure_record(envelope, ["git", "apply"]),
+            envelope, preview_stderr=True)
+        self.assertNotIn("stderr_utf8_prefix", result)
+
+    def test_failure_preview_and_preview_error_keep_original_nonzero_exit(self):
+        def fail(argv, **kwargs):
+            kwargs["stdout"].write(b"retained stdout\n")
+            kwargs["stderr"].write(b"plain apply failure\n")
+            return bundle.subprocess.CompletedProcess(argv, 1)
+        for preview_error in (False, True):
+            with self.subTest(preview_error=preview_error), tempfile.TemporaryDirectory() as directory:
+                commands = bundle.Commands(Path(directory) / "commands", {})
+                output = io.StringIO()
+                original_read = bundle.regular_bytes
+                stderr_reads = 0
+                def read(path, *args, **kwargs):
+                    nonlocal stderr_reads
+                    if Path(path).name == "001.stderr":
+                        stderr_reads += 1
+                        if preview_error and stderr_reads == 2:
+                            raise OSError("ordinary diagnostic read failure")
+                    return original_read(path, *args, **kwargs)
+                with patch.object(bundle.subprocess, "run", side_effect=fail), \
+                        patch.object(bundle, "regular_bytes", side_effect=read), \
+                        redirect_stdout(output):
+                    with self.assertRaisesRegex(bundle.ContractError, "command 1 failed"):
+                        commands.run(["git", "apply", "--check", "example.patch"],
+                                     preview_stderr=True)
+                lines = [line for line in output.getvalue().splitlines()
+                         if line.startswith("ICC_COMMAND_FAILURE_V1 ")]
+                self.assertEqual(len(lines), 1)
+                result = json.loads(lines[0].split(" ", 1)[1])
+                self.assertTrue(result["diagnostic_only"])
+                self.assertEqual(result["exit_code"], 1)
+                if preview_error:
+                    self.assertEqual(result["stderr_preview_error_type"], "OSError")
+                    self.assertNotIn("stderr_utf8_prefix", result)
+                else:
+                    self.assertEqual(result["stderr_utf8_prefix"], "plain apply failure\n")
+                self.assertEqual(commands.records[0]["exit_code"], 1)
+                self.assertEqual((commands.directory / "001.stdout").read_bytes(),
+                                 b"retained stdout\n")
+
+    def test_successful_command_stdout_api_is_unchanged(self):
+        def succeed(argv, **kwargs):
+            kwargs["stdout"].write(b"fixed version\n")
+            return bundle.subprocess.CompletedProcess(argv, 0)
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(bundle.subprocess, "run", side_effect=succeed), \
+                redirect_stdout(io.StringIO()):
+            commands = bundle.Commands(Path(directory) / "commands", {})
+            self.assertEqual(commands.run(["version-tool"]), b"fixed version\n")
 
     def test_header_mapping_changes_exactly_file_headers(self):
         original = self.small_patch()

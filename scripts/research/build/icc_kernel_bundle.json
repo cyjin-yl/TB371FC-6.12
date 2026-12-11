@@ -651,15 +651,49 @@
     {
       "op": "patch",
       "input": {
-        "path": "mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch",
-        "kind": "git",
-        "git_blob_sha": "e52f007cd72d9328c7dfd493521bd89764b7d0b8",
-        "bytes": 2582,
-        "sha256": "bf2494508449c3afc8ae014f86b446e00aa67ff2fc51e8a3b2b9eb03338a6f8b"
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0003-drm-panel-nt36523-display-helper.patch",
+        "kind": "recipe",
+        "bytes": 878,
+        "sha256": "ff350a588185aac36f3862218165b86db06959c46ecdcb7273b21f83e6ca028a"
       },
       "header_map": {},
       "exclude": [],
-      "sequence": 39
+      "sequence": 39,
+      "upstream_coverage": {
+        "original": {
+          "path": "mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch",
+          "kind": "git",
+          "git_blob_sha": "e52f007cd72d9328c7dfd493521bd89764b7d0b8",
+          "bytes": 2582,
+          "sha256": "bf2494508449c3afc8ae014f86b446e00aa67ff2fc51e8a3b2b9eb03338a6f8b"
+        },
+        "target": "drivers/gpu/drm/panel/Kconfig",
+        "before": {
+          "bytes": 31759,
+          "sha256": "49daab2a6bf5b553b9d8d9a3d48e81cb0473d8153ba4033903a182b4474b4bca"
+        },
+        "after": {
+          "bytes": 31816,
+          "sha256": "25ae68e0997715712b920938d063bc051ff18543db22b8799cc257e5f81d7a0a"
+        },
+        "upstream": {
+          "repository": "gregkh/linux",
+          "ref": "v6.12.114",
+          "git_blob_sha": "a8cf1b0a512f2853de703b0e4cbb2e4778c0cb7e"
+        },
+        "already_present_configs": [
+          "DRM_PANEL_LG_SW43408",
+          "DRM_PANEL_RAYDIUM_RM692E5",
+          "DRM_PANEL_SAMSUNG_ATNA33XC20",
+          "DRM_PANEL_EDP",
+          "DRM_PANEL_VISIONOX_R66451"
+        ],
+        "remaining_config": "DRM_PANEL_NOVATEK_NT36523",
+        "required_selects": [
+          "DRM_DISPLAY_HELPER",
+          "DRM_DISPLAY_DP_HELPER"
+        ]
+      }
     },
     {
       "op": "patch",
