@@ -172,7 +172,7 @@ UFS 子项通过可以与原总验收失败同时出现；原 error、三个整�
 及其他 domain 结果不会由 UFS 子项覆盖。总验收全部通过还必须满足 UFS
 子项，因此 UFS 缺失、失败或不完整也不能取得新的整体成功。
 
-正常 source CI 在原九项构建之后，复用已经安装的交叉编译器和相同严格 flags，
+正常 source CI 在原八个输入构建和第九项 CPUFreq DT 契约检查之后，复用已经安装的交叉编译器和相同严格 flags，
 实际编译一次 UFS 宏开启的 PID1，并保存 ELF/source SHA、尺寸、实际编译参数、
 compiler 版本和 checkout commit。仅上传这个编译所得 ELF 与 compile-only.json。
 该步骤明确 `qualified_icc1_bundle=false`、`runnable_inputs_built=false`、
