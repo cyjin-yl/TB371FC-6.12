@@ -121,14 +121,16 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_c
 启动器必须先执行固定 QEMU canonical `tb371fc/scripts/model_only.py` 的命令校验，
 使用 TCG、无默认设备/用户配置、仅 stdio 串口、文件形式的内核/DT/initramfs。
 guard 字节只读取一次，校验后直接从同一份内存字节创建 module；校验与导入之间替换源
-guard 不会改变实际执行内容。QEMU 先复制为 run 私有目录中的 0500 文件，校验并保留 fd；
-`Image`、`initramfs.cpio.gz`、`consumer.dtb` 与 baseline DTB 在运行前复核 build receipt，
-再复制为 run 私有目录中的 0400 文件并保留稳定 fd。canonical guard 先校验 run 私有普通
-路径组成的命令，再把 QEMU 可执行文件和三个启动输入等价替换为 `/proc/self/fd/<fd>`，
-并以 `pass_fds` 继承；这样既保留 guard 对普通文件与启动参数的限制，也让 QEMU 实际
-打开已验证的 inode。运行后再次核对 inode 与字节。即使目录项在 subprocess 边界被替换、
-读取替代字节再恢复原 inode，实际执行仍绑定已验证的 fd；receipt 同时记录 guard 校验的
-命令与实际 descriptor 命令，其 digest 来自实际执行副本，而不是恢复后的源路径。
+guard 不会改变实际执行内容。QEMU 与 `Image`、`initramfs.cpio.gz`、`consumer.dtb`、
+baseline DTB 的实际执行/读取字节先写入 `os.memfd_create(MFD_ALLOW_SEALING|MFD_CLOEXEC)`，
+再添加 `F_SEAL_WRITE|F_SEAL_GROW|F_SEAL_SHRINK|F_SEAL_SEAL`。run 私有目录中的 0500/0400
+普通文件只用于 canonical guard 的路径与参数校验，不是 QEMU 的执行对象。guard 先校验这些
+普通路径组成的命令，再把 QEMU 可执行文件和三个启动输入等价替换为封封 memfd 的
+`/proc/self/fd/<fd>`，并以 `pass_fds` 继承。这样既保留 guard 对普通文件与启动参数的限制，
+也使执行 UID 即使以 `O_RDWR` 重新打开 descriptor，也无法原地改写、扩容或缩容执行字节。
+运行后再次核对 seals、guard 副本与 memfd 字节。receipt 分别记录 guard 校验命令、实际
+descriptor 命令、实际执行字节 digest、fd、`pass_fds` 与 seals；目录项替换或同 inode 原地修改尝试都不能
+改变 QEMU 实际使用的内容。
 它不请求 QMP/QTest socket；这不是更换某个被拒绝测试的 transport。
 若执行环境拒绝当前所需操作，保留失败，不绕过访问控制。
 `--diagnostics` 仅增加 kernel `initcall_debug` 与 QEMU MMIO 错误日志。

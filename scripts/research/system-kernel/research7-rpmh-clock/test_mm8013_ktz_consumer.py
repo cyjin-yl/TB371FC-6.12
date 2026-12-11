@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Negative acceptance tests; generated marker strings are not guest evidence."""
 import contextlib
+import errno
+import fcntl
 import io
 import json
 import os
@@ -79,17 +81,31 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         self.assertTrue(accepted["guest_checks_completed"])
 
     def _read_across_path_replacement(self, target):
-        """Read through target while its directory entry is replaced and restored."""
+        """Read a guard-only regular path while its entry is replaced and restored."""
         target = Path(target)
-        actual = Path(os.readlink(target)) if str(target).startswith("/proc/self/fd/") else target
-        saved = actual.with_name(actual.name + ".boundary-backup")
-        os.replace(actual, saved)
+        self.assertFalse(str(target).startswith("/proc/self/fd/"))
+        saved = target.with_name(target.name + ".boundary-backup")
+        os.replace(target, saved)
         try:
-            actual.write_bytes(b"replacement at subprocess boundary")
+            target.write_bytes(b"replacement at subprocess boundary")
             return target.read_bytes()
         finally:
-            actual.unlink(missing_ok=True)
-            os.replace(saved, actual)
+            target.unlink(missing_ok=True)
+            os.replace(saved, target)
+
+    def _assert_same_inode_write_rejected(self, descriptor):
+        descriptor = str(descriptor)
+        self.assertTrue(descriptor.startswith("/proc/self/fd/"))
+        fd = int(descriptor.rsplit("/", 1)[1])
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        self.assertEqual(seals & consumer.EXECUTION_SEAL_MASK, consumer.EXECUTION_SEAL_MASK)
+        reopened = os.open(descriptor, os.O_RDWR)
+        try:
+            with self.assertRaises(OSError) as caught:
+                os.pwrite(reopened, b"x", 0)
+            self.assertEqual(caught.exception.errno, errno.EPERM)
+        finally:
+            os.close(reopened)
 
     def _run_fixture(self, root, serial, replace_source=False, replace_launch_paths=False,
                      replace_qemu_path=False, replace_guard=False):
@@ -124,12 +140,26 @@ class ConsumerAcceptanceTests(unittest.TestCase):
                     "qemu_board_source": {"sha256": "fixture", "bytes": 1},
                     "qemu_source_commit": consumer.QEMU_SOURCE_COMMIT}
         def fake_run(argv, stdout, **kwargs):
+            launch_record = json.loads((run_out / "launch.json").read_text())
             if replace_launch_paths:
                 for flag in ("-kernel", "-dtb", "-initrd"):
-                    observations[flag] = self._read_across_path_replacement(argv[argv.index(flag) + 1])
+                    guard_at = launch_record["guard_validated_argv"].index(flag) + 1
+                    self._read_across_path_replacement(launch_record["guard_validated_argv"][guard_at])
+                    observations[flag] = Path(argv[argv.index(flag) + 1]).read_bytes()
             if replace_qemu_path:
-                observations["qemu"] = self._read_across_path_replacement(argv[0])
-            observations["pass_fds"] = kwargs.get("pass_fds")
+                self._read_across_path_replacement(launch_record["guard_validated_argv"][0])
+                observations["qemu"] = Path(argv[0]).read_bytes()
+            inherited = kwargs.get("pass_fds")
+            observations["pass_fds"] = inherited
+            bound_descriptors = [argv[0], *(argv[argv.index(flag) + 1]
+                                           for flag in ("-kernel", "-dtb", "-initrd"))]
+            self.assertEqual({int(Path(value).name) for value in bound_descriptors},
+                             {launch_record["qemu_fd"],
+                              *(launch_record["launch_fds"][name]
+                                for name in ("Image", "consumer.dtb", "initramfs.cpio.gz"))})
+            self.assertTrue({int(Path(value).name) for value in bound_descriptors}.issubset(inherited))
+            for descriptor in bound_descriptors:
+                self._assert_same_inode_write_rejected(descriptor)
             if replace_source:
                 # Simulate a boundary replacement after the launch copies were made.
                 (artifacts / "consumer.dtb").write_bytes(b"replaced after snapshot")
@@ -170,7 +200,7 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             self.assertEqual((args.output / "launch-artifacts/consumer.dtb").read_bytes(), b"consumer.dtb")
             self.assertNotEqual(args.artifacts.joinpath("consumer.dtb").read_bytes(), b"consumer.dtb")
 
-    def test_launch_descriptors_survive_path_replacement_at_subprocess_boundary(self):
+    def test_launch_descriptors_survive_guard_path_replacement_at_subprocess_boundary(self):
         with tempfile.TemporaryDirectory() as directory:
             serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
             args = self._run_fixture(Path(directory), serial, replace_launch_paths=True)
@@ -184,6 +214,55 @@ class ConsumerAcceptanceTests(unittest.TestCase):
                 self.assertTrue(record["argv"][record["argv"].index(flag) + 1].startswith("/proc/self/fd/"))
             self.assertEqual(set(args.boundary_observations["pass_fds"]),
                              {record["qemu_fd"], *record["launch_fds"].values()})
+
+    def test_launch_memfds_reject_same_inode_modification_and_restore(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts, out = root / "artifacts", root / "run"
+            artifacts.mkdir()
+            out.mkdir()
+            expected = {}
+            for name in ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"):
+                (artifacts / name).write_bytes(name.encode())
+                expected[name] = consumer.identity(artifacts / name)
+            snapshots = consumer.snapshot_artifacts(artifacts, out, expected)
+            try:
+                for name, item in snapshots.items():
+                    with self.subTest(name=name):
+                        before = consumer.fd_bytes(item["fd"])
+                        self.assertEqual(item["seals"], [label for label, _ in consumer.EXECUTION_SEALS])
+                        self._assert_same_inode_write_rejected(item["descriptor"])
+                        with self.assertRaises(OSError) as caught:
+                            os.ftruncate(item["fd"], 0)
+                        self.assertEqual(caught.exception.errno, errno.EPERM)
+                        self._assert_same_inode_write_rejected(item["descriptor"])
+                        self.assertEqual(consumer.fd_bytes(item["fd"]), before)
+            finally:
+                for item in snapshots.values():
+                    os.close(item["fd"])
+
+    def test_qemu_and_launch_arguments_bind_to_sealed_memfds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(Path(directory), serial)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "launch.json").read_text())
+            inherited = set(args.boundary_observations["pass_fds"])
+            self.assertEqual(inherited, {record["qemu_fd"], *record["launch_fds"].values()})
+            self.assertEqual(set(record["pass_fds"]), inherited)
+            self.assertEqual(record["qemu_seals"], [label for label, _ in consumer.EXECUTION_SEALS])
+            for seals in record["launch_seals"].values():
+                self.assertEqual(seals, [label for label, _ in consumer.EXECUTION_SEALS])
+            bound = [(record["argv"][0], record["qemu_fd"])]
+            bound += [(record["argv"][record["argv"].index(flag) + 1], record["launch_fds"][name])
+                      for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"),
+                                         ("-initrd", "initramfs.cpio.gz"))]
+            for descriptor, fd in bound:
+                self.assertEqual(descriptor, f"/proc/self/fd/{fd}")
+                self.assertIn(fd, inherited)
+            self.assertFalse(str(record["guard_validated_argv"][0]).startswith("/proc/self/fd/"))
+            self.assertIn("guard path/argument validation", record["guard_path_role"])
 
     def test_guard_insertions_survive_descriptor_binding(self):
         with tempfile.TemporaryDirectory() as directory:

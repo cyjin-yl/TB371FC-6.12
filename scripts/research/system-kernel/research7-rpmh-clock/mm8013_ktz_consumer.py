@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import fcntl
 import gzip
 import hashlib
 import importlib.util
@@ -450,37 +451,82 @@ def descriptor_path(fd):
     return f"/proc/self/fd/{fd}"
 
 
+EXECUTION_SEALS = (
+    ("F_SEAL_WRITE", fcntl.F_SEAL_WRITE),
+    ("F_SEAL_GROW", fcntl.F_SEAL_GROW),
+    ("F_SEAL_SHRINK", fcntl.F_SEAL_SHRINK),
+    ("F_SEAL_SEAL", fcntl.F_SEAL_SEAL),
+)
+EXECUTION_SEAL_MASK = sum(value for _, value in EXECUTION_SEALS)
+
+
 def fd_bytes(fd):
     with os.fdopen(os.dup(fd), "rb") as stream:
         stream.seek(0)
         return stream.read()
 
 
-def snapshot_file(source, target, mode):
-    """Copy one source into a private target and retain its no-follow fd."""
-    with source.open("rb") as src, target.open("xb") as dst:
-        shutil.copyfileobj(src, dst)
-    target.chmod(mode)
-    return os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+def sealed_memfd(name, raw):
+    """Return a memfd whose bytes cannot be changed by this UID after sealing."""
+    fd = os.memfd_create(name, os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
+    try:
+        view = memoryview(raw)
+        while view:
+            written = os.write(fd, view)
+            require(written > 0, "short memfd write")
+            view = view[written:]
+        os.lseek(fd, 0, os.SEEK_SET)
+        fcntl.fcntl(fd, fcntl.F_ADD_SEALS, EXECUTION_SEAL_MASK)
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        require(seals & EXECUTION_SEAL_MASK == EXECUTION_SEAL_MASK,
+                "memfd execution seals were not retained")
+        return fd, [label for label, value in EXECUTION_SEALS if seals & value]
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def verify_execution_seals(fd):
+    seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+    require(seals & EXECUTION_SEAL_MASK == EXECUTION_SEAL_MASK,
+            "execution descriptor lacks required memfd seals")
+    return [label for label, value in EXECUTION_SEALS if seals & value]
+
+
+def snapshot_bytes(raw, target, mode):
+    """Create a sealed execution fd plus a regular copy for guard validation.
+
+    The regular path exists only because the canonical model-only guard rejects
+    /proc paths.  QEMU never executes or reads it; the inherited memfd is the
+    immutable execution object.
+    """
+    fd, seals = sealed_memfd(target.name, raw)
+    try:
+        with target.open("xb") as stream:
+            stream.write(raw)
+        target.chmod(mode)
+        st = target.stat(follow_symlinks=False)
+        return {"path": target, "path_identity": (st.st_dev, st.st_ino),
+                "fd": fd, "seals": seals, "descriptor": descriptor_path(fd),
+                "identity": {"sha256": sha(raw), "bytes": len(raw)}}
+    except Exception:
+        os.close(fd)
+        raise
 
 
 def snapshot_artifacts(source, out, expected):
-    """Copy launch inputs into a run-private directory and retain stable fds.
-
-    QEMU opens descriptor paths, not these mutable directory entries.  The
-    descriptors therefore bind execution and later checks to the copied inodes
-    even if a path is replaced and restored around the subprocess boundary.
-    """
+    """Seal launch inputs into memfds and retain guard-only regular copies."""
     launch = out / "launch-artifacts"
     launch.mkdir(mode=0o700)
     snapshots = {}
     try:
         for name, wanted in expected.items():
-            require(identity(source / name) == wanted, "build artifact changed: " + name)
-            target = launch / name
-            fd = snapshot_file(source / name, target, 0o400)
-            snapshots[name] = {"path": target, "fd": fd, "expected": wanted,
-                               "identity": os.fstat(fd)}
+            raw = read_verified_bytes(source / name)
+            actual = {"sha256": sha(raw), "bytes": len(raw)}
+            require(actual == wanted, "build artifact changed: " + name)
+            item = snapshot_bytes(raw, launch / name, 0o400)
+            item["expected"] = wanted
+            snapshots[name] = item
     except Exception:
         for item in snapshots.values():
             os.close(item["fd"])
@@ -489,25 +535,25 @@ def snapshot_artifacts(source, out, expected):
 
 
 def snapshot_qemu(source, out):
-    """Privately copy the executable before validating and executing those bytes."""
+    """Seal the executable bytes before identity validation and execution."""
     executable_dir = out / "executable"
     executable_dir.mkdir(mode=0o700)
-    target = executable_dir / "qemu"
-    fd = snapshot_file(source, target, 0o500)
-    return {"path": target, "fd": fd, "identity": os.fstat(fd)}
+    return snapshot_bytes(read_verified_bytes(source), executable_dir / "qemu", 0o500)
 
 
 def verify_snapshots(snapshots):
     for name, item in snapshots.items():
         path, fd = item["path"], item["fd"]
         st = path.stat(follow_symlinks=False)
-        opened = os.fstat(fd)
-        require((st.st_dev, st.st_ino) == (opened.st_dev, opened.st_ino),
+        require((st.st_dev, st.st_ino) == item["path_identity"],
                 "snapshot path was replaced: " + name)
+        guard_raw = read_verified_bytes(path)
         raw = fd_bytes(fd)
+        require(guard_raw == raw, "guard copy differs from sealed execution bytes: " + name)
         item["identity"] = {"sha256": sha(raw), "bytes": len(raw)}
-        require(item["identity"]["sha256"] == item["expected"]["sha256"],
+        require(item["identity"] == item["expected"],
                 "launch artifact bytes changed: " + name)
+        item["seals"] = verify_execution_seals(fd)
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None):
@@ -570,7 +616,7 @@ def run_guest(args):
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
 
-        # Copy first, then validate and execute only the retained private fd.
+        # Seal first, then validate and execute only the retained memfd bytes.
         executable = snapshot_qemu(args.qemu.resolve(), out)
         qemu_raw = fd_bytes(executable["fd"])
         qemu_source = args.qemu_source.resolve()
@@ -598,10 +644,16 @@ def run_guest(args):
         record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
                       launch_fds={name: item["fd"] for name, item in snapshots.items()},
-                      qemu_fd=executable["fd"],
-                      launch_binding=("QEMU executable and launch artifacts execute through "
-                                      "/proc/self/fd descriptors passed with pass_fds; "
-                                      "run-private copies retain the verified inodes"))
+                      launch_descriptors={name: item["descriptor"] for name, item in snapshots.items()},
+                      launch_seals={name: item["seals"] for name, item in snapshots.items()},
+                      qemu_fd=executable["fd"], qemu_descriptor=executable["descriptor"],
+                      qemu_seals=executable["seals"], pass_fds=list(inherited_fds),
+                      guard_path_role=("run-private regular files are used only for canonical guard "
+                                       "path/argument validation; actual execution bytes come from sealed memfds"),
+                      launch_binding=("QEMU executable, kernel, initramfs and DTBs are executed or read "
+                                      "through sealed memfd /proc/self/fd descriptors inherited with "
+                                      "pass_fds; F_SEAL_WRITE|F_SEAL_GROW|F_SEAL_SHRINK|F_SEAL_SEAL "
+                                      "reject same-inode mutation by the executing UID"))
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
