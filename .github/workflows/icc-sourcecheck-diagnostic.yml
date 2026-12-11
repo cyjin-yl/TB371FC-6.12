@@ -1,0 +1,39 @@
+name: Read fixed ICC source-check failure
+
+on:
+  push:
+    branches:
+      - 'codex/icc-sourcecheck-diagnostic-20261211-847964cc'
+    paths:
+      - '.github/workflows/icc-sourcecheck-diagnostic.yml'
+      - 'scripts/research/build/icc_sourcecheck_diagnostic.py'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-one-failed-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Compile only this read-only diagnostic script
+        run: python3 -B -m py_compile scripts/research/build/icc_sourcecheck_diagnostic.py
+      - name: Read command 47 and its original failed-source receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/build/icc_sourcecheck_diagnostic.py \
+            --output "$RUNNER_TEMP/icc-sourcecheck-diagnostic"
+      - name: Preserve exact selected original bytes and the diagnostic result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-icc-sourcecheck-readonly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/icc-sourcecheck-diagnostic/report/
+          if-no-files-found: warn
+          retention-days: 14
