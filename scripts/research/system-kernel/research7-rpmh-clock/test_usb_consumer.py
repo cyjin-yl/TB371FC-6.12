@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import struct
 import tempfile
 import unittest
@@ -480,6 +481,292 @@ class UsbReferenceContractTests(unittest.TestCase):
         (output / "initramfs.cpio.gz").write_bytes(gzip.compress(bad_archive, mtime=0))
         with self.assertRaises(ValueError):
             consumer.check_cpufreq_runtime_payloads(output, record, self.pin, usb_reference=True)
+
+
+
+class UsbSyntheticModelInputTests(unittest.TestCase):
+    """Ordinary files/FDs; fake guest boundaries do not qualify a device."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def configuration(self):
+        return consumer.usb_model_input_configuration(
+            True, consumer.CPUFREQ_PROFILE, usb_reference=True, ufs_reference=True)
+
+    def build_record(self):
+        return {"build_completed": True, "profile": consumer.CPUFREQ_PROFILE,
+                "ufs_reference_configuration": consumer.ufs_reference_configuration(True, consumer.CPUFREQ_PROFILE),
+                "usb_reference_configuration": consumer.usb_reference_configuration(True, consumer.CPUFREQ_PROFILE),
+                "usb_model_input_configuration": self.configuration(),
+                "usb_model_input": {"bytes": 256, "sha256": consumer.USB_MODEL_INPUT_SHA}}
+
+    def test_public_seed_identity_and_explicit_combined_scope(self):
+        raw = consumer.usb_model_input_bytes()
+        self.assertEqual(len(raw), 256)
+        self.assertEqual(consumer.sha(raw),
+                         "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c")
+        self.assertEqual(raw[0xac:0xb0], b"\x87\x69\xef\xbe")
+        config = self.configuration()
+        self.assertTrue(config["synthetic_input"])
+        self.assertFalse(config["physical_hardware_tested"])
+        self.assertFalse(config["ps5169_reset_image_measured"])
+        self.assertIsNone(consumer.usb_model_input_configuration(
+            False, consumer.PROFILE, usb_reference=False, ufs_reference=False))
+        for enabled, profile, usb, ufs in (
+                (1, consumer.CPUFREQ_PROFILE, True, True),
+                (True, consumer.PROFILE, True, True),
+                (True, consumer.CPUFREQ_PROFILE, False, True),
+                (True, consumer.CPUFREQ_PROFILE, True, False)):
+            with self.subTest(enabled=enabled, profile=profile, usb=usb, ufs=ufs), self.assertRaises(ValueError):
+                consumer.usb_model_input_configuration(
+                    enabled, profile, usb_reference=usb, ufs_reference=ufs)
+
+    def test_build_run_input_binding_rejects_missing_false_and_relabelled_values(self):
+        good = self.build_record()
+        options = dict(usb_reference=True, ufs_reference=True)
+        self.assertEqual(consumer.bind_usb_model_input_configuration(
+            True, consumer.CPUFREQ_PROFILE, good, **options), self.configuration())
+        self.assertIsNone(consumer.bind_usb_model_input_configuration(
+            False, consumer.CPUFREQ_PROFILE, {}, **options))
+        bad = []
+        for key in ("usb_model_input_configuration", "usb_model_input"):
+            changed = copy.deepcopy(good); changed.pop(key); bad.append(changed)
+        for key, value in (("physical_hardware_tested", 0), ("synthetic_input", 1),
+                           ("ps5169_revision", 0), ("public_fixture_commit", "0" * 40)):
+            changed = copy.deepcopy(good)
+            changed["usb_model_input_configuration"][key] = value; bad.append(changed)
+        changed = copy.deepcopy(good); changed["usb_model_input"]["bytes"] = 255; bad.append(changed)
+        changed = copy.deepcopy(good); changed["usb_model_input"]["sha256"] = "0" * 64; bad.append(changed)
+        for candidate in bad:
+            with self.subTest(candidate=candidate), self.assertRaises(ValueError):
+                consumer.bind_usb_model_input_configuration(
+                    True, consumer.CPUFREQ_PROFILE, candidate, **options)
+        with self.assertRaises(ValueError):
+            consumer.bind_usb_model_input_configuration(
+                False, consumer.CPUFREQ_PROFILE, good, **options)
+
+    def test_leaf_is_separate_and_snapshot_rejects_same_bytes_on_another_inode(self):
+        artifacts, out = self.root / "inputs", self.root / "run"
+        artifacts.mkdir(); out.mkdir()
+        ident = consumer.build_usb_model_input(artifacts)
+        self.assertEqual(set(path.name for path in artifacts.iterdir()), {consumer.USB_MODEL_INPUT_NAME})
+        snapshot = consumer.snapshot_usb_model_input(artifacts, out)
+        try:
+            record = {"guest_checks_completed": False, "error": "unrelated strict L3 rejection",
+                      "usb_model_input": ident, "usb_model_input_snapshot": ident}
+            self.assertTrue(consumer.retain_usb_model_input(record, snapshot, artifacts))
+            path = snapshot["path"]
+            path.unlink(); path.write_bytes(consumer.usb_model_input_bytes())
+            self.assertEqual(Path(consumer.descriptor_path(snapshot["fd"])).read_bytes(),
+                             consumer.usb_model_input_bytes())
+            self.assertFalse(consumer.retain_usb_model_input(record, snapshot, artifacts))
+            self.assertFalse(record["guest_checks_completed"])
+            self.assertEqual(record["error"], "unrelated strict L3 rejection")
+            self.assertIn("replaced", record["usb_model_input_retention"]["error"])
+        finally:
+            os.close(snapshot["fd"])
+
+    def test_input_file_rejects_wrong_bytes_size_and_symlink(self):
+        path = self.root / consumer.USB_MODEL_INPUT_NAME
+        raw = consumer.usb_model_input_bytes()
+        for bad in (raw[:-1], raw + b"\0", bytes(256), raw[:0xac] + b"\0" + raw[0xad:]):
+            path.write_bytes(bad)
+            with self.subTest(size=len(bad)), self.assertRaises(ValueError):
+                consumer.read_usb_model_input(path)
+        path.write_bytes(raw)
+        alias = self.root / "alias"; alias.symlink_to(path)
+        with self.assertRaises(OSError):
+            consumer.read_usb_model_input(alias)
+
+    def test_command_keeps_original_argv_and_exact_six_plus_one_descriptor_binding(self):
+        kwargs = dict(profile=consumer.CPUFREQ_PROFILE, pdc_trace=Path("/trace"),
+                      tsens_configuration=tsens.CONFIG, ufs_disk=Path("/owned/lun0.raw"),
+                      usb_reference=True)
+        old = consumer.command(Path("/qemu"), Path("/inputs"), **kwargs)
+        path = Path("/owned/usb-ps5169-handoff.bin")
+        new = consumer.command(Path("/qemu"), Path("/inputs"), usb_model_input=path, **kwargs)
+        self.assertEqual(new[:-6], old)
+        self.assertEqual(new[-6:], ["-global", "ps5169-reference.handoff-file=" + str(path),
+                                   "-global", "ps5169-reference.firmware-powered=on",
+                                   "-global", "dio4480-reference.firmware-powered=on"])
+        snapshot = {"path": path, "fd": 9}
+        bound = consumer.bind_usb_model_input_descriptor(new, snapshot)
+        self.assertEqual(bound[:-6], old)
+        self.assertEqual(bound[-5], "ps5169-reference.handoff-file=/proc/self/fd/9")
+        original = (3, 4, 5, 6, 7, 8)
+        self.assertEqual(consumer.usb_model_input_descriptors(original, 9), (*original, 9))
+        for prior, extra in ((original[:-1], 9), ((*original, 10), 9),
+                             ((3, 4, 5, 6, 7, 7), 9), (original, 8),
+                             (original, True), (original, 2), (list(original), 9)):
+            with self.subTest(prior=prior, extra=extra), self.assertRaises(ValueError):
+                consumer.usb_model_input_descriptors(prior, extra)
+        for argv in (old, new + new[-6:-4],
+                     [value.replace(str(path), "/other") for value in new]):
+            with self.assertRaises(ValueError):
+                consumer.bind_usb_model_input_descriptor(argv, snapshot)
+
+    def test_explicit_guard_selection_binds_actual_bytes_and_default_stays_old(self):
+        # Authored ELF/source/guard bytes exercise identity selection only.
+        # Neither guard fixture is imported and the git boundary is simulated.
+        source, qemu = self.root / "source", self.root / "qemu"
+        guard, board = source / "tb371fc/scripts/model_only.py", source / "hw/arm/lenovo-tb371fc.c"
+        guard.parent.mkdir(parents=True); board.parent.mkdir(parents=True)
+        old_raw, new_raw = b"old guard fixture", b"new guard fixture"
+        qemu.write_bytes(b"not executed"); board.write_bytes(b"board fixture")
+        contract = {"schema": consumer.QEMU_CONTRACT_SCHEMA, "repository": "cyjin-yl/qemu-tb371fc",
+                    "source_commit": "1" * 40, "source_tree": "2" * 40,
+                    "qemu_sha256": consumer.sha(qemu.read_bytes()), "qemu_bytes": qemu.stat().st_size,
+                    "board_sha256": consumer.sha(board.read_bytes()), "model_only_sha256": consumer.sha(new_raw)}
+        def git_revision(argv, **kwargs):
+            return SimpleNamespace(stdout=contract["source_tree" if argv[-1] == "HEAD^{tree}" else
+                                                   "source_commit"] + "\n")
+        with mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.sha(old_raw)), \
+             mock.patch.object(consumer, "USB_MODEL_INPUT_GUARD_SHA", consumer.sha(new_raw)), \
+             mock.patch.object(consumer, "QEMU_SHA", contract["qemu_sha256"]), \
+             mock.patch.object(consumer, "QEMU_BOARD_SHA", contract["board_sha256"]), \
+             mock.patch.object(consumer, "QEMU_SOURCE_COMMIT", contract["source_commit"]), \
+             mock.patch.object(consumer.subprocess, "run", side_effect=git_revision):
+            guard.write_bytes(new_raw)
+            selected = {"contract": consumer.validate_qemu_contract(contract)}
+            actual = consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
+            self.assertEqual(actual["model_only_guard"]["sha256"], consumer.sha(new_raw))
+            with self.assertRaisesRegex(ValueError, "canonical model-only"):
+                consumer.verify_qemu_identity(qemu, source, guard)
+            guard.write_bytes(old_raw)
+            self.assertEqual(consumer.verify_qemu_identity(qemu, source, guard)["model_only_guard"]["sha256"],
+                             consumer.sha(old_raw))
+            with self.assertRaisesRegex(ValueError, "canonical model-only"):
+                consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
+            with self.assertRaises(ValueError):
+                consumer.validate_qemu_contract(dict(contract, model_only_sha256="f" * 64))
+
+    def test_synthetic_mode_rejects_absent_or_old_guard_contract_before_launch(self):
+        old = existing.ConsumerAcceptanceTests()
+        contract = old._artifact_contract()
+        for selected in (None, contract):
+            with self.subTest(contract_present=selected is not None), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); artifacts = root / "inputs"; artifacts.mkdir()
+                (artifacts / "build.json").write_text(json.dumps(self.build_record()))
+                contract_path = root / "contract.json"
+                if selected is not None:
+                    contract_path.write_text(json.dumps(selected))
+                args = SimpleNamespace(
+                    output=root / "run", artifacts=artifacts, qemu=root / "not-executed",
+                    qemu_source=root / "source", timeout=600, diagnostics=False,
+                    usb_reference=True, ufs_reference=True, usb_synthetic_model_inputs=True,
+                    qemu_contract=contract_path if selected is not None else None,
+                    qemu_contract_sha256=consumer.sha(contract_path.read_bytes()) if selected is not None else None)
+                with mock.patch.object(consumer.subprocess, "run") as process, \
+                     self.assertRaisesRegex(ValueError, "explicit contract"):
+                    consumer.run_guest(args)
+                process.assert_not_called()
+                report = json.loads((args.output / "run.json").read_text())
+                self.assertNotIn("qemu_launch_attempted", report)
+                self.assertFalse(report["guest_checks_completed"])
+
+    def _run_synthetic_input_case(self, replace_snapshot):
+        # Real private input files and descriptor binding; source/DT/bundle and
+        # the guest subprocess are authored fixtures, never qualification.
+        bundle = self.root / "bundle"; bundle.mkdir()
+        manifest, pin = bundle_fixture(bundle)
+        plan = consumer.usb_module_plan(manifest)
+        raw = serial_fixture(plan, pin)
+        old = existing.ConsumerAcceptanceTests(); old.setUp()
+        self.addCleanup(old.doCleanups)
+        args = old._run_fixture(self.root, raw.decode())
+        args.usb_reference = args.ufs_reference = args.usb_synthetic_model_inputs = True
+        args.icc_bundle_sha256 = pin
+        args.qemu_contract = self.root / "contract.json"
+        args.qemu_contract_sha256 = "2" * 64
+        build = json.loads((args.artifacts / "build.json").read_text())
+        build.update(self.build_record(), tsens_reference_configuration=tsens.CONFIG,
+                     usb_dt_contract={"fixture": True})
+        build["usb_model_input"] = consumer.build_usb_model_input(args.artifacts)
+        (args.artifacts / "build.json").write_text(json.dumps(build))
+        source_bytes = b"ordinary source identity fixture\n"
+        for name in ("hw/misc/qcom-tsens24xx.c", "hw/misc/qcom-cpufreq-hw.c",
+                     "hw/misc/qcom-devfreq-fw.c", "hw/intc/qcom-pdc.c",
+                     "hw/misc/qcom-sm8250-llcc.c", "hw/misc/qcom-sm8250-llcc-data.inc",
+                     "hw/misc/qcom-spmi-adc5.c", "hw/misc/qcom-spmi-pmic-arb.c",
+                     "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events"):
+            path = args.qemu_source / name; path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(source_bytes)
+        events = []
+        original_guard = consumer.load_guard.return_value.validate_command
+        def guard_fixture(argv):
+            value = next(value for value in argv if value.startswith("ps5169-reference.handoff-file="))
+            path = Path(value.split("=", 1)[1])
+            self.assertFalse(str(path).startswith("/proc/"))
+            self.assertEqual(consumer.read_usb_model_input(path), build["usb_model_input"])
+            events.append("guard-original-file")
+            original_guard(argv)
+        original_run = consumer.subprocess.run.side_effect
+        def simulated(argv, stdout, **kwargs):
+            self.assertEqual(events, ["guard-original-file"])
+            events.append("spawn-bound")
+            path = next(value.split("=", 1)[1] for value in argv
+                        if value.startswith("ps5169-reference.handoff-file="))
+            self.assertTrue(path.startswith("/proc/self/fd/"))
+            fds = kwargs["pass_fds"]
+            self.assertEqual(len(fds), 7)
+            self.assertEqual(len(set(fds)), 7)
+            self.assertEqual(int(path.rsplit("/", 1)[1]), fds[-1])
+            self.assertEqual(Path(path).read_bytes(), consumer.usb_model_input_bytes())
+            if replace_snapshot:
+                named = args.output / "usb-model-input" / consumer.USB_MODEL_INPUT_NAME
+                named.unlink(); named.write_bytes(b"replacement")
+                self.assertEqual(Path(path).read_bytes(), consumer.usb_model_input_bytes())
+            (args.output / "pdc-mmio.log").write_bytes(b"qemu_system_shutdown_request reason=6\n")
+            return original_run(argv, stdout, **kwargs)
+        with contextlib.ExitStack() as stack:
+            for key in ("TSENS_MODEL_SOURCE_SHA", "CPUFREQ_MODEL_SOURCE_SHA", "CPUFREQ_L3_MODEL_SOURCE_SHA"):
+                stack.enter_context(mock.patch.object(consumer, key, consumer.sha(source_bytes)))
+            stack.enter_context(mock.patch.object(consumer, "read_qemu_contract", return_value={
+                "contract": {"model_only_sha256": consumer.USB_MODEL_INPUT_GUARD_SHA}}))
+            stack.enter_context(mock.patch.object(consumer, "check_dtb", return_value={
+                "tsens_reference": {"configuration": tsens.CONFIG}, "cpufreq_reference": {}}))
+            stack.enter_context(mock.patch.object(consumer, "check_usb_reference_dtb", return_value={"fixture": True}))
+            stack.enter_context(mock.patch.object(consumer, "check_cpufreq_runtime_payloads",
+                return_value=({"usb_module_plan": plan}, {"config": b"authored config fixture"})))
+            stack.enter_context(mock.patch.object(consumer, "check_ufs_kernel_config", return_value={"fixture": True}))
+            stack.enter_context(mock.patch.object(consumer, "verify_cpufreq_bundle_retained"))
+            stack.enter_context(mock.patch.object(consumer, "load_guard",
+                return_value=SimpleNamespace(validate_command=guard_fixture)))
+            stack.enter_context(mock.patch.object(consumer.subprocess, "run", side_effect=simulated))
+            stack.enter_context(mock.patch.object(consumer, "validate_profile_run",
+                side_effect=ValueError("fixture CPUFreq strict floor rejection")))
+            error = "USB model-input retention failed" if replace_snapshot else "strict floor"
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, error):
+                consumer.run_guest(args)
+        report = json.loads((args.output / "run.json").read_text())
+        launch = json.loads((args.output / "launch.json").read_text())
+        self.assertEqual(events, ["guard-original-file", "spawn-bound"])
+        self.assertFalse(report["guest_checks_completed"])
+        self.assertIn(error, report["error"])
+        self.assertEqual(set(report["launch_fds"]),
+                         {"Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"})
+        old_six = {report["qemu_fd"], report["ufs_fixture_fd"], *report["launch_fds"].values()}
+        self.assertEqual(len(old_six), 6)
+        self.assertNotIn(report["usb_model_input_fd"], old_six)
+        self.assertEqual(set(args.boundary_observations["pass_fds"]), old_six | {report["usb_model_input_fd"]})
+        for key in ("usb_model_input_configuration", "usb_model_input",
+                    "usb_model_input_snapshot", "usb_model_input_fd"):
+            self.assertEqual(launch[key], report[key])
+        self.assertNotIn("usb_model_input_retention", launch)
+        self.assertEqual(report["usb_model_input_retention"]["verified"], not replace_snapshot)
+        self.assertEqual(report["usb_reference"]["passed"], not replace_snapshot)
+        for fd in args.boundary_observations["pass_fds"]:
+            with self.assertRaises(OSError):
+                os.fstat(fd)
+
+    def test_real_owned_seventh_fd_retains_usb_without_promoting_strict_l3(self):
+        self._run_synthetic_input_case(False)
+
+    def test_changed_model_input_prevents_usb_completion_and_closes_all_fds(self):
+        self._run_synthetic_input_case(True)
 
 
 if __name__ == "__main__":
