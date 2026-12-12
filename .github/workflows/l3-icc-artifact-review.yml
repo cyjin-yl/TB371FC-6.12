@@ -1,8 +1,8 @@
-name: Fixed L3 ICC memory artifact input review
+name: Fixed ICC provider configuration artifact review
 
 on:
   push:
-    branches: [codex/l3-icc-memory-artifact-review-20261212-847964cc]
+    branches: [codex/icc-provider-config-review-20261212-847964cc]
     paths:
       - '.github/workflows/l3-icc-artifact-review.yml'
       - 'scripts/research/artifacts/l3_icc_artifact_review.py'
@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: l3-icc-memory-artifact-review-${{ github.ref }}
+  group: icc-provider-config-review-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -53,15 +53,15 @@ jobs:
           test "$(git -C qualified-consumer rev-parse HEAD)" = dd45c4b298212575b02ff32850c40eb6fdac307b
           test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = efe73c8a6680d232769ec4aed3cb9b98b1806583
           test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
-      - name: Download the fixed public ZIP and verify its input-only contract
+      - name: Review provider configuration from the fixed public ZIP
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 -B scripts/research/artifacts/l3_icc_artifact_review.py \
             --consumer-source "$GITHUB_WORKSPACE/qualified-consumer" \
-            --work "$RUNNER_TEMP/l3-icc-memory-input-private" \
-            --output "$RUNNER_TEMP/l3-icc-memory-input-review"
+            --work "$RUNNER_TEMP/icc-provider-config-private" \
+            --output "$RUNNER_TEMP/icc-provider-config-review"
       - name: Verify the source checkout remains unchanged
         if: always()
         run: |
@@ -75,7 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tb371fc-l3-icc-memory-input-review-${{ github.sha }}-${{ github.run_attempt }}
+          name: tb371fc-icc-provider-config-review-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
-          path: ${{ runner.temp }}/l3-icc-memory-input-review/review.json
+          path: ${{ runner.temp }}/icc-provider-config-review/review.json
