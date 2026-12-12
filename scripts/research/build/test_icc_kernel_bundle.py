@@ -3759,7 +3759,9 @@ class L3MemorySnapshotTests(unittest.TestCase):
                 source = root / "authored-source"
                 source.mkdir()
                 sources = self.source_inputs(source)
-                baseline = BundleContractTests().config() + self.configured()
+                fixture = BundleContractTests()
+                fixture.setUp()
+                baseline = fixture.config() + self.configured()
                 configured = baseline if good else baseline.replace(b"CONFIG_DEBUG_FS=y\n", b"")
                 producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
                 prior = {"target_inventory_sha256": "authored", "target_inventory": {}, "operations": []}
