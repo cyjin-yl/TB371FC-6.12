@@ -3160,6 +3160,35 @@ static void l3_memory_error(const char *stage, long rc)
 	(void)l3_memory_emit();
 }
 
+/* Snapshot-only OPEN retry; successful reads keep this one immutable open. */
+static long l3_memory_read_snapshot(const char *path, char *buf, usize cap)
+{
+	long fd = -11;
+	for (unsigned attempt = 0; attempt < 8U; attempt++) {
+		fd = open_path(path, O_RDONLY);
+		if (fd >= 0) break;
+		if (fd != -11 || attempt == 7U) return fd;
+		/* At most seven sleeps; neither open nor sleep has a per-call deadline. */
+		struct timespec pause = {0, 1000000};
+		long slept = S2(101, &pause, 0);
+		if (slept != 0) return slept < 0 ? slept : -22;
+	}
+	usize used = 0;
+	long result = -7;
+	for (unsigned calls = 0; calls < 256; calls++) {
+		char extra;
+		usize room = cap - 1 - used;
+		long n = S3(63, fd, room ? buf + used : &extra, room ? room : 1);
+		if (n == -4) continue;
+		if (n < 0) { result = n; break; }
+		if (!n) { buf[used] = 0; result = (long)used; break; }
+		if (!room || (usize)n > room) break;
+		used += (usize)n;
+	}
+	long closed = S1(57, fd);
+	return result >= 0 && closed < 0 ? closed : result;
+}
+
 static void extract_l3_memory_snapshot(void)
 {
 	static const char digits[] = "0123456789abcdef";
@@ -3168,9 +3197,9 @@ static void extract_l3_memory_snapshot(void)
 		l3_memory_error("mount", rc);
 		return;
 	}
-	/* One open, bounded reads through EOF, then one close, before any envelope. */
-	long bytes = adc5_read_all("/sys/kernel/debug/interconnect/tb371fc_l3_memory_snapshot",
-				  l3_memory_snapshot, sizeof(l3_memory_snapshot));
+	/* Bounded OPEN retries only; one successful open is read and closed before output. */
+	long bytes = l3_memory_read_snapshot("/sys/kernel/debug/interconnect/tb371fc_l3_memory_snapshot",
+					    l3_memory_snapshot, sizeof(l3_memory_snapshot));
 	if (bytes < 0) {
 		l3_memory_error("read_all", bytes);
 		return;

@@ -37,6 +37,29 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+OPEN_RETRY_START = "/* Snapshot-only OPEN retry; successful reads keep this one immutable open. */\n"
+OPEN_RETRY_END = "static void extract_l3_memory_snapshot(void)\n"
+OPEN_RETRY_BYTES = 997
+OPEN_RETRY_SHA256 = "3d2ec8af2f300eeec196a21379b7bb49b26ae6217505da8c6b64124771baa8f6"
+OPEN_RETRY_OLD_CALL = "\t/* One open, bounded reads through EOF, then one close, before any envelope. */\n\tlong bytes = adc5_read_all(\"/sys/kernel/debug/interconnect/tb371fc_l3_memory_snapshot\",\n\t\t\t\t  l3_memory_snapshot, sizeof(l3_memory_snapshot));"
+OPEN_RETRY_NEW_CALL = "\t/* Bounded OPEN retries only; one successful open is read and closed before output. */\n\tlong bytes = l3_memory_read_snapshot(\"/sys/kernel/debug/interconnect/tb371fc_l3_memory_snapshot\",\n\t\t\t\t\t    l3_memory_snapshot, sizeof(l3_memory_snapshot));"
+
+
+def source_without_open_retry(text):
+    """Undo only this exact opt-in helper and its one call for historical gates."""
+    if text.count(OPEN_RETRY_START) != 1 or text.count(OPEN_RETRY_END) != 1:
+        raise ValueError("snapshot OPEN retry boundary missing or duplicated")
+    first, end = text.index(OPEN_RETRY_START), text.index(OPEN_RETRY_END)
+    if end <= first:
+        raise ValueError("snapshot OPEN retry boundary reordered")
+    raw = text[first:end].encode("utf-8")
+    if len(raw) != OPEN_RETRY_BYTES or digest(raw) != OPEN_RETRY_SHA256:
+        raise ValueError("snapshot OPEN retry function differs")
+    if text.count(OPEN_RETRY_NEW_CALL) != 1 or OPEN_RETRY_OLD_CALL in text:
+        raise ValueError("snapshot OPEN retry call differs")
+    return (text[:first] + text[end:]).replace(OPEN_RETRY_NEW_CALL, OPEN_RETRY_OLD_CALL, 1)
+
+
 def snapshot(payload=b"", *, failed=0, records=None):
     count = payload.count(b"\n") if records is None else records
     return (b"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 committed_records=" +
@@ -70,7 +93,7 @@ def source_parts(text):
     census = block[census_start:-len(trailer)]
     if not census or "#endif" in census:
         raise ValueError("census is not the independent tail of the extraction block")
-    # The old host harness covers only the unchanged extractor. The AArch64
+    # The host harness covers the actual extractor, including its OPEN retry. The AArch64
     # method still compiles self.source, the complete actual candidate C.
     extractor_block = block[:census_start] + trailer
     original = text.replace(guard, "", 1).replace(block, "", 1).replace(EXTRACT_CALL, "", 1)
@@ -89,6 +112,7 @@ HARNESS_PREFIX = r"""#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <time.h>
 
 typedef unsigned char u8;
 typedef unsigned long usize;
@@ -101,7 +125,7 @@ static usize adc5_line_used;
 static const char *mode;
 static unsigned char source_bytes[78000], output_bytes[188224];
 static usize source_size, source_at, output_size;
-static unsigned mount_calls, open_calls, read_calls, close_calls, write_calls;
+static unsigned mount_calls, open_calls, read_calls, close_calls, write_calls, sleep_calls;
 static unsigned read_eintrs, write_eintrs, eof_reads, extra_reads, accepted_writes;
 static usize max_write;
 static int opened, closed, partial_returned, first_write_after_close;
@@ -126,12 +150,34 @@ static long test_syscall5(long number, long a, long b, long c, long d, long e)
 	}
 	if (number == 56) {
 		open_calls++;
-		CHECK(mount_calls == 1 && open_calls == 1 && !opened);
+		CHECK(mount_calls == 1 && open_calls <= 8 && !opened);
+		CHECK(read_calls == 0 && close_calls == 0 && write_calls == 0);
+		CHECK(sleep_calls + 1 == open_calls);
 		CHECK(a == AT_FDCWD && c == O_RDONLY && d == 0 && e == 0);
 		CHECK(!strcmp((const char *)b, "/sys/kernel/debug/interconnect/tb371fc_l3_memory_snapshot"));
-		if (!strcmp(mode, "open_error")) return -2;
+		if (!strcmp(mode, "open_eagain_exhausted") ||
+		    (!strcmp(mode, "open_eagain_seven") && open_calls <= 7) ||
+		    ((!strcmp(mode, "open_eagain_once") ||
+		      !strcmp(mode, "open_eagain_then_error") ||
+		      !strcmp(mode, "retry_read_eagain_partial")) && open_calls == 1) ||
+		    !strcmp(mode, "sleep_eintr") || !strcmp(mode, "sleep_error") ||
+		    !strcmp(mode, "sleep_positive")) return -11;
+		if (!strcmp(mode, "open_error") || !strcmp(mode, "open_eagain_then_error")) return -2;
+		if (!strcmp(mode, "open_eintr")) return -4;
 		opened = 1;
 		return 47;
+	}
+	if (number == 101) {
+		sleep_calls++;
+		CHECK(mount_calls == 1 && !opened && read_calls == 0 && close_calls == 0);
+		CHECK(write_calls == 0 && sleep_calls == open_calls && sleep_calls <= 7);
+		CHECK(b == 0 && c == 0 && d == 0 && e == 0);
+		const struct timespec *pause = (const struct timespec *)a;
+		CHECK(pause->tv_sec == 0 && pause->tv_nsec == 1000000);
+		if (!strcmp(mode, "sleep_eintr")) return -4;
+		if (!strcmp(mode, "sleep_error")) return -5;
+		if (!strcmp(mode, "sleep_positive")) return 1;
+		return 0;
 	}
 	if (number == 63) {
 		read_calls++;
@@ -142,10 +188,14 @@ static long test_syscall5(long number, long a, long b, long c, long d, long e)
 			return -4;
 		}
 		if (!strcmp(mode, "read_error")) return -5;
+		int partial_failure = !strcmp(mode, "read_eagain_partial") ||
+			!strcmp(mode, "retry_read_eagain_partial") ||
+			!strcmp(mode, "read_eagain_close_error");
+		if (partial_failure && read_calls > 1) return -11;
 		if (source_at == 73823 && c == 1) extra_reads++;
 		usize count = source_size - source_at;
 		if (count > (usize)c) count = (usize)c;
-		if (!strcmp(mode, "short_reads") && count > 97) count = 97;
+		if ((!strcmp(mode, "short_reads") || partial_failure) && count > 97) count = 97;
 		if (!count) { eof_reads++; return 0; }
 		memcpy((void *)b, source_bytes + source_at, count);
 		source_at += count;
@@ -155,7 +205,8 @@ static long test_syscall5(long number, long a, long b, long c, long d, long e)
 		close_calls++;
 		CHECK(opened && !closed && a == 47 && close_calls == 1);
 		closed = 1;
-		return !strcmp(mode, "close_error") ? -5 : 0;
+		if (!strcmp(mode, "close_eagain")) return -11;
+		return !strcmp(mode, "close_error") || !strcmp(mode, "read_eagain_close_error") ? -5 : 0;
 	}
 	if (number == 64) {
 		write_calls++;
@@ -182,6 +233,7 @@ static long test_syscall5(long number, long a, long b, long c, long d, long e)
 	die("unexpected syscall");
 }
 #define S1(n, a) test_syscall5(n, (long)(a), 0, 0, 0, 0)
+#define S2(n, a, b) test_syscall5(n, (long)(a), (long)(b), 0, 0, 0)
 #define S3(n, a, b, c) test_syscall5(n, (long)(a), (long)(b), (long)(c), 0, 0)
 #define S4(n, a, b, c, d) test_syscall5(n, (long)(a), (long)(b), (long)(c), (long)(d), 0)
 #define S5(n, a, b, c, d, e) test_syscall5(n, (long)(a), (long)(b), (long)(c), (long)(d), (long)(e))
@@ -208,10 +260,12 @@ int main(int argc, char **argv)
 	       "\"close_calls\":%u,\"write_calls\":%u,\"read_eintrs\":%u,"
 	       "\"write_eintrs\":%u,\"eof_reads\":%u,\"extra_reads\":%u,"
 	       "\"accepted_writes\":%u,\"max_write\":%lu,\"output_bytes\":%lu,"
-	       "\"first_write_after_close\":%d,\"partial_returned\":%d}\n",
+	       "\"first_write_after_close\":%d,\"partial_returned\":%d,"
+	       "\"sleep_calls\":%u,\"source_at\":%lu}\n",
 	       mount_calls, open_calls, read_calls, close_calls, write_calls,
 	       read_eintrs, write_eintrs, eof_reads, extra_reads, accepted_writes,
-	       max_write, output_size, first_write_after_close, partial_returned);
+	       max_write, output_size, first_write_after_close, partial_returned,
+	       sleep_calls, source_at);
 	return 0;
 }
 """
@@ -233,7 +287,7 @@ class MemoryTransportTests(unittest.TestCase):
         if compiler is None:
             raise AssertionError("host C compiler is required, not an optional test")
         functions = ("protocol_record_write", "open_path", "adc5_append", "adc5_unsigned",
-                     "adc5_field", "adc5_integer", "adc5_signed", "adc5_read_all")
+                     "adc5_field", "adc5_integer", "adc5_signed")
         actual = "".join(real_function(cls.source, name) for name in functions)
         harness = HARNESS_PREFIX + actual + cls.block + HARNESS_SUFFIX
         cpath = cls.root / "actual-functions.c"
@@ -570,6 +624,77 @@ class MemoryTransportTests(unittest.TestCase):
                                         capture_output=True, text=True, timeout=30)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("L3 memory extraction", result.stderr)
+
+    def test_real_c_open_eagain_retry_uses_one_successful_immutable_open(self):
+        restored = source_without_open_retry(self.source)
+        self.assertEqual((len(restored.encode("utf-8")), digest(restored.encode("utf-8"))),
+                         (154686, "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342"))
+        self.assertEqual(real_function(self.source, "adc5_read_all"),
+                         real_function(restored, "adc5_read_all"))
+        for damaged in (self.source.replace(OPEN_RETRY_START, "", 1),
+                        self.source.replace(OPEN_RETRY_START, OPEN_RETRY_START * 2, 1),
+                        self.source.replace("attempt < 8U", "attempt < 9U", 1),
+                        self.source.replace(OPEN_RETRY_NEW_CALL, OPEN_RETRY_OLD_CALL, 1)):
+            with self.subTest(source=digest(damaged.encode("utf-8"))):
+                with self.assertRaises(ValueError):
+                    source_without_open_retry(damaged)
+        raw = snapshot(opaque_payload(900, 4))
+        for mode, opens, sleeps in (("open_eagain_once", 2, 1), ("open_eagain_seven", 8, 7)):
+            with self.subTest(mode=mode):
+                wire, stats, report = self.decoded(raw, mode)
+                self.assertEqual((stats["mount_calls"], stats["open_calls"], stats["sleep_calls"],
+                                  stats["read_calls"], stats["close_calls"], stats["eof_reads"]),
+                                 (1, opens, sleeps, 2, 1, 1))
+                self.assertEqual(stats["source_at"], len(raw))
+                self.assertEqual(stats["first_write_after_close"], 1)
+                self.assertEqual(stats["accepted_writes"], report["records"])
+                self.assertTrue(wire.startswith(transport.MARKER + b" record=begin "))
+                self.assertEqual(wire.count(transport.MARKER + b" record=end "), 1)
+
+    def test_real_c_open_retry_exhaustion_and_other_errors_stop_without_reads(self):
+        raw = snapshot(opaque_payload(900, 4))
+        for mode, rc, opens, sleeps in (
+                ("open_eagain_exhausted", -11, 8, 7),
+                ("open_error", -2, 1, 0),
+                ("open_eintr", -4, 1, 0),
+                ("open_eagain_then_error", -2, 2, 1),
+                ("sleep_eintr", -4, 1, 1),
+                ("sleep_error", -5, 1, 1),
+                ("sleep_positive", -22, 1, 1)):
+            with self.subTest(mode=mode):
+                wire, stats = self.run_c(raw, mode)
+                self.assertEqual((stats["mount_calls"], stats["open_calls"], stats["sleep_calls"],
+                                  stats["read_calls"], stats["close_calls"], stats["source_at"]),
+                                 (1, opens, sleeps, 0, 0, 0))
+                self.assertEqual((stats["write_calls"], stats["accepted_writes"]), (1, 1))
+                self.assertEqual(wire, transport.MARKER + b" record=error stage=read_all rc=" +
+                                 str(rc).encode("ascii") + b"\n")
+                with self.assertRaises(transport.TransportError) as caught:
+                    transport.decode_transport(wire)
+                self.assertEqual(caught.exception.details["code"], "extractor-reported-error")
+                self.assertEqual((caught.exception.details["stage"], caught.exception.details["rc"]),
+                                 ("read_all", rc))
+
+    def test_real_c_read_and_close_eagain_never_reopen_or_replay_partial_bytes(self):
+        raw = snapshot(opaque_payload(900, 4))
+        for mode, opens, sleeps, eof, consumed in (
+                ("read_eagain_partial", 1, 0, 0, 97),
+                ("retry_read_eagain_partial", 2, 1, 0, 97),
+                ("close_eagain", 1, 0, 1, len(raw)),
+                ("read_eagain_close_error", 1, 0, 0, 97)):
+            with self.subTest(mode=mode):
+                wire, stats = self.run_c(raw, mode)
+                self.assertEqual((stats["open_calls"], stats["sleep_calls"], stats["read_calls"],
+                                  stats["close_calls"], stats["eof_reads"], stats["source_at"]),
+                                 (opens, sleeps, 2, 1, eof, consumed))
+                self.assertEqual(stats["first_write_after_close"], 1)
+                self.assertEqual((stats["write_calls"], stats["accepted_writes"]), (1, 1))
+                self.assertEqual(wire,
+                                 transport.MARKER + b" record=error stage=read_all rc=-11\n")
+                with self.assertRaises(transport.TransportError) as caught:
+                    transport.decode_transport(wire)
+                self.assertEqual((caught.exception.details["stage"], caught.exception.details["rc"]),
+                                 ("read_all", -11))
 
 
 if __name__ == "__main__":
