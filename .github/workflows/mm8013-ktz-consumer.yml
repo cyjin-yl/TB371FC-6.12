@@ -55,6 +55,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_msm_bundle.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_msm_bundle.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
