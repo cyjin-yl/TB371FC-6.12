@@ -13,12 +13,14 @@ import lzma
 import os
 from pathlib import Path, PurePosixPath
 import re
+import selectors
 import shutil
 import stat
 import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 REPO = Path(__file__).resolve().parents[3]
@@ -1415,6 +1417,449 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       "guest_executed": False}))
 
 
+
+MSM_ROOT = "kernel/drivers/gpu/drm/msm/msm.ko"
+MSM_REPORT = "diagnostics/msm-installed-diagnostic.json"
+MSM_FIELDS = ("name", "vermagic", "depends", "sig_id", "sig_hashalgo", "signer", "sig_key")
+MSM_LIMITS = {
+    "nodes": 64, "depth": 32, "edges": 512, "path_bytes": 512,
+    "dep_bytes": 16 * 1024 * 1024, "dep_rows": 32768, "dep_line_bytes": 16384,
+    "module_bytes": 64 * 1024 * 1024, "module_read_bytes": 256 * 1024 * 1024,
+    "field_bytes": 4096, "node_metadata_bytes": 16384,
+    "stderr_bytes": 4096, "commands": 513, "command_seconds": 10,
+    "seconds": 240, "report_bytes": 256 * 1024,
+}
+
+
+def msm_deadline(deadline):
+    require(time.monotonic() < deadline, "msm.time_limit")
+
+
+def msm_parent(root, relative):
+    """Open every directory component without following symlinks."""
+    root = Path(root)
+    require(root.is_absolute() and str(root) == os.path.normpath(str(root)),
+            "msm.root_path")
+    safe_relative(relative)
+    require(len(relative.encode()) <= MSM_LIMITS["path_bytes"], "msm.path_limit")
+    parts = root.parts[1:] + PurePosixPath(relative).parts
+    require(len(parts) <= 64, "msm.path_depth")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW
+    fd = os.open("/", flags)
+    tokens = []
+    try:
+        for part in parts[:-1]:
+            next_fd = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+            status = os.fstat(fd)
+            tokens.append((status.st_dev, status.st_ino, status.st_mode))
+        return fd, parts[-1], tuple(tokens)
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def msm_read(root, relative, maximum, deadline, charge=None):
+    """Return bytes, public identity and a private retention token from one fd."""
+    msm_deadline(deadline)
+    parent, leaf, directories = msm_parent(root, relative)
+    fd = None
+    stamp = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns,
+                       s.st_ctime_ns, s.st_mode)
+    try:
+        fd = os.open(leaf, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,
+                "msm.file_bound")
+        chunks, total = [], 0
+        while total < before.st_size:
+            msm_deadline(deadline)
+            chunk = os.read(fd, min(1024 * 1024, before.st_size - total))
+            if not chunk:
+                break
+            if charge is not None:
+                charge(len(chunk))
+            chunks.append(chunk)
+            total += len(chunk)
+        after = os.fstat(fd)
+        named = os.stat(leaf, dir_fd=parent, follow_symlinks=False)
+        require(stamp(before) == stamp(after) == stamp(named) and total == before.st_size,
+                "msm.file_changed")
+        data = b"".join(chunks)
+        return data, {"bytes": total, "sha256": digest(data),
+                      "mode": format(stat.S_IMODE(before.st_mode), "04o")}, (
+                          directories, stamp(before))
+    finally:
+        if fd is not None:
+            os.close(fd)
+        os.close(parent)
+
+
+def msm_private_key_absent(root):
+    parent, leaf, _ = msm_parent(root, "out/certs/signing_key.pem")
+    try:
+        try:
+            os.stat(leaf, dir_fd=parent, follow_symlinks=False)
+        except FileNotFoundError:
+            return
+        raise ContractError("msm.private_key_present")
+    finally:
+        os.close(parent)
+
+
+def msm_module_path(value):
+    safe_relative(value)
+    require(len(value.encode()) <= MSM_LIMITS["path_bytes"]
+            and re.fullmatch(r"kernel/(?:[A-Za-z0-9_.+-]+/)*[A-Za-z0-9_+-]+\.ko", value),
+            "msm.module_path")
+    return value
+
+
+def msm_dep_index(data):
+    require(len(data) <= MSM_LIMITS["dep_bytes"] and data.endswith(b"\n"), "msm.dep_bound")
+    index, names = {}, {}
+    for number, raw in enumerate(io.BytesIO(data), 1):
+        require(number <= MSM_LIMITS["dep_rows"] and len(raw) <= MSM_LIMITS["dep_line_bytes"],
+                "msm.dep_bound")
+        line = raw.decode("utf-8").rstrip("\n")
+        require("\r" not in line and line.count(":") == 1, "msm.dep_format")
+        path, tail = line.split(":")
+        msm_module_path(path)
+        require(path not in index, "msm.dep_duplicate")
+        dependencies = tail.split()
+        require(len(dependencies) == len(set(dependencies)), "msm.dep_duplicate")
+        for item in dependencies:
+            msm_module_path(item)
+        index[path] = dependencies
+        name = normalized_module(PurePosixPath(path).name[:-3])
+        names.setdefault(name, []).append(path)
+    require(MSM_ROOT in index, "msm.root_missing")
+    return index, names
+
+
+def msm_graph_order(graph):
+    visiting, finished, order = set(), set(), []
+    def visit(path, depth):
+        require(depth <= MSM_LIMITS["depth"], "msm.depth_limit")
+        require(path not in visiting, "msm.dependency_cycle")
+        if path in finished:
+            return
+        require(path in graph, "msm.dependency_missing")
+        visiting.add(path)
+        for dependency in graph[path]:
+            visit(dependency, depth + 1)
+        visiting.remove(path)
+        finished.add(path)
+        order.append(path)
+    visit(MSM_ROOT, 1)
+    return order
+
+
+def msm_command(argv, env, deadline, state, kind, stdout_limit):
+    """Only fixed modinfo/OpenSSL calls; drain both pipes within byte/time bounds."""
+    msm_deadline(deadline)
+    require(state["count"] < MSM_LIMITS["commands"], "msm.command_limit")
+    state["count"] += 1
+    stop = min(deadline, time.monotonic() + MSM_LIMITS["command_seconds"])
+    state["last"] = {"kind": kind, "exit_code": None, "started": False}
+    child = subprocess.Popen([str(x) for x in argv], env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+    buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    limits = {"stdout": stdout_limit, "stderr": MSM_LIMITS["stderr_bytes"]}
+    selector = selectors.DefaultSelector()
+    outputs_complete = False
+    try:
+        for name in buffers:
+            pipe = getattr(child, name)
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, name)
+        while selector.get_map():
+            require(time.monotonic() < stop, "msm.command_timeout")
+            for key, _ in selector.select(min(0.1, max(0.0, stop - time.monotonic()))):
+                name = key.data
+                try:
+                    chunk = os.read(key.fileobj.fileno(), 4096)
+                except BlockingIOError:
+                    continue
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                require(len(buffers[name]) + len(chunk) <= limits[name], "msm.command_output")
+                buffers[name].extend(chunk)
+        outputs_complete = True
+        child.wait(timeout=max(0.001, stop - time.monotonic()))
+        require(time.monotonic() < stop, "msm.command_timeout")
+        require(child.returncode == 0, "msm.command_failed")
+        return bytes(buffers["stdout"])
+    except subprocess.TimeoutExpired:
+        raise ContractError("msm.command_timeout") from None
+    finally:
+        if child.poll() is None:
+            child.kill()
+        child.wait()
+        selector.close()
+        child.stdout.close()
+        child.stderr.close()
+        state["last"] = {"kind": kind, "exit_code": child.returncode,
+                         "started": True, "outputs_complete": outputs_complete,
+                         **{name: {"bytes": len(data), "sha256": digest(data)}
+                            for name, data in buffers.items()}}
+
+
+def msm_publish_report(root, report):
+    data = json_bytes(report)
+    if len(data) > MSM_LIMITS["report_bytes"]:
+        report = {"schema": "tb371fc-msm-installed-diagnostic-v1",
+                  "diagnostic_complete": False, "error": {"code": "msm.report_limit"},
+                  "root": MSM_ROOT, "limits": dict(MSM_LIMITS),
+                  "discarded_report": {"bytes": len(data), "sha256": digest(data)},
+                  "public_cohort_modified": False, "native_probe_executed": False,
+                  "physical_hardware_tested": False}
+        data = json_bytes(report)
+    require(len(data) <= MSM_LIMITS["report_bytes"], "msm.report_limit")
+    parent, leaf, _ = msm_parent(root, MSM_REPORT)
+    fd = None
+    try:
+        fd = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC
+                     | os.O_NOFOLLOW, 0o644, dir_fd=parent)
+        view = memoryview(data)
+        while view:
+            count = os.write(fd, view)
+            require(count > 0, "msm.report_write")
+            view = view[count:]
+        os.fsync(fd)
+    finally:
+        if fd is not None:
+            os.close(fd)
+        os.close(parent)
+    print("ICC_MSM_INSTALLED_DIAGNOSTIC_V1 " + json.dumps({
+        "diagnostic_complete": report["diagnostic_complete"],
+        "root": MSM_ROOT, "nodes": len(report.get("modules", [])),
+        "report": {"bytes": len(data), "sha256": digest(data)},
+        "error": report.get("error"), "native_probe_executed": False,
+    }, sort_keys=True, separators=(",", ":")), flush=True)
+    return 0 if report["diagnostic_complete"] else 1
+
+
+def inspect_msm_installed(output):
+    """Inspect one existing installation, without changing its sealed bundle."""
+    output = Path(output)
+    deadline = time.monotonic() + MSM_LIMITS["seconds"]
+    report = {"schema": "tb371fc-msm-installed-diagnostic-v1",
+              "diagnostic_complete": False, "root": MSM_ROOT, "limits": dict(MSM_LIMITS),
+              "modules": [], "modinfo_graph": {}, "depmod_graph": {},
+              "public_cohort_modified": False, "native_probe_executed": False,
+              "physical_hardware_tested": False}
+    snapshots, tool_snapshots = {}, {}
+    commands = {"count": 0}
+    module_read_bytes = 0
+    stage, current = "admission", None
+    private_directory = None
+
+    def read(relative, maximum, module=False):
+        nonlocal module_read_bytes
+        def charge(count):
+            nonlocal module_read_bytes
+            module_read_bytes += count
+            require(module_read_bytes <= MSM_LIMITS["module_read_bytes"], "msm.module_read_limit")
+        remaining = MSM_LIMITS["module_read_bytes"] - module_read_bytes
+        require(not module or remaining > 0, "msm.module_read_limit")
+        data, ident, token = msm_read(output, relative,
+                                     min(maximum, remaining) if module else maximum,
+                                     deadline, charge if module else None)
+        if relative in snapshots:
+            require(snapshots[relative] == (ident, token, maximum, module), "msm.retention")
+        else:
+            snapshots[relative] = (ident, token, maximum, module)
+        return data, ident
+
+    try:
+        producer = source_identity()
+        require(not producer["tracked_status"], "msm.source_changed")
+        recipe = load_recipe()
+        encoded, bundle_identity = read("public/bundle.json", 1024 * 1024)
+        receipt, receipt_identity = read("diagnostics/build-receipt.json", 1024 * 1024)
+        require(encoded == receipt, "msm.receipt_mismatch")
+        record = json.loads(encoded)
+        require(record["schema"] == "tb371fc-icc-kernel-bundle-v1"
+                and record["qualified_bundle"] is True and record["private_key_removed"] is True
+                and record["producer"] == producer
+                and record["key_policy"] == {"new_default_kbuild_key": True,
+                    "public_certificate_in_Image_once": True, "private_key_uploaded": False},
+                "msm.build_binding")
+        release = record["kernel_release"]
+        require(release == recipe["config"]["new_release"], "msm.release")
+        names = module_filenames(recipe, record.get("module_profile"))
+        require([row["filename"] for row in record["modules"]] == names, "msm.cohort")
+        public = record["public_files"]
+        require(set(public) == {"Image", "config", "signing-certificate.der", "Module.symvers",
+                                "modules.builtin", "modules.order"} |
+                {"modules/" + name for name in names}, "msm.public_whitelist")
+        report["binding"] = {"producer_commit": producer["commit"],
+                             "producer_tree": producer["tree"], "bundle": bundle_identity,
+                             "build_receipt": receipt_identity, "kernel_release": release,
+                             "module_profile": record.get("module_profile"),
+                             "public_module_count": len(names)}
+        bound_public = {}
+        for name, maximum in (("signing-certificate.der", 65536), ("config", 1024 * 1024),
+                              ("Image", 512 * 1024 * 1024)):
+            data, ident = read("public/" + name, maximum)
+            require(ident == public[name], "msm.public_identity")
+            report["binding"][name] = ident
+            if name != "Image":
+                bound_public[name] = data
+            else:
+                require(data.count(bound_public["signing-certificate.der"]) == 1,
+                        "msm.certificate_image")
+        certificate, original_cert = read("out/certs/signing_key.x509", 65536)
+        require(original_cert == record["generated_certificate"]
+                and certificate == bound_public["signing-certificate.der"], "msm.certificate")
+        msm_private_key_absent(output)
+        config = parse_config(bound_public["config"])
+        report["configuration"] = {key: {"present": key in config, "value": config.get(key)}
+            for key in ("CONFIG_DRM", "CONFIG_DRM_MSM", "CONFIG_DRM_MSM_MDSS", "CONFIG_DRM_MSM_DPU")}
+        installed = "installed/lib/modules/" + release + "/"
+        dep_data, dep_identity = read(installed + "modules.dep", MSM_LIMITS["dep_bytes"])
+        require(dep_identity == record["dependency_closure"]["modules_dep"], "msm.dep_identity")
+        report["modules_dep"] = dep_identity
+        index, name_index = msm_dep_index(dep_data)
+        report["installed_dep_rows"] = len(index)
+        stage = "tool_binding"
+        tools = {}
+        report["tools"] = {}
+        for name in ("modinfo", "openssl"):
+            prior = record["toolchain"]["tools"]["host_" + name]
+            original = Path(prior["path"])
+            resolved = original.resolve(strict=True)
+            data, ident, token = msm_read(Path("/"), str(resolved).lstrip("/"),
+                                         32 * 1024 * 1024, deadline)
+            require(ident == {key: prior[key] for key in ("bytes", "sha256", "mode")},
+                    "msm.tool_identity")
+            require(os.access(resolved, os.X_OK), "msm.tool_not_executable")
+            tools[name] = resolved
+            tool_snapshots[name] = (original, resolved, ident, token)
+            report["tools"][name] = ident
+        environment = clean_environment(recipe)
+        stage = "module_closure"
+        with tempfile.TemporaryDirectory(prefix="icc-msm-private-", dir=output) as private:
+            private = Path(private)
+            private_directory = private
+            cert_der, cert_pem = private / "certificate.der", private / "certificate.pem"
+            cert_der.write_bytes(certificate)
+            msm_command([tools["openssl"], "x509", "-inform", "DER", "-in", cert_der,
+                         "-out", cert_pem], environment, deadline, commands, "certificate-pem", 0)
+            queue, visited = [MSM_ROOT], set()
+            public_rows = {row["installed_path"]: row for row in record["modules"]}
+            while queue:
+                msm_deadline(deadline)
+                current = queue.pop(0)
+                if current in visited:
+                    continue
+                require(len(visited) < MSM_LIMITS["nodes"], "msm.node_limit")
+                require(current in index, "msm.dependency_missing")
+                visited.add(current)
+                try:
+                    data, ident = read(installed + current, MSM_LIMITS["module_bytes"], module=True)
+                except FileNotFoundError:
+                    raise ContractError("msm.root_missing" if current == MSM_ROOT
+                                        else "msm.dependency_missing") from None
+                payload, signature = module_signature(data)
+                require_arm64_module(payload)
+                filename = PurePosixPath(current).name
+                with tempfile.TemporaryDirectory(prefix="node-", dir=private) as node:
+                    node = Path(node)
+                    module, unsigned, signed = node / filename, node / "payload", node / "signature.der"
+                    module.write_bytes(data)
+                    unsigned.write_bytes(payload)
+                    signed.write_bytes(signature)
+                    info, info_identities, info_bytes = {}, {}, 0
+                    for field in MSM_FIELDS:
+                        value = msm_command([tools["modinfo"], "-F", field, module], environment,
+                                            deadline, commands, "modinfo-" + field,
+                                            MSM_LIMITS["field_bytes"])
+                        info_bytes += len(value)
+                        require(info_bytes <= MSM_LIMITS["node_metadata_bytes"], "msm.metadata_limit")
+                        info_identities[field] = {"bytes": len(value), "sha256": digest(value)}
+                        info[field] = value.decode("utf-8").strip()
+                        require(all(ord(char) >= 32 for char in info[field]), "msm.metadata_format")
+                    require(info["name"] == normalized_module(filename[:-3]), "msm.module_name")
+                    require(info["vermagic"] == release + " SMP preempt mod_unload aarch64",
+                            "msm.vermagic")
+                    require(info["sig_id"] == "PKCS#7" and info["sig_hashalgo"] == "sha512"
+                            and info["signer"] and info["sig_key"], "msm.signature_metadata")
+                    depends = info["depends"].split(",") if info["depends"] else []
+                    require(len(depends) == len(set(depends)), "msm.dependency_duplicate")
+                    actual_paths = []
+                    for name in depends:
+                        require(re.fullmatch(r"[A-Za-z0-9_+-]{1,128}", name), "msm.dependency_name")
+                        candidates = name_index.get(normalized_module(name), [])
+                        require(len(candidates) == 1, "msm.dependency_name_ambiguous_or_missing")
+                        actual_paths.append(candidates[0])
+                    require(len(actual_paths) == len(set(actual_paths)), "msm.dependency_duplicate")
+                    msm_command([tools["openssl"], "cms", "-verify", "-binary", "-inform", "DER",
+                                 "-in", signed, "-content", unsigned, "-certfile", cert_pem,
+                                 "-nointern", "-noverify", "-out", "/dev/null"],
+                                environment, deadline, commands, "cms-verify", 0)
+                if current in public_rows:
+                    require(ident == public_rows[current]["installed_identity"],
+                            "msm.selected_module_changed")
+                require(sum(map(len, report["modinfo_graph"].values())) +
+                        sum(map(len, report["depmod_graph"].values())) +
+                        len(actual_paths) + len(index[current]) <= MSM_LIMITS["edges"],
+                        "msm.edge_limit")
+                report["modinfo_graph"][current] = actual_paths
+                report["depmod_graph"][current] = index[current]
+                report["modules"].append({
+                    "filename": filename, "name": info["name"], "installed_path": current,
+                    "identity": ident, "depends": depends, "vermagic": info["vermagic"],
+                    "metadata_fields": info_identities,
+                    "signature": {"sig_id": info["sig_id"], "hash": info["sig_hashalgo"],
+                        "signer": info["signer"], "key_id": info["sig_key"],
+                        "detached_bytes": len(signature), "detached_sha256": digest(signature),
+                        "verified_with_exact_generated_certificate": True},
+                    "already_in_public_cohort": current in public_rows})
+                queue.extend(index[current])
+                queue.extend(actual_paths)
+            info_order = msm_graph_order(report["modinfo_graph"])
+            dep_order = msm_graph_order(report["depmod_graph"])
+            require(set(info_order) == set(dep_order), "msm.closure_set_mismatch")
+            check_dependency_closure(report["modules"], dep_data.decode("utf-8"))
+            report["modinfo_reachable"] = sorted(info_order)
+            report["depmod_reachable"] = sorted(dep_order)
+            report["load_order"] = info_order
+            report["closure_sets_equal"] = True
+            report["direct_edges_required_equal"] = False
+            stage, current = "retention", None
+            for relative, (_, _, maximum, is_module) in list(snapshots.items()):
+                read(relative, maximum, module=is_module)
+            for name, (original, resolved, ident, token) in tool_snapshots.items():
+                require(original.resolve(strict=True) == resolved, "msm.tool_changed")
+                _, actual, actual_token = msm_read(
+                    Path("/"), str(resolved).lstrip("/"), 32 * 1024 * 1024, deadline)
+                require((actual, actual_token) == (ident, token), "msm.tool_changed")
+            require(source_identity() == producer, "msm.source_changed")
+            msm_private_key_absent(output)
+            msm_deadline(deadline)
+        msm_deadline(deadline)
+        report["diagnostic_complete"] = True
+    except (ContractError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        message = str(error)
+        code = message if re.fullmatch(r"msm\.[a-z_]+", message) else "msm.validation_failed"
+        report["error"] = {"stage": stage, "code": code, "type": type(error).__name__,
+                           "module": current}
+    report["temporary_materials_removed"] = (
+        private_directory is None or not os.path.lexists(private_directory))
+    if not report["temporary_materials_removed"]:
+        report["diagnostic_complete"] = False
+        report.setdefault("error", {"stage": "cleanup", "code": "msm.temporary_cleanup"})
+    report["module_read_bytes"] = module_read_bytes
+    report["command_count"] = commands["count"]
+    if "error" in report and "last" in commands:
+        report["last_command"] = commands["last"]
+    return msm_publish_report(output, report)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -1432,7 +1877,11 @@ def main(argv=None):
                                  help="Select the fixed USB21 module profile; default is the historical 15")
             profiles.add_argument("--qce-hash-modules", action="store_true",
                                   help="Select USB21 plus signed qcrypto, hash-only QCE and built-in AF_ALG")
+    inspect = sub.add_parser("inspect-msm-installed", help="Inspect only the existing signed msm closure")
+    inspect.add_argument("--build-output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.mode == "inspect-msm-installed":
+        return inspect_msm_installed(args.build_output)
     recipe = load_recipe()
     archive = args.kernel_archive.resolve(strict=True)
     output = args.output.resolve()

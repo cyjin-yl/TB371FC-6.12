@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -1891,6 +1892,372 @@ int main(void)
                 bundle.main(argv + ["--usb-modules"])
             self.assertEqual(stop.exception.code, 2)
             build.assert_not_called()
+
+
+
+class MsmInstalledDiagnosticTests(unittest.TestCase):
+    """Authored installed-file fixtures; mocked CMS is control flow, not crypto proof."""
+
+    ROOT = "kernel/drivers/gpu/drm/msm/msm.ko"
+    HELPER = "kernel/drivers/gpu/drm/helper-part.ko"
+    DRM = "kernel/drivers/gpu/drm/drm.ko"
+
+    @staticmethod
+    def signed_fixture(name):
+        payload = bytearray(b"\x7fELF\x02\x01" + b"\0" * 58)
+        struct.pack_into("<HH", payload, 16, 1, 183)
+        payload.extend(b"NOT_PUBLIC_MODULE_BYTES:" + name.encode())
+        signature = b"AUTHORED_PKCS7_FIXTURE"
+        trailer = bytes((0, 0, 2, 0, 0, 0, 0, 0)) + struct.pack(">I", len(signature))
+        return bytes(payload) + signature + trailer + bundle.SIG_MAGIC
+
+    def fixture(self, root, profile=bundle.QCE_HASH_MODULE_PROFILE):
+        root = root.resolve()
+        recipe = bundle.load_recipe()
+        release = recipe["config"]["new_release"]
+        installed = root / "installed/lib/modules" / release
+        installed.mkdir(parents=True)
+        (root / "diagnostics").mkdir()
+        (root / "out/certs").mkdir(parents=True)
+        public = root / "public"
+        public.mkdir()
+        (public / "modules").mkdir()
+        certificate = b"AUTHORED_CERTIFICATE_" + b"C" * 300
+        (root / "out/certs/signing_key.x509").write_bytes(certificate)
+        (root / "out/certs/signing_key.x509").chmod(0o600)
+        config = (b"CONFIG_DRM=m\nCONFIG_DRM_MSM=m\nCONFIG_DRM_MSM_MDSS=y\n"
+                  b"CONFIG_DRM_MSM_DPU=y\n")
+        for name, data in {"Image": b"authored-image:" + certificate + b":end",
+                           "config": config, "signing-certificate.der": certificate,
+                           "Module.symvers": b"authored symbols\n",
+                           "modules.builtin": b"kernel/authored-builtin.ko\n",
+                           "modules.order": b"authored order\n"}.items():
+            (public / name).write_bytes(data)
+            (public / name).chmod(0o644)
+        paths = (self.ROOT, self.HELPER, self.DRM)
+        depends = {"msm.ko": "helper-part", "helper-part.ko": "drm", "drm.ko": ""}
+        info = {}
+        for relative in paths:
+            path = installed / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.signed_fixture(path.name))
+            info[path.name] = {"name": path.stem.replace("-", "_"),
+                "vermagic": release + " SMP preempt mod_unload aarch64",
+                "depends": depends[path.name], "sig_id": "PKCS#7", "sig_hashalgo": "sha512",
+                "signer": "Authored control flow", "sig_key": "AA:BB"}
+        (installed / "modules.dep").write_text(
+            self.ROOT + ": " + self.HELPER + " " + self.DRM + "\n" +
+            self.HELPER + ": " + self.DRM + "\n" + self.DRM + ":\n" +
+            "kernel/unrelated/not-read.ko: kernel/unrelated/not-opened.ko\n")
+        rows = []
+        for name in bundle.module_filenames(recipe, profile):
+            target = public / "modules" / name
+            target.write_bytes((installed / self.DRM).read_bytes() if name == "drm.ko"
+                               else b"authored old selected payload:" + name.encode())
+            target.chmod(0o644)
+            path = self.DRM if name == "drm.ko" else "kernel/unused/" + name
+            rows.append({"filename": name, "installed_path": path,
+                         "installed_identity": bundle.identity(installed / path)
+                         if name == "drm.ko" else bundle.identity(target)})
+        producer = {"commit": "a" * 40, "tree": "b" * 40,
+                    "tracked_status": "", "files": {"fixture": "not actual source qualification"}}
+        tool_records = {}
+        for name in ("modinfo", "openssl"):
+            path = root / "tools" / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"AUTHORED_TOOL_NOT_EXECUTED:" + name.encode())
+            path.chmod(0o755)
+            tool_records["host_" + name] = {"path": str(path), **bundle.identity(path)}
+        record = {"schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
+            "private_key_removed": True, "producer": producer, "kernel_release": release,
+            "key_policy": {"new_default_kbuild_key": True,
+                "public_certificate_in_Image_once": True, "private_key_uploaded": False},
+            "modules": rows, "public_files": bundle.inventory(public),
+            "generated_certificate": bundle.identity(root / "out/certs/signing_key.x509"),
+            "dependency_closure": {"modules_dep": bundle.identity(installed / "modules.dep")},
+            "toolchain": {"tools": tool_records}}
+        if profile is not None:
+            record["module_profile"] = profile
+        f = {"root": root, "installed": installed, "public": public, "recipe": recipe,
+             "producer": producer, "record": record, "certificate": certificate, "info": info,
+             "calls": [], "on_cms": None}
+
+        def command(argv, env, deadline, state, kind, stdout_limit):
+            # This mocks tool boundaries only inside an explicitly authored fixture.
+            argv = [str(value) for value in argv]
+            f["calls"].append((kind, argv))
+            state["count"] += 1
+            data = b""
+            if kind == "certificate-pem":
+                self.assertEqual(Path(argv[argv.index("-in") + 1]).read_bytes(), certificate)
+                Path(argv[argv.index("-out") + 1]).write_bytes(b"AUTHORED_PUBLIC_PEM\n")
+            elif kind.startswith("modinfo-"):
+                filename = Path(argv[-1]).name
+                self.assertEqual(Path(argv[-1]).read_bytes(), (installed /
+                    next(path for path in (self.ROOT, self.HELPER, self.DRM)
+                         if Path(path).name == filename)).read_bytes())
+                data = (f["info"][filename][kind.removeprefix("modinfo-")] + "\n").encode()
+            elif kind == "cms-verify":
+                self.assertEqual(argv[1:6], ["cms", "-verify", "-binary", "-inform", "DER"])
+                self.assertIn("-nointern", argv)
+                self.assertIn("-noverify", argv)
+                self.assertEqual(argv[-2:], ["-out", "/dev/null"])
+                self.assertEqual(Path(argv[argv.index("-certfile") + 1]).read_bytes(),
+                                 b"AUTHORED_PUBLIC_PEM\n")
+                self.assertEqual(Path(argv[argv.index("-in") + 1]).read_bytes(),
+                                 b"AUTHORED_PKCS7_FIXTURE")
+                self.assertIn(b"NOT_PUBLIC_MODULE_BYTES:",
+                              Path(argv[argv.index("-content") + 1]).read_bytes())
+                if f["on_cms"] is not None:
+                    f["on_cms"](f, argv)
+            else:
+                self.fail("unexpected command in diagnostic")
+            bundle.require(len(data) <= stdout_limit, "msm.command_output")
+            state["last"] = {"kind": kind, "exit_code": 0, "started": True,
+                             "outputs_complete": True}
+            return data
+        f["command"] = command
+        self.reseal(f)
+        return f
+
+    @staticmethod
+    def reseal(f):
+        f["record"]["dependency_closure"]["modules_dep"] = bundle.identity(
+            f["installed"] / "modules.dep")
+        data = bundle.json_bytes(f["record"])
+        (f["public"] / "bundle.json").write_bytes(data)
+        (f["root"] / "diagnostics/build-receipt.json").write_bytes(data)
+
+    def inspect(self, f, source=None):
+        before = {p.relative_to(f["public"]).as_posix(): p.read_bytes()
+                  for p in f["public"].rglob("*") if p.is_file()}
+        old_receipt = (f["root"] / "diagnostics/build-receipt.json").read_bytes()
+        stdout = io.StringIO()
+        with patch.object(bundle, "source_identity", side_effect=source or
+                          (lambda: f["producer"])), \
+             patch.object(bundle, "load_recipe", return_value=f["recipe"]), \
+             patch.object(bundle, "msm_command", side_effect=f["command"]), redirect_stdout(stdout):
+            result = bundle.inspect_msm_installed(f["root"])
+        after = {p.relative_to(f["public"]).as_posix(): p.read_bytes()
+                 for p in f["public"].rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+        self.assertEqual(old_receipt, (f["root"] / "diagnostics/build-receipt.json").read_bytes())
+        self.assertEqual(list(f["root"].glob("icc-msm-private-*")), [])
+        data = (f["root"] / bundle.MSM_REPORT).read_bytes()
+        self.assertNotIn(b"NOT_PUBLIC_MODULE_BYTES", data)
+        self.assertNotIn(b"AUTHORED_PKCS7_FIXTURE", data)
+        self.assertNotIn(str(f["root"]).encode(), data)
+        return result, json.loads(data), stdout.getvalue()
+
+    def test_real_file_graphs_can_have_different_edges_and_the_same_closure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(Path(directory))
+            result, report, stdout = self.inspect(f)
+            self.assertEqual(result, 0)
+            self.assertIs(report["diagnostic_complete"], True)
+            self.assertIs(report["closure_sets_equal"], True)
+            self.assertIs(report["direct_edges_required_equal"], False)
+            self.assertEqual(report["modinfo_graph"][self.ROOT], [self.HELPER])
+            self.assertEqual(report["depmod_graph"][self.ROOT], [self.HELPER, self.DRM])
+            self.assertEqual(report["load_order"], [self.DRM, self.HELPER, self.ROOT])
+            self.assertEqual(report["modinfo_reachable"], report["depmod_reachable"])
+            self.assertEqual(len(report["modules"]), 3)
+            self.assertEqual(report["command_count"], 25)
+            self.assertEqual(report["module_read_bytes"], 2 * sum(
+                (f["installed"] / path).stat().st_size for path in
+                (self.ROOT, self.HELPER, self.DRM)))
+            self.assertEqual(sum(row["already_in_public_cohort"] for row in report["modules"]), 1)
+            self.assertIs(report["temporary_materials_removed"], True)
+            self.assertIs(report["public_cohort_modified"], False)
+            self.assertIs(report["native_probe_executed"], False)
+            self.assertNotIn("unrelated/not-read", json.dumps(report["modules"]))
+            self.assertEqual(stdout.count("ICC_MSM_INSTALLED_DIAGNOSTIC_V1 "), 1)
+            # Signatures in this fixture were stubbed; this is not a CMS qualification test.
+
+    def test_inspection_does_not_expand_any_existing_public_cohort(self):
+        for profile, count in ((None, 15), (bundle.USB_MODULE_PROFILE, 21),
+                               (bundle.QCE_HASH_MODULE_PROFILE, 22)):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory), profile)
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 0)
+                self.assertEqual(report["binding"]["public_module_count"], count)
+                self.assertEqual(len(f["record"]["modules"]), count)
+                self.assertEqual(len(f["record"]["public_files"]), count + 6)
+
+    def test_missing_ambiguous_and_cyclic_dependencies_do_not_become_builtin(self):
+        for case in ("missing-root", "missing-name", "ambiguous", "cycle", "different-closure"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                path = f["installed"] / "modules.dep"
+                if case == "missing-root":
+                    (f["installed"] / self.ROOT).unlink()
+                elif case == "missing-name":
+                    f["info"]["msm.ko"]["depends"] = "unresolved"
+                    (f["public"] / "modules.builtin").write_text("kernel/unresolved.ko\n")
+                    f["record"]["public_files"]["modules.builtin"] = bundle.identity(
+                        f["public"] / "modules.builtin")
+                elif case == "ambiguous":
+                    path.write_text(path.read_text() + "kernel/elsewhere/helper-part.ko:\n")
+                elif case == "cycle":
+                    f["info"]["helper-part.ko"]["depends"] = "msm"
+                    path.write_text(path.read_text().replace(
+                        self.HELPER + ": " + self.DRM, self.HELPER + ": " + self.ROOT))
+                else:
+                    f["info"]["msm.ko"]["depends"] = ""
+                self.reseal(f)
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                self.assertNotIn("load_order", report)
+                self.assertIs(report["temporary_materials_removed"], True)
+
+    def test_leaf_and_directory_symlinks_and_noncanonical_dep_paths_fail(self):
+        for case in ("leaf", "directory", "escape"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                root_module = f["installed"] / self.ROOT
+                if case == "leaf":
+                    target = f["root"] / "external.ko"
+                    target.write_bytes(root_module.read_bytes())
+                    root_module.unlink()
+                    root_module.symlink_to(target)
+                elif case == "directory":
+                    directory_path = root_module.parent
+                    saved = directory_path.with_name("saved-msm")
+                    directory_path.rename(saved)
+                    directory_path.symlink_to(saved, target_is_directory=True)
+                else:
+                    path = f["installed"] / "modules.dep"
+                    path.write_text(path.read_text().replace(self.HELPER, "../outside.ko"))
+                self.reseal(f)
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+
+    def test_graph_file_and_read_budgets_are_real_rejection_points(self):
+        for key, value in (("nodes", 1), ("edges", 1), ("depth", 1),
+                           ("module_bytes", 8), ("module_read_bytes", 8),
+                           ("dep_rows", 1), ("dep_bytes", 8),
+                           ("node_metadata_bytes", 1)):
+            with self.subTest(limit=key), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                with patch.dict(bundle.MSM_LIMITS, {key: value}):
+                    result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                if key == "module_read_bytes":
+                    self.assertLessEqual(report["module_read_bytes"], value)
+
+    def test_changed_installed_input_tool_and_private_key_fail_retention(self):
+        for case in ("module", "dep", "tool", "private-key", "source"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                changed = []
+                def alter(f, argv):
+                    if changed or case == "source":
+                        return
+                    changed.append(True)
+                    if case == "module":
+                        path = f["installed"] / self.ROOT
+                        path.write_bytes(path.read_bytes() + b"changed-after-metadata")
+                    elif case == "dep":
+                        path = f["installed"] / "modules.dep"
+                        path.write_bytes(path.read_bytes() + b"kernel/added.ko:\n")
+                    elif case == "tool":
+                        path = Path(f["record"]["toolchain"]["tools"]["host_openssl"]["path"])
+                        path.write_bytes(b"changed tool")
+                    else:
+                        (f["root"] / "out/certs/signing_key.pem").write_bytes(b"PRIVATE_NOT_OUTPUT")
+                f["on_cms"] = alter
+                source = iter((f["producer"], {**f["producer"], "tree": "c" * 40}))
+                result, report, stdout = self.inspect(
+                    f, source=(lambda: next(source)) if case == "source" else None)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                self.assertEqual(report["error"]["stage"], "retention")
+                self.assertNotIn("PRIVATE_NOT_OUTPUT", stdout + json.dumps(report))
+
+    def test_build_binding_and_cms_failure_never_rewrite_qualified_bundle(self):
+        for case in ("unqualified", "certificate", "dep-identity", "cms"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                if case == "unqualified":
+                    f["record"]["qualified_bundle"] = False
+                elif case == "certificate":
+                    f["record"]["generated_certificate"]["sha256"] = "0" * 64
+                elif case == "cms":
+                    def fail(f, argv):
+                        raise bundle.ContractError("msm.command_failed")
+                    f["on_cms"] = fail
+                self.reseal(f)
+                if case == "dep-identity":
+                    path = f["installed"] / "modules.dep"
+                    path.write_bytes(path.read_bytes() + b"kernel/added.ko:\n")
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                self.assertIs(report["public_cohort_modified"], False)
+
+    def test_report_overflow_is_incomplete_and_existing_receipt_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "diagnostics").mkdir()
+            report = {"diagnostic_complete": True, "modules": [],
+                      "authored_oversize": "x" * (bundle.MSM_LIMITS["report_bytes"] + 1)}
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(bundle.msm_publish_report(root, report), 1)
+            path = root / bundle.MSM_REPORT
+            data = path.read_bytes()
+            self.assertLessEqual(len(data), bundle.MSM_LIMITS["report_bytes"])
+            self.assertIs(json.loads(data)["diagnostic_complete"], False)
+            with redirect_stdout(io.StringIO()), self.assertRaises(FileExistsError):
+                bundle.msm_publish_report(root, {"diagnostic_complete": False})
+            self.assertEqual(path.read_bytes(), data)
+
+    def test_bounded_command_drains_pipes_and_refuses_output_exit_and_time_limits(self):
+        # These are authored host Python children, not module loads or cryptography.
+        for case in ("ok", "stdout", "stderr", "exit", "timeout"):
+            code = {"ok": "import sys;sys.stdout.write('yes');sys.stderr.write('note')",
+                    "stdout": "import sys;sys.stdout.write('x'*4097);sys.stdout.flush()",
+                    "stderr": "import sys;sys.stderr.write('x'*4097);sys.stderr.flush()",
+                    "exit": "import sys;sys.exit(7)",
+                    "timeout": "import time;time.sleep(2)"}[case]
+            state = {"count": 0}
+            with self.subTest(case=case), patch.dict(bundle.MSM_LIMITS, {
+                    "command_seconds": 0.5 if case == "timeout" else 5}):
+                if case == "ok":
+                    value = bundle.msm_command(
+                        [sys.executable, "-c", code], dict(os.environ),
+                        bundle.time.monotonic() + 10, state, "authored-host-child", 4096)
+                    self.assertEqual(value, b"yes")
+                    self.assertIs(state["last"]["outputs_complete"], True)
+                    self.assertEqual(state["last"]["exit_code"], 0)
+                else:
+                    with self.assertRaises(bundle.ContractError):
+                        bundle.msm_command(
+                            [sys.executable, "-c", code], dict(os.environ),
+                            bundle.time.monotonic() + 10, state, "authored-host-child", 4096)
+                    self.assertIsNotNone(state["last"]["exit_code"])
+                    if case in ("stdout", "stderr", "timeout"):
+                        self.assertIs(state["last"]["outputs_complete"], False)
+                self.assertEqual(state["count"], 1)
+                self.assertLessEqual(state["last"]["stdout"]["bytes"], 4096)
+                self.assertLessEqual(state["last"]["stderr"]["bytes"], 4096)
+        with self.assertRaisesRegex(bundle.ContractError, "msm.time_limit"):
+            bundle.msm_command([], {}, 0, {"count": 0}, "not-launched", 0)
+        with self.assertRaisesRegex(bundle.ContractError, "msm.command_limit"):
+            bundle.msm_command([], {}, bundle.time.monotonic() + 5,
+                               {"count": bundle.MSM_LIMITS["commands"]}, "not-launched", 0)
+
+    def test_inspection_cli_does_not_enter_build_or_source_check(self):
+        with patch.object(bundle, "inspect_msm_installed", return_value=1) as inspect, \
+             patch.object(bundle, "build") as build, \
+             patch.object(bundle, "source_check") as source_check:
+            self.assertEqual(bundle.main(["inspect-msm-installed", "--build-output", "/authored"]), 1)
+        inspect.assert_called_once_with(Path("/authored"))
+        build.assert_not_called()
+        source_check.assert_not_called()
 
 
 if __name__ == "__main__":
