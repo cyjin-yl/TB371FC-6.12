@@ -1827,7 +1827,7 @@ def inspect_msm_installed(output):
             require(ident == {key: prior[key] for key in ("bytes", "sha256", "mode")},
                     "msm.tool_identity")
             require(os.access(resolved, os.X_OK), "msm.tool_not_executable")
-            tools[name] = resolved
+            tools[name] = original
             tool_snapshots[name] = (original, resolved, ident, token)
             report["tools"][name] = ident
         environment = clean_environment(recipe)

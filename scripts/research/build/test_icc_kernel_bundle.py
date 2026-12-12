@@ -2327,6 +2327,64 @@ class MsmInstalledDiagnosticTests(unittest.TestCase):
             self.assertEqual(stdout.count("ICC_MSM_INSTALLED_DIAGNOSTIC_V1 "), 1)
             # Signatures in this fixture were stubbed; this is not a CMS qualification test.
 
+    def test_modinfo_multicall_alias_executes_with_resolved_tool_identity(self):
+        # Real authored child dispatches by argv[0]; OpenSSL remains a CMS stub.
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(Path(directory))
+            alias = Path(f["record"]["toolchain"]["tools"]["host_modinfo"]["path"])
+            target = alias.with_name("authored-kmod")
+            target.write_text(
+                "#!" + sys.executable + "\n"
+                "from pathlib import Path\n"
+                "import sys\n"
+                "if Path(sys.argv[0]).name != 'modinfo':\n"
+                "    raise SystemExit(31)\n"
+                "if len(sys.argv) != 4 or sys.argv[1] != '-F':\n"
+                "    raise SystemExit(32)\n"
+                "fields = " + repr(f["info"]) + "\n"
+                "print(fields[Path(sys.argv[3]).name][sys.argv[2]])\n",
+                encoding="utf-8")
+            target.chmod(0o755)
+            alias.unlink()
+            alias.symlink_to(target.name)
+            tool_identity = bundle.identity(target)
+            f["record"]["toolchain"]["tools"]["host_modinfo"] = {
+                "path": str(alias), **tool_identity}
+            self.reseal(f)
+            actual_command = bundle.msm_command
+            fixture_command = f["command"]
+            observed = []
+
+            def command(argv, env, deadline, state, kind, stdout_limit):
+                if not kind.startswith("modinfo-"):
+                    return fixture_command(argv, env, deadline, state, kind, stdout_limit)
+                value = actual_command(argv, env, deadline, state, kind, stdout_limit)
+                observed.append((kind, dict(state["last"])))
+                return value
+
+            f["command"] = command
+            result, report, _ = self.inspect(f)
+            self.assertEqual(result, 0)
+            self.assertIs(report["diagnostic_complete"], True)
+            self.assertEqual(report["tools"]["modinfo"], tool_identity)
+            self.assertEqual(report["command_count"], 25)
+            self.assertEqual(len(report["modules"]), 3)
+            self.assertEqual(len(observed), 21)
+            self.assertEqual([kind for kind, _ in observed],
+                             ["modinfo-" + field for _ in range(3)
+                              for field in bundle.MSM_FIELDS])
+            for _, last in observed:
+                self.assertIs(last["started"], True)
+                self.assertIs(last["outputs_complete"], True)
+                self.assertEqual(last["exit_code"], 0)
+                self.assertEqual(last["stderr"], {"bytes": 0, "sha256": bundle.digest(b"")})
+            self.assertTrue(alias.is_symlink())
+            self.assertEqual(alias.resolve(), target)
+            self.assertEqual(bundle.identity(target), tool_identity)
+            self.assertIs(report["public_cohort_modified"], False)
+            self.assertIs(report["native_probe_executed"], False)
+            # Successful mocked CMS calls are not cryptographic qualification.
+
     def test_inspection_does_not_expand_any_existing_public_cohort(self):
         for profile, count in ((None, 15), (bundle.USB_MODULE_PROFILE, 21),
                                (bundle.QCE_HASH_MODULE_PROFILE, 22),
