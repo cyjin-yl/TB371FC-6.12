@@ -1546,5 +1546,352 @@ int main(void)
                 bundle.qualified_preflight(path, producer)
 
 
+    def qce_hash_config_fixture(self, user_api=None, sw_value="512"):
+        # Authored expected configuration states: this does not run Kconfig,
+        # compile a kernel/module or qualify the fixed production inputs.
+        before = bundle.parse_config(self.config())
+        profile = self.recipe["qce_hash_profile"]
+        before.update(profile["unchanged"])
+        for name, change in profile["requested_changes"].items():
+            before[name] = change["from"]
+        for name, change in profile["hidden_removals"].items():
+            before[name] = change["from"]
+        before["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"] = sw_value
+        if user_api is not None:
+            before["CONFIG_CRYPTO_USER_API"] = user_api
+        baseline = self.qce_canonical_config(before)
+        request_recipe = bundle.qce_hash_recipe(self.recipe)
+        validation = bundle.qce_hash_validation_recipe(request_recipe, baseline)
+        after = dict(before)
+        for name, change in validation["config"]["required_changes"].items():
+            if change["to"] is None:
+                after.pop(name, None)
+            else:
+                after[name] = change["to"]
+        return baseline, self.qce_canonical_config(after), request_recipe, validation
+
+    @staticmethod
+    def qce_canonical_config(values):
+        return "".join(("# " + name + " is not set" if value == "n"
+                        else name + "=" + value) + "\n"
+                       for name, value in sorted(values.items())).encode()
+
+    def test_requested_config_disabled_source_is_exact_and_unique(self):
+        recipe = copy.deepcopy(self.recipe)
+        name = "CONFIG_AUTHORED_OPT_IN"
+        recipe["config"]["required_changes"][name] = {"from": "n", "to": "y"}
+        old = self.config() + b"# CONFIG_AUTHORED_OPT_IN is not set\n"
+        requested = bundle.requested_config(old, recipe)
+        self.assertEqual(requested, self.config(True) + b"CONFIG_AUTHORED_OPT_IN=y\n")
+        invalid = (
+            self.config(), old + b"# CONFIG_AUTHORED_OPT_IN is not set\n",
+            old + b"CONFIG_AUTHORED_OPT_IN=y\n",
+            self.config() + b"CONFIG_AUTHORED_OPT_IN=n\n",
+            self.config() + b"CONFIG_AUTHORED_OPT_IN=m\n",
+            old[:-1],
+        )
+        for data in invalid:
+            with self.subTest(data=data[-65:]), self.assertRaises(bundle.ContractError):
+                bundle.requested_config(data, recipe)
+        self.assertEqual(bundle.requested_config(self.config(), self.recipe), self.config(True))
+
+    def test_qce_hash_profile_preserves_old_recipe_and_selected_inventories(self):
+        before = copy.deepcopy(self.recipe)
+        request = bundle.qce_hash_recipe(self.recipe)
+        old15 = bundle.module_filenames(self.recipe)
+        usb21 = bundle.module_filenames(self.recipe, "usb21-v1")
+        selected = bundle.module_filenames(self.recipe, bundle.QCE_HASH_MODULE_PROFILE)
+        self.assertEqual(selected, usb21 + ["qcrypto.ko"])
+        self.assertEqual(len(selected), 22)
+        self.assertEqual(old15, self.recipe["required_modules"])
+        self.assertEqual(len(usb21), 21)
+        self.assertEqual(request["operations"], before["operations"])
+        self.assertEqual(request["config"]["guarded_changes"], before["config"]["guarded_changes"])
+        self.assertEqual(request["config"]["invariants"], before["config"]["invariants"])
+        self.assertEqual(len(request["config"]["dependency_sources"]), 25)
+        self.assertEqual(len(self.recipe["config"]["dependency_sources"]), 12)
+        for key, value in before["config"]["required_changes"].items():
+            self.assertEqual(request["config"]["required_changes"][key], value)
+        self.assertEqual(self.recipe, before)
+        changed = copy.deepcopy(self.recipe)
+        changed["qce_hash_profile"]["additional_modules"].append("unlisted.ko")
+        with self.assertRaises(bundle.ContractError):
+            bundle.module_filenames(changed, bundle.QCE_HASH_MODULE_PROFILE)
+
+    def test_qce_hash_exact_requested_and_derived_configurations(self):
+        for user_api in (None, "n", "m", "y"):
+            with self.subTest(user_api=user_api):
+                baseline, configured, requested, validation = self.qce_hash_config_fixture(
+                    user_api, "777")
+                requested_bytes = bundle.requested_config(baseline, requested)
+                wanted = bundle.parse_config(requested_bytes)
+                self.assertEqual(wanted["CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL"], "n")
+                self.assertEqual(wanted["CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA"], "y")
+                self.assertEqual(wanted["CONFIG_CRYPTO_USER_API_HASH"], "y")
+                # Requested bytes have not pretended to execute olddefconfig.
+                self.assertEqual(wanted["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"], "777")
+                delta = bundle.qualify_config(baseline, configured, validation)
+                self.assertEqual(delta, validation["config"]["required_changes"])
+                self.assertEqual(delta["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"],
+                                 {"from": "777", "to": None})
+                for name in ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "CONFIG_CRYPTO_DEV_QCE_AEAD"):
+                    self.assertEqual(delta[name], {"from": "y", "to": None})
+                    self.assertNotIn(name, bundle.parse_config(configured))
+                if user_api == "y":
+                    self.assertNotIn("CONFIG_CRYPTO_USER_API", delta)
+                else:
+                    self.assertEqual(delta["CONFIG_CRYPTO_USER_API"],
+                                     {"from": user_api, "to": "y"})
+                with self.assertRaises(bundle.ContractError):
+                    bundle.qualify_config(baseline, configured, self.recipe)
+
+
+    def test_qce_hash_af_alg_visibility_uses_only_fixed_defaults(self):
+        obsolete = "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE"
+        children = ("CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD",
+                    "CONFIG_CRYPTO_SEED", "CONFIG_CRYPTO_TEA", "CONFIG_CRYPTO_ARC4")
+        baseline, configured, requested, validation = self.qce_hash_config_fixture()
+        delta = bundle.qualify_config(baseline, configured, validation)
+        self.assertEqual(delta[obsolete], {"from": None, "to": "y"})
+        for name in children:
+            self.assertEqual(delta[name], {"from": None, "to": "n"})
+        for old in ("n", "y"):
+            before = bundle.parse_config(baseline)
+            after = bundle.parse_config(configured)
+            before[obsolete] = after[obsolete] = old
+            for name in children:
+                if old == "n":
+                    before.pop(name, None)
+                    after.pop(name, None)
+                else:
+                    before[name] = after[name] = "n"
+            raw_before = self.qce_canonical_config(before)
+            actual_recipe = bundle.qce_hash_validation_recipe(requested, raw_before)
+            actual = bundle.qualify_config(raw_before, self.qce_canonical_config(after),
+                                           actual_recipe)
+            for name in (obsolete, *children):
+                self.assertNotIn(name, actual)
+        # The baseline remains unknown until read; invalid types/default drift
+        # and extra enabled implementations are not admitted by this branch.
+        before = bundle.parse_config(baseline)
+        before[obsolete] = "m"
+        with self.assertRaises(bundle.ContractError):
+            bundle.qce_hash_validation_recipe(requested, self.qce_canonical_config(before))
+        for name, value in ((obsolete, "n"), *[(name, "m") for name in children]):
+            after = bundle.parse_config(configured)
+            after[name] = value
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.qce_canonical_config(after), validation)
+
+    def test_qce_hash_baseline_unknown_values_are_not_defaulted(self):
+        baseline, _, requested, _ = self.qce_hash_config_fixture()
+        original = bundle.parse_config(baseline)
+        mutations = (
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", None),
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", "unknown"),
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", "2147483648"),
+            ("CONFIG_CRYPTO_USER_API", "unexpected"),
+            ("CONFIG_CRYPTO_DEV_QCE", "y"),
+            ("CONFIG_CRYPTO_MANAGER_DISABLE_TESTS", "n"),
+            ("CONFIG_QCOM_BAM_DMA", "m"),
+        )
+        for name, value in mutations:
+            changed = dict(original)
+            if value is None:
+                changed.pop(name, None)
+            else:
+                changed[name] = value
+            with self.subTest(name=name, value=value), self.assertRaises(bundle.ContractError):
+                bundle.qce_hash_validation_recipe(requested, self.qce_canonical_config(changed))
+
+    def test_qce_hash_effective_drift_or_explicit_hidden_n_is_rejected(self):
+        baseline, configured, _, validation = self.qce_hash_config_fixture("m")
+        original = bundle.parse_config(configured)
+        mutations = (
+            ("CONFIG_CRYPTO_USER_API", "m"),
+            ("CONFIG_CRYPTO_USER_API_HASH", "m"),
+            ("CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL", "y"),
+            ("CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA", "n"),
+            ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "n"),
+            ("CONFIG_CRYPTO_DEV_QCE_AEAD", "n"),
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", "512"),
+            ("CONFIG_CRYPTO_MANAGER_DISABLE_TESTS", "n"),
+            ("CONFIG_QCOM_BAM_DMA", "m"),
+            ("CONFIG_EXAMPLE", "n"),
+        )
+        for name, value in mutations:
+            changed = dict(original)
+            changed[name] = value
+            with self.subTest(name=name, value=value), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.qce_canonical_config(changed), validation)
+
+
+    def test_qce_hash_builtin_inventory_is_exact_and_not_a_native_pass(self):
+        _, configured, _, _ = self.qce_hash_config_fixture()
+        paths = self.recipe["qce_hash_profile"]["builtin_objects"]
+        for prefix in ("", "kernel/"):
+            builtin = "".join(prefix + name + "\n" for name in paths).encode()
+            with self.subTest(prefix=prefix):
+                result = bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe)
+                self.assertEqual(result["requested_modules"][-1], "qcrypto.ko")
+                self.assertEqual(result["requested_module_count"], 22)
+                self.assertEqual(result["builtin_entries"],
+                                 {name: prefix + name for name in paths})
+                self.assertEqual(result["modules_builtin"],
+                                 {"bytes": len(builtin), "sha256": bundle.digest(builtin)})
+                self.assertEqual(result["source_driver_names"],
+                                 ["sha256-qce", "hmac-sha256-qce"])
+                for name in ("runtime_self_tests_enabled", "self_tests_executed",
+                             "native_probe_qualified", "native_requests_executed",
+                             "physical_or_guest_qualification"):
+                    self.assertIs(result[name], False)
+                self.assertNotIn("qcrypto_module", result)
+        good = "".join(name + "\n" for name in paths).encode()
+        invalid = [good.replace((name + "\n").encode(), b"") for name in paths]
+        invalid += [good + b"crypto/algif_hash.ko\n",
+                    good + b"kernel/crypto/algif_hash.ko\n",
+                    good + b"drivers/crypto/qce/qcrypto.ko\n"]
+        for builtin in invalid:
+            with self.subTest(builtin=builtin), self.assertRaises(bundle.ContractError):
+                bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe)
+        values = bundle.parse_config(configured)
+        for name in ("CONFIG_CRYPTO_USER_API_HASH", "CONFIG_CRYPTO_USER_API",
+                     "CONFIG_QCOM_BAM_DMA", "CONFIG_CRYPTO_DEV_QCE"):
+            changed = dict(values)
+            changed[name] = "n"
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_qce_hash_builtin(
+                    self.qce_canonical_config(changed), good, self.recipe)
+
+    def test_qce_hash_source_contract_reads_each_actual_assembled_file(self):
+        # Authored source bytes exercise the real identity/inventory scanner.
+        # They are not Kconfig output or the fixed upstream source contents.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.config_source_fixture(root)
+            for name, rule in recipe["qce_hash_profile"]["dependency_sources"].items():
+                data = ("owned source contract fixture for " + name + "\n").encode()
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+                rule.update({"bytes": len(data), "sha256": bundle.digest(data)})
+            request = bundle.qce_hash_recipe(recipe)
+            inventory = bundle.inventory(root)
+            result = bundle.qualify_config_sources(root, inventory, request)
+            self.assertEqual(set(result["fixed_sources"]),
+                             set(request["config"]["dependency_sources"]))
+            self.assertEqual(len(result["fixed_sources"]), 14)
+            (root / "crypto/algif_hash.c").write_bytes(b"changed after the source contract\n")
+            with self.assertRaisesRegex(bundle.ContractError, "fixed config dependency"):
+                bundle.qualify_config_sources(root, inventory, request)
+
+
+    def test_qce_hash_selected_22_reach_existing_signature_and_metadata_gates(self):
+        # The inherited command stub proves control flow, not OpenSSL validity.
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.usb_module_fixture(Path(directory), bundle.QCE_HASH_MODULE_PROFILE)
+            with patch.object(bundle, "input_bytes", return_value=f["history"]) as old:
+                records, closure = bundle.qualify_modules(
+                    self.recipe, f["installed"], f["public"], f["scratch"],
+                    f["commands"], f["certificate"], module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+            old.assert_called_once_with(self.recipe["baseline"]["module_tsv"], self.recipe)
+            self.assertEqual([row["filename"] for row in records], f["names"])
+            self.assertEqual(len(records), 22)
+            self.assertEqual(closure["selected_count"], 22)
+            self.assertIs(closure["modinfo_and_depmod_closure"], True)
+            self.assertEqual(set(bundle.inventory(f["public"])),
+                             {"modules/" + name for name in f["names"]})
+            calls = f["commands"].calls
+            self.assertEqual(sum(call[:3] == ["openssl", "cms", "-verify"] for call in calls), 22)
+            self.assertEqual(sum(call[:2] == ["modinfo", "-F"] for call in calls), 22 * 7)
+            for call in calls:
+                if call[:3] == ["openssl", "cms", "-verify"]:
+                    self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                    self.assertIn("-nointern", call)
+            qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
+            self.assertEqual(len(qcrypto), 1)
+            self.assertEqual(qcrypto[0]["name"], "qcrypto")
+            self.assertNotIn("qcrypto.ko", bundle.historical_modules(
+                f["history"], self.recipe["required_modules"]))
+            self.assertEqual(qcrypto[0]["identity"]["sha256"],
+                             qcrypto[0]["installed_identity"]["sha256"])
+
+    def test_qce_hash_missing_qcrypto_or_external_dependency_rejects(self):
+        for case in ("missing", "modinfo", "depmod"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), bundle.QCE_HASH_MODULE_PROFILE,
+                                            missing="qcrypto.ko" if case == "missing" else None)
+                original = f["commands"].run
+                if case == "modinfo":
+                    def run(argv):
+                        if argv[:3] == ["modinfo", "-F", "depends"] and Path(argv[3]).name == "qcrypto.ko":
+                            return b"outside_module\n"
+                        return original(argv)
+                    f["commands"].run = run
+                elif case == "depmod":
+                    path = f["module_root"] / "modules.dep"
+                    data = path.read_text()
+                    self.assertEqual(data.count("kernel/qcrypto.ko: \n"), 1)
+                    path.write_text(data.replace("kernel/qcrypto.ko: \n",
+                                                 "kernel/qcrypto.ko: kernel/outside-module.ko\n"))
+                message = ("22 modules missing" if case == "missing" else
+                           "modinfo dependency outside selected set" if case == "modinfo" else
+                           "depmod dependency outside selected set")
+                with patch.object(bundle, "input_bytes", return_value=f["history"]):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"],
+                            module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+                if case == "missing":
+                    self.assertEqual(f["commands"].calls, [])
+
+
+    def test_qce_hash_aborted_build_never_publishes_qualified_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError(
+                     "authored stop before compilation")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError(
+                     "this fixture must not launch a command")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored stop"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                 root / "binutils", root / "preflight", output, 2,
+                                 module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+            record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertIs(record["qualified_bundle"], False)
+            self.assertIs(record["physical_or_guest_qualification"], False)
+            self.assertEqual(record["module_profile"], bundle.QCE_HASH_MODULE_PROFILE)
+            self.assertNotIn("qce_hash_inputs", record)
+            self.assertFalse((output / "public").exists())
+
+    def test_qce_hash_cli_is_explicit_and_excludes_the_other_profile_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                    "--toolchain-archive", str(paths["toolchain"]),
+                    "--binutils-archive", str(paths["binutils"]),
+                    "--source-check-receipt", str(paths["preflight"]),
+                    "--output", str(root / "qce-build"), "--qce-hash-modules"]
+            with patch.object(bundle, "build") as build:
+                self.assertEqual(bundle.main(argv), 0)
+            self.assertEqual(build.call_count, 1)
+            self.assertEqual(build.call_args.kwargs,
+                             {"module_profile": bundle.QCE_HASH_MODULE_PROFILE})
+            with patch.object(bundle, "build") as build, \
+                 patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as stop:
+                bundle.main(argv + ["--usb-modules"])
+            self.assertEqual(stop.exception.code, 2)
+            build.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

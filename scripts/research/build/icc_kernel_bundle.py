@@ -53,6 +53,13 @@ LEGACY_MODULES = (
     "s5k4h7.ko", "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
 )
 USB_MODULE_PROFILE = "usb21-v1"
+QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
+QCE_HASH_MODULE_ADDITIONS = ("qcrypto.ko",)
+QCE_HASH_AF_ALG_VISIBILITY = (
+    "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
+    "CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD", "CONFIG_CRYPTO_SEED",
+    "CONFIG_CRYPTO_TEA", "CONFIG_CRYPTO_ARC4",
+)
 USB_MODULE_ADDITIONS = (
     "aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
     "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko",
@@ -155,10 +162,122 @@ def module_filenames(recipe, module_profile=None):
     require(type(recipe) is dict and
             recipe.get("required_modules") == list(LEGACY_MODULES) and
             "module_profile" not in recipe, "recipe must retain the historical 15 modules")
+    if type(module_profile) is str and module_profile == QCE_HASH_MODULE_PROFILE:
+        qce_hash_recipe(recipe)
+        return list(LEGACY_MODULES + USB_MODULE_ADDITIONS + QCE_HASH_MODULE_ADDITIONS)
     require(module_profile is None or
             (type(module_profile) is str and module_profile == USB_MODULE_PROFILE),
             "unknown module profile")
     return list(LEGACY_MODULES + (USB_MODULE_ADDITIONS if module_profile else ()))
+
+
+def qce_hash_recipe(recipe):
+    """Select one explicit production-input profile; never mutate old profiles."""
+    profile = recipe.get("qce_hash_profile")
+    require(type(profile) is dict and
+            profile.get("schema") == "tb371fc-qce-hash-production-profile-v1" and
+            profile.get("name") == QCE_HASH_MODULE_PROFILE and
+            profile.get("additional_modules") == list(QCE_HASH_MODULE_ADDITIONS),
+            "wrong QCE hash production profile")
+    require(profile.get("requested_changes") == {
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": {"from": "y", "to": "n"},
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": {"from": "n", "to": "y"},
+                "CONFIG_CRYPTO_USER_API_HASH": {"from": "n", "to": "y"}},
+            "QCE hash requested configuration changed")
+    require(profile.get("hidden_removals") == {
+                "CONFIG_CRYPTO_DEV_QCE_SKCIPHER": {"from": "y", "to": None},
+                "CONFIG_CRYPTO_DEV_QCE_AEAD": {"from": "y", "to": None}},
+            "QCE hidden algorithm configuration changed")
+    config = dict(recipe["config"])
+    require(not (set(config["required_changes"]) & set(profile["requested_changes"]))
+            and not (set(config["dependency_sources"]) &
+                     set(profile["dependency_sources"])),
+            "QCE profile must not replace the prior configuration/source contracts")
+    config["required_changes"] = {**config["required_changes"],
+                                  **profile["requested_changes"]}
+    config["dependency_sources"] = {**config["dependency_sources"],
+                                    **profile["dependency_sources"]}
+    return {**recipe, "config": config}
+
+
+def qce_hash_validation_recipe(recipe, baseline):
+    """Derive only fixed Kconfig dependency changes from sealed baseline bytes."""
+    profile = recipe["qce_hash_profile"]
+    before = parse_config(baseline)
+    for name, value in profile["unchanged"].items():
+        require(before.get(name) == value, "QCE baseline invariant: " + name)
+    user_api = before.get("CONFIG_CRYPTO_USER_API")
+    require(user_api in (None, "n", "m", "y"),
+            "QCE baseline CRYPTO_USER_API is not an explicit finite tristate/absence")
+    sw_name = "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"
+    sw_value = before.get(sw_name)
+    require(type(sw_value) is str and
+            re.fullmatch(r"-?(?:0|[1-9][0-9]{0,9})", sw_value) and
+            -(1 << 31) <= int(sw_value) < (1 << 31),
+            "QCE baseline software threshold must be an explicit bounded integer")
+    # Hidden, unselected symbols are absent in fixed Kconfig's .config writer.
+    changes = {**recipe["config"]["required_changes"],
+               **profile["hidden_removals"],
+               sw_name: {"from": sw_value, "to": None}}
+    if user_api != "y":
+        changes["CONFIG_CRYPTO_USER_API"] = {"from": user_api, "to": "y"}
+    # Fixed crypto/Kconfig: the now-visible obsolete switch defaults to y
+    # only if absent. Explicit n/y is retained; visible algorithm prompts
+    # without a saved value default to n, not to an enabled implementation.
+    obsolete_name, *algorithm_names = QCE_HASH_AF_ALG_VISIBILITY
+    obsolete = before.get(obsolete_name)
+    require(obsolete in (None, "n", "y"),
+            "QCE baseline obsolete-algorithm switch is not a finite bool/absence")
+    if obsolete is None:
+        changes[obsolete_name] = {"from": None, "to": "y"}
+    if obsolete != "n":
+        for name in algorithm_names:
+            value = before.get(name)
+            require(value in (None, "n", "m", "y"),
+                    "QCE baseline obsolete-algorithm value is not a finite tristate/absence")
+            if value is None:
+                changes[name] = {"from": None, "to": "n"}
+    return {**recipe, "config": {**recipe["config"], "required_changes": changes}}
+
+
+def qualify_qce_hash_builtin(configured, builtin, recipe):
+    """Qualify build inputs, not an algorithm registration or a native request."""
+    profile = recipe["qce_hash_profile"]
+    values = parse_config(configured)
+    expected = {**profile["unchanged"],
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": "n",
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": "y",
+                "CONFIG_CRYPTO_USER_API_HASH": "y",
+                "CONFIG_CRYPTO_USER_API": "y"}
+    for name, value in expected.items():
+        require(values.get(name) == value, "QCE effective invariant: " + name)
+    absent = ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "CONFIG_CRYPTO_DEV_QCE_AEAD",
+              "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN")
+    require(all(name not in values for name in absent),
+            "QCE hidden cipher/AEAD/software-threshold symbols must be absent")
+    lines = builtin.decode().splitlines()
+    retained = {}
+    for name in profile["builtin_objects"]:
+        safe_relative(name)
+        matches = [line for line in lines if line in (name, "kernel/" + name)]
+        require(len(matches) == 1, "QCE dependency is not exactly once built-in: " + name)
+        retained[name] = matches[0]
+    require(not any(line in ("drivers/crypto/qce/qcrypto.ko",
+                              "kernel/drivers/crypto/qce/qcrypto.ko") for line in lines),
+            "QCE must be delivered as the selected signed module, not built-in")
+    names = module_filenames(recipe, QCE_HASH_MODULE_PROFILE)
+    return {"schema": "tb371fc-qce-hash-build-inputs-v1",
+            "module_profile": QCE_HASH_MODULE_PROFILE,
+            "requested_module_count": len(names), "requested_modules": names,
+            "configuration": {name: values.get(name) for name in sorted(set(expected) | set(absent))},
+            "builtin_entries": retained,
+            "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+            "source_driver_names": ["sha256-qce", "hmac-sha256-qce"],
+            "af_alg_visibility_configuration": {
+                name: values.get(name) for name in QCE_HASH_AF_ALG_VISIBILITY},
+            "runtime_self_tests_enabled": False, "self_tests_executed": False,
+            "native_probe_qualified": False, "native_requests_executed": False,
+            "physical_or_guest_qualification": False}
 
 
 def load_recipe(path=RECIPE):
@@ -320,9 +439,13 @@ def requested_config(data, recipe):
     for name, change in recipe["config"]["required_changes"].items():
         require(values.get(name) == change["from"],
                 "baseline config changed: " + name)
-        old = name + "=" + change["from"]
+        old = ("# " + name + " is not set" if change["from"] == "n"
+               else name + "=" + change["from"])
         new = name + "=" + change["to"]
         require(output.splitlines().count(old) == 1, "ambiguous config edit")
+        if change["from"] == "n":
+            require(output.count(old + "\n") == 1,
+                    "disabled config source must be one complete canonical line")
         output = output.replace(old + "\n", new + "\n", 1)
     return output.encode()
 
@@ -1092,6 +1215,8 @@ def qualified_preflight(path, producer):
 def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
           module_profile=None):
     names = module_filenames(recipe, module_profile)
+    configuration_recipe = (qce_hash_recipe(recipe)
+                            if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
@@ -1118,7 +1243,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "full assembly operation receipts differ")
         full_before = json.loads(regular_bytes(
             output / "prepared/full-source-inventory.json", 32 * 1024 * 1024))
-        record["config_dependency_sources"] = qualify_config_sources(source, full_before, recipe)
+        record["config_dependency_sources"] = qualify_config_sources(
+            source, full_before, configuration_recipe)
         write_json(output / "diagnostics/config-source-contract.json",
                    record["config_dependency_sources"])
         out.mkdir()
@@ -1134,7 +1260,9 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             recipe, binutils_archive, output, commands, prefix, tool_info)
         record["binutils_toolchain"] = binutils_info
         baseline = regular_bytes(output / "prepared/baseline.config")
-        requested = requested_config(baseline, recipe)
+        validation_recipe = (qce_hash_validation_recipe(configuration_recipe, baseline)
+                             if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
+        requested = requested_config(baseline, configuration_recipe)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
                 "ARCH=arm64", "CROSS_COMPILE=" + prefix,
@@ -1149,7 +1277,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         write_json(output / "diagnostics/config-guard-values.json", guard_values)
         print("ICC_CONFIG_GUARD_VALUES_V1 " +
               json.dumps(guard_values, sort_keys=True, separators=(",", ":")), flush=True)
-        record["config_delta"] = qualify_config(baseline, configured, recipe)
+        record["config_delta"] = qualify_config(baseline, configured, validation_recipe)
         record["selected_tool_config"] = qualify_selected_tool_config(configured)
         relr_env = dict(commands.env)
         relr_env.update({"CC": " ".join(binutils_info["cc_argv"]),
@@ -1181,6 +1309,13 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
         record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
+        if module_profile == QCE_HASH_MODULE_PROFILE:
+            record["qce_hash_inputs"] = qualify_qce_hash_builtin(configured, builtin, recipe)
+            old = parse_config(baseline)
+            record["qce_hash_inputs"]["derived_baseline"] = {
+                name: {"present": name in old, "value": old.get(name)} for name in
+                ("CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
+                 *QCE_HASH_AF_ALG_VISIBILITY)}
         commands.run([*make, "modules_install", "INSTALL_MOD_PATH=" + str(installed),
                       "INSTALL_MOD_STRIP=1", "DEPMOD=" +
                       tool_info["tools"]["host_depmod"]["path"]])
@@ -1203,6 +1338,13 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                                            module_profile=module_profile)
         record["modules"] = records
         record["dependency_closure"] = closure
+        if module_profile == QCE_HASH_MODULE_PROFILE:
+            qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
+            require(len(qcrypto) == 1 and qcrypto[0]["name"] == "qcrypto",
+                    "QCE signed module is not present exactly once")
+            record["qce_hash_inputs"]["qcrypto_module"] = {
+                key: qcrypto[0][key] for key in
+                ("filename", "name", "identity", "depends", "vermagic", "signature")}
         record["generated_certificate"] = identity(cert_path)
         record["key_policy"] = {"new_default_kbuild_key": True,
                                 "public_certificate_in_Image_once": True,
@@ -1268,6 +1410,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       "signed_modules": len(record["modules"]),
                       **({"module_profile": module_profile} if module_profile is not None else {}),
                       "ufs_phy_builtin": record["ufs_phy_builtin"],
+                      **({"qce_hash_inputs": record["qce_hash_inputs"]}
+                         if module_profile == QCE_HASH_MODULE_PROFILE else {}),
                       "guest_executed": False}))
 
 
@@ -1283,8 +1427,11 @@ def main(argv=None):
             command.add_argument("--binutils-archive", type=Path, required=True)
             command.add_argument("--source-check-receipt", type=Path, required=True)
             command.add_argument("--jobs", type=int, default=2)
-            command.add_argument("--usb-modules", action="store_true",
+            profiles = command.add_mutually_exclusive_group()
+            profiles.add_argument("--usb-modules", action="store_true",
                                  help="Select the fixed USB21 module profile; default is the historical 15")
+            profiles.add_argument("--qce-hash-modules", action="store_true",
+                                  help="Select USB21 plus signed qcrypto, hash-only QCE and built-in AF_ALG")
     args = parser.parse_args(argv)
     recipe = load_recipe()
     archive = args.kernel_archive.resolve(strict=True)
@@ -1296,7 +1443,8 @@ def main(argv=None):
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
               args.binutils_archive.resolve(strict=True),
               args.source_check_receipt.resolve(strict=True), output, args.jobs,
-              module_profile=USB_MODULE_PROFILE if args.usb_modules else None)
+              module_profile=(QCE_HASH_MODULE_PROFILE if args.qce_hash_modules else
+                              USB_MODULE_PROFILE if args.usb_modules else None))
     return 0
 
 

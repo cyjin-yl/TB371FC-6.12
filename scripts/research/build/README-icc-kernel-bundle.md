@@ -673,3 +673,160 @@ unobserved physical DCVS/LUT values is part of this recipe.
   and [built-in certificate assembly](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/certs/system_certificates.S?h=v6.12.114).
 - [Module-signature format](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/module_signature.h?h=v6.12.114)
   and [sign-file](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/scripts/sign-file.c?h=v6.12.114).
+
+## Explicit QCE hash-only production-input profile
+
+The optional `build --qce-hash-modules` command selects
+`usb-qce-hash22-v1`: the existing USB21 cohort followed by `qcrypto.ko`.
+The name describes a requested inventory. It does not assert that any of the
+22 modules have been built, signed, loaded or used by a guest. The default
+command still selects the historical 15 modules, and `--usb-modules` still
+selects exactly USB21. The two opt-in flags are mutually exclusive.
+
+This profile prepares inputs for a later native hash consumer. It does not
+enable the QEMU QS01 or QH01 reference models in normal TCG, establish a QCE
+or BAM probe, release an ICC synchronization floor, or qualify a native
+cryptographic request. Those models and their default-off/QTest-only limits
+are outside this producer change.
+
+### Fixed sources and requested configuration
+
+All 43 source operations and their input/target identities remain unchanged.
+The profile adds 13 exact whole-source identities to the existing 12-file
+configuration dependency contract. The full assembled source must match
+these identities before configuration or compilation. They bind QCE and
+Crypto API Kconfig/Makefiles, the QCE core/hash driver, AF_ALG/hash socket
+code, test-manager behavior, BAM DMA Kconfig/Makefile, and the Kconfig
+symbol/configuration writer. They all refer to Linux 6.12.114 commit
+`85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e`; the recipe records every
+path, byte count, SHA256 and public source URL.
+
+The three additional requested changes are:
+
+| Symbol | Sealed baseline | Requested value |
+| --- | --- | --- |
+| CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL | y | n |
+| CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA | n | y |
+| CONFIG_CRYPTO_USER_API_HASH | n | y |
+
+The [fixed QCE Kconfig](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/Kconfig)
+provides this hash-only choice. `CONFIG_CRYPTO_DEV_QCE=m` remains unchanged.
+Its [Makefile](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/Makefile)
+builds `qcrypto.ko`; the selected hash object is included in that module.
+The actual [hash implementation](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/sha.c)
+registers `sha256-qce` and `hmac-sha256-qce`. The older Kconfig help text
+also mentions SHA1; that help text is not the algorithm inventory used here.
+
+`CONFIG_CRYPTO_USER_API_HASH=y` selects `CONFIG_CRYPTO_USER_API=y` and
+the hash API. The [Crypto Kconfig](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/Kconfig)
+and [Crypto Makefile](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/Makefile)
+bind the built-in `af_alg` and `algif_hash` objects. This avoids another
+loadable-module dependency for the future userspace request path.
+The existing NET, hash API/library, BAM and SMMU configuration values must
+remain as specified in this profile.
+
+A disabled source value is edited only from one complete canonical
+`# CONFIG_X is not set\n` line. A missing line, duplicate definition,
+conflicting assignment, `CONFIG_X=n`, wrong old value or unterminated
+disabled line is rejected. This extends the existing exact-line editor;
+it does not introduce a permissive configuration parser or silently append
+a missing requested symbol.
+
+The requested bytes are not treated as olddefconfig output. With the
+hash-only choice, the unselected hidden QCE SKCIPHER and AEAD symbols are
+absent from the fixed Kconfig writer's output, rather than explicit `n`.
+The SKCIPHER-dependent software-threshold symbol is also absent. The
+producer reads its actual signed-32-bit decimal value from the sealed
+baseline configuration; it never substitutes the Kconfig default 512.
+The original USER_API presence/value is likewise read from that same
+baseline and must be absence or an explicit `n`, `m` or `y`.
+Only the corresponding exact transition to built-in `y` is admitted.
+The receipt preserves those original presence/value facts separately.
+
+One additional visibility branch is tied to this same fixed Crypto Kconfig.
+After USER_API becomes available, an absent
+`CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE` takes the source-declared default
+`y`; an existing explicit `n` or `y` is preserved. If that switch is
+`y`, only its five fixed algorithm prompts (ANUBIS, KHAZAD, SEED, TEA and
+ARC4) may become visible: a missing saved value must become explicit
+`n`, and an existing finite value must stay unchanged. This does not
+select any new obsolete algorithm implementation. The original presence
+and values are retained, and any different or additional delta is rejected.
+
+The final delta still passes the existing complete configuration comparison,
+module-compression, toolchain, RELR, local-version, signature and guarded
+dependency checks. Unlisted changes remain errors. The old default15 and
+USB21 modes continue to use their original configuration recipe and do
+not apply these new changes.
+
+### Built-in and signed-module qualification
+
+After compilation, the producer first binds the resulting Image to its
+exact effective IKCONFIG bytes. It then checks the real `modules.builtin`
+for exactly one entry for each required object: crypto core, algorithm API,
+hash API, cryptomgr, SHA1/SHA256 generic implementations, HMAC, AF_ALG,
+algif_hash and BAM DMA. Both normal path spelling and the existing
+`kernel/` prefix are supported, but duplicate aliases are rejected.
+A built-in `qcrypto` entry is rejected because this profile requests the
+signed loadable module. The existing OSM_L3 and QMP UFS built-in gates
+remain mandatory.
+
+The 22 selected module bytes all pass the original AArch64 ELF, generated
+certificate CMS verification, exact vermagic, modinfo signature metadata
+and depmod/module-dependency closure gates. Every declared dependency
+must be in the selected cohort; an extra installed module cannot silently
+enlarge the public set. The original TSV still supplies history only for
+the original 15 modules. The six USB additions and qcrypto have no invented
+historical counterpart. The original 15 still reject their old byte hashes.
+
+Only after that qualification does `qce_hash_inputs.qcrypto_module`
+record qcrypto's actual public identity, dependencies, vermagic and signature
+receipt. The new `qce_hash_inputs` object also records the actual built-in
+inventory identity, source algorithm names and expected/effective
+configuration. Its scope fields remain false for runtime self-tests,
+self-test execution, native probe qualification, native requests and
+physical/guest qualification. A later failure still leaves
+`qualified_bundle=false`; only the completed original final retention
+and private-key cleanup gates permit publication.
+
+The public artifact contains the unchanged six non-module leaves, the
+exact selected 22 module leaves, and the final `bundle.json`.
+No key, firmware, source tree or new executable tool is added to the
+artifact. Existing consumers that accept only 15 or USB21 must continue to
+reject this new profile until their separate source contract is reviewed.
+
+### Native acceptance remains separate
+
+`CONFIG_CRYPTO_MANAGER_DISABLE_TESTS=y` is preserved. In the
+[fixed test manager](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/testmgr.c),
+this build selection does not execute the usual algorithm tests.
+Successful module registration or a tcrypt return value is therefore not
+a hardware request qualification.
+
+The fixed [AF_ALG bind path](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/af_alg.c)
+and [hash socket implementation](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/algif_hash.c)
+provide a future bounded request interface. A native consumer must select
+the exact driver names, verify results from explicit public vectors and
+observe the corresponding QCE/BAM DMA completion. Generic SHA256/HMAC
+fallback is not sufficient evidence. The QCE/BAM native MMIO, descriptor,
+interrupt, clock/interconnect and SMMU source-to-transaction contracts
+still need an independently reviewed implementation; this input producer
+does not close those model gaps.
+
+### Ordinary validation and CI scope
+
+Twelve new ordinary methods exercise the real configuration editor/delta
+checker, profile selection, actual built-in inventory reader, source
+identity scanner, all 22 selected-module validation iterations, dependency
+rejection, failure publication and explicit CLI. The old 85 methods remain
+byte-for-byte unchanged. The source/configuration fixtures are authored
+bytes, not olddefconfig or compiler output. The module command stub proves
+that all selected members reach the same checks; it does not establish
+OpenSSL or kernel-module validity.
+
+The workflow retains its source-only preflight, normal and optimized host
+test steps, toolchain, build budget, private-key handling, final retention
+and upload rules. Its one build invocation explicitly selects
+`--qce-hash-modules`. Actual olddefconfig, Image, 22-module closure and
+signature results are still required from that normal workflow. At source
+review time, the new tests and build have not been executed.
