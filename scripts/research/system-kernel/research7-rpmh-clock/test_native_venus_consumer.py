@@ -57,8 +57,8 @@ def strip_native_venus_source(text, *, source_path=None, retry_history=False):
     return text
 
 
-def wire(kind, **values):
-    return (consumer.NATIVE_VENUS_MARKER + "record=" + kind + "".join(
+def wire(record_kind, **values):
+    return (consumer.NATIVE_VENUS_MARKER + "record=" + record_kind + "".join(
         " " + key + "=" + str(value) for key, value in values.items()) + "\n").encode("ascii")
 
 
