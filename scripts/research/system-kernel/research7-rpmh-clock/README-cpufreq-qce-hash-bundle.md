@@ -110,8 +110,8 @@ producer 的 olddefconfig。
 新入口强制 `native_probe_qualified`、`native_requests_executed`、
 `self_tests_executed`、`physical_or_guest_qualification` 为 false。
 固定 DISABLE_TESTS=y 也不被说成 selftest 已通过。
-现 full-DT runtime 的 pins、21 / 28 门以及 `PINS_READY=False` 由其原代码控制，
-本片不更改它们。
+现 full-DT runtime 的 pins、21 / 28 门及输入就绪状态由其自身代码控制，
+本入口不更改或认证这些运行条件。
 
 ## 普通验证与后续接线
 
