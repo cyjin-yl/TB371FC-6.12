@@ -77,6 +77,162 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 consumer.validate_log(log + "\n" + fault)
 
+    def test_generic_bad_marker_preserves_finite_first_line_and_tail_identities(self):
+        # Synthetic text only. Neither its contents nor a guessed cause are evidence.
+        bad_tail = "private-fixture=/private/marker-\u6e29"
+        for prefix in ("", "[   12.397817] "):
+            with self.subTest(prefix=prefix):
+                bad_line = prefix + consumer.MARKER + bad_tail
+                later_line = consumer.MARKER + "another-private-fixture"
+                text = ("boot\u2028banner\r" + self.lines[0] + "\r\n" +
+                        self.lines[1] + "\n" + bad_line + "\r\n" + later_line + "\n")
+                with self.assertRaises(ValueError) as caught:
+                    consumer.validate_log(text)
+                message = str(caught.exception)
+                self.assertTrue(message.isascii())
+                self.assertLessEqual(len(message), 240)
+                match = re.fullmatch(
+                    r"malformed or failing guest marker; physical_line=(\d+) record_index=(\d+) "
+                    r"line=(\d+):([0-9a-f]{64}) tail=(\d+):([0-9a-f]{64})", message)
+                self.assertIsNotNone(match, message)
+                self.assertEqual(match.groups(), (
+                    "3", "2", str(len(bad_line.encode("utf-8"))),
+                    hashlib.sha256(bad_line.encode("utf-8")).hexdigest(),
+                    str(len(bad_tail.encode("utf-8"))),
+                    hashlib.sha256(bad_tail.encode("utf-8")).hexdigest()))
+                for private in (bad_tail, later_line, "/private/", "\u6e29"):
+                    self.assertNotIn(private, message)
+
+    def test_multi_record_channel_executes_actual_writer_and_admission(self):
+        # Compile portable source excerpts with syscall stubs. This does not run
+        # AArch64, a device, printk or a guest; normal source CI still builds PID1.
+        source = (consumer.HERE / "mm8013_ktz_consumer_init.c").read_text()
+        writer = re.search(r"^#if [^\n]+\n/\*\n \* /dev/kmsg.*?^#endif\n",
+                           source, re.M | re.S)
+        self.assertIsNotNone(writer)
+        def function(name):
+            found = re.search(r"^static [^\n]*\b" + name + r"\([^)]*\)\n\{.*?^\}",
+                              source, re.M | re.S)
+            self.assertIsNotNone(found, name)
+            return found.group(0)
+        start = source.split("__attribute__((noreturn)) void _start(void)\n{\n", 1)[1]
+        admission = start.split('\tcheck("pid1",', 1)[0]
+        portable = r"""
+#include <setjmp.h>
+#include <stdlib.h>
+#include <string.h>
+typedef unsigned char u8;
+typedef unsigned long usize;
+#define O_WRONLY 1
+static long console_fd = -1;
+static char line_buffer[256], adc5_line[1024];
+static usize line_length, adc5_line_used;
+static jmp_buf stopped;
+static unsigned calls, opens, reads, mounts;
+static int write_mode;
+static long record_open = 43;
+static const char *mode_text = "on\n";
+static char captured[1024];
+static usize captured_size;
+static __attribute__((noreturn)) void poweroff(void) { longjmp(stopped, 1); }
+static long fake_write(long nr, long fd, const char *record, usize size)
+{
+    if (nr != 64 || fd != console_fd || size > sizeof(captured)) abort();
+    calls++;
+    memcpy(captured, record, size); captured_size = size;
+    if (write_mode == 1 || (write_mode == 4 && calls == 1)) return -4;
+    if (write_mode == 2) return (long)size - 1;
+    if (write_mode == 3) return -5;
+    return (long)size;
+}
+static long fake_mount(void) { mounts++; return 0; }
+static long open_path(const char *path, long flags)
+{
+    if (flags != O_WRONLY) abort();
+    if (!strcmp(path, "/dev/ttyMSM0")) { opens |= 1; return 41; }
+    if (!strcmp(path, "/dev/console")) { opens |= 2; return 42; }
+    if (!strcmp(path, "/dev/kmsg")) { opens |= 4; return record_open; }
+    abort();
+}
+static long read_file(const char *path, char *buffer, usize size)
+{
+    if (strcmp(path, "/proc/sys/kernel/printk_devkmsg") || strlen(mode_text) >= size) abort();
+    reads++; strcpy(buffer, mode_text); return (long)strlen(mode_text);
+}
+#define S3(n, a, b, c) fake_write(n, (long)(a), (const char *)(b), (usize)(c))
+#define S5(n, a, b, c, d, e) fake_mount()
+""" + writer.group(0) + "\n" + "\n".join(function(name) for name in (
+            "equal", "output", "adc5_output_failure", "adc5_append", "adc5_end")) + r"""
+static void start_records(void)
+{
+""" + admission + r"""
+}
+static void reset_fixture(void)
+{
+    calls = opens = reads = mounts = 0;
+    line_length = adc5_line_used = captured_size = 0;
+    write_mode = 0; console_fd = 41; record_open = 43; mode_text = "on\n";
+}
+int main(void)
+{
+    reset_fixture(); start_records();
+    if (console_fd != 43 || opens != 5 || reads != 1 || mounts != 3) return 1;
+    output("a"); if (calls) return 2;
+    output("b\n");
+    if (calls != 1 || captured_size != 3 || memcmp(captured, "ab\n", 3)) return 3;
+    reset_fixture(); write_mode = 4;
+    if (!protocol_record_write("ok\n", 3) || calls != 2) return 4;
+    reset_fixture(); write_mode = 1;
+    if (protocol_record_write("ok\n", 3) || calls != 128) return 5;
+    reset_fixture(); write_mode = 2;
+    if (protocol_record_write("ok\n", 3) || calls != 1) return 6;
+    reset_fixture(); write_mode = 3;
+    if (protocol_record_write("ok\n", 3) || calls != 1) return 7;
+    reset_fixture();
+    if (protocol_record_write("", 0) || protocol_record_write("no", 2) ||
+        protocol_record_write("a\t\n", 3) || protocol_record_write("x\n", 961) || calls) return 8;
+    reset_fixture(); write_mode = 2;
+    if (!setjmp(stopped)) { output("ok\n"); return 9; }
+    if (calls != 1) return 10;
+    reset_fixture(); adc5_append("record=fixture"); adc5_end();
+    if (calls != 1 || captured_size != 15 || memcmp(captured, "record=fixture\n", 15)) return 11;
+    reset_fixture(); write_mode = 2; adc5_append("record=fixture");
+    if (!setjmp(stopped)) { adc5_end(); return 12; }
+    if (calls != 2 || captured_size != sizeof("TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\n") - 1 ||
+        memcmp(captured, "TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\n", captured_size)) return 13;
+    static const char *const bad_modes[] = { "off\n", "on", "ratelimit\n" };
+    for (volatile unsigned i = 0; i < 3; i++) {
+        reset_fixture(); mode_text = bad_modes[i];
+        if (!setjmp(stopped)) { start_records(); return 14; }
+        if (console_fd != 41 || opens != 5 || reads != 1 || calls != 1) return 15;
+#if CONSUMER_TSENS_REFERENCE
+        if (captured_size != sizeof("TB371FC_TSENS_REFERENCE_V1 FAIL\n") - 1 ||
+            memcmp(captured, "TB371FC_TSENS_REFERENCE_V1 FAIL\n", captured_size)) return 16;
+#else
+        if (captured_size != sizeof("TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\n") - 1 ||
+            memcmp(captured, "TB371FC_ADC5_MULTI_EVENTS_V1 FAIL\n", captured_size)) return 17;
+#endif
+    }
+    reset_fixture(); record_open = -6;
+    if (!setjmp(stopped)) { start_records(); return 18; }
+    if (console_fd != 41 || opens != 5 || reads || calls != 1) return 19;
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "record-channel.c"
+            path.write_text(portable)
+            for tsens in (0, 1):
+                with self.subTest(tsens=tsens):
+                    binary = Path(directory) / f"record-channel-{tsens}"
+                    compiled = subprocess.run([
+                        "cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                        "-DCONSUMER_ADC5_MULTI_EVENTS=1", f"-DCONSUMER_TSENS_REFERENCE={tsens}",
+                        str(path), "-o", str(binary)], capture_output=True, timeout=30)
+                    self.assertEqual(compiled.returncode, 0, compiled.stderr.decode(errors="replace"))
+                    result = subprocess.run([str(binary)], capture_output=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, "record-channel fixture code identifies the failing contract")
+
     def test_run_requires_boot_banner_before_parser_acceptance(self):
         with self.assertRaisesRegex(ValueError, "boot banner"):
             consumer.validate_run_log("\n".join(self.lines))
@@ -1232,14 +1388,14 @@ int main(void)
             with self.subTest(nodes=value), self.assertRaises(ValueError):
                 consumer.pdc_comparison_nodes(value, before, strings)
 
-    def _adc5_multi_rejection_fields(self, text):
+    def _adc5_multi_rejection_fields(self, text, *, stage="top-level"):
         with self.assertRaises(ValueError) as caught:
             consumer.validate_adc5_multi_log(text)
         message = str(caught.exception)
         self.assertLessEqual(len(message), 240)
         self.assertTrue(message.isascii())
         match = re.fullmatch(
-            r"malformed or failing multi ADC5 record; stage=top-level "
+            r"malformed or failing multi ADC5 record; stage=" + re.escape(stage) + " "
             r"physical_line=(\d+) record_index=(\d+) bytes=(\d+) "
             r"sha256=([0-9a-f]{64}) kind=([a-z-]+)", message)
         self.assertIsNotNone(match, message)
@@ -1301,10 +1457,36 @@ int main(void)
         self.assertEqual((len(result["irq_snapshots"]), len(result["conversions"])), (27, 6))
 
     def test_adc5_multi_rejection_diagnostic_does_not_replace_nested_error(self):
-        serial = self._adc5_multi_serial().replace("record=irq snapshot=0 ", "record=other snapshot=0 ", 1)
+        serial = self._adc5_multi_serial().replace("record=irq snapshot=0 ", "record=irq snapshot=1 ", 1)
         with mock.patch.object(consumer, "adc5_multi_record_error", side_effect=AssertionError("wrong rejection point")):
-            with self.assertRaisesRegex(ValueError, "multi ADC5 child IRQ row has a different record type"):
+            with self.assertRaisesRegex(ValueError, "multi ADC5 child identity or snapshot association differs"):
                 consumer.validate_adc5_multi_log(serial)
+
+    def test_adc5_multi_child_rejection_locates_and_hashes_exact_tail(self):
+        marker = consumer.ADC5_MULTI_MARKER
+        original = self._adc5_multi_serial().splitlines()
+        for stage, target in (("child-irq", "record=irq snapshot=0 sid=0 "),
+                              ("child-cpu", "record=irq-cpu snapshot=0 sid=0 cpu=0 ")):
+            for payload, kind in (("record=irq", "irq"),
+                                  ("record=private-fixture-kind value=/private/fixture-child " +
+                                   "\u6e29" * 900, "other")):
+                with self.subTest(stage=stage, kind=kind):
+                    at = next(i for i, row in enumerate(original) if marker + target in row)
+                    rows = list(original)
+                    rows[at] = "[   12.397817] " + marker + payload
+                    prefix = "ordinary line\nfragment\u2028same physical line\rmore text\n"
+                    text = prefix + "\n".join(rows) + "\n"
+                    fields, message = self._adc5_multi_rejection_fields(text, stage=stage)
+                    self.assertEqual(fields, {
+                        "physical_line": prefix.count("\n") + at + 1,
+                        "record_index": sum("TB371FC_ADC5_MULTI_EVENTS_V1" in row
+                                            for row in original[:at]),
+                        "bytes": len(payload.encode("utf-8")),
+                        "sha256": hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+                        "kind": kind})
+                    self.assertNotIn("private-fixture-kind", message)
+                    self.assertNotIn("/private/fixture-child", message)
+                    self.assertNotIn("\u6e29", message)
 
     def _adc5_multi_serial(self, *, delta_overrides=None, deliveries=(3, 4, 6, 1, 2, 7)):
         # Entirely authored text: no guest, IIO getter or interrupt is executed.
@@ -1766,7 +1948,10 @@ int main(void)
         common = {"pdc_trace": Path("trace")}
         single = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_PROFILE, **common)
         multi = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_MULTI_PROFILE, **common)
-        self.assertEqual(multi, single)
+        expected = list(single)
+        at = expected.index("-append") + 1
+        expected[at] = expected[at].replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
+        self.assertEqual(multi, expected)
         self.assertEqual(multi[multi.index("-smp") + 1], "8")
         for name in consumer.ADC5_GIC_TRACE:
             self.assertIn("trace:" + name, multi[multi.index("-d") + 1])
