@@ -5228,8 +5228,42 @@ def validate_cpufreq_trace(path, serial, file_limit=None, *, snapshot=None):
         requested_hz = peak * 1000 // 32
         expected_l3 = next((i for i, hz in enumerate((307200000, 614400000, 1228800000, 1843200000))
                             if hz >= requested_hz), 3)
-        require(votes and all(row["index"] == expected_l3 for row in votes),
-                "selected CPU transition lacks the derived L3 request; unresolved ICC sync floor is not a pass")
+        if not (votes and all(row["index"] == expected_l3 for row in votes)):
+            # Reuse the already qualified snapshot and parsed request window.
+            # These writes precede callback return; their values do not prove
+            # a sync-floor cause or an effective hardware clock.
+            counts = [0, 0, 0, 0]
+            for row in votes:
+                counts[row["index"]] += 1
+            sample = votes if len(votes) <= 16 else votes[:8] + votes[-8:]
+            diagnostic = {
+                "schema": "tb371fc-cpufreq-l3-failed-window-v1",
+                "reason": "no_l3_write" if not votes else "unexpected_l3_index",
+                "seq": seq, "cpu_request": request, "end_exclusive": end,
+                "aggregate_peak_kBps": peak, "derived_request_hz": requested_hz,
+                "expected_l3_index": expected_l3,
+                "l3_write_count": len(votes), "l3_index_counts": counts,
+                "l3_mismatching_write_count": len(votes) - counts[expected_l3],
+                "l3_sample_limit": 16, "l3_writes_sample": sample,
+                "l3_samples_complete": len(votes) <= 16,
+                "l3_omitted_write_count": len(votes) - len(sample),
+                "l3_first_unexpected": next(
+                    (row for row in votes if row["index"] != expected_l3), None),
+                "trace": trace_identity, "trace_file_limit_bytes": limit,
+                "target_events": target_events,
+                "line_numbering": "one-based validator splitlines ordinal",
+                "diagnostic_message_max_bytes": 4096,
+                "generic_writes_precede_callback_return": True,
+                "sync_floor_cause_proven": False, "effective_l3_clock_verified": False,
+                "qualified": False,
+            }
+            failure = ("selected CPU transition lacks the derived L3 request; "
+                       "unresolved ICC sync floor is not a pass")
+            message = failure + "; diagnostic=" + json.dumps(
+                diagnostic, sort_keys=True, separators=(",", ":"))
+            require(len(message.encode("ascii")) <= 4096,
+                    failure + "; diagnostic exceeds 4096-byte limit")
+            raise ValueError(message)
         feedback = []
         for domain, index in enumerate(request["after"]):
             observed = [row for row in states[domain]["feedback"]
