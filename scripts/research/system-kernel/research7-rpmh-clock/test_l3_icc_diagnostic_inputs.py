@@ -419,7 +419,9 @@ class L3IccDiagnosticInputTests(unittest.TestCase):
         self.addCleanup(old.doCleanups)
         harness = self.root / "run-harness"; harness.mkdir()
         # This existing fixture replaces QEMU, guard/source qualification and DT.
+        source_loader = consumer.load_guard
         args = old._run_fixture(harness, serial.decode("ascii"))
+        qemu_guard_loader = consumer.load_guard
         args.timeout = 600
         for key in ("ufs_reference", "usb_reference", "usb_synthetic_model_inputs",
                     "native_qce_bwmon", "native_mdss", "l3_icc_diagnostic_inputs"):
@@ -439,7 +441,17 @@ class L3IccDiagnosticInputTests(unittest.TestCase):
                      "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c"):
             path = args.qemu_source / name; path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(source_raw)
+        parser_inputs = []
+        def load_fixture(name, raw, path):
+            if name == "consumer_model_only":
+                return qemu_guard_loader(name, raw, path)
+            self.assertEqual(name, "consumer_native_qce_probe")
+            self.assertEqual(path, consumer.HERE / "qce_native_hash_probe.py")
+            parser_inputs.append({"bytes": len(raw), "sha256": consumer.sha(raw)})
+            return source_loader(name, raw, path)
         with contextlib.ExitStack() as stack:
+            # Preserve both final-retention calls into the actual verified AF parser.
+            stack.enter_context(mock.patch.object(consumer, "load_guard", side_effect=load_fixture))
             for key in ("TSENS_MODEL_SOURCE_SHA", "CPUFREQ_MODEL_SOURCE_SHA", "CPUFREQ_L3_MODEL_SOURCE_SHA"):
                 stack.enter_context(mock.patch.object(consumer, key, consumer.sha(source_raw)))
             stack.enter_context(mock.patch.object(consumer, "read_qemu_contract", return_value={
@@ -469,6 +481,10 @@ class L3IccDiagnosticInputTests(unittest.TestCase):
         self.assertEqual(launch["icc_kernel_bundle"], build["icc_kernel_bundle"])
         self.assertEqual(result["icc_kernel_bundle"], build["icc_kernel_bundle"])
         self.assertFalse(result["guest_checks_completed"])
+        self.assertEqual(parser_inputs, [build["native_qce_bwmon_sources"]["qce_native_hash_probe.py"]] * 2)
+        self.assertTrue(result["qce_native_hash"]["observation"]["probe"]["verification_completed"])
+        self.assertTrue(result["qce_native_hash"]["retained_inputs_verified"])
+        self.assertTrue(result["bwmon_native"]["retained_inputs_verified"])
         self.assertTrue(result["mdss_native"]["retained_bundle_verified"])
         self.assertTrue(result["mdss_native"]["retained_inputs_verified"])
         self.assertIn("authored control-flow rejection", result["error"])
