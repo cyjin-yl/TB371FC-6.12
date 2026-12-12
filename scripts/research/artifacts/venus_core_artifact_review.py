@@ -28,48 +28,50 @@ import zipfile
 
 REPOSITORY = "cyjin-yl/TB371FC-6.12"
 REPOSITORY_ID = 1467954892
-SOURCE_RUN = 49009342459
-SOURCE_JOB = 150744432618
-SOURCE_HEAD = "57bced04112d5f3e6dc6d6652deb7a8de55c3181"
-SOURCE_HEAD_TREE = "c38e333e2f0f85dd36b82f2d1da10d9d167aaa80"
-SOURCE_BASE = "337fd256fa9120add2280273f820f6979455769b"
-SOURCE_BRANCH = "codex/venus-core-module-bundle-20261212-847964cc"
-PRODUCER_COMMIT = "46aea48dbc4d053edd9a53278edfa868b905984c"
-PRODUCER_TREE = "c38e333e2f0f85dd36b82f2d1da10d9d167aaa80"
+SOURCE_RUN = 49031390643
+SOURCE_JOB = 150815981682
+SOURCE_HEAD = "6e56f9e87acccaa7f07099057d2e5e917fbcfb28"
+SOURCE_HEAD_TREE = "c4b7668ff2a3268092c9337701887d3090885b1e"
+SOURCE_BASE = "69c07eb4ea2e197026de0e45d221dc0bdfc936f7"
+SOURCE_BRANCH = "codex/l3-global-sync-venus-bundle-20261212-847964cc"
+PRODUCER_COMMIT = "e97922bcabc7478edc4e31586da43faf3c7a7152"
+PRODUCER_TREE = "c4b7668ff2a3268092c9337701887d3090885b1e"
 PRODUCER_HELPER_PATH = "scripts/research/build/icc_kernel_bundle.py"
 PRODUCER_HELPER_PIN = {"bytes": 146426,
-    "sha256": "aa89476eec5363d8a407660199550e979f56e583e5273b12c6d24cf805704ed5"}
-CONSUMER_COMMIT = "b102e56fc46d967dd7c25b82e9d91f877d002723"
-CONSUMER_TREE = "ec439fcdfd969c1f5f2572d4a1ab8c9f37428f18"
-READER_BRANCH = "refs/heads/codex/venus-core-artifact-review-20261212-847964cc"
-ARTIFACT_ID = 16634655116
-ARTIFACT_NAME = "tb371fc-icc-kernel-49009342459-1"
-ZIP_PIN = {"bytes": 15958527,
-           "sha256": "8fdaabb13a81c0b5d51a38ec1f66ce0b9fd4b722d8cf8a79cdc021da7b2f9159"}
+    "sha256": "ea896d251f78f63d15c5d0b9bec797e2d27ebb03cd1fe419bfb5bc58263d091f"}
+# The fixed V2 consumer passed its ordinary source CI.
+# Source qualification does not establish this public bundle's input verdict.
+CONSUMER_COMMIT = "43b449e43433ccdbd7dc69241b78a33ebf0d388c"
+CONSUMER_TREE = "1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc"
+READER_BRANCH = "refs/heads/codex/venus-v2-global-sync-artifact-review-20261212-847964cc"
+ARTIFACT_ID = 16642506883
+ARTIFACT_NAME = "tb371fc-icc-kernel-49031390643-1"
+ZIP_PIN = {"bytes": 15958653,
+           "sha256": "569b964cf520e5dcaab6fae12852bf6a26712616341cc5eb6d9ef0b612c7b2ea"}
 IMAGE_PIN = {"bytes": 38373384,
-             "sha256": "7ac9811eebd554caebeae780e42c91ef474e0253a85214c52ad3764e49b1ebd9"}
+             "sha256": "611ec8ab398ea8643174c863c983b3be914bb33128c320a4da5f5ea45c5b5f70"}
 CONFIG_PIN = {"bytes": 297210,
               "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"}
 QCRYPTO_PIN = {"bytes": 24729,
-               "sha256": "660cd6baecbe3282cbd0d500d117989e7e12e138387e48b42f2f818728303966"}
+               "sha256": "67996e5614155f0a22c68fceebe0677d0b9da793c3a1cfab631f9cf055139750"}
 BWMON_PIN = {"bytes": 21217,
-             "sha256": "3863d06d496881d0bb068485f6519e8743193198883eaff107f53a5cf28a06c0"}
+             "sha256": "bcc657e33180c20629896d38429fd94f82fa8c5b26f88a9261945b6eb6eb2498"}
 MSM_PIN = {"bytes": 1560953,
-           "sha256": "25048d213d903c3387f948c3e166f531c85aaceb2e6ec823d79d26a453f1df43"}
+           "sha256": "3091f6adf519c5042d37488f32c02edcd34241bb444201ab402a44edebea2dbd"}
 VENUS_CORE_PIN = {"bytes": 164145,
-                  "sha256": "92d9d0411bc8c983b9c78a731a912e4da709000aac0b2de39a264f62d9e5dcb3"}
+                  "sha256": "81f79256625ed00ce030bde57247d4d821c1ca10c73f89f35e4e49c132069cf3"}
 MODULE_COUNT = 32
 RELEASE = "6.12.114-tb371fc-icc1"
 PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
 DIAGNOSTIC_PROFILE = "icc-l3-floor-memory-snapshot-v1"
 VENUS_ROOT = "kernel/drivers/media/platform/qcom/venus/venus-core.ko"
-TARGET_INVENTORY_SHA256 = "7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec"
+TARGET_INVENTORY_SHA256 = "23ab1b8932f9878d336ee29384c67d05aba0767f9284c0ad4fcddd6bcf59fff7"
 # These canonical identities bind already-read producer declarations. They are
 # not independently read manifest or installed-tree bytes.
 VENUS_DECLARATION_CANONICAL_PIN = {"bytes": 29192,
-    "sha256": "0f92767bf2c9833ff362aa4726e340fd01bcb4b1c6447e8f0ae99546142fbe90"}
+    "sha256": "3995b72eae26dd48c50f5ca3a72c78fb5a51e4374a9882a058776ee3531b3810"}
 QUALIFIED_SUMMARY_PROJECTION_PIN = {"bytes": 40796,
-    "sha256": "37e500508a208c3f6d023cac41e69c9abba0060f2426e6cbe213e73418bb2a86"}
+    "sha256": "e3909d8839f731bf26b90b9c76c8ad8120ff5df86fd7e0e1b3193c8c0d5b3969"}
 PINS_READY = True
 
 EXPECTED_STEPS = (
@@ -95,10 +97,10 @@ CONSUMER_TEST_PATH = "scripts/research/system-kernel/research7-rpmh-clock/test_c
 CONSUMER_README_PATH = "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md"
 TSV_PATH = "docs/research/2026-12-09/evidence/round17-modules.tsv"
 SOURCE_FILES = {
-    CONSUMER_PATH: {"bytes": 496606,
-        "sha256": "c745885f9aa0d3b52c9c9348cbaae7e5b0af69e6ae29f5b1ff72c7274baa6bdc"},
-    CONSUMER_TEST_PATH: {"bytes": 33906,
-        "sha256": "b36a7bbf72cd380e2a849a580a3649a4151e81d289cc98790cd4446715ce9516"},
+    CONSUMER_PATH: {"bytes": 562249,
+        "sha256": "4c6ac3f6cc71d587f9e66022244b1207d44f32e90e13560c64c67d2bcbd3d76b"},
+    CONSUMER_TEST_PATH: {"bytes": 34252,
+        "sha256": "7d70988485eed16ab0415f786c5c5c89db57f70b7f12baea7651976f8e75d7bc"},
     CONSUMER_README_PATH: {"bytes": 8711,
         "sha256": "dc20625a32b6f49695d71c5b0b24c126f65877f1d7fab61ff0f25badc4c4c9aa"},
     TSV_PATH: {"bytes": 1417,

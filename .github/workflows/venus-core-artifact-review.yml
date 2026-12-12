@@ -1,8 +1,8 @@
-name: Fixed Venus-core public artifact input review
+name: Fixed Venus V2 global-sync public artifact input review
 
 on:
   push:
-    branches: [codex/venus-core-artifact-review-20261212-847964cc]
+    branches: [codex/venus-v2-global-sync-artifact-review-20261212-847964cc]
     paths:
       - '.github/workflows/venus-core-artifact-review.yml'
       - 'scripts/research/artifacts/venus_core_artifact_review.py'
@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: venus-core-artifact-review-${{ github.ref }}
+  group: venus-v2-global-sync-artifact-review-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -35,10 +35,10 @@ jobs:
           sparse-checkout: |
             .github/workflows/venus-core-artifact-review.yml
             scripts/research/artifacts/venus_core_artifact_review.py
-      - name: Check out the fixed qualified Venus input checker
+      - name: Check out the fixed qualified V2 Venus input checker
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: b102e56fc46d967dd7c25b82e9d91f877d002723
+          ref: 43b449e43433ccdbd7dc69241b78a33ebf0d388c
           path: qualified-consumer
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -52,8 +52,8 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
-          test "$(git -C qualified-consumer rev-parse HEAD)" = b102e56fc46d967dd7c25b82e9d91f877d002723
-          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = ec439fcdfd969c1f5f2572d4a1ab8c9f37428f18
+          test "$(git -C qualified-consumer rev-parse HEAD)" = 43b449e43433ccdbd7dc69241b78a33ebf0d388c
+          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = 1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc
           test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
       - name: Download the fixed public ZIP and verify its input-only contract
         env:
@@ -62,22 +62,22 @@ jobs:
           set -euo pipefail
           python3 -B scripts/research/artifacts/venus_core_artifact_review.py \
             --consumer-source "$GITHUB_WORKSPACE/qualified-consumer" \
-            --work "$RUNNER_TEMP/venus-core-input-private" \
-            --output "$RUNNER_TEMP/venus-core-input-review"
+            --work "$RUNNER_TEMP/venus-v2-global-sync-input-private" \
+            --output "$RUNNER_TEMP/venus-v2-global-sync-input-review"
       - name: Verify the source checkout remains unchanged
         if: always()
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
-          test "$(git -C qualified-consumer rev-parse HEAD)" = b102e56fc46d967dd7c25b82e9d91f877d002723
-          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = ec439fcdfd969c1f5f2572d4a1ab8c9f37428f18
+          test "$(git -C qualified-consumer rev-parse HEAD)" = 43b449e43433ccdbd7dc69241b78a33ebf0d388c
+          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = 1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc
           test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
       - name: Retain only the finite input review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tb371fc-venus-core-input-review-${{ github.sha }}-${{ github.run_attempt }}
+          name: tb371fc-venus-v2-global-sync-input-review-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
-          path: ${{ runner.temp }}/venus-core-input-review/review.json
+          path: ${{ runner.temp }}/venus-v2-global-sync-input-review/review.json
