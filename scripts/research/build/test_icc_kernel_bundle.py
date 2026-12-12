@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -1290,6 +1291,209 @@ int main(void)
         with self.assertRaises(bundle.ContractError):
             bundle.historical_modules(data.replace(b"aux-bridge.ko", b"other.ko"), names)
 
+    def usb_module_fixture(self, root, module_profile, *, missing=None, outside=None):
+        # Owned byte fixtures exercise selection/metadata control flow only.
+        # The command stub is not OpenSSL verification or a kernel/module run.
+        names = bundle.module_filenames(self.recipe, module_profile)
+        installed = root / "installed"
+        module_root = installed / "lib/modules" / self.recipe["config"]["new_release"]
+        (module_root / "kernel").mkdir(parents=True)
+        public, scratch = root / "public", root / "signatures"
+        public.mkdir()
+        certificate = root / "certificate.pem"
+        certificate.write_bytes(b"owned certificate argument fixture\n")
+        payload = bytearray(64)
+        payload[:6] = b"\x7fELF\x02\x01"
+        struct.pack_into("<HH", payload, 16, 1, 183)
+        for name in names:
+            if name != missing:
+                (module_root / "kernel" / name).write_bytes(
+                    self.module_envelope(bytes(payload) + name.encode(), b"authored DER"))
+        # An installed extra is never selected to satisfy a missing member or
+        # an undeclared dependency. Real Kbuild installs more than this cohort.
+        (module_root / "kernel/outside-module.ko").write_bytes(b"not selected")
+        dependencies = []
+        for name in names:
+            deps = "kernel/tcpm.ko" if name == "qcom_pmic_tcpm.ko" else ""
+            if outside == "depmod" and name == "tcpm.ko":
+                deps = "kernel/outside-module.ko"
+            dependencies.append("kernel/" + name + ": " + deps + "\n")
+        (module_root / "modules.dep").write_text("".join(dependencies) +
+                                                 "kernel/outside-module.ko:\n")
+        history = ("filename\tbytes\tsha256\tsig_marker\n" +
+                   "".join(name + "\t1\t" + "0" * 64 + "\ttrue\n"
+                           for name in self.recipe["required_modules"])).encode()
+        release = self.recipe["config"]["new_release"]
+
+        class FixtureCommands:
+            def __init__(self):
+                self.calls = []
+
+            def run(self, argv):
+                self.calls.append([str(item) for item in argv])
+                if argv[:3] == ["openssl", "cms", "-verify"]:
+                    return b""
+                if argv[:2] == ["modinfo", "-F"]:
+                    field, name = argv[2], Path(argv[3]).name
+                    depends = "tcpm" if name == "qcom_pmic_tcpm.ko" else ""
+                    if outside == "modinfo" and name == "tcpm.ko":
+                        depends = "outside_module"
+                    values = {"name": name[:-3].replace("-", "_"),
+                              "vermagic": release + " SMP preempt mod_unload aarch64",
+                              "depends": depends, "sig_id": "PKCS#7",
+                              "sig_hashalgo": "sha512", "signer": "authored",
+                              "sig_key": "authored"}
+                    return (values[field] + "\n").encode()
+                raise AssertionError("unexpected fixture command")
+
+        return {"installed": installed, "module_root": module_root, "public": public,
+                "scratch": scratch, "certificate": certificate,
+                "history": history, "commands": FixtureCommands(), "names": names}
+
+    def test_default_and_usb21_module_selection_is_explicit(self):
+        before = copy.deepcopy(self.recipe)
+        legacy = list(self.recipe["required_modules"])
+        additional = ["aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko",
+                      "phy-qcom-snps-femto-v2.ko", "qcom_pmic_tcpm.ko",
+                      "qcom_usb_vbus-regulator.ko", "tcpm.ko"]
+        self.assertEqual(bundle.module_filenames(self.recipe), legacy)
+        self.assertEqual(bundle.module_filenames(self.recipe, "usb21-v1"), legacy + additional)
+        self.assertEqual(len(legacy + additional), 21)
+        self.assertEqual(self.recipe, before)
+        self.assertNotIn("module_profile", self.recipe)
+        for profile in ("", "usb21-v2", "default15", 0, False, True, []):
+            with self.subTest(profile=profile), self.assertRaisesRegex(
+                    bundle.ContractError, "unknown module profile"):
+                bundle.module_filenames(self.recipe, profile)
+
+    def test_recipe_cannot_change_or_profile_the_historical_15(self):
+        changes = (
+            {"required_modules": self.recipe["required_modules"][:-1]},
+            {"required_modules": ["other.ko", *self.recipe["required_modules"][1:]]},
+            {"required_modules": list(reversed(self.recipe["required_modules"]))},
+            {"required_modules": self.recipe["required_modules"] + ["tcpm.ko"]},
+            {"module_profile": "usb21-v1"},
+            {"module_profile": "unknown"},
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "recipe.json"
+            for change in changes:
+                with self.subTest(change=change):
+                    bundle.write_json(path, {**self.recipe, **change})
+                    with self.assertRaisesRegex(bundle.ContractError, "historical 15"):
+                        bundle.load_recipe(path)
+
+    def test_selected_15_or_21_files_all_reach_signature_and_metadata_checks(self):
+        for profile, count in ((None, 15), ("usb21-v1", 21)):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), profile)
+                with patch.object(bundle, "input_bytes", return_value=f["history"]) as old:
+                    records, closure = bundle.qualify_modules(
+                        self.recipe, f["installed"], f["public"], f["scratch"],
+                        f["commands"], f["certificate"], module_profile=profile)
+                old.assert_called_once_with(self.recipe["baseline"]["module_tsv"], self.recipe)
+                self.assertEqual([row["filename"] for row in records], f["names"])
+                self.assertEqual(closure["selected_count"], count)
+                self.assertTrue(closure["modinfo_and_depmod_closure"])
+                self.assertEqual(set(bundle.inventory(f["public"])),
+                                 {"modules/" + name for name in f["names"]})
+                verification = [call for call in f["commands"].calls if call[:3] ==
+                                ["openssl", "cms", "-verify"]]
+                metadata = [call for call in f["commands"].calls if call[:2] == ["modinfo", "-F"]]
+                self.assertEqual(len(verification), count)
+                self.assertEqual(len(metadata), count * 7)
+                for call in verification:
+                    self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                    self.assertIn("-nointern", call)
+                for row in records:
+                    self.assertEqual(row["signature"]["hash"], "sha512")
+                    self.assertEqual(row["identity"]["sha256"],
+                                     row["installed_identity"]["sha256"])
+                self.assertNotIn("outside-module.ko", [row["filename"] for row in records])
+
+    def test_usb21_missing_member_and_22nd_dependency_fail(self):
+        cases = (("missing", "tcpm.ko", None, "21 modules missing"),
+                 ("modinfo", None, "modinfo", "modinfo dependency outside selected set"),
+                 ("depmod", None, "depmod", "depmod dependency outside selected set"))
+        for name, missing, outside, message in cases:
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), "usb21-v1",
+                                            missing=missing, outside=outside)
+                with patch.object(bundle, "input_bytes", return_value=f["history"]):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"], module_profile="usb21-v1")
+                if missing:
+                    self.assertEqual(f["commands"].calls, [])
+
+    def test_usb_additions_are_not_historical_and_old_bytes_still_fail(self):
+        for added in ("aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko",
+                      "phy-qcom-snps-femto-v2.ko", "qcom_pmic_tcpm.ko",
+                      "qcom_usb_vbus-regulator.ko", "tcpm.ko", None):
+            with self.subTest(added=added), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), "usb21-v1")
+                if added is None:
+                    data = (f["module_root"] / "kernel/aux-bridge.ko").read_bytes()
+                    history = f["history"].replace(b"0" * 64, bundle.digest(data).encode(), 1)
+                    message = "old module reused: aux-bridge.ko"
+                else:
+                    history = f["history"].replace(b"aux-bridge.ko", added.encode(), 1)
+                    message = "historical module filename set"
+                with patch.object(bundle, "input_bytes", return_value=history):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"], module_profile="usb21-v1")
+                self.assertEqual(f["commands"].calls, [])
+
+    def test_build_receipt_profile_is_explicit_without_early_qualification(self):
+        for profile in (None, "usb21-v1"):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                output = root / "build"
+                producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+                prior = {"target_inventory_sha256": "authored"}
+                with patch.object(bundle, "source_identity", return_value=producer), \
+                     patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                     patch.object(bundle, "prepare", side_effect=bundle.ContractError(
+                         "authored stop before compilation")), \
+                     patch.object(bundle.Commands, "run", side_effect=AssertionError(
+                         "this fixture must not launch a command")):
+                    with self.assertRaisesRegex(bundle.ContractError, "authored stop"):
+                        bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                     root / "binutils", root / "preflight", output, 2,
+                                     module_profile=profile)
+                record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+                self.assertIs(record["qualified_bundle"], False)
+                self.assertIs(record["physical_or_guest_qualification"], False)
+                self.assertFalse((output / "public").exists())
+                if profile is None:
+                    self.assertNotIn("module_profile", record)
+                else:
+                    self.assertEqual(record["module_profile"], "usb21-v1")
+
+    def test_usb_module_cli_is_default_off(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            for enabled in (False, True):
+                with self.subTest(enabled=enabled):
+                    argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                            "--toolchain-archive", str(paths["toolchain"]),
+                            "--binutils-archive", str(paths["binutils"]),
+                            "--source-check-receipt", str(paths["preflight"]),
+                            "--output", str(root / ("usb-build" if enabled else "default-build"))]
+                    if enabled:
+                        argv.append("--usb-modules")
+                    with patch.object(bundle, "build") as build:
+                        self.assertEqual(bundle.main(argv), 0)
+                    self.assertEqual(build.call_count, 1)
+                    self.assertEqual(build.call_args.kwargs,
+                                     {"module_profile": "usb21-v1" if enabled else None})
+
     def test_unrecorded_build_flags_not_in_child_environment(self):
         with patch.dict(os.environ, {"KCFLAGS": "-DEXAMPLE", "MAKEFLAGS": "-k",
                                      "KBUILD_MODPOST_WARN": "1",
@@ -1341,6 +1545,2804 @@ int main(void)
             (path.parent / "linux-6.12.114/Makefile").unlink()
             with self.assertRaises(bundle.ContractError):
                 bundle.qualified_preflight(path, producer)
+
+
+    def qce_hash_config_fixture(self, user_api=None, sw_value="512"):
+        # Authored expected configuration states: this does not run Kconfig,
+        # compile a kernel/module or qualify the fixed production inputs.
+        before = bundle.parse_config(self.config())
+        profile = self.recipe["qce_hash_profile"]
+        before.update(profile["unchanged"])
+        for name, change in profile["requested_changes"].items():
+            before[name] = change["from"]
+        for name, change in profile["hidden_removals"].items():
+            before[name] = change["from"]
+        before["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"] = sw_value
+        if user_api is not None:
+            before["CONFIG_CRYPTO_USER_API"] = user_api
+        baseline = self.qce_canonical_config(before)
+        request_recipe = bundle.qce_hash_recipe(self.recipe)
+        validation = bundle.qce_hash_validation_recipe(request_recipe, baseline)
+        after = dict(before)
+        for name, change in validation["config"]["required_changes"].items():
+            if change["to"] is None:
+                after.pop(name, None)
+            else:
+                after[name] = change["to"]
+        return baseline, self.qce_canonical_config(after), request_recipe, validation
+
+    @staticmethod
+    def qce_canonical_config(values):
+        return "".join(("# " + name + " is not set" if value == "n"
+                        else name + "=" + value) + "\n"
+                       for name, value in sorted(values.items())).encode()
+
+    def test_requested_config_disabled_source_is_exact_and_unique(self):
+        recipe = copy.deepcopy(self.recipe)
+        name = "CONFIG_AUTHORED_OPT_IN"
+        recipe["config"]["required_changes"][name] = {"from": "n", "to": "y"}
+        old = self.config() + b"# CONFIG_AUTHORED_OPT_IN is not set\n"
+        requested = bundle.requested_config(old, recipe)
+        self.assertEqual(requested, self.config(True) + b"CONFIG_AUTHORED_OPT_IN=y\n")
+        invalid = (
+            self.config(), old + b"# CONFIG_AUTHORED_OPT_IN is not set\n",
+            old + b"CONFIG_AUTHORED_OPT_IN=y\n",
+            self.config() + b"CONFIG_AUTHORED_OPT_IN=n\n",
+            self.config() + b"CONFIG_AUTHORED_OPT_IN=m\n",
+            old[:-1],
+        )
+        for data in invalid:
+            with self.subTest(data=data[-65:]), self.assertRaises(bundle.ContractError):
+                bundle.requested_config(data, recipe)
+        self.assertEqual(bundle.requested_config(self.config(), self.recipe), self.config(True))
+
+    def test_qce_hash_profile_preserves_old_recipe_and_selected_inventories(self):
+        before = copy.deepcopy(self.recipe)
+        request = bundle.qce_hash_recipe(self.recipe)
+        old15 = bundle.module_filenames(self.recipe)
+        usb21 = bundle.module_filenames(self.recipe, "usb21-v1")
+        selected = bundle.module_filenames(self.recipe, bundle.QCE_HASH_MODULE_PROFILE)
+        self.assertEqual(selected, usb21 + ["qcrypto.ko"])
+        self.assertEqual(len(selected), 22)
+        self.assertEqual(old15, self.recipe["required_modules"])
+        self.assertEqual(len(usb21), 21)
+        self.assertEqual(request["operations"], before["operations"])
+        self.assertEqual(request["config"]["guarded_changes"], before["config"]["guarded_changes"])
+        self.assertEqual(request["config"]["invariants"], before["config"]["invariants"])
+        self.assertEqual(len(request["config"]["dependency_sources"]), 25)
+        self.assertEqual(len(self.recipe["config"]["dependency_sources"]), 12)
+        for key, value in before["config"]["required_changes"].items():
+            self.assertEqual(request["config"]["required_changes"][key], value)
+        self.assertEqual(self.recipe, before)
+        changed = copy.deepcopy(self.recipe)
+        changed["qce_hash_profile"]["additional_modules"].append("unlisted.ko")
+        with self.assertRaises(bundle.ContractError):
+            bundle.module_filenames(changed, bundle.QCE_HASH_MODULE_PROFILE)
+
+    def test_qce_hash_exact_requested_and_derived_configurations(self):
+        for user_api in (None, "n", "m", "y"):
+            with self.subTest(user_api=user_api):
+                baseline, configured, requested, validation = self.qce_hash_config_fixture(
+                    user_api, "777")
+                requested_bytes = bundle.requested_config(baseline, requested)
+                wanted = bundle.parse_config(requested_bytes)
+                self.assertEqual(wanted["CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL"], "n")
+                self.assertEqual(wanted["CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA"], "y")
+                self.assertEqual(wanted["CONFIG_CRYPTO_USER_API_HASH"], "y")
+                # Requested bytes have not pretended to execute olddefconfig.
+                self.assertEqual(wanted["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"], "777")
+                delta = bundle.qualify_config(baseline, configured, validation)
+                self.assertEqual(delta, validation["config"]["required_changes"])
+                self.assertEqual(delta["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"],
+                                 {"from": "777", "to": None})
+                for name in ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "CONFIG_CRYPTO_DEV_QCE_AEAD"):
+                    self.assertEqual(delta[name], {"from": "y", "to": None})
+                    self.assertNotIn(name, bundle.parse_config(configured))
+                if user_api == "y":
+                    self.assertNotIn("CONFIG_CRYPTO_USER_API", delta)
+                else:
+                    self.assertEqual(delta["CONFIG_CRYPTO_USER_API"],
+                                     {"from": user_api, "to": "y"})
+                with self.assertRaises(bundle.ContractError):
+                    bundle.qualify_config(baseline, configured, self.recipe)
+
+
+    def test_qce_hash_af_alg_visibility_uses_only_fixed_defaults(self):
+        obsolete = "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE"
+        children = ("CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD",
+                    "CONFIG_CRYPTO_SEED", "CONFIG_CRYPTO_TEA", "CONFIG_CRYPTO_ARC4")
+        baseline, configured, requested, validation = self.qce_hash_config_fixture()
+        delta = bundle.qualify_config(baseline, configured, validation)
+        self.assertEqual(delta[obsolete], {"from": None, "to": "y"})
+        for name in children:
+            self.assertEqual(delta[name], {"from": None, "to": "n"})
+        for old in ("n", "y"):
+            before = bundle.parse_config(baseline)
+            after = bundle.parse_config(configured)
+            before[obsolete] = after[obsolete] = old
+            for name in children:
+                if old == "n":
+                    before.pop(name, None)
+                    after.pop(name, None)
+                else:
+                    before[name] = after[name] = "n"
+            raw_before = self.qce_canonical_config(before)
+            actual_recipe = bundle.qce_hash_validation_recipe(requested, raw_before)
+            actual = bundle.qualify_config(raw_before, self.qce_canonical_config(after),
+                                           actual_recipe)
+            for name in (obsolete, *children):
+                self.assertNotIn(name, actual)
+        # The baseline remains unknown until read; invalid types/default drift
+        # and extra enabled implementations are not admitted by this branch.
+        before = bundle.parse_config(baseline)
+        before[obsolete] = "m"
+        with self.assertRaises(bundle.ContractError):
+            bundle.qce_hash_validation_recipe(requested, self.qce_canonical_config(before))
+        for name, value in ((obsolete, "n"), *[(name, "m") for name in children]):
+            after = bundle.parse_config(configured)
+            after[name] = value
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.qce_canonical_config(after), validation)
+
+    def test_qce_hash_baseline_unknown_values_are_not_defaulted(self):
+        baseline, _, requested, _ = self.qce_hash_config_fixture()
+        original = bundle.parse_config(baseline)
+        mutations = (
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", None),
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", "unknown"),
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", "2147483648"),
+            ("CONFIG_CRYPTO_USER_API", "unexpected"),
+            ("CONFIG_CRYPTO_DEV_QCE", "y"),
+            ("CONFIG_CRYPTO_MANAGER_DISABLE_TESTS", "n"),
+            ("CONFIG_QCOM_BAM_DMA", "m"),
+        )
+        for name, value in mutations:
+            changed = dict(original)
+            if value is None:
+                changed.pop(name, None)
+            else:
+                changed[name] = value
+            with self.subTest(name=name, value=value), self.assertRaises(bundle.ContractError):
+                bundle.qce_hash_validation_recipe(requested, self.qce_canonical_config(changed))
+
+    def test_qce_hash_effective_drift_or_explicit_hidden_n_is_rejected(self):
+        baseline, configured, _, validation = self.qce_hash_config_fixture("m")
+        original = bundle.parse_config(configured)
+        mutations = (
+            ("CONFIG_CRYPTO_USER_API", "m"),
+            ("CONFIG_CRYPTO_USER_API_HASH", "m"),
+            ("CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL", "y"),
+            ("CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA", "n"),
+            ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "n"),
+            ("CONFIG_CRYPTO_DEV_QCE_AEAD", "n"),
+            ("CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN", "512"),
+            ("CONFIG_CRYPTO_MANAGER_DISABLE_TESTS", "n"),
+            ("CONFIG_QCOM_BAM_DMA", "m"),
+            ("CONFIG_EXAMPLE", "n"),
+        )
+        for name, value in mutations:
+            changed = dict(original)
+            changed[name] = value
+            with self.subTest(name=name, value=value), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.qce_canonical_config(changed), validation)
+
+
+    def test_qce_hash_builtin_inventory_is_exact_and_not_a_native_pass(self):
+        _, configured, _, _ = self.qce_hash_config_fixture()
+        paths = self.recipe["qce_hash_profile"]["builtin_objects"]
+        for prefix in ("", "kernel/"):
+            builtin = "".join(prefix + name + "\n" for name in paths).encode()
+            with self.subTest(prefix=prefix):
+                result = bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe)
+                self.assertEqual(result["requested_modules"][-1], "qcrypto.ko")
+                self.assertEqual(result["requested_module_count"], 22)
+                self.assertEqual(result["builtin_entries"],
+                                 {name: prefix + name for name in paths})
+                self.assertEqual(result["modules_builtin"],
+                                 {"bytes": len(builtin), "sha256": bundle.digest(builtin)})
+                self.assertEqual(result["source_driver_names"],
+                                 ["sha256-qce", "hmac-sha256-qce"])
+                for name in ("runtime_self_tests_enabled", "self_tests_executed",
+                             "native_probe_qualified", "native_requests_executed",
+                             "physical_or_guest_qualification"):
+                    self.assertIs(result[name], False)
+                self.assertNotIn("qcrypto_module", result)
+        good = "".join(name + "\n" for name in paths).encode()
+        invalid = [good.replace((name + "\n").encode(), b"") for name in paths]
+        invalid += [good + b"crypto/algif_hash.ko\n",
+                    good + b"kernel/crypto/algif_hash.ko\n",
+                    good + b"drivers/crypto/qce/qcrypto.ko\n"]
+        for builtin in invalid:
+            with self.subTest(builtin=builtin), self.assertRaises(bundle.ContractError):
+                bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe)
+        values = bundle.parse_config(configured)
+        for name in ("CONFIG_CRYPTO_USER_API_HASH", "CONFIG_CRYPTO_USER_API",
+                     "CONFIG_QCOM_BAM_DMA", "CONFIG_CRYPTO_DEV_QCE"):
+            changed = dict(values)
+            changed[name] = "n"
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_qce_hash_builtin(
+                    self.qce_canonical_config(changed), good, self.recipe)
+
+    def test_qce_hash_source_contract_reads_each_actual_assembled_file(self):
+        # Authored source bytes exercise the real identity/inventory scanner.
+        # They are not Kconfig output or the fixed upstream source contents.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.config_source_fixture(root)
+            for name, rule in recipe["qce_hash_profile"]["dependency_sources"].items():
+                data = ("owned source contract fixture for " + name + "\n").encode()
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+                rule.update({"bytes": len(data), "sha256": bundle.digest(data)})
+            request = bundle.qce_hash_recipe(recipe)
+            inventory = bundle.inventory(root)
+            result = bundle.qualify_config_sources(root, inventory, request)
+            self.assertEqual(set(result["fixed_sources"]),
+                             set(request["config"]["dependency_sources"]))
+            self.assertEqual(len(result["fixed_sources"]), 14)
+            (root / "crypto/algif_hash.c").write_bytes(b"changed after the source contract\n")
+            with self.assertRaisesRegex(bundle.ContractError, "fixed config dependency"):
+                bundle.qualify_config_sources(root, inventory, request)
+
+
+    def test_qce_hash_selected_22_reach_existing_signature_and_metadata_gates(self):
+        # The inherited command stub proves control flow, not OpenSSL validity.
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.usb_module_fixture(Path(directory), bundle.QCE_HASH_MODULE_PROFILE)
+            with patch.object(bundle, "input_bytes", return_value=f["history"]) as old:
+                records, closure = bundle.qualify_modules(
+                    self.recipe, f["installed"], f["public"], f["scratch"],
+                    f["commands"], f["certificate"], module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+            old.assert_called_once_with(self.recipe["baseline"]["module_tsv"], self.recipe)
+            self.assertEqual([row["filename"] for row in records], f["names"])
+            self.assertEqual(len(records), 22)
+            self.assertEqual(closure["selected_count"], 22)
+            self.assertIs(closure["modinfo_and_depmod_closure"], True)
+            self.assertEqual(set(bundle.inventory(f["public"])),
+                             {"modules/" + name for name in f["names"]})
+            calls = f["commands"].calls
+            self.assertEqual(sum(call[:3] == ["openssl", "cms", "-verify"] for call in calls), 22)
+            self.assertEqual(sum(call[:2] == ["modinfo", "-F"] for call in calls), 22 * 7)
+            for call in calls:
+                if call[:3] == ["openssl", "cms", "-verify"]:
+                    self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                    self.assertIn("-nointern", call)
+            qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
+            self.assertEqual(len(qcrypto), 1)
+            self.assertEqual(qcrypto[0]["name"], "qcrypto")
+            self.assertNotIn("qcrypto.ko", bundle.historical_modules(
+                f["history"], self.recipe["required_modules"]))
+            self.assertEqual(qcrypto[0]["identity"]["sha256"],
+                             qcrypto[0]["installed_identity"]["sha256"])
+
+    def test_qce_hash_missing_qcrypto_or_external_dependency_rejects(self):
+        for case in ("missing", "modinfo", "depmod"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.usb_module_fixture(Path(directory), bundle.QCE_HASH_MODULE_PROFILE,
+                                            missing="qcrypto.ko" if case == "missing" else None)
+                original = f["commands"].run
+                if case == "modinfo":
+                    def run(argv):
+                        if argv[:3] == ["modinfo", "-F", "depends"] and Path(argv[3]).name == "qcrypto.ko":
+                            return b"outside_module\n"
+                        return original(argv)
+                    f["commands"].run = run
+                elif case == "depmod":
+                    path = f["module_root"] / "modules.dep"
+                    data = path.read_text()
+                    self.assertEqual(data.count("kernel/qcrypto.ko: \n"), 1)
+                    path.write_text(data.replace("kernel/qcrypto.ko: \n",
+                                                 "kernel/qcrypto.ko: kernel/outside-module.ko\n"))
+                message = ("22 modules missing" if case == "missing" else
+                           "modinfo dependency outside selected set" if case == "modinfo" else
+                           "depmod dependency outside selected set")
+                with patch.object(bundle, "input_bytes", return_value=f["history"]):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"],
+                            module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+                if case == "missing":
+                    self.assertEqual(f["commands"].calls, [])
+
+
+    def test_qce_hash_aborted_build_never_publishes_qualified_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError(
+                     "authored stop before compilation")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError(
+                     "this fixture must not launch a command")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored stop"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                 root / "binutils", root / "preflight", output, 2,
+                                 module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+            record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertIs(record["qualified_bundle"], False)
+            self.assertIs(record["physical_or_guest_qualification"], False)
+            self.assertEqual(record["module_profile"], bundle.QCE_HASH_MODULE_PROFILE)
+            self.assertNotIn("qce_hash_inputs", record)
+            self.assertFalse((output / "public").exists())
+
+    def test_qce_hash_cli_is_explicit_and_excludes_the_other_profile_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                    "--toolchain-archive", str(paths["toolchain"]),
+                    "--binutils-archive", str(paths["binutils"]),
+                    "--source-check-receipt", str(paths["preflight"]),
+                    "--output", str(root / "qce-build"), "--qce-hash-modules"]
+            with patch.object(bundle, "build") as build:
+                self.assertEqual(bundle.main(argv), 0)
+            self.assertEqual(build.call_count, 1)
+            self.assertEqual(build.call_args.kwargs,
+                             {"module_profile": bundle.QCE_HASH_MODULE_PROFILE})
+            with patch.object(bundle, "build") as build, \
+                 patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as stop:
+                bundle.main(argv + ["--usb-modules"])
+            self.assertEqual(stop.exception.code, 2)
+            build.assert_not_called()
+
+
+
+class BwmonModuleProfileTests(unittest.TestCase):
+    def setUp(self):
+        # Reuse ordinary fixtures without inheriting/rerunning the old methods.
+        self.fixtures = BundleContractTests("test_default_and_usb21_module_selection_is_explicit")
+        self.fixtures.setUp()
+        self.recipe = self.fixtures.recipe
+
+    def configs(self):
+        before, after, _, _ = self.fixtures.qce_hash_config_fixture()
+        before = bundle.parse_config(before)
+        after = bundle.parse_config(after)
+        before["CONFIG_QCOM_ICC_BWMON"] = after["CONFIG_QCOM_ICC_BWMON"] = "m"
+        return (self.fixtures.qce_canonical_config(before),
+                self.fixtures.qce_canonical_config(after))
+
+    def test_four_explicit_profiles_preserve_old_order_and_add_only_bwmon(self):
+        original = copy.deepcopy(self.recipe)
+        legacy = bundle.module_filenames(self.recipe)
+        usb = bundle.module_filenames(self.recipe, bundle.USB_MODULE_PROFILE)
+        qce = bundle.module_filenames(self.recipe, bundle.QCE_HASH_MODULE_PROFILE)
+        new = bundle.module_filenames(self.recipe, bundle.BWMON_MODULE_PROFILE)
+        self.assertEqual((len(legacy), len(usb), len(qce), len(new)), (15, 21, 22, 23))
+        self.assertEqual(usb[:15], legacy)
+        self.assertEqual(qce, usb + ["qcrypto.ko"])
+        self.assertEqual(new, qce + ["icc-bwmon.ko"])
+        self.assertEqual(self.recipe, original)
+        self.assertNotIn("module_profile", self.recipe)
+        for profile in ("usb-qce-hash-bwmon24-v1", "bwmon23", True, 23):
+            with self.subTest(profile=profile), self.assertRaises(bundle.ContractError):
+                bundle.module_filenames(self.recipe, profile)
+
+    def test_bwmon_recipe_adds_sources_and_invariant_without_config_requests(self):
+        before = copy.deepcopy(self.recipe)
+        old = bundle.qce_hash_recipe(self.recipe)
+        new = bundle.bwmon_recipe(self.recipe)
+        self.assertEqual(new["operations"], old["operations"])
+        self.assertEqual(len(new["operations"]), 43)
+        self.assertEqual(new["required_modules"], old["required_modules"])
+        self.assertEqual(new["config"]["required_changes"], old["config"]["required_changes"])
+        self.assertEqual(new["config"]["invariants"],
+                         {**old["config"]["invariants"], "CONFIG_QCOM_ICC_BWMON": "m"})
+        self.assertEqual(set(new["config"]["dependency_sources"]) -
+                         set(old["config"]["dependency_sources"]), {
+                             "drivers/soc/qcom/Kconfig", "drivers/soc/qcom/Makefile",
+                             "drivers/soc/qcom/icc-bwmon.c"})
+        baseline, configured = self.configs()
+        self.assertEqual(bundle.requested_config(baseline, new),
+                         bundle.requested_config(baseline, old))
+        validated = bundle.qce_hash_validation_recipe(new, baseline)
+        delta = bundle.qualify_config(baseline, configured, validated)
+        self.assertNotIn("CONFIG_QCOM_ICC_BWMON", delta)
+        self.assertEqual(self.recipe, before)
+        for key, value in (("additional_modules", ["icc-bwmon.ko", "another.ko"]),
+                           ("configuration_invariants", {"CONFIG_QCOM_ICC_BWMON": "y"}),
+                           ("module_builtin_path", "drivers/soc/qcom/other.ko"),
+                           ("driver_name", "invented-bwmon")):
+            changed = copy.deepcopy(self.recipe)
+            changed["bwmon_profile"][key] = value
+            with self.subTest(key=key), self.assertRaises(bundle.ContractError):
+                bundle.bwmon_recipe(changed)
+
+    def test_bwmon_inputs_require_explicit_m_and_no_builtin_entry(self):
+        before, after = self.configs()
+        builtin = b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"
+        result = bundle.qualify_bwmon_inputs(before, after, builtin, self.recipe)
+        self.assertEqual(result["module_profile"], bundle.BWMON_MODULE_PROFILE)
+        self.assertEqual(result["requested_module_count"], 23)
+        self.assertEqual(result["requested_modules"][-1], "icc-bwmon.ko")
+        self.assertEqual(result["configuration"]["CONFIG_QCOM_ICC_BWMON"], {
+            "baseline": {"present": True, "value": "m"},
+            "effective": {"present": True, "value": "m"}, "requested_change": False})
+        self.assertEqual(result["baseline_config"],
+                         {"bytes": len(before), "sha256": bundle.digest(before)})
+        self.assertEqual(result["effective_config"],
+                         {"bytes": len(after), "sha256": bundle.digest(after)})
+        self.assertEqual(result["modules_builtin"],
+                         {"bytes": len(builtin), "sha256": bundle.digest(builtin)})
+        self.assertNotIn("bwmon_module", result)
+        for name in ("module_builtin_present", "native_binding_qualified",
+                     "native_mmio_observed", "native_traffic_accounted",
+                     "native_irq_observed", "native_icc_request_observed",
+                     "physical_or_guest_qualification"):
+            self.assertIs(result[name], False)
+        for raw in (b"", b"# CONFIG_QCOM_ICC_BWMON is not set\n",
+                    b"CONFIG_QCOM_ICC_BWMON=y\n", b"CONFIG_QCOM_ICC_BWMON=m\n" * 2):
+            with self.subTest(raw=raw), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(raw, after, builtin, self.recipe)
+            with self.subTest(effective=raw), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(before, raw, builtin, self.recipe)
+        for entry in (b"drivers/soc/qcom/icc-bwmon.ko\n",
+                      b"kernel/drivers/soc/qcom/icc-bwmon.ko\n"):
+            with self.subTest(entry=entry), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(before, after, builtin + entry, self.recipe)
+
+    def test_qce_receipt_matches_its_explicit_outer_cohort_and_old22_is_unchanged(self):
+        _, configured = self.configs()
+        builtin = "".join(path + "\n" for path in
+                          self.recipe["qce_hash_profile"]["builtin_objects"]).encode()
+        old = bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe)
+        explicit = bundle.qualify_qce_hash_builtin(
+            configured, builtin, self.recipe, module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+        self.assertEqual(bundle.json_bytes(old), bundle.json_bytes(explicit))
+        self.assertEqual(old["module_profile"], "usb-qce-hash22-v1")
+        self.assertEqual(old["requested_module_count"], 22)
+        new = bundle.qualify_qce_hash_builtin(
+            configured, builtin, self.recipe, module_profile=bundle.BWMON_MODULE_PROFILE)
+        self.assertEqual(new["module_profile"], "usb-qce-hash-bwmon23-v1")
+        self.assertEqual(new["requested_module_count"], 23)
+        self.assertEqual(new["requested_modules"], old["requested_modules"] + ["icc-bwmon.ko"])
+        old_rest = {key: value for key, value in old.items()
+                    if key not in ("module_profile", "requested_module_count", "requested_modules")}
+        new_rest = {key: value for key, value in new.items()
+                    if key not in ("module_profile", "requested_module_count", "requested_modules")}
+        self.assertEqual(bundle.json_bytes(old_rest), bundle.json_bytes(new_rest))
+        for value in (None, "usb21-v1", "unknown", True):
+            with self.subTest(profile=value), self.assertRaises(bundle.ContractError):
+                bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe, module_profile=value)
+
+    def test_bwmon_source_contract_reads_the_three_actual_fixture_files(self):
+        # Authored bytes exercise the scanner, not upstream or Kconfig output.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.fixtures.config_source_fixture(root)
+            for profile in ("qce_hash_profile", "bwmon_profile"):
+                for name, rule in recipe[profile]["dependency_sources"].items():
+                    raw = ("owned production source fixture " + name + "\n").encode()
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(raw)
+                    rule.update(bytes=len(raw), sha256=bundle.digest(raw))
+            configured = bundle.bwmon_recipe(recipe)
+            inventory = bundle.inventory(root)
+            actual = bundle.qualify_config_sources(root, inventory, configured)
+            self.assertEqual(set(actual["fixed_sources"]),
+                             set(configured["config"]["dependency_sources"]))
+            self.assertEqual(len(actual["fixed_sources"]), 17)  # one old fixture + 13 QCE + three BWMON
+            for name in recipe["bwmon_profile"]["dependency_sources"]:
+                path = root / name
+                original = path.read_bytes()
+                path.write_bytes(original + b"changed\n")
+                with self.subTest(path=name), self.assertRaisesRegex(
+                        bundle.ContractError, "fixed config dependency"):
+                    bundle.qualify_config_sources(root, inventory, configured)
+                path.write_bytes(original)
+
+    def test_selected23_all_use_existing_cms_vermagic_and_closure_gates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixtures.usb_module_fixture(Path(directory), bundle.BWMON_MODULE_PROFILE)
+            with patch.object(bundle, "input_bytes", return_value=f["history"]) as history:
+                records, closure = bundle.qualify_modules(
+                    self.recipe, f["installed"], f["public"], f["scratch"],
+                    f["commands"], f["certificate"], module_profile=bundle.BWMON_MODULE_PROFILE)
+            history.assert_called_once_with(self.recipe["baseline"]["module_tsv"], self.recipe)
+            self.assertEqual([row["filename"] for row in records], f["names"])
+            self.assertEqual(closure["selected_count"], 23)
+            self.assertIs(closure["modinfo_and_depmod_closure"], True)
+            self.assertEqual(set(bundle.inventory(f["public"])),
+                             {"modules/" + name for name in f["names"]})
+            cms = [call for call in f["commands"].calls if call[:3] == ["openssl", "cms", "-verify"]]
+            info = [call for call in f["commands"].calls if call[:2] == ["modinfo", "-F"]]
+            self.assertEqual((len(cms), len(info)), (23, 23 * 7))
+            for call in cms:
+                self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                self.assertIn("-nointern", call)
+            row = records[-1]
+            self.assertEqual((row["filename"], row["name"]), ("icc-bwmon.ko", "icc_bwmon"))
+            self.assertEqual(row["identity"]["sha256"], row["installed_identity"]["sha256"])
+            self.assertEqual(row["signature"]["hash"], "sha512")
+            self.assertNotIn("icc-bwmon.ko",
+                             bundle.historical_modules(f["history"], self.recipe["required_modules"]))
+
+    def test_missing_bwmon_or_24th_dependency_or_false_history_is_rejected(self):
+        for case in ("missing", "modinfo", "depmod", "history"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixtures.usb_module_fixture(
+                    Path(directory), bundle.BWMON_MODULE_PROFILE,
+                    missing="icc-bwmon.ko" if case == "missing" else None)
+                history = f["history"]
+                original = f["commands"].run
+                if case == "modinfo":
+                    def run(argv):
+                        if argv[:3] == ["modinfo", "-F", "depends"] and Path(argv[3]).name == "icc-bwmon.ko":
+                            return b"outside_module\n"
+                        return original(argv)
+                    f["commands"].run = run
+                elif case == "depmod":
+                    path = f["module_root"] / "modules.dep"
+                    raw = path.read_text()
+                    self.assertEqual(raw.count("kernel/icc-bwmon.ko: \n"), 1)
+                    path.write_text(raw.replace("kernel/icc-bwmon.ko: \n",
+                                                "kernel/icc-bwmon.ko: kernel/outside-module.ko\n"))
+                elif case == "history":
+                    history = history.replace(b"aux-bridge.ko", b"icc-bwmon.ko", 1)
+                message = {"missing": "23 modules missing",
+                           "modinfo": "modinfo dependency outside selected set",
+                           "depmod": "depmod dependency outside selected set",
+                           "history": "historical module filename set"}[case]
+                with patch.object(bundle, "input_bytes", return_value=history):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"], module_profile=bundle.BWMON_MODULE_PROFILE)
+                if case in ("missing", "history"):
+                    self.assertEqual(f["commands"].calls, [])
+
+    def test_aborted23_build_never_publishes_native_or_bundle_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError("authored pre-build stop")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no command may run")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored pre-build stop"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                 root / "binutils", root / "preflight", output, 2,
+                                 module_profile=bundle.BWMON_MODULE_PROFILE)
+            record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertEqual(record["module_profile"], bundle.BWMON_MODULE_PROFILE)
+            self.assertIs(record["qualified_bundle"], False)
+            self.assertIs(record["physical_or_guest_qualification"], False)
+            self.assertNotIn("bwmon_inputs", record)
+            self.assertNotIn("qce_hash_inputs", record)
+            self.assertFalse((output / "public").exists())
+
+    def test_bwmon_cli_is_explicit_and_all_three_flags_are_mutually_exclusive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                    "--toolchain-archive", str(paths["toolchain"]),
+                    "--binutils-archive", str(paths["binutils"]),
+                    "--source-check-receipt", str(paths["preflight"]),
+                    "--output", str(root / "build")]
+            for option, profile in ((None, None), ("--usb-modules", bundle.USB_MODULE_PROFILE),
+                                    ("--qce-hash-modules", bundle.QCE_HASH_MODULE_PROFILE),
+                                    ("--qce-hash-bwmon-modules", bundle.BWMON_MODULE_PROFILE)):
+                with self.subTest(option=option), patch.object(bundle, "build") as build:
+                    self.assertEqual(bundle.main(argv + ([option] if option else [])), 0)
+                    self.assertEqual(build.call_args.kwargs, {"module_profile": profile})
+            for other in ("--usb-modules", "--qce-hash-modules"):
+                with self.subTest(other=other), patch.object(bundle, "build") as build, \
+                     patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as error:
+                    bundle.main(argv + ["--qce-hash-bwmon-modules", other])
+                self.assertEqual(error.exception.code, 2)
+                build.assert_not_called()
+
+
+
+class MsmInstalledDiagnosticTests(unittest.TestCase):
+    """Authored installed-file fixtures; mocked CMS is control flow, not crypto proof."""
+
+    ROOT = "kernel/drivers/gpu/drm/msm/msm.ko"
+    HELPER = "kernel/drivers/gpu/drm/helper-part.ko"
+    DRM = "kernel/drivers/gpu/drm/drm.ko"
+
+    @staticmethod
+    def signed_fixture(name):
+        payload = bytearray(b"\x7fELF\x02\x01" + b"\0" * 58)
+        struct.pack_into("<HH", payload, 16, 1, 183)
+        payload.extend(b"NOT_PUBLIC_MODULE_BYTES:" + name.encode())
+        signature = b"AUTHORED_PKCS7_FIXTURE"
+        trailer = bytes((0, 0, 2, 0, 0, 0, 0, 0)) + struct.pack(">I", len(signature))
+        return bytes(payload) + signature + trailer + bundle.SIG_MAGIC
+
+    def fixture(self, root, profile=bundle.QCE_HASH_MODULE_PROFILE):
+        root = root.resolve()
+        recipe = bundle.load_recipe()
+        release = recipe["config"]["new_release"]
+        installed = root / "installed/lib/modules" / release
+        installed.mkdir(parents=True)
+        (root / "diagnostics").mkdir()
+        (root / "out/certs").mkdir(parents=True)
+        public = root / "public"
+        public.mkdir()
+        (public / "modules").mkdir()
+        certificate = b"AUTHORED_CERTIFICATE_" + b"C" * 300
+        (root / "out/certs/signing_key.x509").write_bytes(certificate)
+        (root / "out/certs/signing_key.x509").chmod(0o600)
+        config = (b"CONFIG_DRM=m\nCONFIG_DRM_MSM=m\nCONFIG_DRM_MSM_MDSS=y\n"
+                  b"CONFIG_DRM_MSM_DPU=y\n")
+        for name, data in {"Image": b"authored-image:" + certificate + b":end",
+                           "config": config, "signing-certificate.der": certificate,
+                           "Module.symvers": b"authored symbols\n",
+                           "modules.builtin": b"kernel/authored-builtin.ko\n",
+                           "modules.order": b"authored order\n"}.items():
+            (public / name).write_bytes(data)
+            (public / name).chmod(0o644)
+        paths = (self.ROOT, self.HELPER, self.DRM)
+        depends = {"msm.ko": "helper-part", "helper-part.ko": "drm", "drm.ko": ""}
+        info = {}
+        for relative in paths:
+            path = installed / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.signed_fixture(path.name))
+            info[path.name] = {"name": path.stem.replace("-", "_"),
+                "vermagic": release + " SMP preempt mod_unload aarch64",
+                "depends": depends[path.name], "sig_id": "PKCS#7", "sig_hashalgo": "sha512",
+                "signer": "Authored control flow", "sig_key": "AA:BB"}
+        (installed / "modules.dep").write_text(
+            self.ROOT + ": " + self.HELPER + " " + self.DRM + "\n" +
+            self.HELPER + ": " + self.DRM + "\n" + self.DRM + ":\n" +
+            "kernel/unrelated/not-read.ko: kernel/unrelated/not-opened.ko\n")
+        rows = []
+        for name in bundle.module_filenames(recipe, profile):
+            target = public / "modules" / name
+            target.write_bytes((installed / self.DRM).read_bytes() if name == "drm.ko"
+                               else b"authored old selected payload:" + name.encode())
+            target.chmod(0o644)
+            path = self.DRM if name == "drm.ko" else "kernel/unused/" + name
+            rows.append({"filename": name, "installed_path": path,
+                         "installed_identity": bundle.identity(installed / path)
+                         if name == "drm.ko" else bundle.identity(target)})
+        producer = {"commit": "a" * 40, "tree": "b" * 40,
+                    "tracked_status": "", "files": {"fixture": "not actual source qualification"}}
+        tool_records = {}
+        for name in ("modinfo", "openssl"):
+            path = root / "tools" / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"AUTHORED_TOOL_NOT_EXECUTED:" + name.encode())
+            path.chmod(0o755)
+            tool_records["host_" + name] = {"path": str(path), **bundle.identity(path)}
+        record = {"schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
+            "private_key_removed": True, "producer": producer, "kernel_release": release,
+            "key_policy": {"new_default_kbuild_key": True,
+                "public_certificate_in_Image_once": True, "private_key_uploaded": False},
+            "modules": rows, "public_files": bundle.inventory(public),
+            "generated_certificate": bundle.identity(root / "out/certs/signing_key.x509"),
+            "dependency_closure": {"modules_dep": bundle.identity(installed / "modules.dep")},
+            "toolchain": {"tools": tool_records}}
+        if profile is not None:
+            record["module_profile"] = profile
+        f = {"root": root, "installed": installed, "public": public, "recipe": recipe,
+             "producer": producer, "record": record, "certificate": certificate, "info": info,
+             "calls": [], "on_cms": None}
+
+        def command(argv, env, deadline, state, kind, stdout_limit):
+            # This mocks tool boundaries only inside an explicitly authored fixture.
+            argv = [str(value) for value in argv]
+            f["calls"].append((kind, argv))
+            state["count"] += 1
+            data = b""
+            if kind == "certificate-pem":
+                self.assertEqual(Path(argv[argv.index("-in") + 1]).read_bytes(), certificate)
+                Path(argv[argv.index("-out") + 1]).write_bytes(b"AUTHORED_PUBLIC_PEM\n")
+            elif kind.startswith("modinfo-"):
+                filename = Path(argv[-1]).name
+                self.assertEqual(Path(argv[-1]).read_bytes(), (installed /
+                    next(path for path in (self.ROOT, self.HELPER, self.DRM)
+                         if Path(path).name == filename)).read_bytes())
+                data = (f["info"][filename][kind.removeprefix("modinfo-")] + "\n").encode()
+            elif kind == "cms-verify":
+                self.assertEqual(argv[1:6], ["cms", "-verify", "-binary", "-inform", "DER"])
+                self.assertIn("-nointern", argv)
+                self.assertIn("-noverify", argv)
+                self.assertEqual(argv[-2:], ["-out", "/dev/null"])
+                self.assertEqual(Path(argv[argv.index("-certfile") + 1]).read_bytes(),
+                                 b"AUTHORED_PUBLIC_PEM\n")
+                self.assertEqual(Path(argv[argv.index("-in") + 1]).read_bytes(),
+                                 b"AUTHORED_PKCS7_FIXTURE")
+                self.assertIn(b"NOT_PUBLIC_MODULE_BYTES:",
+                              Path(argv[argv.index("-content") + 1]).read_bytes())
+                if f["on_cms"] is not None:
+                    f["on_cms"](f, argv)
+            else:
+                self.fail("unexpected command in diagnostic")
+            bundle.require(len(data) <= stdout_limit, "msm.command_output")
+            state["last"] = {"kind": kind, "exit_code": 0, "started": True,
+                             "outputs_complete": True}
+            return data
+        f["command"] = command
+        self.reseal(f)
+        return f
+
+    @staticmethod
+    def reseal(f):
+        f["record"]["dependency_closure"]["modules_dep"] = bundle.identity(
+            f["installed"] / "modules.dep")
+        data = bundle.json_bytes(f["record"])
+        (f["public"] / "bundle.json").write_bytes(data)
+        (f["root"] / "diagnostics/build-receipt.json").write_bytes(data)
+
+    def inspect(self, f, source=None):
+        before = {p.relative_to(f["public"]).as_posix(): p.read_bytes()
+                  for p in f["public"].rglob("*") if p.is_file()}
+        old_receipt = (f["root"] / "diagnostics/build-receipt.json").read_bytes()
+        stdout = io.StringIO()
+        with patch.object(bundle, "source_identity", side_effect=source or
+                          (lambda: f["producer"])), \
+             patch.object(bundle, "load_recipe", return_value=f["recipe"]), \
+             patch.object(bundle, "msm_command", side_effect=f["command"]), redirect_stdout(stdout):
+            result = bundle.inspect_msm_installed(f["root"])
+        after = {p.relative_to(f["public"]).as_posix(): p.read_bytes()
+                 for p in f["public"].rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+        self.assertEqual(old_receipt, (f["root"] / "diagnostics/build-receipt.json").read_bytes())
+        self.assertEqual(list(f["root"].glob("icc-msm-private-*")), [])
+        data = (f["root"] / bundle.MSM_REPORT).read_bytes()
+        self.assertNotIn(b"NOT_PUBLIC_MODULE_BYTES", data)
+        self.assertNotIn(b"AUTHORED_PKCS7_FIXTURE", data)
+        self.assertNotIn(str(f["root"]).encode(), data)
+        return result, json.loads(data), stdout.getvalue()
+
+    def test_real_file_graphs_can_have_different_edges_and_the_same_closure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(Path(directory))
+            result, report, stdout = self.inspect(f)
+            self.assertEqual(result, 0)
+            self.assertIs(report["diagnostic_complete"], True)
+            self.assertIs(report["closure_sets_equal"], True)
+            self.assertIs(report["direct_edges_required_equal"], False)
+            self.assertEqual(report["modinfo_graph"][self.ROOT], [self.HELPER])
+            self.assertEqual(report["depmod_graph"][self.ROOT], [self.HELPER, self.DRM])
+            self.assertEqual(report["load_order"], [self.DRM, self.HELPER, self.ROOT])
+            self.assertEqual(report["modinfo_reachable"], report["depmod_reachable"])
+            self.assertEqual(len(report["modules"]), 3)
+            self.assertEqual(report["command_count"], 25)
+            self.assertEqual(report["module_read_bytes"], 2 * sum(
+                (f["installed"] / path).stat().st_size for path in
+                (self.ROOT, self.HELPER, self.DRM)))
+            self.assertEqual(sum(row["already_in_public_cohort"] for row in report["modules"]), 1)
+            self.assertIs(report["temporary_materials_removed"], True)
+            self.assertIs(report["public_cohort_modified"], False)
+            self.assertIs(report["native_probe_executed"], False)
+            self.assertNotIn("unrelated/not-read", json.dumps(report["modules"]))
+            self.assertEqual(stdout.count("ICC_MSM_INSTALLED_DIAGNOSTIC_V1 "), 1)
+            # Signatures in this fixture were stubbed; this is not a CMS qualification test.
+
+    def test_modinfo_multicall_alias_executes_with_resolved_tool_identity(self):
+        # Real authored child dispatches by argv[0]; OpenSSL remains a CMS stub.
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(Path(directory))
+            alias = Path(f["record"]["toolchain"]["tools"]["host_modinfo"]["path"])
+            target = alias.with_name("authored-kmod")
+            target.write_text(
+                "#!" + sys.executable + "\n"
+                "from pathlib import Path\n"
+                "import sys\n"
+                "if Path(sys.argv[0]).name != 'modinfo':\n"
+                "    raise SystemExit(31)\n"
+                "if len(sys.argv) != 4 or sys.argv[1] != '-F':\n"
+                "    raise SystemExit(32)\n"
+                "fields = " + repr(f["info"]) + "\n"
+                "print(fields[Path(sys.argv[3]).name][sys.argv[2]])\n",
+                encoding="utf-8")
+            target.chmod(0o755)
+            alias.unlink()
+            alias.symlink_to(target.name)
+            tool_identity = bundle.identity(target)
+            f["record"]["toolchain"]["tools"]["host_modinfo"] = {
+                "path": str(alias), **tool_identity}
+            self.reseal(f)
+            actual_command = bundle.msm_command
+            fixture_command = f["command"]
+            observed = []
+
+            def command(argv, env, deadline, state, kind, stdout_limit):
+                if not kind.startswith("modinfo-"):
+                    return fixture_command(argv, env, deadline, state, kind, stdout_limit)
+                value = actual_command(argv, env, deadline, state, kind, stdout_limit)
+                observed.append((kind, dict(state["last"])))
+                return value
+
+            f["command"] = command
+            result, report, _ = self.inspect(f)
+            self.assertEqual(result, 0)
+            self.assertIs(report["diagnostic_complete"], True)
+            self.assertEqual(report["tools"]["modinfo"], tool_identity)
+            self.assertEqual(report["command_count"], 25)
+            self.assertEqual(len(report["modules"]), 3)
+            self.assertEqual(len(observed), 21)
+            self.assertEqual([kind for kind, _ in observed],
+                             ["modinfo-" + field for _ in range(3)
+                              for field in bundle.MSM_FIELDS])
+            for _, last in observed:
+                self.assertIs(last["started"], True)
+                self.assertIs(last["outputs_complete"], True)
+                self.assertEqual(last["exit_code"], 0)
+                self.assertEqual(last["stderr"], {"bytes": 0, "sha256": bundle.digest(b"")})
+            self.assertTrue(alias.is_symlink())
+            self.assertEqual(alias.resolve(), target)
+            self.assertEqual(bundle.identity(target), tool_identity)
+            self.assertIs(report["public_cohort_modified"], False)
+            self.assertIs(report["native_probe_executed"], False)
+            # Successful mocked CMS calls are not cryptographic qualification.
+
+    def test_inspection_does_not_expand_any_existing_public_cohort(self):
+        for profile, count in ((None, 15), (bundle.USB_MODULE_PROFILE, 21),
+                               (bundle.QCE_HASH_MODULE_PROFILE, 22),
+                               (bundle.BWMON_MODULE_PROFILE, 23)):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory), profile)
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 0)
+                self.assertEqual(report["binding"]["public_module_count"], count)
+                self.assertEqual(len(f["record"]["modules"]), count)
+                self.assertEqual(len(f["record"]["public_files"]), count + 6)
+
+    def test_missing_ambiguous_and_cyclic_dependencies_do_not_become_builtin(self):
+        for case in ("missing-root", "missing-name", "ambiguous", "cycle", "different-closure"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                path = f["installed"] / "modules.dep"
+                if case == "missing-root":
+                    (f["installed"] / self.ROOT).unlink()
+                elif case == "missing-name":
+                    f["info"]["msm.ko"]["depends"] = "unresolved"
+                    (f["public"] / "modules.builtin").write_text("kernel/unresolved.ko\n")
+                    f["record"]["public_files"]["modules.builtin"] = bundle.identity(
+                        f["public"] / "modules.builtin")
+                elif case == "ambiguous":
+                    path.write_text(path.read_text() + "kernel/elsewhere/helper-part.ko:\n")
+                elif case == "cycle":
+                    f["info"]["helper-part.ko"]["depends"] = "msm"
+                    path.write_text(path.read_text().replace(
+                        self.HELPER + ": " + self.DRM, self.HELPER + ": " + self.ROOT))
+                else:
+                    f["info"]["msm.ko"]["depends"] = ""
+                self.reseal(f)
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                self.assertNotIn("load_order", report)
+                self.assertIs(report["temporary_materials_removed"], True)
+
+    def test_leaf_and_directory_symlinks_and_noncanonical_dep_paths_fail(self):
+        for case in ("leaf", "directory", "escape"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                root_module = f["installed"] / self.ROOT
+                if case == "leaf":
+                    target = f["root"] / "external.ko"
+                    target.write_bytes(root_module.read_bytes())
+                    root_module.unlink()
+                    root_module.symlink_to(target)
+                elif case == "directory":
+                    directory_path = root_module.parent
+                    saved = directory_path.with_name("saved-msm")
+                    directory_path.rename(saved)
+                    directory_path.symlink_to(saved, target_is_directory=True)
+                else:
+                    path = f["installed"] / "modules.dep"
+                    path.write_text(path.read_text().replace(self.HELPER, "../outside.ko"))
+                self.reseal(f)
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+
+    def test_graph_file_and_read_budgets_are_real_rejection_points(self):
+        for key, value in (("nodes", 1), ("edges", 1), ("depth", 1),
+                           ("module_bytes", 8), ("module_read_bytes", 8),
+                           ("dep_rows", 1), ("dep_bytes", 8),
+                           ("node_metadata_bytes", 1)):
+            with self.subTest(limit=key), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                with patch.dict(bundle.MSM_LIMITS, {key: value}):
+                    result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                if key == "module_read_bytes":
+                    self.assertLessEqual(report["module_read_bytes"], value)
+
+    def test_changed_installed_input_tool_and_private_key_fail_retention(self):
+        for case in ("module", "dep", "tool", "private-key", "source"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                changed = []
+                def alter(f, argv):
+                    if changed or case == "source":
+                        return
+                    changed.append(True)
+                    if case == "module":
+                        path = f["installed"] / self.ROOT
+                        path.write_bytes(path.read_bytes() + b"changed-after-metadata")
+                    elif case == "dep":
+                        path = f["installed"] / "modules.dep"
+                        path.write_bytes(path.read_bytes() + b"kernel/added.ko:\n")
+                    elif case == "tool":
+                        path = Path(f["record"]["toolchain"]["tools"]["host_openssl"]["path"])
+                        path.write_bytes(b"changed tool")
+                    else:
+                        (f["root"] / "out/certs/signing_key.pem").write_bytes(b"PRIVATE_NOT_OUTPUT")
+                f["on_cms"] = alter
+                source = iter((f["producer"], {**f["producer"], "tree": "c" * 40}))
+                result, report, stdout = self.inspect(
+                    f, source=(lambda: next(source)) if case == "source" else None)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                self.assertEqual(report["error"]["stage"], "retention")
+                self.assertNotIn("PRIVATE_NOT_OUTPUT", stdout + json.dumps(report))
+
+    def test_build_binding_and_cms_failure_never_rewrite_qualified_bundle(self):
+        for case in ("unqualified", "certificate", "dep-identity", "cms"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(Path(directory))
+                if case == "unqualified":
+                    f["record"]["qualified_bundle"] = False
+                elif case == "certificate":
+                    f["record"]["generated_certificate"]["sha256"] = "0" * 64
+                elif case == "cms":
+                    def fail(f, argv):
+                        raise bundle.ContractError("msm.command_failed")
+                    f["on_cms"] = fail
+                self.reseal(f)
+                if case == "dep-identity":
+                    path = f["installed"] / "modules.dep"
+                    path.write_bytes(path.read_bytes() + b"kernel/added.ko:\n")
+                result, report, _ = self.inspect(f)
+                self.assertEqual(result, 1)
+                self.assertIs(report["diagnostic_complete"], False)
+                self.assertIs(report["public_cohort_modified"], False)
+
+    def test_report_overflow_is_incomplete_and_existing_receipt_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "diagnostics").mkdir()
+            report = {"diagnostic_complete": True, "modules": [],
+                      "authored_oversize": "x" * (bundle.MSM_LIMITS["report_bytes"] + 1)}
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(bundle.msm_publish_report(root, report), 1)
+            path = root / bundle.MSM_REPORT
+            data = path.read_bytes()
+            self.assertLessEqual(len(data), bundle.MSM_LIMITS["report_bytes"])
+            self.assertIs(json.loads(data)["diagnostic_complete"], False)
+            with redirect_stdout(io.StringIO()), self.assertRaises(FileExistsError):
+                bundle.msm_publish_report(root, {"diagnostic_complete": False})
+            self.assertEqual(path.read_bytes(), data)
+
+    def test_bounded_command_drains_pipes_and_refuses_output_exit_and_time_limits(self):
+        # These are authored host Python children, not module loads or cryptography.
+        for case in ("ok", "stdout", "stderr", "exit", "timeout"):
+            code = {"ok": "import sys;sys.stdout.write('yes');sys.stderr.write('note')",
+                    "stdout": "import sys;sys.stdout.write('x'*4097);sys.stdout.flush()",
+                    "stderr": "import sys;sys.stderr.write('x'*4097);sys.stderr.flush()",
+                    "exit": "import sys;sys.exit(7)",
+                    "timeout": "import time;time.sleep(2)"}[case]
+            state = {"count": 0}
+            with self.subTest(case=case), patch.dict(bundle.MSM_LIMITS, {
+                    "command_seconds": 0.5 if case == "timeout" else 5}):
+                if case == "ok":
+                    value = bundle.msm_command(
+                        [sys.executable, "-c", code], dict(os.environ),
+                        bundle.time.monotonic() + 10, state, "authored-host-child", 4096)
+                    self.assertEqual(value, b"yes")
+                    self.assertIs(state["last"]["outputs_complete"], True)
+                    self.assertEqual(state["last"]["exit_code"], 0)
+                else:
+                    with self.assertRaises(bundle.ContractError):
+                        bundle.msm_command(
+                            [sys.executable, "-c", code], dict(os.environ),
+                            bundle.time.monotonic() + 10, state, "authored-host-child", 4096)
+                    self.assertIsNotNone(state["last"]["exit_code"])
+                    if case in ("stdout", "stderr", "timeout"):
+                        self.assertIs(state["last"]["outputs_complete"], False)
+                self.assertEqual(state["count"], 1)
+                self.assertLessEqual(state["last"]["stdout"]["bytes"], 4096)
+                self.assertLessEqual(state["last"]["stderr"]["bytes"], 4096)
+        with self.assertRaisesRegex(bundle.ContractError, "msm.time_limit"):
+            bundle.msm_command([], {}, 0, {"count": 0}, "not-launched", 0)
+        with self.assertRaisesRegex(bundle.ContractError, "msm.command_limit"):
+            bundle.msm_command([], {}, bundle.time.monotonic() + 5,
+                               {"count": bundle.MSM_LIMITS["commands"]}, "not-launched", 0)
+
+    def test_inspection_cli_does_not_enter_build_or_source_check(self):
+        with patch.object(bundle, "inspect_msm_installed", return_value=1) as inspect, \
+             patch.object(bundle, "build") as build, \
+             patch.object(bundle, "source_check") as source_check:
+            self.assertEqual(bundle.main(["inspect-msm-installed", "--build-output", "/authored"]), 1)
+        inspect.assert_called_once_with(Path("/authored"))
+        build.assert_not_called()
+        source_check.assert_not_called()
+
+
+
+class MsmModuleProfileTests(unittest.TestCase):
+    """Authored files and command stubs test gates, not CMS or a native probe."""
+
+    def setUp(self):
+        self.fixtures = BundleContractTests("test_default_and_usb21_module_selection_is_explicit")
+        self.fixtures.setUp()
+        self.recipe = self.fixtures.recipe
+
+    def configs(self):
+        before, after, _, _ = self.fixtures.qce_hash_config_fixture()
+        before, after = bundle.parse_config(before), bundle.parse_config(after)
+        for values in (before, after):
+            values["CONFIG_QCOM_ICC_BWMON"] = "m"
+            values.update(bundle.MSM_CONFIG_INVARIANTS)
+        return (self.fixtures.qce_canonical_config(before),
+                self.fixtures.qce_canonical_config(after))
+
+    def installed_fixture(self, root, missing=None):
+        f = self.fixtures.usb_module_fixture(root, bundle.MSM_MODULE_PROFILE, missing=missing)
+        # These are authored graph/path fixtures, not a future modinfo result.
+        paths = {name: "kernel/" + name for name in f["names"]}
+        paths.update({
+            "msm.ko": "kernel/drivers/gpu/drm/msm/msm.ko",
+            "mdt_loader.ko": "kernel/drivers/soc/qcom/mdt_loader.ko",
+            "drm_exec.ko": "kernel/drivers/gpu/drm/drm_exec.ko",
+            "gpu-sched.ko": "kernel/drivers/gpu/drm/scheduler/gpu-sched.ko",
+            "drm_dp_aux_bus.ko": "kernel/drivers/gpu/drm/display/drm_dp_aux_bus.ko",
+        })
+        for name, relative in paths.items():
+            old, new = f["module_root"] / "kernel" / name, f["module_root"] / relative
+            if old != new and old.exists():
+                new.parent.mkdir(parents=True, exist_ok=True)
+                old.rename(new)
+        deps = {
+            "msm.ko": ["drm", "drm_kms_helper", "drm_display_helper", "gpu-sched",
+                       "drm_dp_aux_bus", "drm_exec", "mdt_loader"],
+            "drm.ko": ["drm_panel_orientation_quirks"],
+            "drm_kms_helper.ko": ["drm"],
+            "drm_display_helper.ko": ["drm", "drm_kms_helper"],
+            "drm_exec.ko": ["drm"], "gpu-sched.ko": ["drm"],
+            "qcom_pmic_tcpm.ko": ["tcpm"],
+        }
+        by_name = {bundle.normalized_module(name[:-3]): name for name in f["names"]}
+        dep_lines = []
+        for name in f["names"]:
+            edges = list(deps.get(name, []))
+            if name == "msm.ko":
+                # depmod may include a transitive edge not in direct modinfo.
+                edges.append("drm_panel_orientation_quirks")
+            targets = [paths[by_name[bundle.normalized_module(value)]] for value in edges]
+            dep_lines.append(paths[name] + ": " + " ".join(targets) + "\n")
+        (f["module_root"] / "modules.dep").write_text(
+            "".join(dep_lines) + "kernel/outside-module.ko:\n")
+        original = f["commands"].run
+
+        def run(argv):
+            result = original(argv)
+            if argv[:3] == ["modinfo", "-F", "depends"]:
+                return (",".join(deps.get(Path(argv[3]).name, [])) + "\n").encode()
+            return result
+
+        f["commands"].run = run
+        f["paths"], f["depends"] = paths, deps
+        return f
+
+    def qualify(self, f):
+        with patch.object(bundle, "input_bytes", return_value=f["history"]):
+            return bundle.qualify_modules(
+                self.recipe, f["installed"], f["public"], f["scratch"],
+                f["commands"], f["certificate"], module_profile=bundle.MSM_MODULE_PROFILE)
+
+    def test_msm28_is_explicit_and_keeps_the_old_profiles_and_requested_config(self):
+        original = copy.deepcopy(self.recipe)
+        profiles = (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE,
+                    bundle.BWMON_MODULE_PROFILE, bundle.MSM_MODULE_PROFILE)
+        cohorts = [bundle.module_filenames(self.recipe, profile) for profile in profiles]
+        self.assertEqual([len(names) for names in cohorts], [15, 21, 22, 23, 28])
+        self.assertEqual(cohorts[0], self.recipe["required_modules"])
+        self.assertEqual(cohorts[1], cohorts[0] + list(bundle.USB_MODULE_ADDITIONS))
+        self.assertEqual(cohorts[2], cohorts[1] + ["qcrypto.ko"])
+        self.assertEqual(cohorts[3], cohorts[2] + ["icc-bwmon.ko"])
+        self.assertEqual(cohorts[4], cohorts[3] + [
+            "msm.ko", "mdt_loader.ko", "drm_exec.ko", "gpu-sched.ko", "drm_dp_aux_bus.ko"])
+        before, after = self.configs()
+        configured_recipe = bundle.bwmon_recipe(self.recipe)
+        self.assertEqual(bundle.requested_config(before, configured_recipe),
+                         bundle.requested_config(before, bundle.qce_hash_recipe(self.recipe)))
+        validation = bundle.qce_hash_validation_recipe(configured_recipe, before)
+        delta = bundle.qualify_config(before, after, validation)
+        self.assertFalse(set(bundle.MSM_CONFIG_INVARIANTS) & set(delta))
+        self.assertEqual(configured_recipe["operations"], original["operations"])
+        self.assertEqual(len(original["operations"]), 43)
+        self.assertEqual(self.recipe, original)
+        for bad in ("msm28", "usb-qce-hash-bwmon-msm29-v1", True, 28):
+            with self.subTest(profile=bad), self.assertRaises(bundle.ContractError):
+                bundle.module_filenames(self.recipe, bad)
+
+    def test_all28_use_common_cms_and_closure_before_msm_input_crosslink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.installed_fixture(Path(directory))
+            records, closure = self.qualify(f)
+            self.assertEqual([row["filename"] for row in records], f["names"])
+            self.assertEqual(closure["selected_count"], 28)
+            self.assertIs(closure["modinfo_and_depmod_closure"], True)
+            self.assertEqual(set(bundle.inventory(f["public"])),
+                             {"modules/" + name for name in f["names"]})
+            cms = [call for call in f["commands"].calls if call[:3] == ["openssl", "cms", "-verify"]]
+            info = [call for call in f["commands"].calls if call[:2] == ["modinfo", "-F"]]
+            self.assertEqual((len(cms), len(info)), (28, 28 * 7))
+            for call in cms:
+                self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                self.assertIn("-nointern", call)
+                self.assertIn("-noverify", call)
+            for row in records:
+                self.assertEqual(row["identity"]["sha256"], row["installed_identity"]["sha256"])
+                self.assertEqual(row["signature"]["hash"], "sha512")
+            history = bundle.historical_modules(f["history"], self.recipe["required_modules"])
+            self.assertFalse(set(bundle.MSM_MODULE_ADDITIONS) & set(history))
+            before, after = self.configs()
+            builtin = b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"
+            receipt = bundle.qualify_msm_inputs(before, after, builtin, self.recipe, records)
+            self.assertEqual(receipt["schema"], "tb371fc-msm-build-inputs-v1")
+            self.assertEqual(receipt["module_profile"], bundle.MSM_MODULE_PROFILE)
+            self.assertEqual(receipt["requested_module_count"], 28)
+            self.assertEqual(receipt["requested_modules"], f["names"])
+            self.assertEqual(receipt["additional_modules"], list(bundle.MSM_MODULE_ADDITIONS))
+            self.assertEqual(receipt["msm_module"],
+                             next(row for row in records if row["filename"] == "msm.ko"))
+            self.assertEqual(receipt["msm_module"]["installed_path"], bundle.MSM_ROOT)
+            self.assertEqual(len(receipt["msm_module"]), 8)
+            for name, value in bundle.MSM_CONFIG_INVARIANTS.items():
+                self.assertEqual(receipt["configuration"][name], {
+                    "baseline": {"present": True, "value": value},
+                    "effective": {"present": True, "value": value}, "requested_change": False})
+            for name, raw in (("baseline_config", before), ("effective_config", after),
+                              ("modules_builtin", builtin)):
+                self.assertEqual(receipt[name], {"bytes": len(raw), "sha256": bundle.digest(raw)})
+            for name in ("module_builtin_present", "native_binding_qualified",
+                         "native_pm_qualified", "native_display_qualified", "native_gpu_qualified",
+                         "native_icc_request_observed", "physical_or_guest_qualification"):
+                self.assertIs(receipt[name], False)
+
+    def test_msm_config_nonbuiltin_and_exact_selected_root_are_required(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.installed_fixture(Path(directory))
+            records, _ = self.qualify(f)
+            before, after = self.configs()
+            builtin = b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"
+            for name, expected in bundle.MSM_CONFIG_INVARIANTS.items():
+                for value in (None, "n", "y" if expected == "m" else "m"):
+                    for side in ("baseline", "effective"):
+                        altered = bundle.parse_config(before if side == "baseline" else after)
+                        if value is None:
+                            altered.pop(name)
+                        else:
+                            altered[name] = value
+                        raw = self.fixtures.qce_canonical_config(altered)
+                        with self.subTest(name=name, value=value, side=side), self.assertRaisesRegex(
+                                bundle.ContractError, "MSM baseline and effective invariant"):
+                            bundle.qualify_msm_inputs(
+                                raw if side == "baseline" else before,
+                                raw if side == "effective" else after, builtin, self.recipe, records)
+            for entry in (b"drivers/gpu/drm/msm/msm.ko\n", (bundle.MSM_ROOT + "\n").encode()):
+                with self.subTest(entry=entry), self.assertRaisesRegex(
+                        bundle.ContractError, "MSM must be delivered as a module"):
+                    bundle.qualify_msm_inputs(before, after, builtin + entry, self.recipe, records)
+            for bad in (records[:-1], list(reversed(records)), records + [records[-1]]):
+                with self.subTest(count=len(bad)), self.assertRaisesRegex(
+                        bundle.ContractError, "exact ordered 28-module cohort"):
+                    bundle.qualify_msm_inputs(before, after, builtin, self.recipe, bad)
+            for key, value in (("name", "other"), ("installed_path", "kernel/msm.ko")):
+                bad = copy.deepcopy(records)
+                next(row for row in bad if row["filename"] == "msm.ko")[key] = value
+                with self.subTest(key=key), self.assertRaisesRegex(
+                        bundle.ContractError, "MSM signed module root identity"):
+                    bundle.qualify_msm_inputs(before, after, builtin, self.recipe, bad)
+
+    def test_qce_and_bwmon_receipts_share28_without_changing_old_receipt_fields(self):
+        before, after = self.configs()
+        builtin = "".join(path + "\n" for path in
+                          self.recipe["qce_hash_profile"]["builtin_objects"]).encode()
+        keys = {"module_profile", "requested_modules", "requested_module_count"}
+        for function, args, old_profile in (
+                (bundle.qualify_qce_hash_builtin, (after, builtin, self.recipe),
+                 bundle.QCE_HASH_MODULE_PROFILE),
+                (bundle.qualify_bwmon_inputs, (before, after, builtin, self.recipe),
+                 bundle.BWMON_MODULE_PROFILE)):
+            old = function(*args)
+            explicit = function(*args, module_profile=old_profile)
+            self.assertEqual(bundle.json_bytes(old), bundle.json_bytes(explicit))
+            new = function(*args, module_profile=bundle.MSM_MODULE_PROFILE)
+            self.assertEqual(new["module_profile"], bundle.MSM_MODULE_PROFILE)
+            self.assertEqual(new["requested_module_count"], 28)
+            self.assertEqual(new["requested_modules"],
+                             bundle.module_filenames(self.recipe, bundle.MSM_MODULE_PROFILE))
+            self.assertEqual({key: value for key, value in old.items() if key not in keys},
+                             {key: value for key, value in new.items() if key not in keys})
+        for bad in (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE, True):
+            with self.subTest(profile=bad), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(before, after, builtin, self.recipe, module_profile=bad)
+
+    def test_missing_msm_members_and_actual_external_dependency_edges_reject(self):
+        for missing in bundle.MSM_MODULE_ADDITIONS:
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory), missing=missing)
+                with self.assertRaisesRegex(bundle.ContractError, "28 modules missing"):
+                    self.qualify(f)
+                self.assertEqual(f["commands"].calls, [])
+        for kind in ("modinfo", "depmod"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory))
+                original = f["commands"].run
+                if kind == "modinfo":
+                    def run(argv):
+                        result = original(argv)
+                        if argv[:3] == ["modinfo", "-F", "depends"] and Path(argv[3]).name == "msm.ko":
+                            return result.rstrip(b"\n") + b",outside_module\n"
+                        return result
+                    f["commands"].run = run
+                else:
+                    path = f["module_root"] / "modules.dep"
+                    lines = path.read_text().splitlines()
+                    path.write_text("\n".join(
+                        line + " kernel/outside-module.ko" if line.startswith(bundle.MSM_ROOT + ":")
+                        else line for line in lines) + "\n")
+                with self.assertRaisesRegex(bundle.ContractError, kind + " dependency outside selected set"):
+                    self.qualify(f)
+
+    def test_new_msm_members_inherit_signature_metadata_and_retention_rejections(self):
+        messages = {"unsigned": "unsigned module", "cms": "authored certificate rejection",
+                    "hash": "module signature metadata", "vermagic": "module vermagic mismatch",
+                    "retention": "module changed while qualifying"}
+        for case, message in messages.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory))
+                module = f["module_root"] / bundle.MSM_ROOT
+                original = f["commands"].run
+                if case == "unsigned":
+                    module.write_bytes(b"owned unsigned module bytes")
+                else:
+                    def run(argv):
+                        result = original(argv)
+                        if argv[:3] == ["openssl", "cms", "-verify"] and case == "cms":
+                            if Path(argv[argv.index("-content") + 1]).name == "msm.ko.payload":
+                                raise bundle.ContractError("authored certificate rejection")
+                        if argv[:2] == ["modinfo", "-F"] and Path(argv[3]).name == "msm.ko":
+                            if case == "hash" and argv[2] == "sig_hashalgo":
+                                return b"sha256\n"
+                            if case == "vermagic" and argv[2] == "vermagic":
+                                return b"wrong-release SMP preempt mod_unload aarch64\n"
+                            if case == "retention" and argv[2] == "sig_key":
+                                module.write_bytes(module.read_bytes() + b"changed")
+                        return result
+                    f["commands"].run = run
+                with self.assertRaisesRegex(bundle.ContractError, message):
+                    self.qualify(f)
+                self.assertFalse((f["public"] / "bundle.json").exists())
+
+    def test_msm28_does_not_accept_new_members_as_historical_signature_evidence(self):
+        for name in bundle.MSM_MODULE_ADDITIONS:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory))
+                f["history"] = f["history"].replace(b"aux-bridge.ko", name.encode(), 1)
+                with self.assertRaisesRegex(bundle.ContractError, "historical module filename set"):
+                    self.qualify(f)
+                self.assertEqual(f["commands"].calls, [])
+
+    def test_aborted28_build_does_not_publish_a_module_or_native_qualification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError("authored pre-build stop")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no command may run")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored pre-build stop"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                 root / "binutils", root / "preflight", output, 2,
+                                 module_profile=bundle.MSM_MODULE_PROFILE)
+            receipt = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertEqual(receipt["module_profile"], bundle.MSM_MODULE_PROFILE)
+            self.assertIs(receipt["qualified_bundle"], False)
+            self.assertIs(receipt["physical_or_guest_qualification"], False)
+            for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs", "modules"):
+                self.assertNotIn(key, receipt)
+            self.assertFalse((output / "public").exists())
+
+    def test_msm_cli_is_default_off_and_mutually_exclusive_with_all_old_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                    "--toolchain-archive", str(paths["toolchain"]),
+                    "--binutils-archive", str(paths["binutils"]),
+                    "--source-check-receipt", str(paths["preflight"]),
+                    "--output", str(root / "build")]
+            option = "--qce-hash-bwmon-msm-modules"
+            for selected, profile in (([], None), ([option], bundle.MSM_MODULE_PROFILE)):
+                with self.subTest(selected=selected), patch.object(bundle, "build") as build:
+                    self.assertEqual(bundle.main(argv + selected), 0)
+                    self.assertEqual(build.call_args.kwargs, {"module_profile": profile})
+            for other in ("--usb-modules", "--qce-hash-modules", "--qce-hash-bwmon-modules"):
+                with self.subTest(other=other), patch.object(bundle, "build") as build, \
+                     patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as error:
+                    bundle.main(argv + [option, other])
+                self.assertEqual(error.exception.code, 2)
+                build.assert_not_called()
+
+
+
+class L3DiagnosticProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.recipe = bundle.load_recipe()
+
+    def test_explicit_l3_recipe_preserves_defaults_and_binds_only_operation44(self):
+        original = copy.deepcopy(self.recipe)
+        self.assertEqual(len(original["operations"]), 43)
+        self.assertNotIn("diagnostic_profile", original)
+        self.assertFalse(bundle.l3_diagnostic_selected(original))
+        self.assertEqual(bundle.digest(bundle.json_bytes(original["operations"])),
+                         bundle.L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256)
+        selected = bundle.l3_diagnostic_recipe(original)
+        self.assertEqual(original, self.recipe)
+        self.assertEqual(selected["operations"][:43], original["operations"])
+        self.assertEqual(len(selected["operations"]), 44)
+        self.assertEqual(sum(op["op"] == "copy" for op in selected["operations"]), 10)
+        self.assertEqual(sum(op["op"] == "patch" for op in selected["operations"]), 34)
+        self.assertEqual(selected["diagnostic_profile"], bundle.L3_DIAGNOSTIC_PROFILE)
+        self.assertTrue(bundle.l3_diagnostic_selected(selected))
+        self.assertEqual({k: v for k, v in selected.items()
+                          if k not in ("operations", "diagnostic_profile")},
+                         {k: v for k, v in original.items() if k != "operations"})
+        operation = selected["operations"][43]
+        self.assertEqual(operation, bundle.L3_DIAGNOSTIC_OPERATION)
+        self.assertEqual(operation["target_identity"], {
+            "target": "drivers/interconnect/core.c",
+            "before": {"bytes": 27357, "sha256":
+                       "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
+            "after": {"bytes": 29584, "sha256":
+                      "fd7f0bf46a2a8bf9e3a9f84e85a16b505a2aa54564acb2be1a35cc409684b9aa"},
+            "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                         "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}})
+        self.assertIn(operation["input"]["path"], bundle.SOURCE_FILES)
+        data = bundle.regular_bytes(bundle.REPO / operation["input"]["path"])
+        bundle.check_bytes(data, operation["input"], "L3 diagnostic patch")
+        self.assertEqual(bundle.patch_paths(data), ["drivers/interconnect/core.c"])
+        self.assertTrue(all(line.startswith(b"+") for _, line in bundle.patch_edit_lines(data)))
+        for profile in (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE,
+                        bundle.BWMON_MODULE_PROFILE, bundle.MSM_MODULE_PROFILE):
+            with self.subTest(profile=profile):
+                self.assertEqual(bundle.module_filenames(selected, profile),
+                                 bundle.module_filenames(original, profile))
+        selected["operations"][0]["sequence"] = 99
+        self.assertEqual(original, self.recipe)
+        with self.assertRaises(bundle.ContractError):
+            bundle.l3_diagnostic_selected(selected)
+        bad = copy.deepcopy(original)
+        bad["operations"][0]["sequence"] = 99
+        with self.assertRaises(bundle.ContractError):
+            bundle.l3_diagnostic_recipe(bad)
+        for change in ("profile", "missing44", "extra45", "patch_hash"):
+            bad = bundle.l3_diagnostic_recipe(original)
+            if change == "profile":
+                bad["diagnostic_profile"] = "unrecognized"
+            elif change == "missing44":
+                bad["operations"].pop()
+            elif change == "extra45":
+                bad["operations"].append(copy.deepcopy(bad["operations"][-1]))
+            else:
+                bad["operations"][-1]["input"]["sha256"] = "0" * 64
+            with self.subTest(change=change), self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_selected(bad)
+        with self.assertRaises(bundle.ContractError):
+            bundle.l3_diagnostic_recipe(bundle.l3_diagnostic_recipe(original))
+
+    def test_l3_preflight_exact_receipt_modes_and_real_retained_file(self):
+        # The target is authored data, not the upstream core.c. Only its expected
+        # target-identity constant is substituted; file reads, hashes, inventory,
+        # receipt parsing and retention use the actual implementation.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path, producer, default = BundleContractTests().preflight(root)
+            default_bytes = path.read_bytes()
+            self.assertEqual(bundle.qualified_preflight(path, producer)[0], default)
+            self.assertEqual(path.read_bytes(), default_bytes)
+            with self.assertRaises(bundle.ContractError):
+                bundle.qualified_preflight(path, producer, l3_diagnostic=True)
+            with self.assertRaises(bundle.ContractError):
+                bundle.qualified_preflight(path, producer, l3_diagnostic=1)
+            source = path.parent / "linux-6.12.114"
+            target_path = source / "drivers/interconnect/core.c"
+            target_path.parent.mkdir(parents=True)
+            target_data = b"authored L3 retained-source fixture\n"
+            target_path.write_bytes(target_data)
+            target_path.chmod(0o640)
+            after = bundle.identity(target_path)
+            operation = copy.deepcopy(bundle.L3_DIAGNOSTIC_OPERATION)
+            target = operation["target_identity"]
+            before_data = b"authored before\n"
+            target["before"] = {"bytes": len(before_data), "sha256": bundle.digest(before_data)}
+            target["after"] = {k: after[k] for k in ("bytes", "sha256")}
+            selected = copy.deepcopy(default)
+            selected["diagnostic_profile"] = bundle.L3_DIAGNOSTIC_PROFILE
+            selected["operations"] = [{"sequence": i, "completed": True}
+                                      for i in range(1, 44)]
+            selected["operations"].append({
+                "sequence": 44, "op": "patch", "input": copy.deepcopy(operation["input"]),
+                "raw_sha256": operation["input"]["sha256"],
+                "effective_sha256": operation["input"]["sha256"], "completed": True,
+                "target_identity": {"contract": copy.deepcopy(target),
+                                    "before": {**target["before"], "mode": after["mode"]},
+                                    "after": dict(after)},
+                "header_map": {}, "exclude": []})
+            selected["target_inventory"] = bundle.inventory(
+                source, {"Makefile", "drivers/interconnect/core.c"})
+            selected["target_inventory_sha256"] = bundle.digest(
+                bundle.json_bytes(selected["target_inventory"]))
+            with patch.object(bundle, "L3_DIAGNOSTIC_OPERATION", operation):
+                bundle.write_json(path, selected)
+                selected_bytes = path.read_bytes()
+                self.assertEqual(bundle.qualified_preflight(
+                    path, producer, l3_diagnostic=True)[0], selected)
+                self.assertEqual(path.read_bytes(), selected_bytes)
+                self.assertEqual(target_path.read_bytes(), target_data)
+                with self.assertRaises(bundle.ContractError):
+                    bundle.qualified_preflight(path, producer)
+                for change in ("missing_marker", "wrong_marker", "missing44", "extra45",
+                               "sequence", "incomplete", "input", "raw", "effective",
+                               "before", "before_mode", "after", "contract", "exclude",
+                               "extra_field", "inventory"):
+                    bad = copy.deepcopy(selected)
+                    row = bad["operations"][43]
+                    if change == "missing_marker":
+                        del bad["diagnostic_profile"]
+                    elif change == "wrong_marker":
+                        bad["diagnostic_profile"] = "unrecognized"
+                    elif change == "missing44":
+                        bad["operations"].pop()
+                    elif change == "extra45":
+                        bad["operations"].append(copy.deepcopy(row))
+                    elif change == "sequence":
+                        row["sequence"] = 45
+                    elif change == "incomplete":
+                        row["completed"] = False
+                    elif change == "input":
+                        row["input"]["path"] += ".other"
+                    elif change in ("raw", "effective"):
+                        row[change + "_sha256"] = "0" * 64
+                    elif change == "before":
+                        row["target_identity"]["before"]["sha256"] = "0" * 64
+                    elif change == "before_mode":
+                        row["target_identity"]["before"]["mode"] = "0644"
+                    elif change == "after":
+                        row["target_identity"]["after"]["bytes"] += 1
+                    elif change == "contract":
+                        row["target_identity"]["contract"]["target"] = "Makefile"
+                    elif change == "exclude":
+                        row["exclude"] = ["drivers/interconnect/core.c"]
+                    elif change == "extra_field":
+                        row["unrecorded"] = True
+                    else:
+                        del bad["target_inventory"]["drivers/interconnect/core.c"]
+                        bad["target_inventory_sha256"] = bundle.digest(
+                            bundle.json_bytes(bad["target_inventory"]))
+                    bundle.write_json(path, bad)
+                    with self.subTest(change=change), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, l3_diagnostic=True)
+                bundle.write_json(path, selected)
+                target_path.write_bytes(target_data + b"changed\n")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.qualified_preflight(path, producer, l3_diagnostic=True)
+                target_path.write_bytes(target_data)
+                self.assertEqual(bundle.qualified_preflight(
+                    path, producer, l3_diagnostic=True)[0], selected)
+
+    def test_l3_cli_requires_explicit_selection_in_each_phase(self):
+        profiles = ((None, None), ("--usb-modules", bundle.USB_MODULE_PROFILE),
+                    ("--qce-hash-modules", bundle.QCE_HASH_MODULE_PROFILE),
+                    ("--qce-hash-bwmon-modules", bundle.BWMON_MODULE_PROFILE),
+                    ("--qce-hash-bwmon-msm-modules", bundle.MSM_MODULE_PROFILE))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            for mode in ("source-check", "build"):
+                for enabled in (False, True):
+                    for flag, profile in (profiles if mode == "build" else ((None, None),)):
+                        argv = [mode, "--kernel-archive", str(paths["kernel"]),
+                                "--output", str(root / "output")]
+                        if mode == "build":
+                            argv += ["--toolchain-archive", str(paths["toolchain"]),
+                                     "--binutils-archive", str(paths["binutils"]),
+                                     "--source-check-receipt", str(paths["preflight"])]
+                            if flag:
+                                argv.append(flag)
+                        if enabled:
+                            argv.append("--l3-icc-diagnostic")
+                        function = "build" if mode == "build" else "source_check"
+                        with self.subTest(mode=mode, enabled=enabled, profile=profile), \
+                             patch.object(bundle, function) as called:
+                            self.assertEqual(bundle.main(argv), 0)
+                        self.assertEqual(called.call_count, 1)
+                        recipe = called.call_args.args[0]
+                        self.assertEqual(bundle.l3_diagnostic_selected(recipe), enabled)
+                        self.assertEqual(len(recipe["operations"]), 44 if enabled else 43)
+                        self.assertEqual(recipe["operations"][:43], self.recipe["operations"])
+                        if mode == "build":
+                            self.assertEqual(called.call_args.kwargs, {"module_profile": profile})
+                        else:
+                            self.assertEqual(called.call_args.kwargs, {})
+
+    def test_l3_failed_source_and_build_receipts_keep_selection_without_qualification(self):
+        for enabled in (False, True):
+            with self.subTest(enabled=enabled), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                recipe = bundle.l3_diagnostic_recipe(self.recipe) if enabled else self.recipe
+                archive = root / "archive"
+                archive.write_bytes(b"authored wrong archive; never extracted\n")
+                producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+                output = root / "source"
+                with patch.object(bundle, "source_identity", return_value=producer), \
+                     patch.object(bundle, "extract_sources",
+                                  side_effect=AssertionError("no extraction for this wrong archive")), \
+                     patch.object(bundle.Commands, "run",
+                                  side_effect=AssertionError("no command may run")):
+                    with self.assertRaisesRegex(bundle.ContractError, "kernel archive identity"):
+                        bundle.source_check(recipe, archive, output)
+                source_receipt = json.loads(
+                    (output / "prepared/prepared-source.json").read_bytes())
+                self.assertIs(source_receipt["qualified_source"], False)
+                self.assertEqual(source_receipt["operations"], [])
+                self.assertEqual("diagnostic_profile" in source_receipt, enabled)
+                if enabled:
+                    self.assertEqual(source_receipt["diagnostic_profile"],
+                                     bundle.L3_DIAGNOSTIC_PROFILE)
+                build_output = root / "build"
+                prior = {"target_inventory_sha256": "authored"}
+                with patch.object(bundle, "source_identity", return_value=producer), \
+                     patch.object(bundle, "qualified_preflight", return_value=(prior, {})) as preflight, \
+                     patch.object(bundle, "prepare",
+                                  side_effect=bundle.ContractError("authored stop before build")), \
+                     patch.object(bundle.Commands, "run",
+                                  side_effect=AssertionError("no command may run")):
+                    with self.assertRaisesRegex(bundle.ContractError, "authored stop before build"):
+                        bundle.build(recipe, archive, root / "toolchain", root / "binutils",
+                                     root / "preflight", build_output, 2,
+                                     module_profile=bundle.MSM_MODULE_PROFILE)
+                if enabled:
+                    preflight.assert_called_once_with(
+                        root / "preflight", producer, l3_diagnostic=True)
+                else:
+                    preflight.assert_called_once_with(root / "preflight", producer)
+                receipt = json.loads((build_output / "diagnostics/build-receipt.json").read_bytes())
+                self.assertIs(receipt["qualified_bundle"], False)
+                self.assertIs(receipt["physical_or_guest_qualification"], False)
+                self.assertEqual(receipt["module_profile"], bundle.MSM_MODULE_PROFILE)
+                self.assertEqual("diagnostic_profile" in receipt, enabled)
+                self.assertFalse((build_output / "public").exists())
+                if enabled:
+                    self.assertEqual(receipt["diagnostic_profile"], bundle.L3_DIAGNOSTIC_PROFILE)
+
+
+    def test_l3_actual_patched_c_observation_and_bounded_call_semantics(self):
+        # Compile the actual new-image observer and apply_constraints text.
+        # Symbolic host structs/list/OF/printk/provider stubs test observation and
+        # call ordering, not kernel ABI, aggregation, printk timing, MMIO or a guest.
+        import shutil
+        compiler = shutil.which("cc")
+        self.assertIsNotNone(compiler, "L3 observer host contract requires cc; it must not skip")
+        operation = bundle.L3_DIAGNOSTIC_OPERATION
+        data = bundle.regular_bytes(bundle.REPO / operation["input"]["path"])
+        bundle.check_bytes(data, operation["input"], "L3 diagnostic patch")
+        blocks = []
+        for line in data.splitlines(keepends=True):
+            if line.startswith(b"@@ "):
+                blocks.append([])
+            elif blocks and line[:1] in (b" ", b"+", b"-"):
+                blocks[-1].append(line)
+        self.assertEqual(len(blocks), 1)
+        before = b"".join(line[1:] for line in blocks[0] if line[:1] in (b" ", b"-"))
+        after = b"".join(line[1:] for line in blocks[0] if line[:1] in (b" ", b"+"))
+        self.assertEqual(bundle.digest(before),
+                         "ad1f613e41e1de94944b85fef18ce321bc85bd41c68793dff609dc21fed92cd0")
+        self.assertEqual(bundle.digest(after),
+                         "fbad385c9ac1ec0bc1a6dc2ed5cf629c9caae7780506d05351efdaef1f3f26c6")
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "l3-observer.c"
+            executable = Path(directory) / "l3-observer"
+            source.write_text(r"""
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdarg.h>
+#include <limits.h>
+#include <errno.h>
+
+typedef uint32_t u32;
+struct icc_req;
+struct icc_node;
+struct hlist_head { struct icc_req *first; };
+struct hlist_node { struct icc_req *next; };
+struct device_node { const char *compatible; };
+struct device { const char *name; struct device_node *of_node; };
+struct icc_provider {
+    struct device *dev;
+    int (*set)(struct icc_node *, struct icc_node *);
+    int (*aggregate)(struct icc_node *, u32, u32, u32, u32 *, u32 *);
+    bool inter_set;
+};
+struct icc_node {
+    int id;
+    struct icc_provider *provider;
+    struct hlist_head req_list;
+    u32 avg_bw, peak_bw, init_avg, init_peak;
+};
+struct icc_req {
+    struct icc_node *node;
+    struct device *dev;
+    bool enabled;
+    u32 tag, avg_bw, peak_bw;
+    struct hlist_node req_node;
+};
+/* A two-node fixture; its layout is not a replacement kernel header. */
+struct icc_path { int num_nodes; struct icc_req reqs[2]; };
+#define hlist_for_each_entry(pos, head, member) \
+    for ((pos) = (head)->first; (pos); (pos) = (pos)->member.next)
+
+static bool synced_state;
+static unsigned int record_count, callback_count, aggregate_calls;
+static char records[257][512], call_events[8];
+static unsigned int call_events_used;
+static int callback_result;
+static struct icc_node source_node, target_node;
+static struct icc_req peers[64];
+
+static void check(int value, int line)
+{
+    if (!value) {
+        fprintf(stderr, "L3 observer fixture failed at line %d\n", line);
+        exit(71);
+    }
+}
+#define CHECK(value) check(!!(value), __LINE__)
+
+static void event(char value)
+{
+    CHECK(call_events_used + 1 < sizeof(call_events));
+    call_events[call_events_used++] = value;
+    call_events[call_events_used] = '\0';
+}
+
+static int of_device_is_compatible(const struct device_node *node, const char *compatible)
+{
+    return node && strcmp(node->compatible, compatible) == 0;
+}
+static const char *dev_name(const struct device *dev) { return dev->name; }
+
+static int icc_std_aggregate(struct icc_node *node, u32 tag, u32 avg, u32 peak,
+                             u32 *aggregate_avg, u32 *aggregate_peak)
+{
+    (void)node; (void)tag; (void)avg; (void)peak;
+    (void)aggregate_avg; (void)aggregate_peak;
+    aggregate_calls++;
+    return 0;
+}
+static int other_aggregate(struct icc_node *node, u32 tag, u32 avg, u32 peak,
+                           u32 *aggregate_avg, u32 *aggregate_peak)
+{
+    return icc_std_aggregate(node, tag, avg, peak, aggregate_avg, aggregate_peak);
+}
+static int set_callback(struct icc_node *src, struct icc_node *dst)
+{
+    CHECK(src == &source_node && dst == &target_node);
+    callback_count++;
+    event('S');
+    return callback_result;
+}
+static void fixture_print(const char *format, ...) __attribute__((format(printf, 1, 2)));
+static void fixture_print(const char *format, ...)
+{
+    va_list args;
+    int n;
+    CHECK(record_count < 257);
+    va_start(args, format);
+    n = vsnprintf(records[record_count], sizeof(records[record_count]), format, args);
+    va_end(args);
+    CHECK(n > 0 && (unsigned int)n < sizeof(records[record_count]));
+    CHECK(records[record_count][n - 1] == '\n');
+    if (strstr(records[record_count], "phase=before ")) event('B');
+    else if (strstr(records[record_count], "phase=after ")) event('A');
+    else {
+        CHECK(strstr(records[record_count], "phase=budget_exhausted "));
+        event('E');
+    }
+    record_count++;
+}
+#define pr_info fixture_print
+""" + after.decode() + r"""
+static unsigned int call_preserving_inputs(struct icc_path *path, int expected)
+{
+    struct icc_path original_path;
+    struct icc_node original_src, original_dst;
+    struct icc_req original_peers[64];
+    bool original_synced = synced_state;
+    unsigned int callbacks_before = callback_count, records_before = record_count;
+    memcpy(&original_path, path, sizeof(original_path));
+    memcpy(&original_src, &source_node, sizeof(original_src));
+    memcpy(&original_dst, &target_node, sizeof(original_dst));
+    memcpy(original_peers, peers, sizeof(peers));
+    call_events_used = 0;
+    call_events[0] = '\0';
+    CHECK(apply_constraints(path) == expected);
+    CHECK(callback_count == callbacks_before + 1);
+    CHECK(memcmp(&original_path, path, sizeof(*path)) == 0);
+    CHECK(memcmp(&original_src, &source_node, sizeof(source_node)) == 0);
+    CHECK(memcmp(&original_dst, &target_node, sizeof(target_node)) == 0);
+    CHECK(memcmp(original_peers, peers, sizeof(peers)) == 0);
+    CHECK(synced_state == original_synced && aggregate_calls == 0);
+    if (record_count == records_before + 2) CHECK(strcmp(call_events, "BSA") == 0);
+    else if (record_count == records_before + 1) CHECK(strcmp(call_events, "ES") == 0);
+    else {
+        CHECK(record_count == records_before);
+        CHECK(strcmp(call_events, "S") == 0);
+    }
+    return records_before;
+}
+static void has(unsigned int row, const char *field)
+{
+    CHECK(row < record_count && strstr(records[row], field) != NULL);
+}
+int main(void)
+{
+    struct device_node provider_node = {"qcom,sm8250-epss-l3"};
+    struct device provider_dev = {"18590000.interconnect", &provider_node};
+    struct device cpu0 = {"cpu0", NULL}, cpu4 = {"cpu4", NULL}, cpu7 = {"cpu7", NULL};
+    struct icc_provider provider = {
+        .dev = &provider_dev, .set = set_callback, .aggregate = icc_std_aggregate,
+        .inter_set = false,
+    };
+    struct icc_path path;
+    unsigned int row, previous, callbacks_before;
+    memset(&path, 0, sizeof(path));
+    source_node.id = 10000;
+    target_node.id = 10001;
+    source_node.provider = target_node.provider = &provider;
+    path.num_nodes = 2;
+    path.reqs[0].node = &source_node;
+    path.reqs[1].node = &target_node;
+    path.reqs[1].dev = &cpu0;
+    path.reqs[1].enabled = true;
+    path.reqs[1].tag = 11;
+    path.reqs[1].peak_bw = 19660800;
+    target_node.req_list.first = &path.reqs[1];
+    path.reqs[1].req_node.next = &peers[0];
+    peers[0].node = peers[1].node = &target_node;
+    peers[0].dev = &cpu4; peers[1].dev = &cpu7;
+    peers[0].enabled = peers[1].enabled = true;
+    peers[0].tag = 12; peers[1].tag = 13;
+    peers[0].peak_bw = peers[1].peak_bw = 19660800;
+    peers[0].req_node.next = &peers[1];
+    target_node.init_peak = target_node.peak_bw = INT_MAX;
+
+    /* Non-target and non-standard providers never consume the finite budget. */
+    source_node.id = 20000; target_node.id = 20001;
+    for (unsigned int i = 0; i < 200; i++) call_preserving_inputs(&path, 0);
+    source_node.id = 10000; target_node.id = 10001;
+    provider_node.compatible = "authored,other-provider";
+    for (unsigned int i = 0; i < 200; i++) call_preserving_inputs(&path, 0);
+    provider_node.compatible = "qcom,sm8250-epss-l3";
+    provider.aggregate = other_aggregate;
+    call_preserving_inputs(&path, 0);
+    provider.aggregate = icc_std_aggregate;
+    CHECK(record_count == 0);
+
+    /* Values are authored snapshots, not a second aggregation implementation. */
+    row = call_preserving_inputs(&path, 0);
+    CHECK(row == 0);
+    has(row, "call=1 src=10000 dst=10001 ");
+    has(row, "request_dev=cpu0 request_tag=11 request_enabled=1 ");
+    has(row, "request_peak=19660800 raw_peak=19660800 maximum_dev=cpu0 ");
+    has(row, "scanned=3 enabled=3 scan_complete=1 ");
+    has(row, "init_peak=2147483647 synced=0 aggregate_peak=2147483647\n");
+    has(row + 1, "set_rc=0 aggregate_peak=2147483647\n");
+
+    peers[0].peak_bw = UINT32_MAX;
+    target_node.peak_bw = UINT32_MAX;
+    row = call_preserving_inputs(&path, 0);
+    has(row, "request_peak=19660800 raw_peak=4294967295 maximum_dev=cpu4 maximum_tag=12 ");
+    has(row, "init_peak=2147483647 synced=0 aggregate_peak=4294967295\n");
+
+    /* A disabled high request does not enter the observed enabled maximum. */
+    peers[0].enabled = false;
+    synced_state = true;
+    target_node.init_peak = 0;
+    target_node.peak_bw = 19660800;
+    row = call_preserving_inputs(&path, 0);
+    has(row, "raw_peak=19660800 maximum_dev=cpu0 ");
+    has(row, "scanned=3 enabled=2 scan_complete=1 init_peak=0 synced=1 ");
+    has(row + 1, "set_rc=0 aggregate_peak=19660800\n");
+
+    callback_result = -EIO;
+    row = call_preserving_inputs(&path, -EIO);
+    has(row + 1, "set_rc=-5 ");
+    callback_result = 0;
+
+    /* 65 requests: the 65th high value cannot be called a complete raw maximum. */
+    for (unsigned int i = 0; i < 64; i++) {
+        peers[i].node = &target_node; peers[i].dev = &cpu4;
+        peers[i].enabled = true; peers[i].tag = 12; peers[i].peak_bw = 7;
+        peers[i].req_node.next = i + 1 < 64 ? &peers[i + 1] : NULL;
+    }
+    peers[63].peak_bw = UINT32_MAX;
+    path.reqs[1].peak_bw = 7;
+    target_node.peak_bw = UINT32_MAX;
+    row = call_preserving_inputs(&path, 0);
+    has(row, "request_peak=7 raw_peak=7 ");
+    has(row, "scanned=64 enabled=64 scan_complete=0 ");
+    has(row + 1, "aggregate_peak=4294967295\n");
+
+    /* Exactly 64 requests are complete; names are bounded without changing inputs. */
+    peers[62].req_node.next = NULL;
+    cpu0.name = "abcdefghijklmnopqrstuvwxyz0123456789";
+    target_node.peak_bw = 7;
+    row = call_preserving_inputs(&path, 0);
+    has(row, "request_dev=abcdefghijklmnopqrstuvwx ");
+    has(row, "maximum_dev=abcdefghijklmnopqrstuvwx ");
+    has(row, "scanned=64 enabled=64 scan_complete=1 ");
+    CHECK(strstr(records[row], "abcdefghijklmnopqrstuvwxyz") == NULL);
+
+    for (unsigned int i = 0; i < 128 && record_count < 256; i++)
+        call_preserving_inputs(&path, 0);
+    CHECK(record_count == 256);
+    has(254, "phase=before units=kBps call=128 ");
+    has(255, "phase=after call=128 ");
+    callbacks_before = callback_count;
+    previous = call_preserving_inputs(&path, 0);
+    CHECK(previous == 256 && record_count == 257 && callback_count == callbacks_before + 1);
+    CHECK(strcmp(records[256], "TB371FC_L3_ICC_DIAGNOSTIC_V1 "
+                 "phase=budget_exhausted limit=128 complete=0\n") == 0);
+    for (unsigned int i = 0; i < 8; i++) call_preserving_inputs(&path, 0);
+    CHECK(record_count == 257);
+    puts("l3-observer-contract-ok");
+    return 0;
+}
+""")
+            compiled = subprocess.run(
+                [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 str(source), "-o", str(executable)],
+                capture_output=True, text=True, timeout=30, check=False)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr[:4096])
+            result = subprocess.run([str(executable)], capture_output=True, text=True,
+                                    timeout=5, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr[:4096])
+            self.assertEqual(result.stdout, "l3-observer-contract-ok\n")
+
+
+
+class L3MemorySnapshotTests(unittest.TestCase):
+    """Authored host contracts for capture/producer inputs, never a guest run."""
+
+    @staticmethod
+    def configured(values=None):
+        selected = dict(bundle.L3_MEMORY_CONFIG if values is None else values)
+        return ("\n".join(
+            "# " + name + " is not set" if value == "n" else name + "=" + value
+            for name, value in sorted(selected.items())) + "\n").encode()
+
+    @staticmethod
+    def source_inputs(root):
+        # Only expected identities are substituted. The source reads, hashes,
+        # file type checks and later retention are the production implementation.
+        expected = {}
+        for index, name in enumerate(bundle.L3_MEMORY_SOURCES):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            data = ("authored debugfs dependency %d\n" % index).encode()
+            path.write_bytes(data)
+            expected[name] = {"bytes": len(data), "sha256": bundle.digest(data)}
+        return expected
+
+    @staticmethod
+    def patch_after(data):
+        return b"".join(line[1:] for line in data.splitlines(keepends=True)
+                        if line[:1] in (b" ", b"+") and not line.startswith(b"+++"))
+
+    def memory_fragment(self):
+        op = bundle.L3_MEMORY_OPERATION
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "memory observation patch")
+        after = self.patch_after(data)
+        start = after.index(b"/*\n * This profile changes")
+        apply_start = after.index(b"static int apply_constraints(")
+        opening = after.index(b"{", apply_start)
+        depth, end = 1, opening + 1
+        while depth:
+            self.assertLess(end, len(after))
+            depth += (after[end] == ord("{")) - (after[end] == ord("}"))
+            end += 1
+        fragment = after[start:end] + b"\n"
+        self.assertEqual(bundle.digest(fragment),
+                         "b99a6b1426459793a56243df53be56c593effb164f7136dca19354c9c440d2a2")
+        return data, fragment
+
+    def test_memory_profile_is_explicit_and_preserves_old_transport_and_43_operations(self):
+        original = bundle.load_recipe()
+        before = copy.deepcopy(original)
+        old = bundle.l3_diagnostic_recipe(original)
+        new = bundle.l3_diagnostic_recipe(original, memory_snapshot=True)
+        self.assertEqual(original, before)
+        self.assertEqual(new["diagnostic_profile"], "icc-l3-floor-memory-snapshot-v1")
+        self.assertEqual(old["diagnostic_profile"], "icc-l3-floor-observation-v1")
+        self.assertEqual(old["operations"][43], bundle.L3_DIAGNOSTIC_OPERATION)
+        self.assertEqual(new["operations"][43], bundle.L3_MEMORY_OPERATION)
+        self.assertEqual(new["operations"][:43], old["operations"][:43])
+        self.assertEqual(new["operations"][:43], before["operations"])
+        self.assertEqual(bundle.digest(bundle.json_bytes(new["operations"][:43])),
+                         bundle.L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256)
+        self.assertTrue(bundle.l3_diagnostic_selected(new))
+        self.assertEqual(new["config"], before["config"])
+        for profile in (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE,
+                        bundle.BWMON_MODULE_PROFILE, bundle.MSM_MODULE_PROFILE):
+            with self.subTest(profile=profile):
+                self.assertEqual(bundle.module_filenames(new, profile),
+                                 bundle.module_filenames(before, profile))
+        for value in (None, 0, 1, "true"):
+            with self.subTest(value=value), self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_recipe(original, memory_snapshot=value)
+        for selected in (old, new):
+            with self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_recipe(selected, memory_snapshot=True)
+        for kind in ("wrong_profile", "old_patch", "extra", "short", "base", "digest"):
+            bad = copy.deepcopy(new)
+            if kind == "wrong_profile":
+                bad["diagnostic_profile"] = "other-memory"
+            elif kind == "old_patch":
+                bad["operations"][43] = copy.deepcopy(bundle.L3_DIAGNOSTIC_OPERATION)
+            elif kind == "extra":
+                bad["operations"].append(copy.deepcopy(bad["operations"][-1]))
+            elif kind == "short":
+                bad["operations"].pop()
+            elif kind == "base":
+                bad["operations"][0]["sequence"] = 4
+            else:
+                bad["operations"][43]["input"]["sha256"] = "0" * 64
+            with self.subTest(kind=kind), self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_selected(bad)
+        data, fragment = self.memory_fragment()
+        self.assertIn(bundle.L3_MEMORY_OPERATION["input"]["path"], bundle.SOURCE_FILES)
+        self.assertEqual(bundle.patch_paths(data), ["drivers/interconnect/core.c"])
+        self.assertTrue(all(line.startswith(b"+") for _, line in bundle.patch_edit_lines(data)))
+        old_data = bundle.regular_bytes(bundle.REPO / bundle.L3_DIAGNOSTIC_OPERATION["input"]["path"])
+        bundle.check_bytes(old_data, bundle.L3_DIAGNOSTIC_OPERATION["input"], "unchanged printk patch")
+        old_fragment = self.patch_after(old_data)
+        memory_observer = fragment[fragment.index(b"/*\n * Finite TB371FC"):]
+        # Exact old payloads, arguments, before/set/after placement and returns.
+        self.assertEqual(memory_observer.replace(b"icc_l3_memory_append(", b"pr_info("),
+                         old_fragment)
+        self.assertNotIn(b"pr_info(", fragment)
+        self.assertIn(b'"tb371fc_l3_memory_snapshot", 0400,', data)
+        self.assertNotIn(b".write =", fragment)
+
+    def test_memory_config_requires_explicit_access_and_actual_retained_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            expected = self.source_inputs(source)
+            configured = self.configured()
+            original = configured
+            with patch.object(bundle, "L3_MEMORY_SOURCES", expected):
+                records = []
+                for phase in ("baseline", "effective"):
+                    record = bundle.l3_memory_snapshot_inputs(configured, source, phase=phase)
+                    records.append(record)
+                    self.assertEqual(record["configuration_phase"], phase)
+                    self.assertEqual(record["config"],
+                                     {"bytes": len(configured), "sha256": bundle.digest(configured)})
+                    self.assertEqual(record["configuration"],
+                                     {name: {"present": True, "value": value}
+                                      for name, value in bundle.L3_MEMORY_CONFIG.items()})
+                    self.assertEqual(record["source_identities"],
+                                     {name: bundle.identity(source / name) for name in expected})
+                    for key in ("requested_config_change", "runtime_cmdline_checked",
+                                "debugfs_mount_checked", "snapshot_capture_observed",
+                                "consumer_extraction_qualified", "synchronous_console_cause_proven",
+                                "physical_or_guest_qualification"):
+                        self.assertIs(record[key], False)
+                    self.assertEqual(record["limits"], {
+                        "callback_pairs": 128, "records": 257, "request_scan": 64,
+                        "payload_bytes": 73728, "record_buffer_bytes": 512,
+                        "max_record_payload_bytes": 511, "snapshot_header_bytes": 256})
+                self.assertEqual(configured, original)
+                for name in bundle.L3_MEMORY_CONFIG:
+                    for invalid in (None, "m", "0", '"y"',
+                                    "n" if bundle.L3_MEMORY_CONFIG[name] == "y" else "y"):
+                        values = dict(bundle.L3_MEMORY_CONFIG)
+                        if invalid is None:
+                            del values[name]
+                        else:
+                            values[name] = invalid
+                        with self.subTest(name=name, invalid=invalid), self.assertRaises(bundle.ContractError):
+                            bundle.l3_memory_snapshot_inputs(self.configured(values), source, phase="effective")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.l3_memory_snapshot_inputs(
+                        configured + b"CONFIG_DEBUG_FS=y\n", source, phase="baseline")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.l3_memory_snapshot_inputs(configured, source, phase="runtime")
+                target = source / next(iter(expected))
+                raw = target.read_bytes()
+                target.write_bytes(raw + b"changed\n")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.l3_memory_snapshot_inputs(configured, source, phase="effective")
+                target.write_bytes(raw)
+                self.assertEqual(bundle.l3_memory_snapshot_inputs(
+                    configured, source, phase="effective"), records[1])
+                target.unlink()
+                target.symlink_to(source / list(expected)[1])
+                with self.assertRaises(OSError):
+                    bundle.l3_memory_snapshot_inputs(configured, source, phase="effective")
+
+    def test_memory_preflight_rechecks_config_sources_profile_and_complete_operation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path, producer, default = BundleContractTests().preflight(root)
+            source = path.parent / "linux-6.12.114"
+            sources = self.source_inputs(source)
+            target_path = source / "drivers/interconnect/core.c"
+            target_path.parent.mkdir(parents=True)
+            target_path.write_bytes(b"authored memory core, not kernel qualification\n")
+            target_path.chmod(0o640)
+            operation = copy.deepcopy(bundle.L3_MEMORY_OPERATION)
+            after = bundle.identity(target_path)
+            operation["target_identity"]["after"] = {
+                key: after[key] for key in ("bytes", "sha256")}
+            baseline = path.parent / "baseline.config"
+            baseline.write_bytes(self.configured())
+            selected = copy.deepcopy(default)
+            selected["diagnostic_profile"] = bundle.L3_MEMORY_PROFILE
+            selected["baseline_config"] = bundle.identity(baseline)
+            selected["operations"] = [{"sequence": i, "completed": True} for i in range(1, 44)]
+            target = operation["target_identity"]
+            selected["operations"].append({
+                "sequence": 44, "op": "patch", "input": copy.deepcopy(operation["input"]),
+                "raw_sha256": operation["input"]["sha256"],
+                "effective_sha256": operation["input"]["sha256"], "completed": True,
+                "target_identity": {"contract": copy.deepcopy(target),
+                                    "before": {**target["before"], "mode": after["mode"]},
+                                    "after": after},
+                "header_map": {}, "exclude": []})
+            selected["target_inventory"] = bundle.inventory(
+                source, {"Makefile", "drivers/interconnect/core.c", *sources})
+            selected["target_inventory_sha256"] = bundle.digest(bundle.json_bytes(selected["target_inventory"]))
+            with patch.object(bundle, "L3_MEMORY_SOURCES", sources), \
+                 patch.object(bundle, "L3_MEMORY_OPERATION", operation):
+                selected["l3_memory_snapshot"] = bundle.l3_memory_snapshot_inputs(
+                    baseline.read_bytes(), source, phase="baseline")
+                bundle.write_json(path, selected)
+                self.assertEqual(bundle.qualified_preflight(
+                    path, producer, l3_memory_snapshot=True)[0], selected)
+                for options in ({}, {"l3_diagnostic": True}, {"l3_memory_snapshot": 1},
+                                {"l3_diagnostic": True, "l3_memory_snapshot": True}):
+                    with self.subTest(options=options), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, **options)
+                for change in ("profile", "receipt", "config", "source", "phase",
+                               "runtime_claim", "typed_false", "typed_presence", "operation", "target", "missing"):
+                    bad = copy.deepcopy(selected)
+                    if change == "profile":
+                        bad["diagnostic_profile"] = bundle.L3_DIAGNOSTIC_PROFILE
+                    elif change == "receipt":
+                        bad["l3_memory_snapshot"]["limits"]["records"] = 258
+                    elif change == "config":
+                        bad["baseline_config"]["sha256"] = "0" * 64
+                    elif change == "source":
+                        bad["l3_memory_snapshot"]["source_identities"][next(iter(sources))]["sha256"] = "0" * 64
+                    elif change == "phase":
+                        bad["l3_memory_snapshot"]["configuration_phase"] = "effective"
+                    elif change == "runtime_claim":
+                        bad["l3_memory_snapshot"]["snapshot_capture_observed"] = True
+                    elif change == "typed_false":
+                        bad["l3_memory_snapshot"]["runtime_cmdline_checked"] = 0
+                    elif change == "typed_presence":
+                        bad["l3_memory_snapshot"]["configuration"]["CONFIG_DEBUG_FS"]["present"] = 1
+                    elif change == "operation":
+                        bad["operations"][-1]["completed"] = False
+                    elif change == "target":
+                        bad["operations"][-1]["target_identity"]["after"]["sha256"] = "0" * 64
+                    else:
+                        del bad["l3_memory_snapshot"]
+                    bundle.write_json(path, bad)
+                    with self.subTest(change=change), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, l3_memory_snapshot=True)
+                bundle.write_json(path, selected)
+                for actual_path in (baseline, target_path, source / next(iter(sources))):
+                    raw = actual_path.read_bytes()
+                    actual_path.write_bytes(raw + b"late change\n")
+                    with self.subTest(path=str(actual_path)), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, l3_memory_snapshot=True)
+                    actual_path.write_bytes(raw)
+                self.assertEqual(bundle.qualified_preflight(
+                    path, producer, l3_memory_snapshot=True)[0], selected)
+                orphan = copy.deepcopy(default)
+                orphan["l3_memory_snapshot"] = selected["l3_memory_snapshot"]
+                bundle.write_json(path, orphan)
+                with self.assertRaises(bundle.ContractError):
+                    bundle.qualified_preflight(path, producer)
+
+    def test_memory_cli_both_phases_mutual_exclusion_and_no_implicit_selection(self):
+        from contextlib import redirect_stderr
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            inputs = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in inputs.values():
+                path.write_bytes(b"owned CLI fixture\n")
+            for mode in ("source-check", "build"):
+                argv = [mode, "--kernel-archive", str(inputs["kernel"]),
+                        "--output", str(root / "output")]
+                if mode == "build":
+                    argv += ["--toolchain-archive", str(inputs["toolchain"]),
+                             "--binutils-archive", str(inputs["binutils"]),
+                             "--source-check-receipt", str(inputs["preflight"]),
+                             "--qce-hash-bwmon-msm-modules"]
+                name = "source_check" if mode == "source-check" else "build"
+                for option, profile in (([], None),
+                                        (["--l3-icc-diagnostic"], bundle.L3_DIAGNOSTIC_PROFILE),
+                                        (["--l3-icc-memory-snapshot"], bundle.L3_MEMORY_PROFILE)):
+                    with self.subTest(mode=mode, profile=profile), patch.object(bundle, name) as called:
+                        self.assertEqual(bundle.main(argv + option), 0)
+                    recipe = called.call_args.args[0]
+                    self.assertEqual(recipe.get("diagnostic_profile"), profile)
+                    self.assertEqual(len(recipe["operations"]), 43 if profile is None else 44)
+                    if mode == "build":
+                        self.assertEqual(called.call_args.kwargs,
+                                         {"module_profile": bundle.MSM_MODULE_PROFILE})
+                with redirect_stderr(io.StringIO()), patch.object(bundle, name) as called:
+                    with self.assertRaises(SystemExit) as error:
+                        bundle.main(argv + ["--l3-icc-diagnostic", "--l3-icc-memory-snapshot"])
+                    self.assertEqual(error.exception.code, 2)
+                    called.assert_not_called()
+
+    def test_memory_failure_receipts_preserve_profile_without_build_or_guest_qualification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = bundle.l3_diagnostic_recipe(bundle.load_recipe(), memory_snapshot=True)
+            archive = root / "archive"
+            archive.write_bytes(b"wrong authored archive, not extracted\n")
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            output = root / "source"
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "extract_sources", side_effect=AssertionError("no extraction")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no build")):
+                with self.assertRaisesRegex(bundle.ContractError, "kernel archive identity"):
+                    bundle.source_check(recipe, archive, output)
+            receipt = json.loads((output / "prepared/prepared-source.json").read_bytes())
+            self.assertIs(receipt["qualified_source"], False)
+            self.assertEqual(receipt["diagnostic_profile"], bundle.L3_MEMORY_PROFILE)
+            self.assertNotIn("l3_memory_snapshot", receipt)
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})) as preflight, \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError("authored pre-build stop")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no build")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored pre-build stop"):
+                    bundle.build(recipe, archive, root / "tools", root / "binutils", root / "preflight",
+                                 root / "build", 2, module_profile=bundle.MSM_MODULE_PROFILE)
+            preflight.assert_called_once_with(root / "preflight", producer, l3_memory_snapshot=True)
+            receipt = json.loads((root / "build/diagnostics/build-receipt.json").read_bytes())
+            self.assertIs(receipt["qualified_bundle"], False)
+            self.assertIs(receipt["physical_or_guest_qualification"], False)
+            self.assertEqual(receipt["diagnostic_profile"], bundle.L3_MEMORY_PROFILE)
+            self.assertNotIn("l3_memory_snapshot", receipt)
+            self.assertFalse((root / "build/public").exists())
+
+    def test_memory_effective_config_gate_precedes_kernel_compilation(self):
+        from contextlib import ExitStack
+        for good in (False, True):
+            with self.subTest(good=good), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                recipe = bundle.l3_diagnostic_recipe(bundle.load_recipe(), memory_snapshot=True)
+                source = root / "authored-source"
+                source.mkdir()
+                sources = self.source_inputs(source)
+                fixture = BundleContractTests()
+                fixture.setUp()
+                baseline = fixture.config() + self.configured()
+                configured = baseline if good else baseline.replace(b"CONFIG_DEBUG_FS=y\n", b"")
+                producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+                prior = {"target_inventory_sha256": "authored", "target_inventory": {}, "operations": []}
+                output = root / "build"
+                calls = []
+
+                def prepared(*args):
+                    (output / "prepared").mkdir()
+                    (output / "prepared/baseline.config").write_bytes(baseline)
+                    bundle.write_json(output / "prepared/full-source-inventory.json", {})
+                    return source, {"target_inventory": {}, "operations": []}
+
+                def command(_commands, argv, **kwargs):
+                    calls.append([str(value) for value in argv])
+                    if argv[-1] == "olddefconfig":
+                        (output / "out/.config").write_bytes(configured)
+                        return b""
+                    if str(argv[-1]).endswith("scripts/tools-support-relr.sh"):
+                        raise bundle.ContractError("authored stop after memory gate")
+                    raise AssertionError("kernel/module command must not run")
+
+                # Existing source/tool/config gates are explicitly inert here.
+                # The new effective-config/source gate and receipt/cleanup are real.
+                with ExitStack() as stack:
+                    for name, value in (
+                        ("source_identity", producer), ("qualified_preflight", (prior, {})),
+                        ("qualify_config_sources", {}), ("qualify_config", {}),
+                        ("qualify_selected_tool_config", {}),
+                        ("toolchain", ("authored-", {"tools": {"host_gcc": {"path": "authored-host"}}})),
+                        ("build_binutils", ([], {
+                            "cc_argv": ["authored-cc"],
+                            "selected_tools": {name: {"path": "authored-" + name}
+                                               for name in ("ld", "nm", "objcopy")}})),
+                    ):
+                        stack.enter_context(patch.object(bundle, name, return_value=value))
+                    stack.enter_context(patch.object(bundle, "L3_MEMORY_SOURCES", sources))
+                    stack.enter_context(patch.object(bundle, "prepare", side_effect=prepared))
+                    stack.enter_context(patch.object(bundle.Commands, "run", new=command))
+                    stack.enter_context(redirect_stdout(io.StringIO()))
+                    with self.assertRaisesRegex(
+                            bundle.ContractError, "authored stop after memory gate" if good
+                            else "explicit unchanged debugfs"):
+                        bundle.build(recipe, root / "kernel", root / "tools", root / "binutils",
+                                     root / "preflight", output, 2)
+                self.assertEqual(calls[0][-1], "olddefconfig")
+                self.assertEqual(len(calls), 2 if good else 1)
+                self.assertFalse(any("Image" in row or "modules" in row for row in calls))
+                receipt = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+                self.assertIs(receipt["qualified_bundle"], False)
+                self.assertIs(receipt["physical_or_guest_qualification"], False)
+                self.assertEqual("l3_memory_snapshot" in receipt, good)
+                self.assertIs(receipt["private_key_removed"], True)
+                if good:
+                    self.assertEqual(receipt["l3_memory_snapshot"]["configuration_phase"], "effective")
+                    self.assertIs(receipt["l3_memory_snapshot"]["snapshot_capture_observed"], False)
+                self.assertFalse((output / "public").exists())
+
+    def test_memory_actual_c_capture_snapshot_lifetime_and_failure_boundaries(self):
+        import shutil
+        compiler = shutil.which("cc")
+        self.assertIsNotNone(compiler, "memory snapshot host contract requires cc, no skip")
+        _, fragment = self.memory_fragment()
+        # Actual kernel patch functions; only host allocation/lock/VFS/list/OF
+        # and provider interfaces are symbolic. No kernel ABI, boot, mount,
+        # console timing, cross-CPU scheduler or original timeout is exercised.
+        prefix = r"""
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <limits.h>
+
+typedef uint32_t u32;
+typedef long ssize_t;
+typedef long long loff_t;
+#define __user
+#define __printf(a, b) __attribute__((format(printf, a, b)))
+#define GFP_KERNEL 0
+#define THIS_MODULE NULL
+
+static void check(int value, int line)
+{
+    if (!value) {
+        fprintf(stderr, "L3 memory fixture failed at line %d\n", line);
+        exit(72);
+    }
+}
+#define CHECK(value) check(!!(value), __LINE__)
+
+struct inode { int unused; };
+struct file { void *private_data; };
+struct file_operations {
+    void *owner;
+    int (*open)(struct inode *, struct file *);
+    ssize_t (*read)(struct file *, char *, size_t, loff_t *);
+    loff_t (*llseek)(struct file *, loff_t, int);
+    int (*release)(struct inode *, struct file *);
+    void *write;
+};
+static int icc_bw_lock;
+static bool fail_allocation, busy_lock, fail_read;
+static unsigned int allocations, frees, lock_attempts, read_calls, opens;
+static void *kvzalloc(size_t bytes, int flags)
+{
+    void *result;
+    (void)flags;
+    CHECK(!icc_bw_lock);
+    if (fail_allocation)
+        return NULL;
+    result = calloc(1, bytes);
+    CHECK(result != NULL);
+    allocations++;
+    return result;
+}
+static void kvfree(void *pointer)
+{
+    CHECK(!icc_bw_lock);
+    if (pointer) {
+        frees++;
+        free(pointer);
+    }
+}
+static int mutex_trylock(int *lock)
+{
+    CHECK(lock == &icc_bw_lock);
+    lock_attempts++;
+    if (busy_lock || *lock)
+        return 0;
+    *lock = 1;
+    return 1;
+}
+static void mutex_unlock(int *lock)
+{
+    CHECK(lock == &icc_bw_lock && *lock == 1);
+    *lock = 0;
+}
+static int scnprintf(char *buffer, size_t size, const char *format, ...)
+{
+    va_list args;
+    int count;
+    CHECK(!icc_bw_lock);
+    va_start(args, format);
+    count = vsnprintf(buffer, size, format, args);
+    va_end(args);
+    CHECK(count >= 0 && (size_t)count < size);
+    return count;
+}
+static int nonseekable_open(struct inode *inode, struct file *file)
+{
+    (void)inode;
+    CHECK(!icc_bw_lock && file->private_data);
+    opens++;
+    return 0;
+}
+static loff_t noop_llseek(struct file *file, loff_t offset, int whence)
+{
+    (void)file; (void)offset; (void)whence;
+    return 0;
+}
+static ssize_t simple_read_from_buffer(char *target, size_t count, loff_t *position,
+                                      const void *source, size_t available)
+{
+    CHECK(!icc_bw_lock);
+    read_calls++;
+    if (fail_read)
+        return -EFAULT;
+    if (*position < 0)
+        return -EINVAL;
+    if ((unsigned long long)*position >= available)
+        return 0;
+    if (count > available - (size_t)*position)
+        count = available - (size_t)*position;
+    memcpy(target, (const char *)source + *position, count);
+    *position += count;
+    return (ssize_t)count;
+}
+struct icc_req;
+struct icc_node;
+struct hlist_head { struct icc_req *first; };
+struct hlist_node { struct icc_req *next; };
+struct device_node { const char *compatible; };
+struct device { const char *name; struct device_node *of_node; };
+struct icc_provider {
+    struct device *dev;
+    int (*set)(struct icc_node *, struct icc_node *);
+    int (*aggregate)(struct icc_node *, u32, u32, u32, u32 *, u32 *);
+    bool inter_set;
+};
+struct icc_node {
+    int id;
+    struct icc_provider *provider;
+    struct hlist_head req_list;
+    u32 avg_bw, peak_bw, init_avg, init_peak;
+};
+struct icc_req {
+    struct icc_node *node;
+    struct device *dev;
+    bool enabled;
+    u32 tag, avg_bw, peak_bw;
+    struct hlist_node req_node;
+};
+struct icc_path { int num_nodes; struct icc_req reqs[2]; };
+#define hlist_for_each_entry(pos, head, member) \
+    for ((pos) = (head)->first; (pos); (pos) = (pos)->member.next)
+static bool synced_state;
+static unsigned int aggregate_calls;
+static int of_device_is_compatible(const struct device_node *node, const char *compatible)
+{
+    return node && strcmp(node->compatible, compatible) == 0;
+}
+static const char *dev_name(const struct device *dev) { return dev->name; }
+static int icc_std_aggregate(struct icc_node *node, u32 tag, u32 avg, u32 peak,
+                             u32 *aggregate_avg, u32 *aggregate_peak)
+{
+    (void)node; (void)tag; (void)avg; (void)peak; (void)aggregate_avg; (void)aggregate_peak;
+    aggregate_calls++;
+    return 0;
+}
+"""
+        suffix = r"""
+static struct device_node provider_node = { "qcom,sm8250-epss-l3" };
+static struct device provider_dev = { "l3", &provider_node };
+static struct device cpu0 = { "cpu0", NULL }, cpu4 = { "cpu4", NULL };
+static struct icc_node source_node, target_node;
+static struct icc_req peers[64];
+static struct icc_path path;
+static int callback_result;
+static unsigned int callbacks, callback_records;
+static int provider_set(struct icc_node *source, struct icc_node *target)
+{
+    CHECK(icc_bw_lock && source == &source_node && target == &target_node);
+    callbacks++;
+    callback_records = icc_l3_memory.records;
+    return callback_result;
+}
+static struct icc_provider provider = {
+    &provider_dev, provider_set, icc_std_aggregate, false
+};
+static void setup(void)
+{
+    path.num_nodes = 2;
+    source_node.id = 10000;
+    target_node.id = 10001;
+    source_node.provider = target_node.provider = &provider;
+    target_node.peak_bw = target_node.init_peak = 2147483647u;
+    path.reqs[0].node = &source_node;
+    path.reqs[1] = (struct icc_req) {
+        .node = &target_node, .dev = &cpu0, .enabled = true,
+        .tag = 11, .peak_bw = 19660800, .req_node = { &peers[0] }
+    };
+    peers[0] = (struct icc_req) {
+        .node = &target_node, .dev = &cpu4, .enabled = true,
+        .tag = 12, .peak_bw = 7
+    };
+    target_node.req_list.first = &path.reqs[1];
+    CHECK(icc_l3_memory_fops.open == icc_l3_memory_open);
+    CHECK(icc_l3_memory_fops.read == icc_l3_memory_read);
+    CHECK(icc_l3_memory_fops.release == icc_l3_memory_release);
+    CHECK(icc_l3_memory_fops.write == NULL);
+}
+static unsigned int run_call(int expected, unsigned int expected_records)
+{
+    struct icc_node original_src = source_node, original_dst = target_node;
+    struct icc_path original_path = path;
+    struct icc_req original_peers[64];
+    unsigned int prior_bytes = icc_l3_memory.bytes;
+    unsigned int prior_records = icc_l3_memory.records;
+    unsigned int prior_calls = callbacks, prior_allocations = allocations;
+    memcpy(original_peers, peers, sizeof(peers));
+    CHECK(!icc_bw_lock);
+    icc_bw_lock = 1;
+    CHECK(apply_constraints(&path) == expected);
+    CHECK(icc_bw_lock == 1);
+    icc_bw_lock = 0;
+    CHECK(callbacks == prior_calls + 1);
+    CHECK(icc_l3_memory.records == prior_records + expected_records);
+    if (expected_records == 2)
+        CHECK(callback_records == prior_records + 1);
+    CHECK(allocations == prior_allocations && aggregate_calls == 0);
+    CHECK(memcmp(&original_src, &source_node, sizeof(source_node)) == 0);
+    CHECK(memcmp(&original_dst, &target_node, sizeof(target_node)) == 0);
+    CHECK(memcmp(&original_path, &path, sizeof(path)) == 0);
+    CHECK(memcmp(original_peers, peers, sizeof(peers)) == 0);
+    return prior_bytes;
+}
+static void contains(unsigned int offset, const char *text)
+{
+    CHECK(offset < icc_l3_memory.bytes);
+    CHECK(strstr(icc_l3_memory.data + offset, text) != NULL);
+}
+static size_t read_snapshot(struct file *file, char *output, size_t capacity)
+{
+    loff_t position = 0;
+    size_t total = 0;
+    unsigned int locks = lock_attempts;
+    for (;;) {
+        ssize_t got;
+        CHECK(total + 17 < capacity);
+        got = icc_l3_memory_read(file, output + total, 17, &position);
+        CHECK(got >= 0 && got <= 17);
+        if (!got)
+            break;
+        total += got;
+    }
+    output[total] = '\0';
+    CHECK(lock_attempts == locks);
+    return total;
+}
+static void capture_case(void)
+{
+    unsigned int offset, prior_callbacks;
+    source_node.id = 9999;
+    for (unsigned int i = 0; i < 200; i++)
+        run_call(0, 0);
+    source_node.id = 10000;
+    provider_node.compatible = "authored,other";
+    for (unsigned int i = 0; i < 200; i++)
+        run_call(0, 0);
+    provider_node.compatible = "qcom,sm8250-epss-l3";
+    offset = run_call(0, 2);
+    CHECK(offset == 0);
+    CHECK(strcmp(icc_l3_memory.data,
+        "TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=before units=kBps "
+        "call=1 src=10000 dst=10001 request_dev=cpu0 request_tag=11 "
+        "request_enabled=1 request_peak=19660800 raw_peak=19660800 "
+        "maximum_dev=cpu0 maximum_tag=11 scanned=2 enabled=2 "
+        "scan_complete=1 init_peak=2147483647 synced=0 aggregate_peak=2147483647\n"
+        "TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=after "
+        "call=1 src=10000 dst=10001 set_rc=0 aggregate_peak=2147483647\n") == 0);
+    callback_result = -EIO;
+    offset = run_call(-EIO, 2);
+    contains(offset, "phase=after call=2 src=10000 dst=10001 set_rc=-5 ");
+    callback_result = 0;
+    for (unsigned int i = 0; i < 64; i++) {
+        peers[i] = (struct icc_req) {
+            .node = &target_node, .dev = &cpu4, .enabled = true,
+            .tag = 12, .peak_bw = 7,
+            .req_node = { i + 1 < 64 ? &peers[i + 1] : NULL }
+        };
+    }
+    path.reqs[1].peak_bw = 7;
+    peers[63].peak_bw = UINT32_MAX;
+    offset = run_call(0, 2);
+    contains(offset, "raw_peak=7 maximum_dev=cpu0 maximum_tag=11 scanned=64 enabled=64 scan_complete=0 ");
+    peers[62].req_node.next = NULL;
+    cpu0.name = "abcdefghijklmnopqrstuvwxyz0123456789";
+    offset = run_call(0, 2);
+    contains(offset, "request_dev=abcdefghijklmnopqrstuvwx ");
+    contains(offset, "maximum_dev=abcdefghijklmnopqrstuvwx ");
+    contains(offset, "scanned=64 enabled=64 scan_complete=1 ");
+    CHECK(strstr(icc_l3_memory.data + offset, "abcdefghijklmnopqrstuvwxyz") == NULL);
+    while (icc_l3_memory.records < 256)
+        run_call(0, 2);
+    CHECK(icc_l3_memory.records == 256 && !icc_l3_memory.failed);
+    offset = run_call(0, 1);
+    CHECK(strcmp(icc_l3_memory.data + offset,
+        "TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=budget_exhausted limit=128 complete=0\n") == 0);
+    prior_callbacks = callbacks;
+    for (unsigned int i = 0; i < 12; i++)
+        run_call(0, 0);
+    CHECK(callbacks == prior_callbacks + 12 && icc_l3_memory.records == 257);
+    CHECK(!icc_l3_memory.failed && icc_l3_memory.bytes <= 60617);
+    CHECK(allocations == 0 && frees == 0 && lock_attempts == 0 && read_calls == 0);
+}
+static void snapshot_case(void)
+{
+    struct inode inode = {0};
+    struct file first = {0}, later = {0}, unavailable = {0};
+    char one[ICC_L3_MEMORY_BYTES + 512], same[ICC_L3_MEMORY_BYTES + 512];
+    size_t length, again;
+    loff_t position = 0;
+    unsigned int before_allocations, before_frees, before_locks;
+    CHECK(icc_l3_memory_open(&inode, &first) == 0);
+    length = read_snapshot(&first, one, sizeof(one));
+    CHECK(strcmp(one, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
+        "committed_records=0 committed_bytes=0 capture_failed=0\n") == 0);
+    CHECK(icc_l3_memory_release(&inode, &first) == 0 && first.private_data == NULL);
+    CHECK(icc_l3_memory.records == 0 && allocations == frees);
+
+    /* A capture-boundary unit case, not recovery from a blocked callback. */
+    icc_bw_lock = 1;
+    CHECK(icc_l3_diagnostic_before(&source_node, &path.reqs[1]) == 1);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory.records == 1 && callbacks == 0);
+    CHECK(icc_l3_memory_open(&inode, &first) == 0);
+    length = read_snapshot(&first, one, sizeof(one));
+    CHECK(strstr(one, "committed_records=1 ") && strstr(one, "phase=before "));
+    CHECK(strstr(one, "phase=after ") == NULL);
+    cpu0.name = "changed-after-capture";
+    run_call(0, 2);
+    busy_lock = true;
+    again = read_snapshot(&first, same, sizeof(same));
+    CHECK(again == length && memcmp(one, same, length) == 0);
+    CHECK(strstr(same, "request_dev=cpu0 ") && !strstr(same, "changed-after-capture"));
+    before_allocations = allocations; before_frees = frees; before_locks = lock_attempts;
+    CHECK(icc_l3_memory_open(&inode, &unavailable) == -EAGAIN);
+    CHECK(unavailable.private_data == NULL && !icc_bw_lock);
+    CHECK(allocations == before_allocations + 1 && frees == before_frees + 1);
+    CHECK(lock_attempts == before_locks + 1);
+    busy_lock = false;
+    fail_allocation = true;
+    before_locks = lock_attempts;
+    CHECK(icc_l3_memory_open(&inode, &unavailable) == -ENOMEM);
+    CHECK(unavailable.private_data == NULL && lock_attempts == before_locks);
+    fail_allocation = false;
+    CHECK(icc_l3_memory_open(&inode, &later) == 0);
+    read_snapshot(&later, same, sizeof(same));
+    CHECK(strstr(same, "committed_records=3 ") && strstr(same, "changed-after-capture"));
+    CHECK(strstr(same, "phase=after call=1 ") == NULL);
+    CHECK(strstr(same, "phase=after call=2 ") != NULL);
+    fail_read = true;
+    CHECK(icc_l3_memory_read(&first, same, sizeof(same), &position) == -EFAULT);
+    CHECK(position == 0);
+    fail_read = false;
+    again = read_snapshot(&first, same, sizeof(same));
+    CHECK(again == length && memcmp(one, same, length) == 0);
+    CHECK(icc_l3_memory_release(&inode, &later) == 0);
+    CHECK(icc_l3_memory_release(&inode, &first) == 0);
+    CHECK(allocations == frees && icc_l3_memory.records == 3);
+}
+static void capacity_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char oversized[600], result[ICC_L3_MEMORY_BYTES + 512];
+    unsigned int bytes, records;
+    run_call(0, 2);
+    bytes = icc_l3_memory.bytes; records = icc_l3_memory.records;
+    memset(oversized, 'x', sizeof(oversized));
+    oversized[sizeof(oversized) - 2] = '\n';
+    oversized[sizeof(oversized) - 1] = '\0';
+    icc_bw_lock = 1;
+    icc_l3_memory_append("%s", oversized);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory.failed && icc_l3_memory.bytes == bytes && icc_l3_memory.records == records);
+    callback_result = -EIO;
+    run_call(-EIO, 0);
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strstr(result, "committed_records=2 ") && strstr(result, "capture_failed=1\n"));
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+static void record_limit_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char result[ICC_L3_MEMORY_BYTES + 512];
+    unsigned int bytes;
+    icc_bw_lock = 1;
+    for (unsigned int i = 0; i < 257; i++)
+        icc_l3_memory_append("authored record %u\n", i);
+    bytes = icc_l3_memory.bytes;
+    CHECK(icc_l3_memory.records == 257 && !icc_l3_memory.failed);
+    icc_l3_memory_append("record 258 must not commit\n");
+    CHECK(icc_l3_memory.failed && icc_l3_memory.bytes == bytes && icc_l3_memory.records == 257);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strstr(result, "committed_records=257 ") && strstr(result, "capture_failed=1\n"));
+    CHECK(!strstr(result, "record 258"));
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+static void byte_limit_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char line[512], result[ICC_L3_MEMORY_BYTES + 512];
+    unsigned int committed = 0, bytes;
+    memset(line, 'x', sizeof(line));
+    line[510] = '\n';
+    line[511] = '\0';
+    icc_bw_lock = 1;
+    while (ICC_L3_MEMORY_BYTES - icc_l3_memory.bytes >= 511) {
+        icc_l3_memory_append("%s", line);
+        committed++;
+    }
+    bytes = icc_l3_memory.bytes;
+    CHECK(committed == 144 && icc_l3_memory.records == 144 && bytes == 73584);
+    CHECK(!icc_l3_memory.failed);
+    icc_l3_memory_append("%s", line);
+    CHECK(icc_l3_memory.failed && icc_l3_memory.bytes == bytes && icc_l3_memory.records == committed);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strstr(result, "committed_records=144 committed_bytes=73584 capture_failed=1\n"));
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    /* Corrupt counters are not copied beyond either bound by open. */
+    icc_l3_memory.bytes = ICC_L3_MEMORY_BYTES + 1;
+    CHECK(icc_l3_memory_open(&inode, &file) == -EIO && file.private_data == NULL);
+    icc_l3_memory.bytes = bytes;
+    icc_l3_memory.records = ICC_L3_MEMORY_RECORDS + 1;
+    CHECK(icc_l3_memory_open(&inode, &file) == -EIO && file.private_data == NULL);
+    CHECK(allocations == frees && !icc_bw_lock);
+}
+static void embedded_lf_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char result[ICC_L3_MEMORY_BYTES + 512];
+    cpu0.name = "cpu\ninjected";
+    run_call(0, 0);
+    CHECK(callbacks == 1 && icc_l3_memory.failed);
+    CHECK(icc_l3_memory.records == 0 && icc_l3_memory.bytes == 0);
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strcmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
+        "committed_records=0 committed_bytes=0 capture_failed=1\n") == 0);
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+static void maximum_header_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char line[288], result[ICC_L3_MEMORY_BYTES + 512];
+    icc_bw_lock = 1;
+    for (unsigned int i = 0; i < 257; i++) {
+        unsigned int length = i < 31 ? 286 : 287;
+        memset(line, 'x', sizeof(line));
+        line[length - 1] = '\n';
+        line[length] = '\0';
+        icc_l3_memory_append("%s", line);
+    }
+    CHECK(icc_l3_memory.records == 257 && icc_l3_memory.bytes == 73728 && !icc_l3_memory.failed);
+    icc_l3_memory_append("beyond both limits\n");
+    CHECK(icc_l3_memory.failed && icc_l3_memory.records == 257 && icc_l3_memory.bytes == 73728);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    CHECK(read_snapshot(&file, result, sizeof(result)) == 95 + 73728);
+    CHECK(strncmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
+        "committed_records=257 committed_bytes=73728 capture_failed=1\n", 95) == 0);
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+int main(int argc, char **argv)
+{
+    CHECK(argc == 2);
+    setup();
+    if (!strcmp(argv[1], "capture"))
+        capture_case();
+    else if (!strcmp(argv[1], "snapshot"))
+        snapshot_case();
+    else if (!strcmp(argv[1], "capacity"))
+        capacity_case();
+    else if (!strcmp(argv[1], "record-limit"))
+        record_limit_case();
+    else if (!strcmp(argv[1], "byte-limit"))
+        byte_limit_case();
+    else if (!strcmp(argv[1], "embedded-lf"))
+        embedded_lf_case();
+    else if (!strcmp(argv[1], "maximum-header"))
+        maximum_header_case();
+    else
+        CHECK(false);
+    puts("l3-memory-host-contract-ok");
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "l3-memory.c"
+            executable = Path(directory) / "l3-memory"
+            source.write_text(prefix + fragment.decode() + suffix)
+            compiled = subprocess.run(
+                [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 str(source), "-o", str(executable)],
+                capture_output=True, text=True, timeout=30, check=False)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr[:4096])
+            for case in ("capture", "snapshot", "capacity", "record-limit", "byte-limit",
+                         "embedded-lf", "maximum-header"):
+                with self.subTest(case=case):
+                    result = subprocess.run(
+                        [str(executable), case], capture_output=True, text=True,
+                        timeout=5, check=False)
+                    self.assertEqual(result.returncode, 0, result.stderr[:4096])
+                    self.assertEqual(result.stdout, "l3-memory-host-contract-ok\n")
 
 
 if __name__ == "__main__":
