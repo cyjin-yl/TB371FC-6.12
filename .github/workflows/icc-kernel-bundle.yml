@@ -107,20 +107,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B scripts/research/build/icc_kernel_bundle.py source-check \
+            --l3-icc-diagnostic \
             --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
             --output "$BUNDLE_WORK/source-check"
-      - name: Build one new Image with hash-only QCE and the fixed 23 requested modules
+      - name: Build one new Image with hash-only QCE and the fixed 28 requested modules
         id: bundle
         shell: bash
         run: |
           set -euo pipefail
           python3 -B scripts/research/build/icc_kernel_bundle.py build \
+            --l3-icc-diagnostic \
             --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
             --toolchain-archive "$BUNDLE_WORK/toolchain.tar.xz" \
             --binutils-archive "$BUNDLE_WORK/binutils-2.44.tar.xz" \
             --source-check-receipt "$BUNDLE_WORK/source-check/prepared/prepared-source.json" \
             --output "$BUNDLE_WORK/build" \
-            --qce-hash-bwmon-modules \
+            --qce-hash-bwmon-msm-modules \
             --jobs 2
       - name: Upload only the qualified public bundle
         if: success() && steps.bundle.outcome == 'success'

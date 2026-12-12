@@ -1045,3 +1045,277 @@ QEMU 的参考计数注入和被动控制模式也不能替代这些独立资格
 - [Kconfig](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Kconfig)
 - [Kbuild](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Makefile)
 - [驱动 probe 与控制路径](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/icc-bwmon.c)
+
+
+## 默认关闭的 MSM28 公共模块交付 profile
+
+显式 build 选项 `--qce-hash-bwmon-msm-modules` 选择
+`usb-qce-hash-bwmon-msm28-v1`，与原三个模块选项互斥。没有选项仍是原
+15 模块；USB21、hash22、BWMON23 的固定集合、默认值、原子 receipt 和验收含义
+保持不变。该选项不修改 recipe、43 项装配操作、内核配置请求、DT 或 guest。
+
+| 交付模式 | 固定请求集合 | public_files | 包含 bundle.json 的公共叶 |
+| --- | --- | ---: | ---: |
+| usb-qce-hash-bwmon23-v1 | 原 hash22 + icc-bwmon.ko | 29 | 30 |
+| usb-qce-hash-bwmon-msm28-v1 | 原 BWMON23 顺序 + 下列五项 | 34 | 35 |
+
+新增五项按以下顺序追加；顺序是 artifact 请求顺序，不是模块加载顺序：
+
+1. `msm.ko`
+2. `mdt_loader.ko`
+3. `drm_exec.ko`
+4. `gpu-sched.ko`
+5. `drm_dp_aux_bus.ko`
+
+这些文件是已安装 MSM 依赖调查收敛出的交付范围。原集合中的
+`drm.ko`、`drm_kms_helper.ko`、`drm_display_helper.ko` 和
+`drm_panel_orientation_quirks.ko` 继续使用同次构建的原请求条目，不重复追加。
+**28 是新构建的固定请求库存，不是提前确认的新产物依赖闭包。**
+既有 installed 诊断、modules.order 或 Module.symvers 均不能替代新构建的
+实际模块、modinfo、modules.dep 和签名。未来消费者只能从新 manifest 的真实
+模块行构造自己的有限加载计划，不能硬编码历史调查的九节点顺序。
+
+### 配置、签名与保留检查
+
+MSM28 复用 BWMON23 的全部配置请求。它另外要求 baseline 和 effective 中
+以下四项均明确存在且原值保持：
+
+| 配置键 | 要求 |
+| --- | --- |
+| CONFIG_DRM | m |
+| CONFIG_DRM_MSM | m |
+| CONFIG_DRM_MSM_MDSS | y |
+| CONFIG_DRM_MSM_DPU | y |
+
+baseline 不符合时，在 olddefconfig 前拒绝，不改成 built-in，不增删 DRM
+依赖。原完整配置差分门继续拒绝未知变化；构建后的 MSM 输入检查再次核对这四项。
+实际 modules.builtin 不得包含 `drivers/gpu/drm/msm/msm.ko` 或其
+`kernel/` 前缀形式。实际选定 MSM 行还必须具有内部名称 `msm` 和安装路径
+`kernel/drivers/gpu/drm/msm/msm.ko`。
+
+全部 28 模块进入原 `qualify_modules` 路径：AArch64 ET_REL、PKCS#7 包络、
+同次新生成且绑定 Image 的公开证书、真实 OpenSSL CMS 验证、SHA512 签名元数据、
+精确 kernelrelease/vermagic、实际 modinfo 与 depmod 闭包，以及模块和公共复制的
+前后身份检查。这个函数未增加 MSM 特例。第 29 个未声明依赖、漏模块、重复模块、
+坏签名或错误版本继续失败，不自动扩展库存。
+
+历史 module TSV 仍只描述原 15 项；新增模块没有伪造的历史条目。
+原私钥清理、完整源码和工具保留、Image/config/certificate 绑定、公共叶白名单和
+最终 bundle 封存规则不变。早期失败不能产生 qualified bundle，也不能将
+MSM 子 receipt 提升为原生探测或图形执行资格。
+
+固定主源的模块组合可从
+[MSM Kbuild](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/gpu/drm/msm/Makefile)、
+[DRM Kbuild](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/gpu/drm/Makefile)
+和
+[Qualcomm SoC Kbuild](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Makefile)
+追溯；实际交付仍以上述同次模块验证为准。
+
+### 有限 MSM 输入 receipt
+
+只有显式 MSM28 模式增加 `msm_inputs`，schema 为
+`tb371fc-msm-build-inputs-v1`。它记录：
+
+- 与外层完全相同的 profile、28 项请求列表、数量和固定五项追加名单；
+- baseline / effective / modules.builtin 的 bytes 与 SHA256；
+- 四项配置的实际 presence、值及 `requested_change:false`；
+- MSM 非 builtin 检查；
+- 全 28 模块通过原共同资格门后，实际 `msm.ko` 行的八个字段：
+  `filename`、`name`、`identity`、`installed_identity`、
+  `installed_path`、`depends`、`vermagic`、`signature`。
+
+QCE 与 BWMON 子 receipt 的外层 profile、请求列表和数量同样为 MSM28；
+其原配置、源码依赖、built-in、算法和测量边界不改变。原 hash22 和 BWMON23
+调用仍输出各自原集合。MSM 子 receipt 不引入另一张源依赖表；完整 assembly、
+既有固定配置源和最终 inventory 的资格仍由原生产器检查。消费者看到 baseline
+摘要只代表生产器声明，不等于消费者重新取得私有 baseline。
+
+以下六个 MSM 字段始终为 false：
+
+- `native_binding_qualified`
+- `native_pm_qualified`
+- `native_display_qualified`
+- `native_gpu_qualified`
+- `native_icc_request_observed`
+- `physical_or_guest_qualification`
+
+交付 msm.ko 不能单独证明 MDSS 电源恢复、DISPCC/GDSC/RSC 交接、显示扫描、
+GPU 固件执行或 ICC 同步完成。一个模块包含的其他子驱动也不因打包成功而获得资格。
+本 profile 不删除 DT 依赖、不强行同步 ICC、不设置模型成功值，也不执行模块加载。
+
+### 普通回归与后续构建
+
+原 117 个普通方法逐字保留，新增 9 个方法；126 个方法在源码冻结时尚未执行。
+新测试覆盖显式五 profile 和配置请求保持、真实共同模块资格函数的 28 次
+CMS / 196 次 modinfo 调用控制流、MSM 行交叉绑定、配置及 builtin 拒绝、
+原两子 receipt 的兼容、五个缺失成员、两种实际依赖边界、坏签名/元数据/
+模块变化拒绝、历史证据误用拒绝、失败不封存，以及 CLI 互斥。
+
+测试的 ELF、依赖图、证书和命令结果是 authored fixtures。
+stubbed CMS 仅证明控制流，不能写成密码学通过；成功构建及 28 个真实签名模块
+仍需要下一次正常云端生产 job 验证。这次源候选不改 workflow；发布方可在已审
+分支上把原 build 调用显式选择为新选项，复用同一个正常 PR 工作流。独立
+`inspect-msm-installed` 命令及其限制原样保留，不是新 profile 的隐式加载器。
+
+## Explicit finite L3 aggregation observation build
+
+The ordinary recipe remains the exact 43-operation recipe, including its
+10 copies and 33 patches. Its JSON file is unchanged. A separate, default-off
+source selection is available through `--l3-icc-diagnostic` on **both**
+`source-check` and `build`. The module profile is independent of this
+selection: the historical 15 and explicit USB21, hash22, BWMON23 and MSM28 sets,
+their configuration requirements, CMS verification, dependency checks, public
+leaf whitelist and retention gates retain their previous meaning.
+
+The selected source plan contains the unchanged 43-operation prefix followed
+by exactly one operation 44, `0007-interconnect-observe-l3-init-floor.patch`.
+It is a fixed alternative, not support for arbitrary extra operations. The
+prefix is bound by SHA256
+`a711f242e46815fc07019db3331c14578f95432dfaa942de01fb16ed07d1870f`
+over the existing sorted, indented JSON encoding including its final LF. The
+patch is 2,992 bytes, SHA256
+`82cf7d35fb4b10159b2a9f08a1555d00c0ebeb663fe168fd5bd4dcfe9b3b125c`.
+The existing single-target before/check/apply/after gate binds only
+`drivers/interconnect/core.c`:
+
+| Target state | Bytes | SHA256 |
+| --- | ---: | --- |
+| Fixed upstream before the diagnostic patch | 27,357 | `f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff` |
+| Patched observation source | 29,584 | `fd7f0bf46a2a8bf9e3a9f84e85a16b505a2aa54564acb2be1a35cc409684b9aa` |
+
+Only the selected prepared-source and bundle records contain
+`diagnostic_profile: "icc-l3-floor-observation-v1"`. A diagnostic
+build requires a diagnostic source-only receipt with exactly 44 completed,
+ordered operations and the exact final operation input, patch digests,
+target contract and before/after identities. Its actual retained target is
+read and checked. The ordinary path still requires 43 operations and rejects
+a diagnostic marker. Missing, mismatched or unknown selection cannot bridge
+the two modes. The final preflight retention check repeats the same selected
+mode before public sealing. Ordinary receipt fields do not acquire a
+diagnostic key; producer source identities naturally describe the new source
+revision and the additionally tracked patch.
+
+The current workflow is unchanged in this source candidate. A later,
+separately reviewed diagnostic build can add only these two CLI arguments
+to its existing source-check and build invocations:
+
+```diff
+ python3 -B scripts/research/build/icc_kernel_bundle.py source-check \
++  --l3-icc-diagnostic \
+   --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
+   --output "$BUNDLE_WORK/source-check"
+ python3 -B scripts/research/build/icc_kernel_bundle.py build \
++  --l3-icc-diagnostic \
+   --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
+```
+
+
+All remaining build arguments, including the selected module-profile flag,
+continue unchanged. The diagnostic image and modules must be newly built and
+qualified together under the existing certificate and signing gates. An older
+qualified bundle does not acquire this diagnostic merely because its
+producer source has been reviewed.
+
+### Observed fields and finite output
+
+The patch observes one existing call site in `apply_constraints()`.
+Under the existing `icc_bw_lock`, it accepts only the
+`qcom,sm8250-epss-l3` provider's master 10000 to slave 10001 pair
+using `icc_std_aggregate`. It neither changes the request list,
+bandwidth values, tags, enabled flags, global synchronized state nor the
+provider callback's return. It performs no new MMIO access or provider call.
+The initial and synchronization self-set calls do not pass through this
+observation, and other ICC providers do not consume its budget.
+
+Each selected callback has one `TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=before`
+record and one `phase=after` record with the same monotonic `call`
+ordinal. The before record contains:
+
+- The source/destination IDs and current path request's device name, tag,
+  enabled flag and stored peak.
+- The maximum stored peak among the enabled requests actually scanned,
+  the first device/tag attaining that maximum, the scanned and enabled counts,
+  and `scan_complete`. If every enabled peak is zero, the maximum
+  remains zero and the maximum-device field is `-`.
+- The actual destination `init_peak`, global `synced_state`
+  as `synced`, and destination `aggregate_peak` after the
+  existing aggregation. Peak units are decimal kB/s, as marked by
+  `units=kBps`.
+
+The after record contains the original `set_rc` and resulting
+destination peak. A zero callback return does not prove an effective clock,
+hardware bandwidth, physical state or successful end-to-end consumer run.
+
+The image logs at most 128 target callbacks, two records per callback, and
+one explicit `phase=budget_exhausted limit=128 complete=0` record
+on the next matching call. Later calls still execute normally. Each
+observation processes at most 64 request entries. Detecting another entry
+sets `scan_complete=0`; the partial maximum must not be interpreted
+as the complete request maximum. Device names are limited to 24 bytes and
+the fixed formats keep each record below 512 bytes. Boot requests for other
+ICC nodes spend none of this budget. Earlier requests for this same L3 pair
+do count, so absent or exhausted-window evidence remains unproven.
+
+### Joining the first native CPUFreq window
+
+The existing PID1 emits the complete `record=begin seq=0 domain=0 index=3`
+record to `/dev/kmsg` before changing policy0's limits and emits
+`record=transition seq=0` after its bounded completion check.
+Use that unique serial interval, the actual request device/tag, and a complete
+before/after pair to identify the relevant observation. A trace event's
+executing vCPU is not the policy identity: an MMIO record emitted by vCPU 7
+does not change seq0 into a policy7 request. Concurrent or missing records
+must not be resolved by guessing.
+
+The actual L3 index remains evidence from the same retained MMIO trace; this
+patch does not read or manufacture it. The LUT values remain evidence from
+the same original probe reads. Preserve the existing strict trace selection
+and failure result. In the fixed OSM-L3 source, the callback converts the
+destination peak using `peak * 1000 / buswidth`, searches the
+already read LUT and issues the performance-state write. For this SM8250
+EPSS path the source node's bus width is 32. A complete diagnostic can
+distinguish these cases without changing the algorithm:
+
+- If synchronized is false, the aggregate equals the larger initial floor,
+  and the raw request maximum would select a lower LUT index, the initial
+  floor explains that callback's higher index when the actual trace agrees.
+- If raw requests would already select the observed high index, the presence
+  of an initial floor is not proof that it caused the high index.
+- If synchronized is true or the observed aggregate/return/LUT does not support
+  the proposed chain, retain those actual values and investigate the
+  different path; do not report a floor explanation.
+- Missing pairing, a partial request scan, an exhausted budget or ambiguous
+  cross-stream association provides no causal qualification.
+
+This diagnostic does not identify which unrelated provider prevents global
+synchronization. It does not change the complete DT, release pending
+providers, force synchronization, clear a floor, replace the strict expected
+sequence, or reinterpret static AOP resource metadata as live state.
+Logging adds bounded work and serial output, so this is an observation image,
+not a claim of identical timing to an image without the diagnostic.
+
+The primary sources are fixed Linux v6.12.114 commit
+`85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e`:
+[ICC core](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/core.c),
+[OSM-L3](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/qcom/osm-l3.c),
+[QCOM CPUFreq](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/cpufreq/qcom-cpufreq-hw.c)
+and [OPP core](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/opp/core.c).
+The PID1 interval is fixed by
+[the 149c consumer source](https://github.com/cyjin-yl/TB371FC-6.12/blob/149c17be27a04e73b46bea106e8d7ccf26897da3/scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer_init.c).
+
+Five additional ordinary host methods cover explicit selection, exact
+preflight/retention and mode mismatch, CLI selection for both phases, failed
+source/build receipt flags, and the actual patched C observer/callback text.
+The C fixture uses symbolic host structs, list/OF/printk stubs and an inert
+provider callback. It checks the three distinct peak states, disabled
+requests, the 64-entry boundary, the 128-callback budget, unrelated providers,
+bounded names, unchanged inputs and original callback error propagation.
+It is not a kernel, guest, physical model or second aggregation validator.
+
+The original 126 test methods remain unchanged. The five new methods are
+authored source at this checkpoint, not an execution result. The existing
+normal and optimized test invocations will discover them. As with the older
+C fixtures, the new method requires a real host C compiler and fails if
+`cc` is unavailable; it does not skip. The current workflow's host
+tests precede its apt dependency-install step, so this requirement is
+explicit rather than hidden by an environment-dependent skip.

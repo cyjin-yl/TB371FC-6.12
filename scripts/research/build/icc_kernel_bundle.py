@@ -45,7 +45,29 @@ SOURCE_FILES = (
     "0005-serial-core-report-after-power-up.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0006-backlight-tb371fc-align-software-default.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0007-interconnect-observe-l3-init-floor.patch",
 )
+L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
+    "a711f242e46815fc07019db3331c14578f95432dfaa942de01fb16ed07d1870f")
+L3_DIAGNOSTIC_OPERATION = {
+    "sequence": 44, "op": "patch",
+    "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/"
+                "0007-interconnect-observe-l3-init-floor.patch",
+        "kind": "recipe", "bytes": 2992,
+        "sha256": "82cf7d35fb4b10159b2a9f08a1555d00c0ebeb663fe168fd5bd4dcfe9b3b125c"},
+    "header_map": {}, "exclude": [],
+    "target_identity": {
+        "target": "drivers/interconnect/core.c",
+        "before": {"bytes": 27357, "sha256":
+                   "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
+        "after": {"bytes": 29584, "sha256":
+                  "fd7f0bf46a2a8bf9e3a9f84e85a16b505a2aa54564acb2be1a35cc409684b9aa"},
+        "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                     "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
+}
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
 LEGACY_MODULES = (
@@ -59,6 +81,14 @@ QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
 QCE_HASH_MODULE_ADDITIONS = ("qcrypto.ko",)
 BWMON_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
 BWMON_MODULE_ADDITIONS = ("icc-bwmon.ko",)
+MSM_MODULE_PROFILE = "usb-qce-hash-bwmon-msm28-v1"
+MSM_MODULE_ADDITIONS = (
+    "msm.ko", "mdt_loader.ko", "drm_exec.ko", "gpu-sched.ko", "drm_dp_aux_bus.ko",
+)
+MSM_CONFIG_INVARIANTS = {
+    "CONFIG_DRM": "m", "CONFIG_DRM_MSM": "m",
+    "CONFIG_DRM_MSM_MDSS": "y", "CONFIG_DRM_MSM_DPU": "y",
+}
 QCE_HASH_AF_ALG_VISIBILITY = (
     "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
     "CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD", "CONFIG_CRYPTO_SEED",
@@ -166,6 +196,11 @@ def module_filenames(recipe, module_profile=None):
     require(type(recipe) is dict and
             recipe.get("required_modules") == list(LEGACY_MODULES) and
             "module_profile" not in recipe, "recipe must retain the historical 15 modules")
+    if type(module_profile) is str and module_profile == MSM_MODULE_PROFILE:
+        bwmon_recipe(recipe)
+        return list(LEGACY_MODULES + USB_MODULE_ADDITIONS +
+                    QCE_HASH_MODULE_ADDITIONS + BWMON_MODULE_ADDITIONS +
+                    MSM_MODULE_ADDITIONS)
     if type(module_profile) is str and module_profile == BWMON_MODULE_PROFILE:
         bwmon_recipe(recipe)
         return list(LEGACY_MODULES + USB_MODULE_ADDITIONS +
@@ -238,8 +273,12 @@ def bwmon_recipe(recipe):
     }}
 
 
-def qualify_bwmon_inputs(baseline, configured, builtin, recipe):
+def qualify_bwmon_inputs(baseline, configured, builtin, recipe,
+                         module_profile=BWMON_MODULE_PROFILE):
     """Qualify retained modular inputs, never a driver probe or a monitor sample."""
+    require(type(module_profile) is str and
+            module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE),
+            "BWMON input receipt requires a fixed BWMON module profile")
     bwmon_recipe(recipe)
     before, after = parse_config(baseline), parse_config(configured)
     require(before.get("CONFIG_QCOM_ICC_BWMON") == after.get("CONFIG_QCOM_ICC_BWMON") == "m",
@@ -247,10 +286,10 @@ def qualify_bwmon_inputs(baseline, configured, builtin, recipe):
     path = recipe["bwmon_profile"]["module_builtin_path"]
     require(not any(line in (path, "kernel/" + path) for line in builtin.decode().splitlines()),
             "BWMON must be delivered as a module, not built-in")
-    names = module_filenames(recipe, BWMON_MODULE_PROFILE)
+    names = module_filenames(recipe, module_profile)
     return {
         "schema": "tb371fc-bwmon-build-inputs-v1",
-        "module_profile": BWMON_MODULE_PROFILE,
+        "module_profile": module_profile,
         "requested_module_count": len(names), "requested_modules": names,
         "configuration": {
             "CONFIG_QCOM_ICC_BWMON": {
@@ -266,6 +305,48 @@ def qualify_bwmon_inputs(baseline, configured, builtin, recipe):
         "source_driver_name": recipe["bwmon_profile"]["driver_name"],
         "native_binding_qualified": False, "native_mmio_observed": False,
         "native_traffic_accounted": False, "native_irq_observed": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
+
+
+def qualify_msm_inputs(baseline, configured, builtin, recipe, records):
+    """Bind selected build inputs after the common 28-module qualification."""
+    names = module_filenames(recipe, MSM_MODULE_PROFILE)
+    before, after = parse_config(baseline), parse_config(configured)
+    for name, value in MSM_CONFIG_INVARIANTS.items():
+        require(before.get(name) == after.get(name) == value,
+                "MSM baseline and effective invariant: " + name)
+    path = "drivers/gpu/drm/msm/msm.ko"
+    require(not any(line in (path, "kernel/" + path)
+                    for line in builtin.decode().splitlines()),
+            "MSM must be delivered as a module, not built-in")
+    require(type(records) is list and all(type(row) is dict for row in records) and
+            [row.get("filename") for row in records] == names,
+            "MSM input receipt requires the exact ordered 28-module cohort")
+    msm = next(row for row in records if row["filename"] == "msm.ko")
+    fields = ("filename", "name", "identity", "installed_identity", "installed_path",
+              "depends", "vermagic", "signature")
+    require(set(msm) == set(fields) and msm["name"] == "msm" and
+            msm["installed_path"] == MSM_ROOT,
+            "MSM signed module root identity mismatch")
+    return {
+        "schema": "tb371fc-msm-build-inputs-v1",
+        "module_profile": MSM_MODULE_PROFILE,
+        "requested_module_count": len(names), "requested_modules": names,
+        "additional_modules": list(MSM_MODULE_ADDITIONS),
+        "configuration": {
+            name: {"baseline": {"present": True, "value": before[name]},
+                   "effective": {"present": True, "value": after[name]},
+                   "requested_change": False}
+            for name in MSM_CONFIG_INVARIANTS
+        },
+        "baseline_config": {"bytes": len(baseline), "sha256": digest(baseline)},
+        "effective_config": {"bytes": len(configured), "sha256": digest(configured)},
+        "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "msm_module": {key: msm[key] for key in fields},
+        "native_binding_qualified": False, "native_pm_qualified": False,
+        "native_display_qualified": False, "native_gpu_qualified": False,
         "native_icc_request_observed": False, "physical_or_guest_qualification": False,
     }
 
@@ -313,7 +394,7 @@ def qce_hash_validation_recipe(recipe, baseline):
 def qualify_qce_hash_builtin(configured, builtin, recipe, module_profile=QCE_HASH_MODULE_PROFILE):
     """Qualify build inputs, not an algorithm registration or a native request."""
     require(type(module_profile) is str and
-            module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE),
+            module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE),
             "QCE input receipt requires a hash-capable fixed module profile")
     profile = recipe["qce_hash_profile"]
     values = parse_config(configured)
@@ -383,6 +464,32 @@ def load_recipe(path=RECIPE):
                 safe_relative(name)
     module_filenames(value)
     return value
+
+
+def l3_diagnostic_recipe(recipe):
+    """Append only the fixed observation patch; the base recipe stays at 43."""
+    require("diagnostic_profile" not in recipe, "L3 diagnostic already selected")
+    operations = recipe.get("operations")
+    require(isinstance(operations, list) and len(operations) == 43 and
+            digest(json_bytes(operations)) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256,
+            "L3 diagnostic requires the unchanged 43 source operations")
+    selected = json.loads(json.dumps(recipe))
+    selected["operations"].append(json.loads(json.dumps(L3_DIAGNOSTIC_OPERATION)))
+    selected["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
+    return selected
+
+
+def l3_diagnostic_selected(recipe):
+    """Recognize one explicit 44-operation contract, never an arbitrary count."""
+    if "diagnostic_profile" not in recipe:
+        return False
+    operations = recipe.get("operations")
+    require(recipe["diagnostic_profile"] == L3_DIAGNOSTIC_PROFILE and
+            isinstance(operations, list) and len(operations) == 44 and
+            digest(json_bytes(operations[:43])) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 and
+            operations[43] == L3_DIAGNOSTIC_OPERATION,
+            "wrong L3 diagnostic source contract")
+    return True
 
 
 def input_bytes(item, recipe):
@@ -860,6 +967,8 @@ def prepare(recipe, archive, root, full, commands):
               "mode": "full" if full else "patch-targets-only",
               "producer": source_identity(), "archive": identity(archive),
               "operations": [], "source_commit": recipe["source_commit"]}
+    if l3_diagnostic_selected(recipe):
+        record["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
     path = root / "prepared-source.json"
     try:
         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
@@ -1261,10 +1370,13 @@ def source_check(recipe, archive, output):
             "partial source changed after assembly")
     print(json.dumps({"qualified_source": True, "mode": record["mode"],
                       "receipt": str(output / "prepared/prepared-source.json"),
-                      "target_inventory_sha256": record["target_inventory_sha256"]}))
+                      "target_inventory_sha256": record["target_inventory_sha256"],
+                      **({"diagnostic_profile": L3_DIAGNOSTIC_PROFILE}
+                         if "diagnostic_profile" in record else {})}))
 
 
-def qualified_preflight(path, producer):
+def qualified_preflight(path, producer, *, l3_diagnostic=False):
+    require(type(l3_diagnostic) is bool, "L3 diagnostic selection must be boolean")
     data = regular_bytes(path, 16 * 1024 * 1024)
     value = json.loads(data)
     require(isinstance(value, dict)
@@ -1274,9 +1386,32 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 43
-            and all(row.get("completed") is True for row in value["operations"]),
-            "incomplete source-only operations")
+    if l3_diagnostic:
+        require(value.get("diagnostic_profile") == L3_DIAGNOSTIC_PROFILE and
+                len(value["operations"]) == 44 and
+                [row.get("sequence") for row in value["operations"]] == list(range(1, 45)) and
+                all(row.get("completed") is True for row in value["operations"]),
+                "incomplete or unselected L3 diagnostic source-only operations")
+        operation = L3_DIAGNOSTIC_OPERATION
+        target = operation["target_identity"]
+        after = upstream_coverage_identity(path.parent / "linux-6.12.114", target, "after")
+        expected = {
+            "sequence": 44, "op": "patch", "input": operation["input"],
+            "raw_sha256": operation["input"]["sha256"],
+            "effective_sha256": operation["input"]["sha256"], "completed": True,
+            "target_identity": {"contract": target,
+                                "before": {**target["before"], "mode": after["mode"]},
+                                "after": after},
+            "header_map": {}, "exclude": []}
+        require(value["operations"][43] == expected and
+                value["target_inventory"].get(target["target"]) == after,
+                "L3 diagnostic operation receipt or retained target differs")
+    else:
+        require("diagnostic_profile" not in value,
+                "L3 diagnostic source cannot enter a default build")
+        require(len(value["operations"]) == 43
+                and all(row.get("completed") is True for row in value["operations"]),
+                "incomplete source-only operations")
     require(digest(json_bytes(value["target_inventory"])) ==
             value["target_inventory_sha256"], "preflight inventory identity")
     source = path.parent / "linux-6.12.114"
@@ -1288,12 +1423,15 @@ def qualified_preflight(path, producer):
 def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
           module_profile=None):
     names = module_filenames(recipe, module_profile)
-    configuration_recipe = (bwmon_recipe(recipe) if module_profile == BWMON_MODULE_PROFILE else
+    l3_diagnostic = l3_diagnostic_selected(recipe)
+    configuration_recipe = (bwmon_recipe(recipe) if module_profile in
+                            (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else
                             qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
-    prior, prior_identity = qualified_preflight(preflight_path, producer)
+    prior, prior_identity = (qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+                             if l3_diagnostic else qualified_preflight(preflight_path, producer))
     output.mkdir()
     commands = Commands(output / "diagnostics", clean_environment(recipe))
     record = {"schema": "tb371fc-icc-kernel-bundle-v1",
@@ -1304,6 +1442,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
               "physical_or_guest_qualification": False}
     if module_profile is not None:
         record["module_profile"] = module_profile
+    if l3_diagnostic:
+        record["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
     out = output / "out"
     private_key = out / "certs/signing_key.pem"
     pending = output / "public.pending"
@@ -1333,11 +1473,16 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             recipe, binutils_archive, output, commands, prefix, tool_info)
         record["binutils_toolchain"] = binutils_info
         baseline = regular_bytes(output / "prepared/baseline.config")
-        if module_profile == BWMON_MODULE_PROFILE:
+        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             require(parse_config(baseline).get("CONFIG_QCOM_ICC_BWMON") == "m",
                     "BWMON baseline config must explicitly retain m; no configuration rewrite")
+        if module_profile == MSM_MODULE_PROFILE:
+            baseline_values = parse_config(baseline)
+            for name, value in MSM_CONFIG_INVARIANTS.items():
+                require(baseline_values.get(name) == value,
+                        "MSM baseline invariant; no configuration rewrite: " + name)
         validation_recipe = (qce_hash_validation_recipe(configuration_recipe, baseline)
-                             if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE) else recipe)
+                             if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else recipe)
         requested = requested_config(baseline, configuration_recipe)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
@@ -1385,7 +1530,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
         record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
-        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE):
+        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             record["qce_hash_inputs"] = qualify_qce_hash_builtin(
                 configured, builtin, recipe, module_profile=module_profile)
             old = parse_config(baseline)
@@ -1393,8 +1538,9 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 name: {"present": name in old, "value": old.get(name)} for name in
                 ("CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
                  *QCE_HASH_AF_ALG_VISIBILITY)}
-        if module_profile == BWMON_MODULE_PROFILE:
-            record["bwmon_inputs"] = qualify_bwmon_inputs(baseline, configured, builtin, recipe)
+        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+            record["bwmon_inputs"] = qualify_bwmon_inputs(
+                baseline, configured, builtin, recipe, module_profile=module_profile)
             record["bwmon_inputs"]["source_dependencies"] = {
                 path: record["config_dependency_sources"]["fixed_sources"][path]
                 for path in recipe["bwmon_profile"]["dependency_sources"]}
@@ -1420,14 +1566,14 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                                            module_profile=module_profile)
         record["modules"] = records
         record["dependency_closure"] = closure
-        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE):
+        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
             require(len(qcrypto) == 1 and qcrypto[0]["name"] == "qcrypto",
                     "QCE signed module is not present exactly once")
             record["qce_hash_inputs"]["qcrypto_module"] = {
                 key: qcrypto[0][key] for key in
                 ("filename", "name", "identity", "depends", "vermagic", "signature")}
-        if module_profile == BWMON_MODULE_PROFILE:
+        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             bwmon = [row for row in records if row["filename"] == "icc-bwmon.ko"]
             require(len(bwmon) == 1 and bwmon[0]["name"] == "icc_bwmon",
                     "BWMON signed module is not present exactly once")
@@ -1435,6 +1581,9 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 key: bwmon[0][key] for key in
                 ("filename", "name", "identity", "installed_identity", "installed_path",
                  "depends", "vermagic", "signature")}
+        if module_profile == MSM_MODULE_PROFILE:
+            record["msm_inputs"] = qualify_msm_inputs(
+                baseline, configured, builtin, recipe, records)
         record["generated_certificate"] = identity(cert_path)
         record["key_policy"] = {"new_default_kbuild_key": True,
                                 "public_certificate_in_Image_once": True,
@@ -1456,7 +1605,10 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         write_json(output / "diagnostics/source-only-preflight.json", prior)
         require(source_identity() == producer, "producer changed during build")
         require(identity(preflight_path) == prior_identity, "source-only receipt changed")
-        qualified_preflight(preflight_path, producer)
+        if l3_diagnostic:
+            qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+        else:
+            qualified_preflight(preflight_path, producer)
         require(inventory(source) == full_before, "kernel source changed during build")
         require(identity(archive) == prepared["archive"], "kernel archive changed")
         verify_toolchain_retained(tool_info, binutils_info, output,
@@ -1501,9 +1653,12 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       **({"module_profile": module_profile} if module_profile is not None else {}),
                       "ufs_phy_builtin": record["ufs_phy_builtin"],
                       **({"qce_hash_inputs": record["qce_hash_inputs"]}
-                         if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE) else {}),
+                         if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
                       **({"bwmon_inputs": record["bwmon_inputs"]}
-                         if module_profile == BWMON_MODULE_PROFILE else {}),
+                         if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
+                      **({"msm_inputs": record["msm_inputs"]}
+                         if module_profile == MSM_MODULE_PROFILE else {}),
+                      **({"diagnostic_profile": L3_DIAGNOSTIC_PROFILE} if l3_diagnostic else {}),
                       "guest_executed": False}))
 
 
@@ -1957,6 +2112,8 @@ def main(argv=None):
         command = sub.add_parser(name)
         command.add_argument("--kernel-archive", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
+        command.add_argument("--l3-icc-diagnostic", action="store_true",
+                             help="Explicitly append the fixed finite L3 observation patch (43 to 44)")
         if name == "build":
             command.add_argument("--toolchain-archive", type=Path, required=True)
             command.add_argument("--binutils-archive", type=Path, required=True)
@@ -1969,12 +2126,16 @@ def main(argv=None):
                                   help="Select USB21 plus signed qcrypto, hash-only QCE and built-in AF_ALG")
             profiles.add_argument("--qce-hash-bwmon-modules", action="store_true",
                                   help="Select hash22 plus signed icc-bwmon; retain its existing modular config")
+            profiles.add_argument("--qce-hash-bwmon-msm-modules", action="store_true",
+                                  help="Select BWMON23 plus five signed MSM dependency modules; retain config")
     inspect = sub.add_parser("inspect-msm-installed", help="Inspect only the existing signed msm closure")
     inspect.add_argument("--build-output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.mode == "inspect-msm-installed":
         return inspect_msm_installed(args.build_output)
     recipe = load_recipe()
+    if args.l3_icc_diagnostic:
+        recipe = l3_diagnostic_recipe(recipe)
     archive = args.kernel_archive.resolve(strict=True)
     output = args.output.resolve()
     require(not output.exists(), "output must be new; preserve prior failures")
@@ -1984,7 +2145,8 @@ def main(argv=None):
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
               args.binutils_archive.resolve(strict=True),
               args.source_check_receipt.resolve(strict=True), output, args.jobs,
-              module_profile=(BWMON_MODULE_PROFILE if args.qce_hash_bwmon_modules else
+              module_profile=(MSM_MODULE_PROFILE if args.qce_hash_bwmon_msm_modules else
+                              BWMON_MODULE_PROFILE if args.qce_hash_bwmon_modules else
                               QCE_HASH_MODULE_PROFILE if args.qce_hash_modules else
                               USB_MODULE_PROFILE if args.usb_modules else None))
     return 0
