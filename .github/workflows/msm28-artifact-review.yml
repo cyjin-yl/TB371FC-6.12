@@ -1,0 +1,66 @@
+name: Fixed MSM28 public artifact input review
+
+on:
+  push:
+    branches: [codex/msm28-artifact-review-20261212-847964cc]
+    paths:
+      - '.github/workflows/msm28-artifact-review.yml'
+      - 'scripts/research/artifacts/msm28_artifact_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: msm28-artifact-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  public-input-review:
+    if: github.repository == 'cyjin-yl/TB371FC-6.12' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the fixed input checker and isolated data runner
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/msm28-artifact-review.yml
+            scripts/research/artifacts/msm28_artifact_review.py
+            scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
+            docs/research/2026-12-09/evidence/round17-modules.tsv
+      - name: Bind the data review to this clean workflow checkout
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Download the fixed public ZIP and verify its input-only contract
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/artifacts/msm28_artifact_review.py \
+            --work "$RUNNER_TEMP/msm28-input-private" \
+            --output "$RUNNER_TEMP/msm28-input-review"
+      - name: Verify the source checkout remains unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Retain only the finite input review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-msm28-input-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/msm28-input-review/review.json
