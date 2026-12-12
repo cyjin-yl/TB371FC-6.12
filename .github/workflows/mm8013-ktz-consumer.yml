@@ -14,6 +14,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -33,6 +34,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -77,6 +79,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_floor_analysis.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_floor_analysis.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
