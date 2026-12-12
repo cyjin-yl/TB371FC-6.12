@@ -47,6 +47,7 @@ GLOBALS = (
     "qcom-sm8250-mdss-ubwc.enabled-reference=on",
     "qcom-sm8250-mdss-rsc.enabled-reference=on",
     "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "qcom-sm8250-dp-host.enabled-reference=on",
 )
 
 
@@ -162,12 +163,27 @@ def dt_fixture():
     nodes[rpmh + "/opp-table"] = {}
     nodes[rpmh + "/opp-table/opp3"] = {"phandle": struct.pack(">I", 83)}
     nodes[dispcc] = {"compatible": b"qcom,sm8250-dispcc\0", "reg": struct.pack(">4I", 0, 0xaf00000, 0, 0x10000),
+                     "#clock-cells": struct.pack(">I", 1),
                      "phandle": struct.pack(">I", 95), "#power-domain-cells": struct.pack(">I", 1),
                      "power-domains": struct.pack(">II", 71, 6), "required-opps": struct.pack(">I", 83)}
     nodes[mdss] = {"compatible": b"qcom,sm8250-mdss\0", "reg": struct.pack(">4I", 0, 0xae00000, 0, 0x1000),
+                   "phandle": struct.pack(">I", 101), "#interrupt-cells": struct.pack(">I", 1),
+                   "interrupt-controller": b"", "#address-cells": struct.pack(">I", 2),
+                   "#size-cells": struct.pack(">I", 2), "ranges": b"",
                    "power-domains": struct.pack(">II", 95, 0), "reg-names": b"mdss\0",
                    "clock-names": b"iface\0bus\0nrt_bus\0core\0",
                    "interconnect-names": b"mdp0-mem\0mdp1-mem\0", "interrupts": struct.pack(">III", 0, 83, 4)}
+    # Independent fixed sm8250.dtsi resource declaration. The DPH1 model
+    # maps only the first two windows; this fixture does not execute it.
+    nodes[mdss + "/displayport-controller@ae90000"] = {
+        "compatible": b"qcom,sm8250-dp\0qcom,sm8350-dp\0",
+        "reg": struct.pack(">20I", 0, 0xae90000, 0, 0x200,
+                           0, 0xae90200, 0, 0x200, 0, 0xae90400, 0, 0x600,
+                           0, 0xae91000, 0, 0x400, 0, 0xae91400, 0, 0x400),
+        "interrupt-parent": struct.pack(">I", 101), "interrupts": struct.pack(">I", 12),
+        "clocks": struct.pack(">10I", 95, 0, 95, 12, 95, 18, 95, 21, 95, 26),
+        "clock-names": b"core_iface\0core_aux\0ctrl_link\0ctrl_link_iface\0stream_pixel\0",
+        "power-domains": struct.pack(">II", 71, 6)}
     return nodes, lambda raw: [value.decode("ascii") for value in raw.split(b"\0") if value]
 
 
@@ -363,7 +379,7 @@ class NativeMdssTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             consumer.check_native_qbw_payloads(self.root, build, self.pin, native_mdss=True)
 
-    def test_command_adds_exact_six_globals_and_only_dispcc_blacklist_removal(self):
+    def test_command_adds_exact_seven_globals_and_only_dispcc_blacklist_removal(self):
         old = consumer.command(Path("/qemu"), Path("/inputs"), **command_options())
         new = consumer.command(Path("/qemu"), Path("/inputs"), **command_options(), native_mdss=True)
         restored = new[:]
@@ -570,6 +586,136 @@ class NativeMdssTests(unittest.TestCase):
         capture[key]["identity"]["sha256"] = "0"*64
         changed = (*fixture[:4], capture, fixture[-1])
         self.assertFalse(self.retain(changed)["mdss_native"]["passed"])
+
+    def test_dp_global_is_explicit_unique_and_bound_between_build_and_run(self):
+        value = "qcom-sm8250-dp-host.enabled-reference=on"
+        config = consumer.native_mdss_configuration(True, consumer.CPUFREQ_PROFILE, native_qce_bwmon=True)
+        self.assertEqual(config["software_globals"], list(GLOBALS))
+        self.assertEqual(len(GLOBALS), 7)
+        self.assertEqual(config["software_globals"].count(value), 1)
+        build = {"native_mdss_configuration": config, "native_mdss_plan": self.plan,
+                 "native_mdss_header": {}, "native_mdss_kernel": {}, "native_mdss_dt": {}}
+        self.assertEqual(consumer.bind_native_mdss(
+            True, consumer.CPUFREQ_PROFILE, build, native_qce_bwmon=True), config)
+        bad_globals = (
+            list(GLOBALS[:-1]), list(GLOBALS) + [value],
+            list(GLOBALS[:-1]) + ["qcom-sm8250-dp-host.enabled-reference=off"],
+            list(GLOBALS[:-1]) + ["qcom-sm8250-dp-pll.enabled-reference=on"],
+            list(reversed(GLOBALS)), list(GLOBALS[:-1]) + [True],
+        )
+        for values in bad_globals:
+            changed = copy.deepcopy(build)
+            changed["native_mdss_configuration"]["software_globals"] = values
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                consumer.bind_native_mdss(
+                    True, consumer.CPUFREQ_PROFILE, changed, native_qce_bwmon=True)
+        old = consumer.command(Path("/qemu"), Path("/inputs"), **command_options())
+        new = consumer.command(Path("/qemu"), Path("/inputs"), **command_options(), native_mdss=True)
+        self.assertNotIn(value, old)
+        self.assertEqual(new.count(value), 1)
+        self.assertNotIn("qcom-sm8250-dp-pll.enabled-reference=on", new)
+        self.assertEqual(old[old.index("-machine") + 1], new[new.index("-machine") + 1])
+
+    def test_dp_dt_requires_all_five_windows_actual_irq_and_five_clocks(self):
+        nodes, strings = dt_fixture()
+        mdss = "/soc@0/display-subsystem@ae00000"
+        dp = mdss + "/displayport-controller@ae90000"
+        dispcc = "/soc@0/clock-controller@af00000"
+        original = copy.deepcopy(nodes)
+        with mock.patch.object(consumer, "read_dtb", return_value=(nodes, strings)):
+            result = consumer.check_native_mdss_dtb(Path("authored-dtb"))["dp_host"]
+        self.assertEqual(nodes, original)
+        self.assertEqual(result, {
+            "node": dp, "compatible": ["qcom,sm8250-dp", "qcom,sm8350-dp"],
+            "registers": [{"base": 0xae90000, "bytes": 0x200}, {"base": 0xae90200, "bytes": 0x200},
+                          {"base": 0xae90400, "bytes": 0x600}, {"base": 0xae91000, "bytes": 0x400},
+                          {"base": 0xae91400, "bytes": 0x400}],
+            "interrupt_parent": mdss, "interrupt": 12, "clock_provider": dispcc,
+            "clock_ids": [0, 12, 18, 21, 26],
+            "clock_names": ["core_iface", "core_aux", "ctrl_link", "ctrl_link_iface", "stream_pixel"],
+            "power_domain": {"provider": "/soc@0/rsc@18200000/power-controller", "id": 6},
+            "connector_branch": "external-displayport", "model_profile": "DPH1",
+            "source_declaration_only": True, "runtime_observed": False,
+            "aux_transport_qualified": False, "native_display_qualified": False})
+        registers = nodes[dp]["reg"]
+        clocks = nodes[dp]["clocks"]
+        for node, key, value in (
+            (dp, "compatible", b"qcom,sm8250-dp\0"),
+            (dp, "compatible", b"qcom,sm8250-dp\0qcom,sm8350-dp\0qcom,sm8250-dp\0"),
+            (dp, "status", b"disabled\0"),
+            (dp, "reg", registers[:-16]), (dp, "reg", registers + registers[:16]),
+            (dp, "reg", registers[:16] + registers[:16] + registers[32:]),
+            (dp, "reg", struct.pack(">4I", 0, 0xae90004, 0, 0x200) + registers[16:]),
+            (dp, "reg", struct.pack(">4I", 0, 0xae90000, 0, 0x100) + registers[16:]),
+            (dp, "interrupt-parent", struct.pack(">I", 95)),
+            (dp, "interrupts", struct.pack(">I", 13)),
+            (dp, "interrupts", struct.pack(">II", 12, 12)),
+            (dp, "clocks", clocks[:-8]), (dp, "clocks", clocks + clocks[:8]),
+            (dp, "clocks", clocks[:8] + clocks[:8] + clocks[16:]),
+            (dp, "clocks", struct.pack(">II", 101, 0) + clocks[8:]),
+            (dp, "clock-names", b"core_aux\0core_iface\0ctrl_link\0ctrl_link_iface\0stream_pixel\0"),
+            (dp, "clock-names", nodes[dp]["clock-names"] + b"stream_pixel\0"),
+            (dispcc, "#clock-cells", struct.pack(">I", 0)),
+            (mdss, "#interrupt-cells", struct.pack(">I", 3)),
+            (mdss, "interrupt-controller", b"not-a-boolean"),
+            (mdss, "#address-cells", struct.pack(">I", 1)),
+            (mdss, "#size-cells", struct.pack(">I", 1)),
+            (mdss, "ranges", struct.pack(">6I", 0, 0, 0, 0x1000, 0, 0x2000)),
+        ):
+            changed = copy.deepcopy(nodes); changed[node][key] = value
+            with self.subTest(node=node, key=key, value=value), mock.patch.object(
+                    consumer, "read_dtb", return_value=(changed, strings)), self.assertRaises(ValueError):
+                consumer.check_native_mdss_dtb(Path("authored-dtb"))
+        for key in ("compatible", "reg", "interrupt-parent", "interrupts",
+                    "clocks", "clock-names", "power-domains"):
+            changed = copy.deepcopy(nodes); del changed[dp][key]
+            with self.subTest(missing=key), mock.patch.object(
+                    consumer, "read_dtb", return_value=(changed, strings)), self.assertRaises(ValueError):
+                consumer.check_native_mdss_dtb(Path("authored-dtb"))
+
+    def test_dp_dt_rejects_ambiguous_parent_domains_and_edp_branch(self):
+        nodes, strings = dt_fixture()
+        mdss = "/soc@0/display-subsystem@ae00000"
+        dp = mdss + "/displayport-controller@ae90000"
+        rpmh = "/soc@0/rsc@18200000/power-controller"
+        dispcc = "/soc@0/clock-controller@af00000"
+        cases = []
+        for value in (struct.pack(">II", 71, 5), struct.pack(">II", 95, 6),
+                      struct.pack(">4I", 71, 6, 71, 6)):
+            changed = copy.deepcopy(nodes); changed[dp]["power-domains"] = value
+            cases.append(changed)
+        changed = copy.deepcopy(nodes); del changed[dp]; cases.append(changed)
+        changed = copy.deepcopy(nodes)
+        changed[mdss + "/displayport-controller@ae92000"] = copy.deepcopy(nodes[dp])
+        cases.append(changed)
+        for provider in (rpmh, dispcc, mdss):
+            changed = copy.deepcopy(nodes); del changed[provider]["phandle"]; cases.append(changed)
+            changed = copy.deepcopy(nodes)
+            changed["/soc@0/duplicate-provider"] = {"phandle": nodes[provider]["phandle"]}
+            cases.append(changed)
+            changed = copy.deepcopy(nodes)
+            changed["/soc@0/duplicate-alias"] = {"linux,phandle": nodes[provider]["phandle"]}
+            cases.append(changed)
+            changed = copy.deepcopy(nodes)
+            changed[provider]["linux,phandle"] = struct.pack(">I", 999)
+            cases.append(changed)
+        for aux, panel in (("aux-bus", "panel"), ("aux-bus", "panel@0"), ("aux-bus@0", "panel@0")):
+            changed = copy.deepcopy(nodes)
+            changed[dp + "/" + aux] = {}
+            changed[dp + "/" + aux + "/" + panel] = {"status": b"disabled\0"}
+            cases.append(changed)
+        changed = copy.deepcopy(nodes); changed["/soc@0"]["status"] = b"disabled\0"; cases.append(changed)
+        for index, changed in enumerate(cases):
+            with self.subTest(case=index), mock.patch.object(
+                    consumer, "read_dtb", return_value=(changed, strings)), self.assertRaises(ValueError):
+                consumer.check_native_mdss_dtb(Path("authored-dtb"))
+        # A provider's equal legacy phandle alias is still one owner, not a duplicate.
+        for provider in (rpmh, dispcc, mdss):
+            nodes[provider]["linux,phandle"] = nodes[provider]["phandle"]
+        with mock.patch.object(consumer, "read_dtb", return_value=(nodes, strings)):
+            result = consumer.check_native_mdss_dtb(Path("authored-dtb"))
+        self.assertFalse(result["dp_host"]["runtime_observed"])
+        self.assertFalse(result["hardware_properties_modified"])
 
 
 if __name__ == "__main__":

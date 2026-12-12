@@ -3057,6 +3057,7 @@ NATIVE_MDSS_GLOBALS = (
     "qcom-sm8250-mdss-ubwc.enabled-reference=on",
     "qcom-sm8250-mdss-rsc.enabled-reference=on",
     "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+    "qcom-sm8250-dp-host.enabled-reference=on",
 )
 NATIVE_MDSS_PROVIDERS = (
     ("rpmhpd", "/soc@0/rsc@18200000/power-controller", "qcom-rpmhpd", None,
@@ -3266,6 +3267,60 @@ def check_native_mdss_dtb(path):
             nodes[mdss].get("interrupts") == struct.pack(">3I", 0, 83, 4) and
             nodes[mdss].get("reg-names") == b"mdss\0",
             "MDSS resource names, IRQ or MMCX required OPP differ")
+    # Fixed v6.12.114 external DP host: this is a DT declaration, not a
+    # successful reset, PHY/HPD/AUX transaction or display observation.
+    dp = mdss + "/displayport-controller@ae90000"
+    dp_compatibles = ("qcom,sm8250-dp", "qcom,sm8350-dp")
+    dp_nodes = [name for name, props in nodes.items()
+                if any(value in strings(props.get("compatible", b"")) for value in dp_compatibles)]
+    require(dp_nodes == [dp] and effective_status(nodes, dp) == "enabled" and
+            nodes[dp].get("compatible") == b"qcom,sm8250-dp\0qcom,sm8350-dp\0",
+            "DP host declaration must be unique, enabled and match the fixed external DP")
+    dp_regs = ((0xae90000, 0x200), (0xae90200, 0x200), (0xae90400, 0x600),
+               (0xae91000, 0x400), (0xae91400, 0x400))
+    require(nodes[mdss].get("#address-cells") == struct.pack(">I", 2) and
+            nodes[mdss].get("#size-cells") == struct.pack(">I", 2) and
+            nodes[mdss].get("ranges") == b"" and
+            nodes[dp].get("reg") == b"".join(struct.pack(">4I", 0, base, 0, size)
+                                             for base, size in dp_regs),
+            "DP host must retain all five ranges in the identity-mapped MDSS bus")
+    for provider in (rpmhpd, dispcc, mdss):
+        handle = phandle(provider)
+        owners = [name for name, props in nodes.items()
+                  if handle in (props.get("phandle"), props.get("linux,phandle"))]
+        require(owners == [provider] and
+                nodes[provider].get("linux,phandle", handle) == handle,
+                "DP host provider phandle is missing, aliased or ambiguous")
+    clock_ids = (0, 12, 18, 21, 26)
+    clock_names = ("core_iface", "core_aux", "ctrl_link", "ctrl_link_iface", "stream_pixel")
+    require(nodes[mdss].get("#interrupt-cells") == struct.pack(">I", 1) and
+            nodes[mdss].get("interrupt-controller") == b"" and
+            nodes[dp].get("interrupt-parent") == phandle(mdss) and
+            nodes[dp].get("interrupts") == struct.pack(">I", 12),
+            "DP host must retain the actual MDSS interrupt parent and hardware IRQ 12")
+    require(nodes[dispcc].get("#clock-cells") == struct.pack(">I", 1) and
+            nodes[dp].get("clocks") == b"".join(phandle(dispcc) + struct.pack(">I", value)
+                                                for value in clock_ids) and
+            nodes[dp].get("clock-names") == b"\0".join(value.encode("ascii")
+                                                       for value in clock_names) + b"\0" and
+            nodes[dp].get("power-domains") == phandle(rpmhpd) + struct.pack(">I", 6),
+            "DP host core/link clocks or real RPMh MMCX parent differ")
+    # of_get_child_by_name selects the eDP branch even for a disabled panel.
+    # Reject that direct aux-bus/panel shape, including unit-address names.
+    for name in nodes:
+        if name.startswith(dp + "/"):
+            parts = name[len(dp) + 1:].split("/")
+            require(not (len(parts) == 2 and parts[0].split("@", 1)[0] == "aux-bus" and
+                         parts[1].split("@", 1)[0] == "panel"),
+                    "DP host reference requires the external DP branch, not an eDP panel")
+    dp_host = {"node": dp, "compatible": list(dp_compatibles),
+               "registers": [{"base": base, "bytes": size} for base, size in dp_regs],
+               "interrupt_parent": mdss, "interrupt": 12, "clock_provider": dispcc,
+               "clock_ids": list(clock_ids), "clock_names": list(clock_names),
+               "power_domain": {"provider": rpmhpd, "id": 6},
+               "connector_branch": "external-displayport", "model_profile": "DPH1",
+               "source_declaration_only": True, "runtime_observed": False,
+               "aux_transport_qualified": False, "native_display_qualified": False}
     # The original full-tree comparison binds every clock/reset/ICC/IOMMU property.
     return {"providers": [{"role": r[0], "node": USB_NODE_PREFIX + r[1],
                            "driver": "/sys/bus/platform/drivers/" + r[2], "module": r[3]}
@@ -3273,7 +3328,7 @@ def check_native_mdss_dtb(path):
             "power_domain_chain": [
                 {"consumer": dispcc, "provider": rpmhpd, "id": 6},
                 {"consumer": mdss, "provider": dispcc, "id": 0}],
-            "mmcx_required_opp": opp, "hardware_properties_modified": False,
+            "mmcx_required_opp": opp, "dp_host": dp_host, "hardware_properties_modified": False,
             "mmcx_hardware_state_observed": False, "physical_handoff_measured": False}
 
 
@@ -6454,7 +6509,10 @@ def run_guest(args):
                     "native MDSS build/launch DT joins differ")
             record["native_mdss_model_sources"] = {name: identity(qemu_source / name) for name in (
                 "hw/misc/qcom-sm8250-dispcc.c", "hw/misc/qcom-mdss-gdsc.c",
-                "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c")}
+                "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c",
+                "hw/display/qcom-sm8250-dp-host.c", "hw/display/qcom-sm8250-dp-host-core.c",
+                "include/hw/display/qcom-sm8250-dp-host.h",
+                "include/hw/display/qcom-sm8250-dp-host-core.h")}
         if profile in TSENS_PROFILES:
             require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
                     "retained DT configuration differs from the TSENS build contract")
