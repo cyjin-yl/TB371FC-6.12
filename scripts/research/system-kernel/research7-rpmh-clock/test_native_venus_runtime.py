@@ -66,14 +66,14 @@ def make_bundle(root, helper_count=3):
     config += "".join(key + "=" + value + "\n" for key, value in wanted.items()).encode("ascii")
     fixture.msm.replace_config(root, record, config)
     record["l3_memory_snapshot"] = fixture.memory.memory_claim(config)
-    record["venus_core_inputs"]["effective_config"] = usb.identity(config)
+    record["venus_core_inputs"]["effective_config"] = {"bytes": len(config), "sha256": consumer.sha(config)}
     required_builtin = (*mdss.BUILTIN, videocc.BUILTIN)
     builtin = (root / "modules.builtin").read_bytes()
     builtin = b"\n".join(line for line in builtin.splitlines()
                           if line.decode("ascii").removeprefix("kernel/") not in required_builtin) + b"\n"
     builtin += "".join(path + "\n" for path in required_builtin).encode("ascii")
     fixture.msm.replace_builtin(root, record, builtin)
-    record["venus_core_inputs"]["modules_builtin"] = usb.identity(builtin)
+    record["venus_core_inputs"]["modules_builtin"] = {"bytes": len(builtin), "sha256": consumer.sha(builtin)}
     return record, fixture.hash22.save_record(root, record)
 
 
