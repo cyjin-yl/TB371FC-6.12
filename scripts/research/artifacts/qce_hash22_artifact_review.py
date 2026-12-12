@@ -133,8 +133,9 @@ def http_get_once(url, maximum, deadline, token=None):
             parsed.port in (None, 443) and not parsed.fragment and
             len(url) <= 16384 and all(ord(char) >= 32 for char in url),
             "https-download-url")
+    # The fixed /zip URL is an API redirect endpoint, not the binary body.
     headers = {"User-Agent": "tb371fc-hash22-input-review",
-               "Accept": "application/vnd.github+json" if url in API_URLS.values()
+               "Accept": "application/vnd.github+json" if url in AUTHENTICATED_URLS
                          else "application/octet-stream",
                "Accept-Encoding": "identity"}
     if token is not None:
@@ -153,7 +154,11 @@ def http_get_once(url, maximum, deadline, token=None):
             location = response.getheader("Location")
             require(type(location) is str and 0 < len(location) <= 16384, "redirect-location")
             return None, urljoin(url, location)
-        require(response.status == 200, "http-status-" + str(response.status))
+        endpoint = next(("metadata-" + name for name, fixed in API_URLS.items()
+                         if url == fixed),
+                        "archive-api" if url == ARCHIVE_URL else "archive-redirect")
+        require(response.status == 200,
+                "http-status-" + str(response.status) + "-" + endpoint)
         require(response.getheader("Content-Encoding") in (None, "identity"), "content-encoding")
         length = response.getheader("Content-Length")
         if length is not None:
