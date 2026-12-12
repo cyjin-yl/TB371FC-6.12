@@ -4345,5 +4345,840 @@ int main(int argc, char **argv)
                     self.assertEqual(result.stdout, "l3-memory-host-contract-ok\n")
 
 
+
+class VenusCoreDeliveryTests(unittest.TestCase):
+    """Owned files and explicit command/source stubs, never kernel or probe proof."""
+
+    HELPER = "kernel/drivers/media/authored/venus-buffer-helper.ko"
+    EXTRA = "kernel/drivers/media/authored/venus-extra.ko"
+
+    def setUp(self):
+        self.msm = MsmModuleProfileTests()
+        self.msm.setUp()
+        self.recipe = bundle.l3_diagnostic_recipe(self.msm.recipe, memory_snapshot=True)
+
+    def fixture(self, directory, extra=False):
+        root = Path(directory).resolve()
+        f = self.msm.installed_fixture(root)
+        f.update({"root": root, "recipe": copy.deepcopy(self.recipe), "tool_calls": [],
+                  "on_command": None, "extra_dep_rows": {}})
+        for relative in (bundle.VENUS_ROOT, self.HELPER, *((self.EXTRA,) if extra else ())):
+            path = f["module_root"] / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(MsmInstalledDiagnosticTests.signed_fixture(path.name))
+            path.chmod(0o644)
+            f["paths"][path.name] = relative
+        f["depends"].update({
+            "venus-core.ko": ["mdt_loader", "venus_buffer_helper"],
+            "venus-buffer-helper.ko": ["v4l2_cci"],
+        })
+        if extra:
+            f["depends"]["venus-buffer-helper.ko"].append("venus_extra")
+            f["depends"]["venus-extra.ko"] = []
+        f["dep_extra"] = {
+            "msm.ko": ["drm_panel_orientation_quirks"],
+            "venus-core.ko": ["v4l2_cci"],
+        }
+        f["tools"] = {"tools": {}}
+        for name in ("modinfo", "openssl"):
+            path = root / "tools" / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"AUTHORED_TOOL_BOUNDARY_NOT_EXECUTED:" + name.encode())
+            path.chmod(0o755)
+            f["tools"]["tools"]["host_" + name] = {"path": str(path), **bundle.identity(path)}
+        self.write_dep(f)
+
+        def run(argv):
+            args = [str(value) for value in argv]
+            f["commands"].calls.append(args)
+            result = None
+            if Path(args[0]).name == "modinfo":
+                self.assertEqual(args[1], "-F")
+                self.assertEqual(len(args), 4)
+                name = Path(args[3]).name
+                expected = f["module_root"] / f["paths"][name]
+                self.assertEqual(Path(args[3]).read_bytes(), expected.read_bytes())
+                info = {
+                    "name": bundle.normalized_module(name[:-3]),
+                    "vermagic": f["recipe"]["config"]["new_release"] + " SMP preempt mod_unload aarch64",
+                    "depends": ",".join(f["depends"].get(name, [])),
+                    "sig_id": "PKCS#7", "sig_hashalgo": "sha512",
+                    "signer": "AUTHORED_CMS_STUB_NOT_CRYPTO_PROOF", "sig_key": "AA:BB",
+                }
+                result = (info[args[2]] + "\n").encode()
+            elif args[1:3] == ["cms", "-verify"]:
+                self.assertIn("-nointern", args)
+                self.assertIn("-noverify", args)
+                self.assertEqual(args[-2:], ["-out", "/dev/null"])
+                result = b""
+            if f["on_command"] is not None:
+                result = f["on_command"](args, result)
+            if result is None:
+                raise AssertionError("unexpected authored tool boundary")
+            return result
+
+        def bounded(argv, env, deadline, state, kind, stdout_limit):
+            bundle.msm_deadline(deadline)
+            bundle.require(state["count"] < bundle.MSM_LIMITS["commands"], "msm.command_limit")
+            state["count"] += 1
+            f["tool_calls"].append((kind, [str(value) for value in argv]))
+            result = run(argv)
+            bundle.require(len(result) <= stdout_limit, "msm.command_output")
+            state["last"] = {"kind": kind, "exit_code": 0, "started": True,
+                             "outputs_complete": True}
+            return result
+
+        f["commands"].run, f["bounded"] = run, bounded
+        return f
+
+    @staticmethod
+    def write_dep(f):
+        by_name = {bundle.normalized_module(name[:-3]): path for name, path in f["paths"].items()}
+        rows = []
+        for name, relative in f["paths"].items():
+            edges = f["depends"].get(name, []) + f["dep_extra"].get(name, [])
+            rows.append(relative + ": " + " ".join(
+                by_name.get(bundle.normalized_module(value), "kernel/" + value + ".ko")
+                for value in edges) + "\n")
+        for path, targets in f["extra_dep_rows"].items():
+            rows.append(path + ": " + " ".join(targets) + "\n")
+        (f["module_root"] / "modules.dep").write_text("".join(rows))
+
+    def discover(self, f):
+        with patch.object(bundle, "msm_command", side_effect=f["bounded"]):
+            result = bundle.discover_venus_core(
+                f["recipe"], f["root"], f["tools"], bundle.clean_environment(f["recipe"]))
+        self.assertEqual(list(f["root"].glob("icc-venus-discovery-*")), [])
+        return result
+
+    def qualify(self, f, selection):
+        with patch.object(bundle, "input_bytes", return_value=f["history"]):
+            return bundle.qualify_modules(
+                f["recipe"], f["installed"], f["public"], f["scratch"],
+                f["commands"], f["certificate"], module_profile=bundle.VENUS_MODULE_PROFILE,
+                resolved_selection=selection)
+
+    def receipt(self, f, selection, retained, records, closure):
+        baseline, configured = self.msm.configs()
+        before, after = bundle.parse_config(baseline), bundle.parse_config(configured)
+        for values in (before, after):
+            values["CONFIG_VIDEO_QCOM_VENUS"] = "m"
+            values.update(bundle.L3_MEMORY_CONFIG)
+        baseline = self.msm.fixtures.qce_canonical_config(before)
+        configured = self.msm.fixtures.qce_canonical_config(after)
+        builtin = "".join(path + "\n" for path in
+                          f["recipe"]["qce_hash_profile"]["builtin_objects"]).encode()
+        # Only the test's owned baseline identity is substituted; no private baseline is read.
+        f["recipe"]["baseline"]["ikconfig"] = {"bytes": len(baseline), "sha256": bundle.digest(baseline)}
+        fixed_sources = {path: {**ident, "mode": "0644"} for path, ident in bundle.VENUS_SOURCES.items()}
+        record = {
+            "module_profile": bundle.VENUS_MODULE_PROFILE,
+            "diagnostic_profile": bundle.L3_MEMORY_PROFILE,
+            "modules": records, "dependency_closure": closure,
+            "config_dependency_sources": {"fixed_sources": fixed_sources},
+            "qce_hash_inputs": bundle.qualify_qce_hash_builtin(
+                configured, builtin, f["recipe"], module_profile=bundle.MSM_MODULE_PROFILE),
+            "bwmon_inputs": bundle.qualify_bwmon_inputs(
+                baseline, configured, builtin, f["recipe"], module_profile=bundle.MSM_MODULE_PROFILE),
+            "msm_inputs": bundle.qualify_msm_inputs(
+                baseline, configured, builtin, f["recipe"], records[:28]),
+        }
+        record["venus_core_inputs"] = bundle.qualify_venus_core_inputs(
+            baseline, configured, builtin, f["recipe"], records, selection, closure, fixed_sources)
+        bundle.venus_rebind_receipts(f["recipe"], record, selection["resolved_modules"])
+        record["venus_core_inputs"]["final_installed_retention"] = bundle.verify_venus_retained(
+            f["root"], retained)
+        for leaf, data in (("config", configured), ("modules.builtin", builtin)):
+            (f["public"] / leaf).write_bytes(data)
+            (f["public"] / leaf).chmod(0o644)
+        record["public_files"] = bundle.inventory(f["public"])
+        f.update({"baseline": baseline, "configured": configured, "builtin": builtin, "record": record})
+        self.assertEqual(bundle.venus_sealed_names(f["recipe"], record), selection["resolved_modules"])
+        return record
+
+    def seal_for_msm_diagnostic(self, f, record):
+        (f["root"] / "diagnostics").mkdir()
+        (f["root"] / "out/certs").mkdir(parents=True)
+        certificate = b"AUTHORED_NEW_CERTIFICATE_" + b"X" * 300
+        (f["root"] / "out/certs/signing_key.x509").write_bytes(certificate)
+        for leaf, data in {
+            "Image": b"AUTHORED_IMAGE_" + certificate + b"_END",
+            "signing-certificate.der": certificate,
+            "Module.symvers": b"owned symbols\n", "modules.order": b"owned modules order\n",
+        }.items():
+            (f["public"] / leaf).write_bytes(data)
+            (f["public"] / leaf).chmod(0o644)
+        producer = {"commit": "a" * 40, "tree": "b" * 40,
+                    "tracked_status": "", "files": {"authored": "not actual producer qualification"}}
+        record.update({
+            "schema": "tb371fc-icc-kernel-bundle-v1", "qualified_bundle": True,
+            "private_key_removed": True, "producer": producer,
+            "key_policy": {"new_default_kbuild_key": True,
+                           "public_certificate_in_Image_once": True, "private_key_uploaded": False},
+            "kernel_release": f["recipe"]["config"]["new_release"], "toolchain": f["tools"],
+            "generated_certificate": bundle.identity(f["root"] / "out/certs/signing_key.x509"),
+            "public_files": bundle.inventory(f["public"]),
+        })
+        raw = bundle.json_bytes(record)
+        (f["public"] / "bundle.json").write_bytes(raw)
+        (f["root"] / "diagnostics/build-receipt.json").write_bytes(raw)
+        f.update({"producer": producer, "certificate_der": certificate})
+
+    def inspect(self, f):
+        original = f["bounded"]
+        def commands(argv, env, deadline, state, kind, stdout_limit):
+            if kind == "certificate-pem":
+                self.assertEqual(Path(argv[argv.index("-in") + 1]).read_bytes(), f["certificate_der"])
+                Path(argv[argv.index("-out") + 1]).write_bytes(b"AUTHORED_INSPECT_PEM\n")
+                state["count"] += 1
+                return b""
+            return original(argv, env, deadline, state, kind, stdout_limit)
+        public_before = {p.relative_to(f["public"]).as_posix(): p.read_bytes()
+                         for p in f["public"].rglob("*") if p.is_file()}
+        receipt_before = (f["root"] / "diagnostics/build-receipt.json").read_bytes()
+        with patch.object(bundle, "load_recipe", return_value=f["recipe"]), \
+             patch.object(bundle, "source_identity", return_value=f["producer"]), \
+             patch.object(bundle, "msm_command", side_effect=commands), redirect_stdout(io.StringIO()):
+            status = bundle.inspect_msm_installed(f["root"])
+        self.assertEqual(public_before, {p.relative_to(f["public"]).as_posix(): p.read_bytes()
+                                        for p in f["public"].rglob("*") if p.is_file()})
+        self.assertEqual(receipt_before, (f["root"] / "diagnostics/build-receipt.json").read_bytes())
+        self.assertEqual(list(f["root"].glob("icc-msm-private-*")), [])
+        return status, json.loads((f["root"] / bundle.MSM_REPORT).read_bytes())
+
+    def test_selection_is_explicit_memory_only_and_preserves_all_old_cohorts(self):
+        original = copy.deepcopy(self.recipe)
+        selected = bundle.venus_core_recipe(self.recipe)
+        self.assertEqual(self.recipe, original)
+        self.assertEqual(selected["operations"], original["operations"])
+        self.assertEqual(selected["operations"][:43], self.msm.recipe["operations"])
+        self.assertEqual(selected["operations"][43], bundle.L3_MEMORY_OPERATION)
+        self.assertEqual(selected["config"]["required_changes"],
+                         bundle.bwmon_recipe(self.recipe)["config"]["required_changes"])
+        self.assertEqual(selected["config"]["guarded_changes"], original["config"]["guarded_changes"])
+        self.assertEqual(selected["config"]["invariants"]["CONFIG_VIDEO_QCOM_VENUS"], "m")
+        self.assertEqual(set(selected["config"]["dependency_sources"]) -
+                         set(bundle.bwmon_recipe(self.recipe)["config"]["dependency_sources"]),
+                         set(bundle.VENUS_SOURCES))
+        for profile, count in ((None, 15), (bundle.USB_MODULE_PROFILE, 21),
+                               (bundle.QCE_HASH_MODULE_PROFILE, 22),
+                               (bundle.BWMON_MODULE_PROFILE, 23), (bundle.MSM_MODULE_PROFILE, 28)):
+            self.assertEqual(len(bundle.module_filenames(self.recipe, profile)), count)
+        with self.assertRaisesRegex(bundle.ContractError, "unknown module profile"):
+            bundle.module_filenames(self.recipe, bundle.VENUS_MODULE_PROFILE)
+        for recipe in (self.msm.recipe, bundle.l3_diagnostic_recipe(self.msm.recipe)):
+            with self.subTest(profile=recipe.get("diagnostic_profile")), \
+                 self.assertRaisesRegex(bundle.ContractError, "memory-snapshot"):
+                bundle.venus_core_recipe(recipe)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in files.values():
+                path.write_bytes(b"owned CLI input\n")
+            argv = ["build", "--kernel-archive", str(files["kernel"]),
+                    "--toolchain-archive", str(files["toolchain"]),
+                    "--binutils-archive", str(files["binutils"]),
+                    "--source-check-receipt", str(files["preflight"]), "--output", str(root / "build")]
+            with patch.object(bundle, "build") as build:
+                self.assertEqual(bundle.main(argv + ["--venus-core-modules", "--l3-icc-memory-snapshot"]), 0)
+            self.assertEqual(build.call_args.kwargs, {"module_profile": bundle.VENUS_MODULE_PROFILE})
+            self.assertEqual(build.call_args.args[0]["diagnostic_profile"], bundle.L3_MEMORY_PROFILE)
+            for other in ("--usb-modules", "--qce-hash-modules",
+                          "--qce-hash-bwmon-modules", "--qce-hash-bwmon-msm-modules"):
+                with self.subTest(other=other), patch.object(bundle, "build") as build, \
+                     patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as error:
+                    bundle.main(argv + ["--venus-core-modules", other])
+                self.assertEqual(error.exception.code, 2)
+                build.assert_not_called()
+            with patch.object(bundle, "source_identity", side_effect=AssertionError("no build may start")), \
+                 self.assertRaisesRegex(bundle.ContractError, "memory-snapshot"):
+                bundle.main(argv + ["--venus-core-modules"])
+            self.assertFalse((root / "build").exists())
+
+    def test_actual_installed_graphs_drive_the_count_common_gates_and_union_order(self):
+        counts = []
+        for extra in (False, True):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory, extra=extra)
+                selection, retained = self.discover(f)
+                names = bundle.venus_selection_names(f["recipe"], selection)
+                counts.append(len(names))
+                base = bundle.module_filenames(f["recipe"], bundle.MSM_MODULE_PROFILE)
+                self.assertEqual(names[:len(base)], base)
+                self.assertEqual(names[len(base):], [Path(path).name for path in
+                    sorted(set(selection["root_modinfo_reachable"]) - set(selection["selected_paths"][:28]))])
+                self.assertNotEqual(selection["modinfo_graph"][bundle.VENUS_ROOT],
+                                    selection["depmod_graph"][bundle.VENUS_ROOT])
+                self.assertEqual(selection["root_modinfo_reachable"], selection["root_depmod_reachable"])
+                position = {path: index for index, path in enumerate(selection["load_order"])}
+                for graph in (selection["modinfo_graph"], selection["depmod_graph"]):
+                    for path, dependencies in graph.items():
+                        for dependency in dependencies:
+                            self.assertLess(position[dependency], position[path])
+                self.assertEqual(selection["metadata_command_count"], 2 * len(names))
+                self.assertEqual(selection["module_read_bytes"], sum(
+                    (f["module_root"] / path).stat().st_size for path in selection["selected_paths"]))
+                f["commands"].calls.clear()
+                records, closure = self.qualify(f, selection)
+                self.assertEqual(bundle.venus_bind_qualified(f["recipe"], selection, records, closure), names)
+                self.assertEqual(sum(call[:3] == ["openssl", "cms", "-verify"]
+                                     for call in f["commands"].calls), len(names))
+                self.assertEqual(sum(call[:2] == ["modinfo", "-F"]
+                                     for call in f["commands"].calls), 7 * len(names))
+                self.assertEqual(set(bundle.inventory(f["public"])), {"modules/" + name for name in names})
+                result = bundle.verify_venus_retained(f["root"], retained)
+                self.assertIs(result["installed_inputs_retained"], True)
+                self.assertEqual(result["files"], len(names) + 1)
+                # These are two authored graphs, not predictions about the real installed tree.
+        self.assertEqual(counts[1], counts[0] + 1)
+
+    def test_missing_ambiguous_symlinked_and_unindexed_dependencies_reject(self):
+        cases = ("root-index", "root-file", "base-index", "dependency-file",
+                 "dependency-index", "normalized-alias", "duplicate-row", "module-symlink")
+        for case in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                dep = f["module_root"] / "modules.dep"
+                if case in ("root-index", "base-index", "dependency-index"):
+                    target = {"root-index": bundle.VENUS_ROOT, "base-index": bundle.MSM_ROOT,
+                              "dependency-index": self.HELPER}[case]
+                    dep.write_text("".join(line for line in dep.read_text().splitlines(keepends=True)
+                                           if not line.startswith(target + ":")))
+                elif case in ("root-file", "dependency-file"):
+                    (f["module_root"] / (bundle.VENUS_ROOT if case == "root-file" else self.HELPER)).unlink()
+                elif case == "normalized-alias":
+                    alias = "kernel/alias/venus_buffer_helper.ko"
+                    f["extra_dep_rows"][alias] = []
+                    self.write_dep(f)
+                elif case == "duplicate-row":
+                    dep.write_text(dep.read_text() + bundle.VENUS_ROOT + ":\n")
+                else:
+                    module = f["module_root"] / self.HELPER
+                    data = module.read_bytes()
+                    module.unlink()
+                    target = module.with_suffix(".actual")
+                    target.write_bytes(data)
+                    module.symlink_to(target.name)
+                with self.assertRaises((bundle.ContractError, OSError)):
+                    self.discover(f)
+                self.assertEqual(list(f["root"].glob("icc-venus-discovery-*")), [])
+                self.assertFalse((f["public"] / "bundle.json").exists())
+
+    def test_graph_mismatch_cycles_and_union_only_cycle_are_rejected(self):
+        for case in ("root-set", "modinfo-cycle", "union-cycle"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                if case == "root-set":
+                    f["dep_extra"]["venus-core.ko"].append("drm")
+                elif case == "modinfo-cycle":
+                    f["depends"]["venus-buffer-helper.ko"].append("venus_core")
+                else:
+                    # Each root graph is acyclic; only their union introduces a cycle.
+                    f["depends"]["venus-core.ko"].append("v4l2_cci")
+                    f["dep_extra"]["venus-core.ko"] = []
+                    self.write_dep(f)
+                    dep = f["module_root"] / "modules.dep"
+                    data = dep.read_text()
+                    helper_line = self.HELPER + ": " + f["paths"]["v4l2-cci.ko"] + "\n"
+                    self.assertIn(helper_line, data)
+                    data = data.replace(helper_line, self.HELPER + ":\n")
+                    leaf_line = f["paths"]["v4l2-cci.ko"] + ": \n"
+                    self.assertIn(leaf_line, data)
+                    dep.write_text(data.replace(leaf_line, f["paths"]["v4l2-cci.ko"] + ": " + self.HELPER + "\n"))
+                if case != "union-cycle":
+                    self.write_dep(f)
+                with self.assertRaisesRegex(bundle.ContractError,
+                        "venus.root_closure_mismatch" if case == "root-set" else "dependency_cycle"):
+                    self.discover(f)
+
+    def test_old28_does_not_expand_and_new_root_cannot_expand_unrelated_base_dependencies(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(directory)
+            f["depends"]["msm.ko"].append("outside_module")
+            f["extra_dep_rows"]["kernel/outside_module.ko"] = []
+            self.write_dep(f)
+            with self.assertRaisesRegex(bundle.ContractError, "base_dependency_outside_selected"):
+                self.discover(f)
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(directory)
+            selection, _ = self.discover(f)
+            with patch.object(bundle, "input_bytes", return_value=f["history"]), \
+                 self.assertRaisesRegex(bundle.ContractError, "resolved inventory requires"):
+                bundle.qualify_modules(
+                    f["recipe"], f["installed"], f["public"], f["scratch"], f["commands"],
+                    f["certificate"], module_profile=bundle.MSM_MODULE_PROFILE,
+                    resolved_selection=selection)
+            self.assertFalse((f["public"] / "modules").exists())
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(directory)
+            f["depends"]["msm.ko"].append("venus_core")
+            self.write_dep(f)
+            with patch.object(bundle, "input_bytes", return_value=f["history"]), \
+                 self.assertRaisesRegex(bundle.ContractError, "modinfo dependency outside selected set"):
+                bundle.qualify_modules(
+                    f["recipe"], f["installed"], f["public"], f["scratch"], f["commands"],
+                    f["certificate"], module_profile=bundle.MSM_MODULE_PROFILE)
+
+    def test_discovery_bounds_and_invalid_metadata_are_blocking_not_partial_success(self):
+        for key, limit in (("nodes", 28), ("edges", 1), ("depth", 1),
+                           ("dep_bytes", 20), ("module_bytes", 20), ("module_read_bytes", 20)):
+            with self.subTest(bound=key), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                with patch.dict(bundle.MSM_LIMITS, {key: limit}), \
+                     self.assertRaises(bundle.ContractError):
+                    self.discover(f)
+                self.assertEqual(list(f["root"].glob("icc-venus-discovery-*")), [])
+        for value in (b"mdt_loader,mdt-loader\n", b"../escape\n", b"mdt_loader,\n", b"bad\x00field\n",
+                      b"A" * 4097):
+            with self.subTest(value=value[:32]), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                def alter(args, result):
+                    if args[1:3] == ["-F", "depends"] and Path(args[-1]).name == "venus-core.ko":
+                        return value
+                    return result
+                f["on_command"] = alter
+                with self.assertRaises(bundle.ContractError):
+                    self.discover(f)
+
+    def test_selection_rejects_forged_counts_graphs_identity_types_and_orders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(directory)
+            good, _ = self.discover(f)
+            changes = (
+                lambda s: s.update(resolved_module_count=True),
+                lambda s: s.update(installed_dep_rows=True),
+                lambda s: s.update(metadata_command_count=True),
+                lambda s: s.update(module_read_bytes=True),
+                lambda s: s.update(discovery_inputs_retained=1),
+                lambda s: s.update(unknown_field=False),
+                lambda s: s.update(requested_root=bundle.MSM_ROOT),
+                lambda s: s["resolved_modules"].reverse(),
+                lambda s: s["load_order"].reverse(),
+                lambda s: s["root_depmod_reachable"].pop(),
+                lambda s: s["discovery_modules"][bundle.VENUS_ROOT]["identity"].update(bytes=True),
+                lambda s: s["discovery_modules"][bundle.VENUS_ROOT]["metadata_fields"]["name"].update(bytes=True),
+                lambda s: s["modinfo_graph"][bundle.VENUS_ROOT].append(bundle.MSM_ROOT),
+            )
+            for change in changes:
+                with self.subTest(change=change):
+                    bad = copy.deepcopy(good)
+                    change(bad)
+                    with self.assertRaises(bundle.ContractError):
+                        bundle.venus_selection_names(f["recipe"], bad)
+
+    def test_venus_config_sources_are_actual_reads_and_invariants_never_rewrite_m(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.msm.fixtures.config_source_fixture(root)
+            recipe = bundle.l3_diagnostic_recipe(recipe, memory_snapshot=True)
+            sources = {}
+            for group in (recipe["qce_hash_profile"]["dependency_sources"],
+                          recipe["bwmon_profile"]["dependency_sources"], bundle.VENUS_SOURCES):
+                for name in group:
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    data = ("AUTHORED_SOURCE_" + name + "\n").encode()
+                    path.write_bytes(data)
+                    ident = {"bytes": len(data), "sha256": bundle.digest(data)}
+                    if name in bundle.VENUS_SOURCES:
+                        sources[name] = ident
+                    else:
+                        group[name] = ident
+            with patch.object(bundle, "VENUS_SOURCES", sources):
+                selected = bundle.venus_core_recipe(recipe)
+                inventory = bundle.inventory(root)
+                result = bundle.qualify_config_sources(root, inventory, selected)
+                self.assertEqual(set(result["fixed_sources"]), set(selected["config"]["dependency_sources"]))
+                path = root / "drivers/media/platform/qcom/venus/Makefile"
+                path.write_bytes(path.read_bytes() + b"changed\n")
+                with self.assertRaisesRegex(bundle.ContractError, "fixed config dependency"):
+                    bundle.qualify_config_sources(root, inventory, selected)
+        baseline, configured = self.msm.configs()
+        before, after = bundle.parse_config(baseline), bundle.parse_config(configured)
+        for values in (before, after):
+            values["CONFIG_VIDEO_QCOM_VENUS"] = "m"
+        baseline = self.msm.fixtures.qce_canonical_config(before)
+        configured = self.msm.fixtures.qce_canonical_config(after)
+        selected = bundle.venus_core_recipe(self.recipe)
+        self.assertEqual(bundle.requested_config(baseline, selected),
+                         bundle.requested_config(baseline, bundle.bwmon_recipe(self.recipe)))
+        validation = bundle.qce_hash_validation_recipe(selected, baseline)
+        self.assertNotIn("CONFIG_VIDEO_QCOM_VENUS",
+                         bundle.qualify_config(baseline, configured, validation))
+        for value in ("n", "y", None):
+            changed = dict(after)
+            if value is None:
+                del changed["CONFIG_VIDEO_QCOM_VENUS"]
+            else:
+                changed["CONFIG_VIDEO_QCOM_VENUS"] = value
+            with self.subTest(value=value), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.msm.fixtures.qce_canonical_config(changed), validation)
+
+    def test_receipts_bind_same_cohort_config_builtin_sources_and_delivery_only_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixture(directory)
+            selection, retained = self.discover(f)
+            records, closure = self.qualify(f, selection)
+            record = self.receipt(f, selection, retained, records, closure)
+            names = selection["resolved_modules"]
+            for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs", "venus_core_inputs"):
+                self.assertEqual(record[key]["module_profile"], bundle.VENUS_MODULE_PROFILE)
+                self.assertEqual(record[key]["requested_module_count"], len(names))
+                self.assertEqual(record[key]["requested_modules"], names)
+            receipt = record["venus_core_inputs"]
+            self.assertEqual(receipt["venus_core_module"],
+                             next(row for row in records if row["filename"] == "venus-core.ko"))
+            self.assertEqual(receipt["additional_modules"], names[28:])
+            self.assertEqual(receipt["configuration"]["CONFIG_VIDEO_QCOM_VENUS"], {
+                "baseline": {"present": True, "value": "m"},
+                "effective": {"present": True, "value": "m"}, "requested_change": False})
+            for key in (*bundle.VENUS_SCOPE_FALSE, "external_firmware_input_added", "module_builtin_present"):
+                self.assertIs(receipt[key], False)
+            args = (f["baseline"], f["configured"], f["builtin"], f["recipe"],
+                    records, selection, closure, record["config_dependency_sources"]["fixed_sources"])
+            for field in (0, 1):
+                for value in ("n", "y", None):
+                    values = bundle.parse_config(args[field])
+                    if value is None:
+                        del values["CONFIG_VIDEO_QCOM_VENUS"]
+                    else:
+                        values["CONFIG_VIDEO_QCOM_VENUS"] = value
+                    changed = list(args)
+                    changed[field] = self.msm.fixtures.qce_canonical_config(values)
+                    with self.subTest(field=field, value=value), self.assertRaises(bundle.ContractError):
+                        bundle.qualify_venus_core_inputs(*changed)
+            for path in (bundle.VENUS_ROOT, bundle.VENUS_ROOT.removeprefix("kernel/")):
+                changed = list(args)
+                changed[2] += (path + "\n").encode()
+                with self.subTest(builtin=path), self.assertRaisesRegex(bundle.ContractError, "not built-in"):
+                    bundle.qualify_venus_core_inputs(*changed)
+            changed = list(args)
+            changed[-1] = copy.deepcopy(args[-1])
+            changed[-1]["drivers/media/platform/qcom/venus/core.c"]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(bundle.ContractError, "source_identity"):
+                bundle.qualify_venus_core_inputs(*changed)
+            mutations = (
+                lambda r: r["venus_core_inputs"]["configuration"]["CONFIG_VIDEO_QCOM_VENUS"].update(requested_change=0),
+                lambda r: r["venus_core_inputs"]["final_installed_retention"].update(files=True),
+                lambda r: r["venus_core_inputs"]["final_installed_retention"].update(installed_inputs_retained=1),
+                lambda r: r["venus_core_inputs"]["effective_config"].update(sha256="0" * 64),
+                lambda r: r["qce_hash_inputs"].update(module_profile=bundle.QCE_HASH_MODULE_PROFILE),
+                lambda r: r["bwmon_inputs"].update(requested_module_count=23),
+                lambda r: r["msm_inputs"].update(requested_modules=names[:28]),
+                lambda r: r["venus_core_inputs"].update(native_probe_qualified=True),
+            )
+            for mutate in mutations:
+                invalid = copy.deepcopy(record)
+                mutate(invalid)
+                with self.subTest(mutate=mutate), self.assertRaises(bundle.ContractError):
+                    bundle.venus_sealed_names(f["recipe"], invalid)
+
+    def test_every_discovered_module_reaches_common_cms_abi_metadata_and_retention_gates(self):
+        for case, message in (("unsigned", "unsigned module"), ("machine", "AArch64"),
+                              ("cms", "authored CMS rejection"), ("vermagic", "vermagic mismatch"),
+                              ("signature", "signature metadata"), ("change", "changed while qualifying"),
+                              ("metadata", "qualified_module_changed")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                module = f["module_root"] / bundle.VENUS_ROOT
+                if case == "unsigned":
+                    module.write_bytes(b"AUTHORED_UNSIGNED_VENUS")
+                elif case == "machine":
+                    data = bytearray(module.read_bytes())
+                    struct.pack_into("<H", data, 18, 62)
+                    module.write_bytes(data)
+                selection, _ = self.discover(f)
+                def alter(args, result):
+                    if args[1:3] == ["cms", "-verify"] and case == "cms" and \
+                            Path(args[args.index("-content") + 1]).name == "venus-core.ko.payload":
+                        raise bundle.ContractError("authored CMS rejection")
+                    if args[:3] == ["modinfo", "-F", "vermagic"] and \
+                            Path(args[-1]).name == "venus-core.ko" and case == "vermagic":
+                        return b"wrong release\n"
+                    if args[:3] == ["modinfo", "-F", "sig_hashalgo"] and \
+                            Path(args[-1]).name == "venus-core.ko" and case == "signature":
+                        return b"sha256\n"
+                    if args[:3] == ["modinfo", "-F", "sig_key"] and \
+                            Path(args[-1]).name == "venus-core.ko" and case == "change":
+                        module.write_bytes(module.read_bytes() + b"LATE_CHANGE")
+                    if args[:3] == ["modinfo", "-F", "depends"] and \
+                            Path(args[-1]).name == "venus-core.ko" and case == "metadata":
+                        return b"mdt_loader,venus_buffer_helper,drm\n"
+                    return result
+                f["on_command"] = alter
+                with self.assertRaisesRegex(bundle.ContractError, message):
+                    records, closure = self.qualify(f, selection)
+                    bundle.venus_bind_qualified(f["recipe"], selection, records, closure)
+                self.assertFalse((f["public"] / "bundle.json").exists())
+
+    def test_installed_dependency_bytes_inodes_and_modinfo_alias_are_retained(self):
+        for case in ("module-bytes", "module-inode", "dep-bytes", "dep-inode",
+                     "tool-bytes", "tool-alias", "directory-symlink"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                # The real tool path is an alias; identity belongs to its fixed target.
+                alias = Path(f["tools"]["tools"]["host_modinfo"]["path"])
+                target = alias.with_name("authored-kmod")
+                alias.rename(target)
+                alias.symlink_to(target.name)
+                selection, retained = self.discover(f)
+                self.assertEqual(selection["modinfo_tool"], bundle.identity(target))
+                self.assertTrue(all(call[1][0] == str(alias) for call in f["tool_calls"]))
+                if case.startswith("module"):
+                    path = f["module_root"] / bundle.VENUS_ROOT
+                elif case.startswith("dep-"):
+                    path = f["module_root"] / "modules.dep"
+                else:
+                    path = target
+                if case.endswith("bytes"):
+                    path.write_bytes(path.read_bytes() + b"LATE")
+                elif case.endswith("inode"):
+                    replacement = path.with_name(path.name + ".replacement")
+                    replacement.write_bytes(path.read_bytes())
+                    replacement.chmod(path.stat().st_mode & 0o777)
+                    replacement.replace(path)
+                elif case == "tool-alias":
+                    replacement = target.with_name("authored-kmod-other")
+                    replacement.write_bytes(target.read_bytes())
+                    replacement.chmod(0o755)
+                    alias.unlink()
+                    alias.symlink_to(replacement.name)
+                else:
+                    parent = (f["module_root"] / bundle.VENUS_ROOT).parent
+                    moved = parent.with_name("venus-moved")
+                    parent.rename(moved)
+                    parent.symlink_to(moved.name, target_is_directory=True)
+                with self.assertRaises((bundle.ContractError, OSError)):
+                    bundle.verify_venus_retained(f["root"], retained)
+
+    def test_existing_postseal_msm_diagnostic_admits_new_profile_without_repacking_or_changing_root(self):
+        for case in ("valid", "profile-confusion", "unretained", "graph-forgery"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixture(directory)
+                selection, retained = self.discover(f)
+                records, closure = self.qualify(f, selection)
+                record = self.receipt(f, selection, retained, records, closure)
+                if case == "profile-confusion":
+                    record["module_profile"] = bundle.MSM_MODULE_PROFILE
+                elif case == "unretained":
+                    record["venus_core_inputs"]["final_installed_retention"]["installed_inputs_retained"] = False
+                elif case == "graph-forgery":
+                    record["venus_core_inputs"]["selection"]["load_order"].reverse()
+                self.seal_for_msm_diagnostic(f, record)
+                status, result = self.inspect(f)
+                self.assertEqual(status, 0 if case == "valid" else 1)
+                self.assertIs(result["diagnostic_complete"], case == "valid")
+                self.assertEqual(result["root"], bundle.MSM_ROOT)
+                self.assertIs(result["public_cohort_modified"], False)
+                self.assertIs(result["native_probe_executed"], False)
+                self.assertIs(result["physical_hardware_tested"], False)
+                if case == "valid":
+                    self.assertEqual(result["binding"]["public_module_count"], len(selection["resolved_modules"]))
+                    self.assertEqual(result["binding"]["module_profile"], bundle.VENUS_MODULE_PROFILE)
+                    self.assertNotIn(bundle.VENUS_ROOT, result["modinfo_reachable"])
+                    self.assertTrue(all(row["already_in_public_cohort"] for row in result["modules"]))
+                    self.assertIs(result["temporary_materials_removed"], True)
+                else:
+                    self.assertEqual(result["modules"], [])
+
+    def test_new_profile_failure_keeps_original_key_cleanup_and_never_seals_public(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, output = Path(directory), Path(directory) / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            def stop(*args, **kwargs):
+                key = output / "out/certs/signing_key.pem"
+                key.parent.mkdir(parents=True)
+                key.write_bytes(b"AUTHORED_FAILURE_CLEANUP_SENTINEL")
+                raise bundle.ContractError("authored source preparation failure")
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=stop), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no command may run")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored source preparation failure"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain", root / "binutils",
+                                 root / "preflight", output, 2, module_profile=bundle.VENUS_MODULE_PROFILE)
+            receipt = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertEqual(receipt["module_profile"], bundle.VENUS_MODULE_PROFILE)
+            self.assertEqual(receipt["diagnostic_profile"], bundle.L3_MEMORY_PROFILE)
+            self.assertIs(receipt["qualified_bundle"], False)
+            self.assertIs(receipt["private_key_removed"], True)
+            self.assertIs(receipt["physical_or_guest_qualification"], False)
+            self.assertNotIn("venus_core_inputs", receipt)
+            self.assertFalse((output / "out/certs/signing_key.pem").exists())
+            self.assertFalse((output / "public").exists())
+
+    def test_build_installs_then_discovers_then_qualifies_and_seals_only_retained_n_plus_seven(self):
+        from contextlib import ExitStack
+        import shutil
+        for late_inode_change in (False, True):
+            with self.subTest(late_inode_change=late_inode_change), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                seed = self.fixture(root / "authored-installed-seed", extra=True)
+                source = root / "authored-source"
+                source.mkdir()
+                recipe = self.msm.fixtures.config_source_fixture(source)
+                recipe = bundle.l3_diagnostic_recipe(recipe, memory_snapshot=True)
+                venus_sources, memory_sources = {}, {}
+                for group, destination in (
+                    (recipe["qce_hash_profile"]["dependency_sources"], None),
+                    (recipe["bwmon_profile"]["dependency_sources"], None),
+                    (bundle.VENUS_SOURCES, venus_sources),
+                    (bundle.L3_MEMORY_SOURCES, memory_sources),
+                ):
+                    for name in group:
+                        data = ("AUTHORED_BUILD_SOURCE_" + name + "\n").encode()
+                        path = source / name
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(data)
+                        ident = {"bytes": len(data), "sha256": bundle.digest(data)}
+                        if destination is None:
+                            group[name] = ident
+                        else:
+                            destination[name] = ident
+                (source / "scripts").mkdir()
+                (source / "scripts/tools-support-relr.sh").write_bytes(b"AUTHORED_NOT_EXECUTED\n")
+                baseline, configured = self.msm.configs()
+                before, after = bundle.parse_config(baseline), bundle.parse_config(configured)
+                for values in (before, after):
+                    values["CONFIG_VIDEO_QCOM_VENUS"] = "m"
+                    values.update(bundle.L3_MEMORY_CONFIG)
+                baseline = self.msm.fixtures.qce_canonical_config(before)
+                configured = self.msm.fixtures.qce_canonical_config(after)
+                recipe["baseline"]["ikconfig"] = {"bytes": len(baseline), "sha256": bundle.digest(baseline)}
+                archive, preflight = root / "kernel.tar.xz", root / "preflight.json"
+                archive.write_bytes(b"AUTHORED_SOURCE_ARCHIVE_NOT_EXTRACTED")
+                preflight.write_bytes(b"AUTHORED_PREFLIGHT_NOT_SOURCE_QUALIFICATION")
+                producer = {"tracked_status": "", "commit": "a" * 40, "tree": "b" * 40}
+                prior = {"target_inventory_sha256": bundle.digest(bundle.json_bytes({})),
+                         "target_inventory": {}, "operations": recipe["operations"]}
+                output = root / "build"
+                release = recipe["config"]["new_release"]
+                certificate = b"AUTHORED_BUILD_CERTIFICATE_" + b"C" * 300
+                header = bytearray(64)
+                header[56:60] = b"ARMd"
+                image = bytes(header) + certificate + b"IKCFG_ST" + gzip.compress(configured, mtime=0) + b"IKCFG_ED"
+                builtin = "".join(path + "\n" for path in (
+                    "drivers/interconnect/qcom/icc-osm-l3.ko",
+                    "drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko",
+                    *recipe["qce_hash_profile"]["builtin_objects"])).encode()
+                events = []
+                tools = copy.deepcopy(seed["tools"])
+                tools["tools"]["host_gcc"] = {"path": "AUTHORED_HOST_CC"}
+                tools["tools"]["host_depmod"] = {"path": "AUTHORED_DEPMOD"}
+                binutils = {"cc_argv": ["AUTHORED_CC"],
+                            "selected_tools": {name: {"path": "AUTHORED_" + name}
+                                               for name in ("ld", "nm", "objcopy")}}
+
+                def prepared(*args):
+                    (output / "prepared").mkdir()
+                    (output / "prepared/baseline.config").write_bytes(baseline)
+                    bundle.write_json(output / "prepared/full-source-inventory.json", bundle.inventory(source))
+                    return source, {"target_inventory": {}, "operations": recipe["operations"],
+                                    "archive": bundle.identity(archive)}
+
+                def command(commands, argv, **kwargs):
+                    args = [str(value) for value in argv]
+                    commands.records.append({"argv": args, "exit_code": 0, "authored_tool_boundary": True})
+                    if args[-1] == "olddefconfig":
+                        events.append("olddefconfig")
+                        (output / "out/.config").write_bytes(configured)
+                        return b""
+                    if args[-1].endswith("scripts/tools-support-relr.sh"):
+                        return b""
+                    if args[-1] == "kernelrelease":
+                        return (release + "\n").encode()
+                    if args[-2:] == ["Image", "modules"]:
+                        events.append("compile")
+                        for relative, data in {
+                            "arch/arm64/boot/Image": image, "modules.builtin": builtin,
+                            "certs/signing_key.x509": certificate,
+                            "certs/x509_certificate_list": b"",
+                            "certs/signing_key.pem": b"AUTHORED_PRIVATE_KEY_CLEANUP",
+                            "Module.symvers": b"authored symbols\n", "modules.order": b"authored order\n",
+                        }.items():
+                            path = output / "out" / relative
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            path.write_bytes(data)
+                        return b""
+                    if "modules_install" in args:
+                        events.append("install")
+                        target = output / "installed/lib/modules" / release
+                        shutil.copytree(seed["module_root"], target)
+                        return b""
+                    if args[:2] == ["openssl", "x509"]:
+                        if "-out" in args:
+                            Path(args[args.index("-out") + 1]).write_bytes(b"AUTHORED_PUBLIC_PEM\n")
+                            return b""
+                        return b"Public Key Algorithm: rsaEncryption\n"
+                    return seed["commands"].run(argv)
+
+                original_discovery = bundle.discover_venus_core
+                original_qualification = bundle.qualify_modules
+                def discovery(*args, **kwargs):
+                    self.assertIn("install", events)
+                    self.assertTrue((output / "out/certs/signing_key.pem").is_file())
+                    events.append("discover")
+                    return original_discovery(*args, **kwargs)
+                def qualification(*args, **kwargs):
+                    self.assertEqual(events[-1], "discover")
+                    events.append("qualify")
+                    self.assertEqual(kwargs["module_profile"], bundle.VENUS_MODULE_PROFILE)
+                    self.assertIn("resolved_selection", kwargs)
+                    return original_qualification(*args, **kwargs)
+                def tool_retention(*args):
+                    events.append("late-tool-retention")
+                    if late_inode_change:
+                        target = output / "installed/lib/modules" / release / bundle.VENUS_ROOT
+                        replacement = target.with_name("same-bytes.ko")
+                        replacement.write_bytes(target.read_bytes())
+                        replacement.chmod(target.stat().st_mode & 0o777)
+                        replacement.replace(target)
+
+                # Compilation, source assembly and toolchain qualification are simulated.
+                # Installed reads, config/delta checks, Image IKCONFIG, dynamic graphs, common
+                # module predicates, all copies, final retention and public sealing are real.
+                with ExitStack() as stack:
+                    for name, value in (
+                        ("source_identity", producer),
+                        ("qualified_preflight", (prior, bundle.identity(preflight))),
+                        ("toolchain", ("AUTHORED-", tools)), ("build_binutils", ([], binutils)),
+                        ("qualify_selected_tool_config", {"authored_toolchain_boundary": True}),
+                    ):
+                        stack.enter_context(patch.object(bundle, name, return_value=value))
+                    stack.enter_context(patch.object(bundle, "prepare", side_effect=prepared))
+                    stack.enter_context(patch.object(bundle, "VENUS_SOURCES", venus_sources))
+                    stack.enter_context(patch.object(bundle, "L3_MEMORY_SOURCES", memory_sources))
+                    stack.enter_context(patch.object(bundle, "input_bytes", return_value=seed["history"]))
+                    stack.enter_context(patch.object(bundle.Commands, "run", new=command))
+                    stack.enter_context(patch.object(bundle, "msm_command", side_effect=seed["bounded"]))
+                    stack.enter_context(patch.object(bundle, "discover_venus_core", side_effect=discovery))
+                    stack.enter_context(patch.object(bundle, "qualify_modules", side_effect=qualification))
+                    stack.enter_context(patch.object(bundle, "verify_toolchain_retained", side_effect=tool_retention))
+                    stack.enter_context(redirect_stdout(io.StringIO()))
+                    if late_inode_change:
+                        with self.assertRaisesRegex(bundle.ContractError, "venus.installed_inputs_changed"):
+                            bundle.build(recipe, archive, root / "tools", root / "binutils", preflight,
+                                         output, 2, module_profile=bundle.VENUS_MODULE_PROFILE)
+                    else:
+                        bundle.build(recipe, archive, root / "tools", root / "binutils", preflight,
+                                     output, 2, module_profile=bundle.VENUS_MODULE_PROFILE)
+                        record = json.loads((output / "public/bundle.json").read_bytes())
+                        names = bundle.venus_sealed_names(recipe, record)
+                        self.assertEqual(len(record["public_files"]), len(names) + 6)
+                        self.assertEqual(len(bundle.inventory(output / "public")), len(names) + 7)
+                        self.assertEqual((output / "public/bundle.json").read_bytes(),
+                                         (output / "diagnostics/build-receipt.json").read_bytes())
+                        self.assertEqual(record["venus_core_inputs"]["selection"]["resolved_modules"],
+                                         [row["filename"] for row in record["modules"]])
+                self.assertEqual(events, ["olddefconfig", "compile", "install", "discover",
+                                          "qualify", "late-tool-retention"])
+                record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+                self.assertIs(record["qualified_bundle"], not late_inode_change)
+                self.assertIs(record["private_key_removed"], True)
+                self.assertFalse((output / "out/certs/signing_key.pem").exists())
+                self.assertEqual((output / "public").exists(), not late_inode_change)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
