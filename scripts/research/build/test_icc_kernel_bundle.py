@@ -3436,5 +3436,912 @@ int main(void)
             self.assertEqual(result.stdout, "l3-observer-contract-ok\n")
 
 
+
+class L3MemorySnapshotTests(unittest.TestCase):
+    """Authored host contracts for capture/producer inputs, never a guest run."""
+
+    @staticmethod
+    def configured(values=None):
+        selected = dict(bundle.L3_MEMORY_CONFIG if values is None else values)
+        return ("\n".join(
+            "# " + name + " is not set" if value == "n" else name + "=" + value
+            for name, value in sorted(selected.items())) + "\n").encode()
+
+    @staticmethod
+    def source_inputs(root):
+        # Only expected identities are substituted. The source reads, hashes,
+        # file type checks and later retention are the production implementation.
+        expected = {}
+        for index, name in enumerate(bundle.L3_MEMORY_SOURCES):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            data = ("authored debugfs dependency %d\n" % index).encode()
+            path.write_bytes(data)
+            expected[name] = {"bytes": len(data), "sha256": bundle.digest(data)}
+        return expected
+
+    @staticmethod
+    def patch_after(data):
+        return b"".join(line[1:] for line in data.splitlines(keepends=True)
+                        if line[:1] in (b" ", b"+") and not line.startswith(b"+++"))
+
+    def memory_fragment(self):
+        op = bundle.L3_MEMORY_OPERATION
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "memory observation patch")
+        after = self.patch_after(data)
+        start = after.index(b"/*\n * This profile changes")
+        apply_start = after.index(b"static int apply_constraints(")
+        opening = after.index(b"{", apply_start)
+        depth, end = 1, opening + 1
+        while depth:
+            self.assertLess(end, len(after))
+            depth += (after[end] == ord("{")) - (after[end] == ord("}"))
+            end += 1
+        fragment = after[start:end] + b"\n"
+        self.assertEqual(bundle.digest(fragment),
+                         "b99a6b1426459793a56243df53be56c593effb164f7136dca19354c9c440d2a2")
+        return data, fragment
+
+    def test_memory_profile_is_explicit_and_preserves_old_transport_and_43_operations(self):
+        original = bundle.load_recipe()
+        before = copy.deepcopy(original)
+        old = bundle.l3_diagnostic_recipe(original)
+        new = bundle.l3_diagnostic_recipe(original, memory_snapshot=True)
+        self.assertEqual(original, before)
+        self.assertEqual(new["diagnostic_profile"], "icc-l3-floor-memory-snapshot-v1")
+        self.assertEqual(old["diagnostic_profile"], "icc-l3-floor-observation-v1")
+        self.assertEqual(old["operations"][43], bundle.L3_DIAGNOSTIC_OPERATION)
+        self.assertEqual(new["operations"][43], bundle.L3_MEMORY_OPERATION)
+        self.assertEqual(new["operations"][:43], old["operations"][:43])
+        self.assertEqual(new["operations"][:43], before["operations"])
+        self.assertEqual(bundle.digest(bundle.json_bytes(new["operations"][:43])),
+                         bundle.L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256)
+        self.assertTrue(bundle.l3_diagnostic_selected(new))
+        self.assertEqual(new["config"], before["config"])
+        for profile in (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE,
+                        bundle.BWMON_MODULE_PROFILE, bundle.MSM_MODULE_PROFILE):
+            with self.subTest(profile=profile):
+                self.assertEqual(bundle.module_filenames(new, profile),
+                                 bundle.module_filenames(before, profile))
+        for value in (None, 0, 1, "true"):
+            with self.subTest(value=value), self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_recipe(original, memory_snapshot=value)
+        for selected in (old, new):
+            with self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_recipe(selected, memory_snapshot=True)
+        for kind in ("wrong_profile", "old_patch", "extra", "short", "base", "digest"):
+            bad = copy.deepcopy(new)
+            if kind == "wrong_profile":
+                bad["diagnostic_profile"] = "other-memory"
+            elif kind == "old_patch":
+                bad["operations"][43] = copy.deepcopy(bundle.L3_DIAGNOSTIC_OPERATION)
+            elif kind == "extra":
+                bad["operations"].append(copy.deepcopy(bad["operations"][-1]))
+            elif kind == "short":
+                bad["operations"].pop()
+            elif kind == "base":
+                bad["operations"][0]["sequence"] = 4
+            else:
+                bad["operations"][43]["input"]["sha256"] = "0" * 64
+            with self.subTest(kind=kind), self.assertRaises(bundle.ContractError):
+                bundle.l3_diagnostic_selected(bad)
+        data, fragment = self.memory_fragment()
+        self.assertIn(bundle.L3_MEMORY_OPERATION["input"]["path"], bundle.SOURCE_FILES)
+        self.assertEqual(bundle.patch_paths(data), ["drivers/interconnect/core.c"])
+        self.assertTrue(all(line.startswith(b"+") for _, line in bundle.patch_edit_lines(data)))
+        old_data = bundle.regular_bytes(bundle.REPO / bundle.L3_DIAGNOSTIC_OPERATION["input"]["path"])
+        bundle.check_bytes(old_data, bundle.L3_DIAGNOSTIC_OPERATION["input"], "unchanged printk patch")
+        old_fragment = self.patch_after(old_data)
+        memory_observer = fragment[fragment.index(b"/*\n * Finite TB371FC"):]
+        # Exact old payloads, arguments, before/set/after placement and returns.
+        self.assertEqual(memory_observer.replace(b"icc_l3_memory_append(", b"pr_info("),
+                         old_fragment)
+        self.assertNotIn(b"pr_info(", fragment)
+        self.assertIn(b'"tb371fc_l3_memory_snapshot", 0400,', data)
+        self.assertNotIn(b".write =", fragment)
+
+    def test_memory_config_requires_explicit_access_and_actual_retained_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            expected = self.source_inputs(source)
+            configured = self.configured()
+            original = configured
+            with patch.object(bundle, "L3_MEMORY_SOURCES", expected):
+                records = []
+                for phase in ("baseline", "effective"):
+                    record = bundle.l3_memory_snapshot_inputs(configured, source, phase=phase)
+                    records.append(record)
+                    self.assertEqual(record["configuration_phase"], phase)
+                    self.assertEqual(record["config"],
+                                     {"bytes": len(configured), "sha256": bundle.digest(configured)})
+                    self.assertEqual(record["configuration"],
+                                     {name: {"present": True, "value": value}
+                                      for name, value in bundle.L3_MEMORY_CONFIG.items()})
+                    self.assertEqual(record["source_identities"],
+                                     {name: bundle.identity(source / name) for name in expected})
+                    for key in ("requested_config_change", "runtime_cmdline_checked",
+                                "debugfs_mount_checked", "snapshot_capture_observed",
+                                "consumer_extraction_qualified", "synchronous_console_cause_proven",
+                                "physical_or_guest_qualification"):
+                        self.assertIs(record[key], False)
+                    self.assertEqual(record["limits"], {
+                        "callback_pairs": 128, "records": 257, "request_scan": 64,
+                        "payload_bytes": 73728, "record_buffer_bytes": 512,
+                        "max_record_payload_bytes": 511, "snapshot_header_bytes": 256})
+                self.assertEqual(configured, original)
+                for name in bundle.L3_MEMORY_CONFIG:
+                    for invalid in (None, "m", "0", '"y"',
+                                    "n" if bundle.L3_MEMORY_CONFIG[name] == "y" else "y"):
+                        values = dict(bundle.L3_MEMORY_CONFIG)
+                        if invalid is None:
+                            del values[name]
+                        else:
+                            values[name] = invalid
+                        with self.subTest(name=name, invalid=invalid), self.assertRaises(bundle.ContractError):
+                            bundle.l3_memory_snapshot_inputs(self.configured(values), source, phase="effective")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.l3_memory_snapshot_inputs(
+                        configured + b"CONFIG_DEBUG_FS=y\n", source, phase="baseline")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.l3_memory_snapshot_inputs(configured, source, phase="runtime")
+                target = source / next(iter(expected))
+                raw = target.read_bytes()
+                target.write_bytes(raw + b"changed\n")
+                with self.assertRaises(bundle.ContractError):
+                    bundle.l3_memory_snapshot_inputs(configured, source, phase="effective")
+                target.write_bytes(raw)
+                self.assertEqual(bundle.l3_memory_snapshot_inputs(
+                    configured, source, phase="effective"), records[1])
+                target.unlink()
+                target.symlink_to(source / list(expected)[1])
+                with self.assertRaises(OSError):
+                    bundle.l3_memory_snapshot_inputs(configured, source, phase="effective")
+
+    def test_memory_preflight_rechecks_config_sources_profile_and_complete_operation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path, producer, default = BundleContractTests().preflight(root)
+            source = path.parent / "linux-6.12.114"
+            sources = self.source_inputs(source)
+            target_path = source / "drivers/interconnect/core.c"
+            target_path.parent.mkdir(parents=True)
+            target_path.write_bytes(b"authored memory core, not kernel qualification\n")
+            target_path.chmod(0o640)
+            operation = copy.deepcopy(bundle.L3_MEMORY_OPERATION)
+            after = bundle.identity(target_path)
+            operation["target_identity"]["after"] = {
+                key: after[key] for key in ("bytes", "sha256")}
+            baseline = path.parent / "baseline.config"
+            baseline.write_bytes(self.configured())
+            selected = copy.deepcopy(default)
+            selected["diagnostic_profile"] = bundle.L3_MEMORY_PROFILE
+            selected["baseline_config"] = bundle.identity(baseline)
+            selected["operations"] = [{"sequence": i, "completed": True} for i in range(1, 44)]
+            target = operation["target_identity"]
+            selected["operations"].append({
+                "sequence": 44, "op": "patch", "input": copy.deepcopy(operation["input"]),
+                "raw_sha256": operation["input"]["sha256"],
+                "effective_sha256": operation["input"]["sha256"], "completed": True,
+                "target_identity": {"contract": copy.deepcopy(target),
+                                    "before": {**target["before"], "mode": after["mode"]},
+                                    "after": after},
+                "header_map": {}, "exclude": []})
+            selected["target_inventory"] = bundle.inventory(
+                source, {"Makefile", "drivers/interconnect/core.c", *sources})
+            selected["target_inventory_sha256"] = bundle.digest(bundle.json_bytes(selected["target_inventory"]))
+            with patch.object(bundle, "L3_MEMORY_SOURCES", sources), \
+                 patch.object(bundle, "L3_MEMORY_OPERATION", operation):
+                selected["l3_memory_snapshot"] = bundle.l3_memory_snapshot_inputs(
+                    baseline.read_bytes(), source, phase="baseline")
+                bundle.write_json(path, selected)
+                self.assertEqual(bundle.qualified_preflight(
+                    path, producer, l3_memory_snapshot=True)[0], selected)
+                for options in ({}, {"l3_diagnostic": True}, {"l3_memory_snapshot": 1},
+                                {"l3_diagnostic": True, "l3_memory_snapshot": True}):
+                    with self.subTest(options=options), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, **options)
+                for change in ("profile", "receipt", "config", "source", "phase",
+                               "runtime_claim", "typed_false", "typed_presence", "operation", "target", "missing"):
+                    bad = copy.deepcopy(selected)
+                    if change == "profile":
+                        bad["diagnostic_profile"] = bundle.L3_DIAGNOSTIC_PROFILE
+                    elif change == "receipt":
+                        bad["l3_memory_snapshot"]["limits"]["records"] = 258
+                    elif change == "config":
+                        bad["baseline_config"]["sha256"] = "0" * 64
+                    elif change == "source":
+                        bad["l3_memory_snapshot"]["source_identities"][next(iter(sources))]["sha256"] = "0" * 64
+                    elif change == "phase":
+                        bad["l3_memory_snapshot"]["configuration_phase"] = "effective"
+                    elif change == "runtime_claim":
+                        bad["l3_memory_snapshot"]["snapshot_capture_observed"] = True
+                    elif change == "typed_false":
+                        bad["l3_memory_snapshot"]["runtime_cmdline_checked"] = 0
+                    elif change == "typed_presence":
+                        bad["l3_memory_snapshot"]["configuration"]["CONFIG_DEBUG_FS"]["present"] = 1
+                    elif change == "operation":
+                        bad["operations"][-1]["completed"] = False
+                    elif change == "target":
+                        bad["operations"][-1]["target_identity"]["after"]["sha256"] = "0" * 64
+                    else:
+                        del bad["l3_memory_snapshot"]
+                    bundle.write_json(path, bad)
+                    with self.subTest(change=change), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, l3_memory_snapshot=True)
+                bundle.write_json(path, selected)
+                for actual_path in (baseline, target_path, source / next(iter(sources))):
+                    raw = actual_path.read_bytes()
+                    actual_path.write_bytes(raw + b"late change\n")
+                    with self.subTest(path=str(actual_path)), self.assertRaises(bundle.ContractError):
+                        bundle.qualified_preflight(path, producer, l3_memory_snapshot=True)
+                    actual_path.write_bytes(raw)
+                self.assertEqual(bundle.qualified_preflight(
+                    path, producer, l3_memory_snapshot=True)[0], selected)
+                orphan = copy.deepcopy(default)
+                orphan["l3_memory_snapshot"] = selected["l3_memory_snapshot"]
+                bundle.write_json(path, orphan)
+                with self.assertRaises(bundle.ContractError):
+                    bundle.qualified_preflight(path, producer)
+
+    def test_memory_cli_both_phases_mutual_exclusion_and_no_implicit_selection(self):
+        from contextlib import redirect_stderr
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            inputs = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in inputs.values():
+                path.write_bytes(b"owned CLI fixture\n")
+            for mode in ("source-check", "build"):
+                argv = [mode, "--kernel-archive", str(inputs["kernel"]),
+                        "--output", str(root / "output")]
+                if mode == "build":
+                    argv += ["--toolchain-archive", str(inputs["toolchain"]),
+                             "--binutils-archive", str(inputs["binutils"]),
+                             "--source-check-receipt", str(inputs["preflight"]),
+                             "--qce-hash-bwmon-msm-modules"]
+                name = "source_check" if mode == "source-check" else "build"
+                for option, profile in (([], None),
+                                        (["--l3-icc-diagnostic"], bundle.L3_DIAGNOSTIC_PROFILE),
+                                        (["--l3-icc-memory-snapshot"], bundle.L3_MEMORY_PROFILE)):
+                    with self.subTest(mode=mode, profile=profile), patch.object(bundle, name) as called:
+                        self.assertEqual(bundle.main(argv + option), 0)
+                    recipe = called.call_args.args[0]
+                    self.assertEqual(recipe.get("diagnostic_profile"), profile)
+                    self.assertEqual(len(recipe["operations"]), 43 if profile is None else 44)
+                    if mode == "build":
+                        self.assertEqual(called.call_args.kwargs,
+                                         {"module_profile": bundle.MSM_MODULE_PROFILE})
+                with redirect_stderr(io.StringIO()), patch.object(bundle, name) as called:
+                    with self.assertRaises(SystemExit) as error:
+                        bundle.main(argv + ["--l3-icc-diagnostic", "--l3-icc-memory-snapshot"])
+                    self.assertEqual(error.exception.code, 2)
+                    called.assert_not_called()
+
+    def test_memory_failure_receipts_preserve_profile_without_build_or_guest_qualification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = bundle.l3_diagnostic_recipe(bundle.load_recipe(), memory_snapshot=True)
+            archive = root / "archive"
+            archive.write_bytes(b"wrong authored archive, not extracted\n")
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            output = root / "source"
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "extract_sources", side_effect=AssertionError("no extraction")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no build")):
+                with self.assertRaisesRegex(bundle.ContractError, "kernel archive identity"):
+                    bundle.source_check(recipe, archive, output)
+            receipt = json.loads((output / "prepared/prepared-source.json").read_bytes())
+            self.assertIs(receipt["qualified_source"], False)
+            self.assertEqual(receipt["diagnostic_profile"], bundle.L3_MEMORY_PROFILE)
+            self.assertNotIn("l3_memory_snapshot", receipt)
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})) as preflight, \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError("authored pre-build stop")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no build")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored pre-build stop"):
+                    bundle.build(recipe, archive, root / "tools", root / "binutils", root / "preflight",
+                                 root / "build", 2, module_profile=bundle.MSM_MODULE_PROFILE)
+            preflight.assert_called_once_with(root / "preflight", producer, l3_memory_snapshot=True)
+            receipt = json.loads((root / "build/diagnostics/build-receipt.json").read_bytes())
+            self.assertIs(receipt["qualified_bundle"], False)
+            self.assertIs(receipt["physical_or_guest_qualification"], False)
+            self.assertEqual(receipt["diagnostic_profile"], bundle.L3_MEMORY_PROFILE)
+            self.assertNotIn("l3_memory_snapshot", receipt)
+            self.assertFalse((root / "build/public").exists())
+
+    def test_memory_effective_config_gate_precedes_kernel_compilation(self):
+        from contextlib import ExitStack
+        for good in (False, True):
+            with self.subTest(good=good), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                recipe = bundle.l3_diagnostic_recipe(bundle.load_recipe(), memory_snapshot=True)
+                source = root / "authored-source"
+                source.mkdir()
+                sources = self.source_inputs(source)
+                baseline = BundleContractTests().config() + self.configured()
+                configured = baseline if good else baseline.replace(b"CONFIG_DEBUG_FS=y\n", b"")
+                producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+                prior = {"target_inventory_sha256": "authored", "target_inventory": {}, "operations": []}
+                output = root / "build"
+                calls = []
+
+                def prepared(*args):
+                    (output / "prepared").mkdir()
+                    (output / "prepared/baseline.config").write_bytes(baseline)
+                    bundle.write_json(output / "prepared/full-source-inventory.json", {})
+                    return source, {"target_inventory": {}, "operations": []}
+
+                def command(_commands, argv, **kwargs):
+                    calls.append([str(value) for value in argv])
+                    if argv[-1] == "olddefconfig":
+                        (output / "out/.config").write_bytes(configured)
+                        return b""
+                    if str(argv[-1]).endswith("scripts/tools-support-relr.sh"):
+                        raise bundle.ContractError("authored stop after memory gate")
+                    raise AssertionError("kernel/module command must not run")
+
+                # Existing source/tool/config gates are explicitly inert here.
+                # The new effective-config/source gate and receipt/cleanup are real.
+                with ExitStack() as stack:
+                    for name, value in (
+                        ("source_identity", producer), ("qualified_preflight", (prior, {})),
+                        ("qualify_config_sources", {}), ("qualify_config", {}),
+                        ("qualify_selected_tool_config", {}),
+                        ("toolchain", ("authored-", {"tools": {"host_gcc": {"path": "authored-host"}}})),
+                        ("build_binutils", ([], {
+                            "cc_argv": ["authored-cc"],
+                            "selected_tools": {name: {"path": "authored-" + name}
+                                               for name in ("ld", "nm", "objcopy")}})),
+                    ):
+                        stack.enter_context(patch.object(bundle, name, return_value=value))
+                    stack.enter_context(patch.object(bundle, "L3_MEMORY_SOURCES", sources))
+                    stack.enter_context(patch.object(bundle, "prepare", side_effect=prepared))
+                    stack.enter_context(patch.object(bundle.Commands, "run", new=command))
+                    stack.enter_context(redirect_stdout(io.StringIO()))
+                    with self.assertRaisesRegex(
+                            bundle.ContractError, "authored stop after memory gate" if good
+                            else "explicit unchanged debugfs"):
+                        bundle.build(recipe, root / "kernel", root / "tools", root / "binutils",
+                                     root / "preflight", output, 2)
+                self.assertEqual(calls[0][-1], "olddefconfig")
+                self.assertEqual(len(calls), 2 if good else 1)
+                self.assertFalse(any("Image" in row or "modules" in row for row in calls))
+                receipt = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+                self.assertIs(receipt["qualified_bundle"], False)
+                self.assertIs(receipt["physical_or_guest_qualification"], False)
+                self.assertEqual("l3_memory_snapshot" in receipt, good)
+                self.assertIs(receipt["private_key_removed"], True)
+                if good:
+                    self.assertEqual(receipt["l3_memory_snapshot"]["configuration_phase"], "effective")
+                    self.assertIs(receipt["l3_memory_snapshot"]["snapshot_capture_observed"], False)
+                self.assertFalse((output / "public").exists())
+
+    def test_memory_actual_c_capture_snapshot_lifetime_and_failure_boundaries(self):
+        import shutil
+        compiler = shutil.which("cc")
+        self.assertIsNotNone(compiler, "memory snapshot host contract requires cc, no skip")
+        _, fragment = self.memory_fragment()
+        # Actual kernel patch functions; only host allocation/lock/VFS/list/OF
+        # and provider interfaces are symbolic. No kernel ABI, boot, mount,
+        # console timing, cross-CPU scheduler or original timeout is exercised.
+        prefix = r"""
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <limits.h>
+
+typedef uint32_t u32;
+typedef long ssize_t;
+typedef long long loff_t;
+#define __user
+#define __printf(a, b) __attribute__((format(printf, a, b)))
+#define GFP_KERNEL 0
+#define THIS_MODULE NULL
+
+static void check(int value, int line)
+{
+    if (!value) {
+        fprintf(stderr, "L3 memory fixture failed at line %d\n", line);
+        exit(72);
+    }
+}
+#define CHECK(value) check(!!(value), __LINE__)
+
+struct inode { int unused; };
+struct file { void *private_data; };
+struct file_operations {
+    void *owner;
+    int (*open)(struct inode *, struct file *);
+    ssize_t (*read)(struct file *, char *, size_t, loff_t *);
+    loff_t (*llseek)(struct file *, loff_t, int);
+    int (*release)(struct inode *, struct file *);
+    void *write;
+};
+static int icc_bw_lock;
+static bool fail_allocation, busy_lock, fail_read;
+static unsigned int allocations, frees, lock_attempts, read_calls, opens;
+static void *kvzalloc(size_t bytes, int flags)
+{
+    void *result;
+    (void)flags;
+    CHECK(!icc_bw_lock);
+    if (fail_allocation)
+        return NULL;
+    result = calloc(1, bytes);
+    CHECK(result != NULL);
+    allocations++;
+    return result;
+}
+static void kvfree(void *pointer)
+{
+    CHECK(!icc_bw_lock);
+    if (pointer) {
+        frees++;
+        free(pointer);
+    }
+}
+static int mutex_trylock(int *lock)
+{
+    CHECK(lock == &icc_bw_lock);
+    lock_attempts++;
+    if (busy_lock || *lock)
+        return 0;
+    *lock = 1;
+    return 1;
+}
+static void mutex_unlock(int *lock)
+{
+    CHECK(lock == &icc_bw_lock && *lock == 1);
+    *lock = 0;
+}
+static int scnprintf(char *buffer, size_t size, const char *format, ...)
+{
+    va_list args;
+    int count;
+    CHECK(!icc_bw_lock);
+    va_start(args, format);
+    count = vsnprintf(buffer, size, format, args);
+    va_end(args);
+    CHECK(count >= 0 && (size_t)count < size);
+    return count;
+}
+static int nonseekable_open(struct inode *inode, struct file *file)
+{
+    (void)inode;
+    CHECK(!icc_bw_lock && file->private_data);
+    opens++;
+    return 0;
+}
+static loff_t noop_llseek(struct file *file, loff_t offset, int whence)
+{
+    (void)file; (void)offset; (void)whence;
+    return 0;
+}
+static ssize_t simple_read_from_buffer(char *target, size_t count, loff_t *position,
+                                      const void *source, size_t available)
+{
+    CHECK(!icc_bw_lock);
+    read_calls++;
+    if (fail_read)
+        return -EFAULT;
+    if (*position < 0)
+        return -EINVAL;
+    if ((unsigned long long)*position >= available)
+        return 0;
+    if (count > available - (size_t)*position)
+        count = available - (size_t)*position;
+    memcpy(target, (const char *)source + *position, count);
+    *position += count;
+    return (ssize_t)count;
+}
+struct icc_req;
+struct icc_node;
+struct hlist_head { struct icc_req *first; };
+struct hlist_node { struct icc_req *next; };
+struct device_node { const char *compatible; };
+struct device { const char *name; struct device_node *of_node; };
+struct icc_provider {
+    struct device *dev;
+    int (*set)(struct icc_node *, struct icc_node *);
+    int (*aggregate)(struct icc_node *, u32, u32, u32, u32 *, u32 *);
+    bool inter_set;
+};
+struct icc_node {
+    int id;
+    struct icc_provider *provider;
+    struct hlist_head req_list;
+    u32 avg_bw, peak_bw, init_avg, init_peak;
+};
+struct icc_req {
+    struct icc_node *node;
+    struct device *dev;
+    bool enabled;
+    u32 tag, avg_bw, peak_bw;
+    struct hlist_node req_node;
+};
+struct icc_path { int num_nodes; struct icc_req reqs[2]; };
+#define hlist_for_each_entry(pos, head, member) \
+    for ((pos) = (head)->first; (pos); (pos) = (pos)->member.next)
+static bool synced_state;
+static unsigned int aggregate_calls;
+static int of_device_is_compatible(const struct device_node *node, const char *compatible)
+{
+    return node && strcmp(node->compatible, compatible) == 0;
+}
+static const char *dev_name(const struct device *dev) { return dev->name; }
+static int icc_std_aggregate(struct icc_node *node, u32 tag, u32 avg, u32 peak,
+                             u32 *aggregate_avg, u32 *aggregate_peak)
+{
+    (void)node; (void)tag; (void)avg; (void)peak; (void)aggregate_avg; (void)aggregate_peak;
+    aggregate_calls++;
+    return 0;
+}
+"""
+        suffix = r"""
+static struct device_node provider_node = { "qcom,sm8250-epss-l3" };
+static struct device provider_dev = { "l3", &provider_node };
+static struct device cpu0 = { "cpu0", NULL }, cpu4 = { "cpu4", NULL };
+static struct icc_node source_node, target_node;
+static struct icc_req peers[64];
+static struct icc_path path;
+static int callback_result;
+static unsigned int callbacks, callback_records;
+static int provider_set(struct icc_node *source, struct icc_node *target)
+{
+    CHECK(icc_bw_lock && source == &source_node && target == &target_node);
+    callbacks++;
+    callback_records = icc_l3_memory.records;
+    return callback_result;
+}
+static struct icc_provider provider = {
+    &provider_dev, provider_set, icc_std_aggregate, false
+};
+static void setup(void)
+{
+    path.num_nodes = 2;
+    source_node.id = 10000;
+    target_node.id = 10001;
+    source_node.provider = target_node.provider = &provider;
+    target_node.peak_bw = target_node.init_peak = 2147483647u;
+    path.reqs[0].node = &source_node;
+    path.reqs[1] = (struct icc_req) {
+        .node = &target_node, .dev = &cpu0, .enabled = true,
+        .tag = 11, .peak_bw = 19660800, .req_node = { &peers[0] }
+    };
+    peers[0] = (struct icc_req) {
+        .node = &target_node, .dev = &cpu4, .enabled = true,
+        .tag = 12, .peak_bw = 7
+    };
+    target_node.req_list.first = &path.reqs[1];
+    CHECK(icc_l3_memory_fops.open == icc_l3_memory_open);
+    CHECK(icc_l3_memory_fops.read == icc_l3_memory_read);
+    CHECK(icc_l3_memory_fops.release == icc_l3_memory_release);
+    CHECK(icc_l3_memory_fops.write == NULL);
+}
+static unsigned int run_call(int expected, unsigned int expected_records)
+{
+    struct icc_node original_src = source_node, original_dst = target_node;
+    struct icc_path original_path = path;
+    struct icc_req original_peers[64];
+    unsigned int prior_bytes = icc_l3_memory.bytes;
+    unsigned int prior_records = icc_l3_memory.records;
+    unsigned int prior_calls = callbacks, prior_allocations = allocations;
+    memcpy(original_peers, peers, sizeof(peers));
+    CHECK(!icc_bw_lock);
+    icc_bw_lock = 1;
+    CHECK(apply_constraints(&path) == expected);
+    CHECK(icc_bw_lock == 1);
+    icc_bw_lock = 0;
+    CHECK(callbacks == prior_calls + 1);
+    CHECK(icc_l3_memory.records == prior_records + expected_records);
+    if (expected_records == 2)
+        CHECK(callback_records == prior_records + 1);
+    CHECK(allocations == prior_allocations && aggregate_calls == 0);
+    CHECK(memcmp(&original_src, &source_node, sizeof(source_node)) == 0);
+    CHECK(memcmp(&original_dst, &target_node, sizeof(target_node)) == 0);
+    CHECK(memcmp(&original_path, &path, sizeof(path)) == 0);
+    CHECK(memcmp(original_peers, peers, sizeof(peers)) == 0);
+    return prior_bytes;
+}
+static void contains(unsigned int offset, const char *text)
+{
+    CHECK(offset < icc_l3_memory.bytes);
+    CHECK(strstr(icc_l3_memory.data + offset, text) != NULL);
+}
+static size_t read_snapshot(struct file *file, char *output, size_t capacity)
+{
+    loff_t position = 0;
+    size_t total = 0;
+    unsigned int locks = lock_attempts;
+    for (;;) {
+        ssize_t got;
+        CHECK(total + 17 < capacity);
+        got = icc_l3_memory_read(file, output + total, 17, &position);
+        CHECK(got >= 0 && got <= 17);
+        if (!got)
+            break;
+        total += got;
+    }
+    output[total] = '\0';
+    CHECK(lock_attempts == locks);
+    return total;
+}
+static void capture_case(void)
+{
+    unsigned int offset, prior_callbacks;
+    source_node.id = 9999;
+    for (unsigned int i = 0; i < 200; i++)
+        run_call(0, 0);
+    source_node.id = 10000;
+    provider_node.compatible = "authored,other";
+    for (unsigned int i = 0; i < 200; i++)
+        run_call(0, 0);
+    provider_node.compatible = "qcom,sm8250-epss-l3";
+    offset = run_call(0, 2);
+    CHECK(offset == 0);
+    CHECK(strcmp(icc_l3_memory.data,
+        "TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=before units=kBps "
+        "call=1 src=10000 dst=10001 request_dev=cpu0 request_tag=11 "
+        "request_enabled=1 request_peak=19660800 raw_peak=19660800 "
+        "maximum_dev=cpu0 maximum_tag=11 scanned=2 enabled=2 "
+        "scan_complete=1 init_peak=2147483647 synced=0 aggregate_peak=2147483647\n"
+        "TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=after "
+        "call=1 src=10000 dst=10001 set_rc=0 aggregate_peak=2147483647\n") == 0);
+    callback_result = -EIO;
+    offset = run_call(-EIO, 2);
+    contains(offset, "phase=after call=2 src=10000 dst=10001 set_rc=-5 ");
+    callback_result = 0;
+    for (unsigned int i = 0; i < 64; i++) {
+        peers[i] = (struct icc_req) {
+            .node = &target_node, .dev = &cpu4, .enabled = true,
+            .tag = 12, .peak_bw = 7,
+            .req_node = { i + 1 < 64 ? &peers[i + 1] : NULL }
+        };
+    }
+    path.reqs[1].peak_bw = 7;
+    peers[63].peak_bw = UINT32_MAX;
+    offset = run_call(0, 2);
+    contains(offset, "raw_peak=7 maximum_dev=cpu0 maximum_tag=11 scanned=64 enabled=64 scan_complete=0 ");
+    peers[62].req_node.next = NULL;
+    cpu0.name = "abcdefghijklmnopqrstuvwxyz0123456789";
+    offset = run_call(0, 2);
+    contains(offset, "request_dev=abcdefghijklmnopqrstuvwx ");
+    contains(offset, "maximum_dev=abcdefghijklmnopqrstuvwx ");
+    contains(offset, "scanned=64 enabled=64 scan_complete=1 ");
+    CHECK(strstr(icc_l3_memory.data + offset, "abcdefghijklmnopqrstuvwxyz") == NULL);
+    while (icc_l3_memory.records < 256)
+        run_call(0, 2);
+    CHECK(icc_l3_memory.records == 256 && !icc_l3_memory.failed);
+    offset = run_call(0, 1);
+    CHECK(strcmp(icc_l3_memory.data + offset,
+        "TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=budget_exhausted limit=128 complete=0\n") == 0);
+    prior_callbacks = callbacks;
+    for (unsigned int i = 0; i < 12; i++)
+        run_call(0, 0);
+    CHECK(callbacks == prior_callbacks + 12 && icc_l3_memory.records == 257);
+    CHECK(!icc_l3_memory.failed && icc_l3_memory.bytes <= 60617);
+    CHECK(allocations == 0 && frees == 0 && lock_attempts == 0 && read_calls == 0);
+}
+static void snapshot_case(void)
+{
+    struct inode inode = {0};
+    struct file first = {0}, later = {0}, unavailable = {0};
+    char one[ICC_L3_MEMORY_BYTES + 512], same[ICC_L3_MEMORY_BYTES + 512];
+    size_t length, again;
+    loff_t position = 0;
+    unsigned int before_allocations, before_frees, before_locks;
+    CHECK(icc_l3_memory_open(&inode, &first) == 0);
+    length = read_snapshot(&first, one, sizeof(one));
+    CHECK(strcmp(one, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
+        "committed_records=0 committed_bytes=0 capture_failed=0\n") == 0);
+    CHECK(icc_l3_memory_release(&inode, &first) == 0 && first.private_data == NULL);
+    CHECK(icc_l3_memory.records == 0 && allocations == frees);
+
+    /* A capture-boundary unit case, not recovery from a blocked callback. */
+    icc_bw_lock = 1;
+    CHECK(icc_l3_diagnostic_before(&source_node, &path.reqs[1]) == 1);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory.records == 1 && callbacks == 0);
+    CHECK(icc_l3_memory_open(&inode, &first) == 0);
+    length = read_snapshot(&first, one, sizeof(one));
+    CHECK(strstr(one, "committed_records=1 ") && strstr(one, "phase=before "));
+    CHECK(strstr(one, "phase=after ") == NULL);
+    cpu0.name = "changed-after-capture";
+    run_call(0, 2);
+    busy_lock = true;
+    again = read_snapshot(&first, same, sizeof(same));
+    CHECK(again == length && memcmp(one, same, length) == 0);
+    CHECK(strstr(same, "request_dev=cpu0 ") && !strstr(same, "changed-after-capture"));
+    before_allocations = allocations; before_frees = frees; before_locks = lock_attempts;
+    CHECK(icc_l3_memory_open(&inode, &unavailable) == -EAGAIN);
+    CHECK(unavailable.private_data == NULL && !icc_bw_lock);
+    CHECK(allocations == before_allocations + 1 && frees == before_frees + 1);
+    CHECK(lock_attempts == before_locks + 1);
+    busy_lock = false;
+    fail_allocation = true;
+    before_locks = lock_attempts;
+    CHECK(icc_l3_memory_open(&inode, &unavailable) == -ENOMEM);
+    CHECK(unavailable.private_data == NULL && lock_attempts == before_locks);
+    fail_allocation = false;
+    CHECK(icc_l3_memory_open(&inode, &later) == 0);
+    read_snapshot(&later, same, sizeof(same));
+    CHECK(strstr(same, "committed_records=3 ") && strstr(same, "changed-after-capture"));
+    CHECK(strstr(same, "phase=after call=1 ") == NULL);
+    CHECK(strstr(same, "phase=after call=2 ") != NULL);
+    fail_read = true;
+    CHECK(icc_l3_memory_read(&first, same, sizeof(same), &position) == -EFAULT);
+    CHECK(position == 0);
+    fail_read = false;
+    again = read_snapshot(&first, same, sizeof(same));
+    CHECK(again == length && memcmp(one, same, length) == 0);
+    CHECK(icc_l3_memory_release(&inode, &later) == 0);
+    CHECK(icc_l3_memory_release(&inode, &first) == 0);
+    CHECK(allocations == frees && icc_l3_memory.records == 3);
+}
+static void capacity_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char oversized[600], result[ICC_L3_MEMORY_BYTES + 512];
+    unsigned int bytes, records;
+    run_call(0, 2);
+    bytes = icc_l3_memory.bytes; records = icc_l3_memory.records;
+    memset(oversized, 'x', sizeof(oversized));
+    oversized[sizeof(oversized) - 2] = '\n';
+    oversized[sizeof(oversized) - 1] = '\0';
+    icc_bw_lock = 1;
+    icc_l3_memory_append("%s", oversized);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory.failed && icc_l3_memory.bytes == bytes && icc_l3_memory.records == records);
+    callback_result = -EIO;
+    run_call(-EIO, 0);
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strstr(result, "committed_records=2 ") && strstr(result, "capture_failed=1\n"));
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+static void record_limit_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char result[ICC_L3_MEMORY_BYTES + 512];
+    unsigned int bytes;
+    icc_bw_lock = 1;
+    for (unsigned int i = 0; i < 257; i++)
+        icc_l3_memory_append("authored record %u\n", i);
+    bytes = icc_l3_memory.bytes;
+    CHECK(icc_l3_memory.records == 257 && !icc_l3_memory.failed);
+    icc_l3_memory_append("record 258 must not commit\n");
+    CHECK(icc_l3_memory.failed && icc_l3_memory.bytes == bytes && icc_l3_memory.records == 257);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strstr(result, "committed_records=257 ") && strstr(result, "capture_failed=1\n"));
+    CHECK(!strstr(result, "record 258"));
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+static void byte_limit_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char line[512], result[ICC_L3_MEMORY_BYTES + 512];
+    unsigned int committed = 0, bytes;
+    memset(line, 'x', sizeof(line));
+    line[510] = '\n';
+    line[511] = '\0';
+    icc_bw_lock = 1;
+    while (ICC_L3_MEMORY_BYTES - icc_l3_memory.bytes >= 511) {
+        icc_l3_memory_append("%s", line);
+        committed++;
+    }
+    bytes = icc_l3_memory.bytes;
+    CHECK(committed == 144 && icc_l3_memory.records == 144 && bytes == 73584);
+    CHECK(!icc_l3_memory.failed);
+    icc_l3_memory_append("%s", line);
+    CHECK(icc_l3_memory.failed && icc_l3_memory.bytes == bytes && icc_l3_memory.records == committed);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strstr(result, "committed_records=144 committed_bytes=73584 capture_failed=1\n"));
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    /* Corrupt counters are not copied beyond either bound by open. */
+    icc_l3_memory.bytes = ICC_L3_MEMORY_BYTES + 1;
+    CHECK(icc_l3_memory_open(&inode, &file) == -EIO && file.private_data == NULL);
+    icc_l3_memory.bytes = bytes;
+    icc_l3_memory.records = ICC_L3_MEMORY_RECORDS + 1;
+    CHECK(icc_l3_memory_open(&inode, &file) == -EIO && file.private_data == NULL);
+    CHECK(allocations == frees && !icc_bw_lock);
+}
+static void embedded_lf_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char result[ICC_L3_MEMORY_BYTES + 512];
+    cpu0.name = "cpu\ninjected";
+    run_call(0, 0);
+    CHECK(callbacks == 1 && icc_l3_memory.failed);
+    CHECK(icc_l3_memory.records == 0 && icc_l3_memory.bytes == 0);
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    read_snapshot(&file, result, sizeof(result));
+    CHECK(strcmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
+        "committed_records=0 committed_bytes=0 capture_failed=1\n") == 0);
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+static void maximum_header_case(void)
+{
+    struct inode inode = {0};
+    struct file file = {0};
+    char line[288], result[ICC_L3_MEMORY_BYTES + 512];
+    icc_bw_lock = 1;
+    for (unsigned int i = 0; i < 257; i++) {
+        unsigned int length = i < 31 ? 286 : 287;
+        memset(line, 'x', sizeof(line));
+        line[length - 1] = '\n';
+        line[length] = '\0';
+        icc_l3_memory_append("%s", line);
+    }
+    CHECK(icc_l3_memory.records == 257 && icc_l3_memory.bytes == 73728 && !icc_l3_memory.failed);
+    icc_l3_memory_append("beyond both limits\n");
+    CHECK(icc_l3_memory.failed && icc_l3_memory.records == 257 && icc_l3_memory.bytes == 73728);
+    icc_bw_lock = 0;
+    CHECK(icc_l3_memory_open(&inode, &file) == 0);
+    CHECK(read_snapshot(&file, result, sizeof(result)) == 95 + 73728);
+    CHECK(strncmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
+        "committed_records=257 committed_bytes=73728 capture_failed=1\n", 95) == 0);
+    CHECK(icc_l3_memory_release(&inode, &file) == 0);
+    CHECK(allocations == frees);
+}
+int main(int argc, char **argv)
+{
+    CHECK(argc == 2);
+    setup();
+    if (!strcmp(argv[1], "capture"))
+        capture_case();
+    else if (!strcmp(argv[1], "snapshot"))
+        snapshot_case();
+    else if (!strcmp(argv[1], "capacity"))
+        capacity_case();
+    else if (!strcmp(argv[1], "record-limit"))
+        record_limit_case();
+    else if (!strcmp(argv[1], "byte-limit"))
+        byte_limit_case();
+    else if (!strcmp(argv[1], "embedded-lf"))
+        embedded_lf_case();
+    else if (!strcmp(argv[1], "maximum-header"))
+        maximum_header_case();
+    else
+        CHECK(false);
+    puts("l3-memory-host-contract-ok");
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "l3-memory.c"
+            executable = Path(directory) / "l3-memory"
+            source.write_text(prefix + fragment.decode() + suffix)
+            compiled = subprocess.run(
+                [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                 str(source), "-o", str(executable)],
+                capture_output=True, text=True, timeout=30, check=False)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr[:4096])
+            for case in ("capture", "snapshot", "capacity", "record-limit", "byte-limit",
+                         "embedded-lf", "maximum-header"):
+                with self.subTest(case=case):
+                    result = subprocess.run(
+                        [str(executable), case], capture_output=True, text=True,
+                        timeout=5, check=False)
+                    self.assertEqual(result.returncode, 0, result.stderr[:4096])
+                    self.assertEqual(result.stdout, "l3-memory-host-contract-ok\n")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
