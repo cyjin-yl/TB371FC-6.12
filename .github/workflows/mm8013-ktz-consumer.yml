@@ -11,6 +11,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*videocc*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
@@ -33,6 +34,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*videocc*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
@@ -77,6 +79,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
@@ -85,6 +89,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_floor_analysis.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
