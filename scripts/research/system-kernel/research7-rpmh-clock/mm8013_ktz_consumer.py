@@ -165,6 +165,117 @@ USB_EXTRA_MODULES = (
     "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko",
 )
 USB_MODULES = CPUFREQ_MODULES + USB_EXTRA_MODULES
+
+# Explicit input audit only. This cohort is not admitted by USB build/run.
+QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
+QCE_HASH_MODULES = USB_MODULES + ("qcrypto.ko",)
+QCE_HASH_CONFIG = {
+    "CONFIG_ARCH_QCOM": "y",
+    "CONFIG_HAS_IOMEM": "y",
+    "CONFIG_NET": "y",
+    "CONFIG_CRYPTO": "y",
+    "CONFIG_CRYPTO_DEV_QCE": "m",
+    "CONFIG_CRYPTO_DEV_QCE_SHA": "y",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_SKCIPHER": "n",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_AEAD": "n",
+    "CONFIG_CRYPTO_ALGAPI": "y",
+    "CONFIG_CRYPTO_ALGAPI2": "y",
+    "CONFIG_CRYPTO_HASH": "y",
+    "CONFIG_CRYPTO_HASH2": "y",
+    "CONFIG_CRYPTO_SHA1": "y",
+    "CONFIG_CRYPTO_SHA256": "y",
+    "CONFIG_CRYPTO_LIB_SHA1": "y",
+    "CONFIG_CRYPTO_LIB_SHA256": "y",
+    "CONFIG_CRYPTO_HMAC": "y",
+    "CONFIG_CRYPTO_MANAGER2": "y",
+    "CONFIG_CRYPTO_MANAGER_DISABLE_TESTS": "y",
+    "CONFIG_QCOM_BAM_DMA": "y",
+    "CONFIG_DMA_ENGINE": "y",
+    "CONFIG_DMA_VIRTUAL_CHANNELS": "y",
+    "CONFIG_ARM_SMMU": "y",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": "n",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": "y",
+    "CONFIG_CRYPTO_USER_API_HASH": "y",
+    "CONFIG_CRYPTO_USER_API": "y"
+}
+QCE_HASH_ABSENT = ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "CONFIG_CRYPTO_DEV_QCE_AEAD",
+                   "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN")
+QCE_HASH_VISIBILITY = (
+    "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
+    "CONFIG_CRYPTO_ANUBIS",
+    "CONFIG_CRYPTO_KHAZAD",
+    "CONFIG_CRYPTO_SEED",
+    "CONFIG_CRYPTO_TEA",
+    "CONFIG_CRYPTO_ARC4",
+)
+QCE_HASH_BUILTINS = (
+    "crypto/crypto.ko",
+    "crypto/crypto_algapi.ko",
+    "crypto/crypto_hash.ko",
+    "crypto/cryptomgr.ko",
+    "crypto/sha1_generic.ko",
+    "crypto/sha256_generic.ko",
+    "crypto/hmac.ko",
+    "crypto/af_alg.ko",
+    "crypto/algif_hash.ko",
+    "drivers/dma/qcom/bam_dma.ko",
+)
+# Producer source identity claims, pinned to Linux v6.12.114. This reader does
+# not reread the producer's assembled source or its non-public old config.
+QCE_HASH_DEPENDENCY_SOURCES = {
+    "drivers/crypto/Kconfig": [
+        26406,
+        "8f4f0677c2fae7bd42ae33e3369970f459e3b248bd6881a83b89a47c72dd2a77"
+    ],
+    "drivers/crypto/qce/Makefile": [
+        274,
+        "eb9b7bbe2c0721cf04c1baa378ea1e45863a1745fa4a20dec1c0e118c6b913fe"
+    ],
+    "drivers/crypto/qce/core.c": [
+        7033,
+        "52c8e2822fc43945894009ff68ae65455cf8f9933d9bfe673bc8c929c056b7b2"
+    ],
+    "drivers/crypto/qce/sha.c": [
+        13995,
+        "79eb37d0a9ceccbf3a2a8a91158409a82975a6b6ce72dad1e6bc5460c9ebd7ae"
+    ],
+    "crypto/Kconfig": [
+        39838,
+        "ddca23794465dc41fabecfc64b08b79bf69207f4d76d31f86c65282a1d738242"
+    ],
+    "crypto/Makefile": [
+        8399,
+        "d624d082cab3daa8410a7d3744b8dc073e10b20156b9d29ba0fbed322b5a054f"
+    ],
+    "crypto/af_alg.c": [
+        28378,
+        "fd2e8ea29c00070d159a02e16bfc81053c374123b709b8041d0facb2f57032b0"
+    ],
+    "crypto/algif_hash.c": [
+        9847,
+        "23b1d14a7ab6d012769c2fe547c9e8289db49298fcad3ffa957fdd6e03c3360d"
+    ],
+    "crypto/testmgr.c": [
+        156360,
+        "5350005dd349fa922cfd3b6637895a5b2d8377763035a4bfdfef66ec59dad15f"
+    ],
+    "drivers/dma/qcom/Kconfig": [
+        2159,
+        "33ea68584e4d55162372828d1dd9421eca851b4c882bfb07ab11ef9f0303ab40"
+    ],
+    "drivers/dma/qcom/Makefile": [
+        329,
+        "51979a3fb844ef742ffd12c1c8948726dd33666941680b07b3a3be1c14520f60"
+    ],
+    "scripts/kconfig/symbol.c": [
+        28879,
+        "69628ef36cd38dddf6f80c9be78c2d50d09b18f2d54f975c19355b1be46fcfa0"
+    ],
+    "scripts/kconfig/confdata.c": [
+        22316,
+        "4f3fbcb2a4e3e21bbd9bf89dd549eb82f1fee4199366fa7e27eb66fdfa1d01f7"
+    ]
+}
 USB_LOAD_ROOTS = ("phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
                   "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "ps5169.ko")
 USB_MARKER = "TB371FC_USB_REFERENCE_V1 "
@@ -871,7 +982,7 @@ def cpufreq_integer(value, low, high, label):
     return value
 
 
-def cpufreq_bundle_record(record, *, usb_reference=False):
+def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -883,10 +994,17 @@ def cpufreq_bundle_record(record, *, usb_reference=False):
             record.get("kernel_release") == CPUFREQ_RELEASE and
             record.get("source_commit") == CPUFREQ_BUNDLE_SOURCE,
             "a qualified same-build icc1 bundle is required; no old-kernel fallback")
-    require(type(usb_reference) is bool and
-            (record.get("module_profile") == USB_MODULE_PROFILE if usb_reference else
-             "module_profile" not in record), "bundle module profile requires matching USB opt-in")
-    cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
+    require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
+    if qce_hash_inputs:
+        require(usb_reference is False and
+                record.get("module_profile") == QCE_HASH_MODULE_PROFILE,
+                "hash22 input audit requires its exclusive explicit profile")
+        cohort = QCE_HASH_MODULES
+    else:
+        require(type(usb_reference) is bool and
+                (record.get("module_profile") == USB_MODULE_PROFILE if usb_reference else
+                 "module_profile" not in record), "bundle module profile requires matching USB opt-in")
+        cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
     producer = record.get("producer")
     require(type(producer) is dict and producer.get("tracked_status") == "" and
             all(type(producer.get(k)) is str and re.fullmatch(r"[0-9a-f]{40}", producer[k])
@@ -1004,7 +1122,7 @@ def cpufreq_config(raw):
     return required
 
 
-def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
+def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1014,7 +1132,7 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
     manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
-    files = cpufreq_bundle_record(record, usb_reference=usb_reference)
+    files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1084,11 +1202,163 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
+    if qce_hash_inputs:
+        summary["module_profile"] = QCE_HASH_MODULE_PROFILE
+        summary["qce_hash_inputs"], summary["producer_qce_config_dependency_sources"] = (
+            check_qce_hash_bundle_inputs(record, raw))
+        summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
+        summary["consumer_qce_config_builtin_reverification"] = True
+        summary["consumer_qce_config_source_reverification"] = False
+        summary["consumer_qce_baseline_reverification"] = False
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)
         summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
     return summary, raw
+
+
+
+def check_qce_hash_bundle_inputs(record, raw):
+    """Cross-check retained config/builtin/module bytes, not native execution.
+
+    The external manifest pin authenticates the producer's source, baseline,
+    CMS and depmod assertions. Only public payload bytes are reread here.
+    """
+    claim = record.get("qce_hash_inputs")
+    require(type(claim) is dict, "hash22 producer build-input record is required")
+    baseline = claim.get("derived_baseline")
+    baseline_keys = {"CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
+                     *QCE_HASH_VISIBILITY}
+    require(type(baseline) is dict and set(baseline) == baseline_keys,
+            "hash22 producer baseline field inventory differs")
+    for key, row in baseline.items():
+        require(type(row) is dict and set(row) == {"present", "value"} and
+                type(row["present"]) is bool and
+                row["present"] == (row["value"] is not None),
+                "hash22 producer baseline presence/value differs")
+        if key == "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN":
+            require(type(row["value"]) is str and
+                    re.fullmatch(r"-?(?:0|[1-9][0-9]{0,9})", row["value"]) is not None and
+                    -(1 << 31) <= int(row["value"]) < (1 << 31),
+                    "hash22 producer baseline software threshold is not a bounded integer")
+        else:
+            allowed = (None, "n", "y") if key == QCE_HASH_VISIBILITY[0] else (None, "n", "m", "y")
+            require(row["value"] in allowed and
+                    (row["value"] is None or type(row["value"]) is str),
+                    "hash22 producer baseline symbol is not a finite config value")
+
+    config = raw["config"]
+    require(type(config) is bytes and 0 < len(config) < 1024 * 1024 and config.endswith(b"\n"),
+            "hash22 requires a complete bounded config")
+    values, disabled = {}, set()
+    for line in config.decode("ascii").splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
+        unset = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if match or unset:
+            key, value = match.groups() if match else (unset.group(1), "n")
+            require(key not in values, "duplicate hash22 kernel configuration symbol")
+            values[key] = value
+            if unset:
+                disabled.add(key)
+    require(all(values.get(key) == value and (value != "n" or key in disabled)
+                for key, value in QCE_HASH_CONFIG.items()),
+            "hash22 effective configuration differs")
+    require(all(key not in values for key in QCE_HASH_ABSENT),
+            "hash22 hidden cipher/AEAD/software-threshold symbols must be absent")
+
+    obsolete_key, *algorithm_keys = QCE_HASH_VISIBILITY
+    obsolete_before = baseline[obsolete_key]["value"]
+    visibility = {obsolete_key: "y" if obsolete_before is None else obsolete_before}
+    for key in algorithm_keys:
+        old = baseline[key]["value"]
+        visibility[key] = "n" if visibility[obsolete_key] == "y" and old is None else old
+    require(all((key not in values if value is None else
+                 values.get(key) == value and (value != "n" or key in disabled))
+                for key, value in visibility.items()),
+            "hash22 effective AF_ALG visibility differs from the producer baseline")
+
+    required_delta = {
+        "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": {"from": "y", "to": "n"},
+        "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": {"from": "n", "to": "y"},
+        "CONFIG_CRYPTO_USER_API_HASH": {"from": "n", "to": "y"},
+        "CONFIG_CRYPTO_DEV_QCE_SKCIPHER": {"from": "y", "to": None},
+        "CONFIG_CRYPTO_DEV_QCE_AEAD": {"from": "y", "to": None},
+        "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN": {
+            "from": baseline["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"]["value"], "to": None},
+    }
+    dynamic = {"CONFIG_CRYPTO_USER_API": "y", **visibility}
+    delta = record["config_delta"]
+    for key, after in dynamic.items():
+        old = baseline[key]["value"]
+        if old != after:
+            required_delta[key] = {"from": old, "to": after}
+        else:
+            require(key not in delta, "unchanged hash22 baseline symbol has a claimed delta")
+    require(all(json.dumps(delta.get(key), sort_keys=True) ==
+                json.dumps(value, sort_keys=True) for key, value in required_delta.items()),
+            "hash22 producer config delta differs from its baseline/effective values")
+
+    builtin = raw["modules.builtin"]
+    lines = builtin.decode("ascii").splitlines()
+    retained = {}
+    for name in QCE_HASH_BUILTINS:
+        matches = [line for line in lines if line in (name, "kernel/" + name)]
+        require(len(matches) == 1, "hash22 dependency is not exactly once built-in: " + name)
+        retained[name] = matches[0]
+    require(not any(line in ("drivers/crypto/qce/qcrypto.ko",
+                              "kernel/drivers/crypto/qce/qcrypto.ko") for line in lines),
+            "hash22 qcrypto must be the selected signed module, not built-in")
+    selected = [row for row in record["modules"] if row["filename"] == "qcrypto.ko"]
+    require(len(selected) == 1 and selected[0]["name"] == "qcrypto",
+            "hash22 selected qcrypto row differs")
+    qcrypto = {key: selected[0][key] for key in
+               ("filename", "name", "identity", "depends", "vermagic", "signature")}
+    wanted = {
+        "schema": "tb371fc-qce-hash-build-inputs-v1",
+        "module_profile": QCE_HASH_MODULE_PROFILE,
+        "requested_module_count": 22, "requested_modules": list(QCE_HASH_MODULES),
+        "configuration": {key: values.get(key) for key in
+                          sorted(set(QCE_HASH_CONFIG) | set(QCE_HASH_ABSENT))},
+        "builtin_entries": retained,
+        "modules_builtin": {"bytes": len(builtin), "sha256": sha(builtin)},
+        "source_driver_names": ["sha256-qce", "hmac-sha256-qce"],
+        "af_alg_visibility_configuration": visibility,
+        "runtime_self_tests_enabled": False, "self_tests_executed": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "physical_or_guest_qualification": False,
+        "derived_baseline": baseline, "qcrypto_module": qcrypto,
+    }
+    require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+            "hash22 producer build-input claim differs from retained payloads")
+
+    dependency_record = record.get("config_dependency_sources")
+    require(type(dependency_record) is dict and
+            type(dependency_record.get("fixed_sources")) is dict,
+            "hash22 producer config dependency identities are required")
+    sources = {}
+    for path, (size, digest) in QCE_HASH_DEPENDENCY_SOURCES.items():
+        row = dependency_record["fixed_sources"].get(path)
+        require(type(row) is dict and set(row) == {"bytes", "sha256", "mode"} and
+                type(row["bytes"]) is int and row["bytes"] == size and
+                row["sha256"] == digest and type(row["mode"]) is str and
+                re.fullmatch(r"[0-7]{4}", row["mode"]) is not None,
+                "hash22 producer config source identity differs: " + path)
+        sources[path] = row
+    return wanted, sources
+
+
+def inspect_qce_hash_bundle(args):
+    """Read one externally pinned hash22 bundle; never build or launch a guest."""
+    summary, raw = read_cpufreq_bundle(args.icc_kernel_bundle, args.icc_bundle_sha256,
+                                       qce_hash_inputs=True)
+    verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
+    print(json.dumps({
+        "schema": "tb371fc-qce-hash-bundle-input-check-v1",
+        "input_bytes_verified": True, "retained_input_bytes_verified": True,
+        "bundle": summary, "guest_started": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "self_tests_executed": False, "physical_or_guest_qualification": False,
+    }, indent=2, sort_keys=True))
 
 
 def verify_cpufreq_bundle_retained(directory, raw):
@@ -4883,6 +5153,12 @@ def main():
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--diagnostics", action="store_true", help="record initcall_debug and model MMIO errors")
     p.set_defaults(func=run_guest)
+    p = sub.add_parser("check-qce-hash-bundle",
+                       help="explicit hash22 public-input audit only; no module load, build or guest")
+    p.add_argument("--icc-kernel-bundle", type=Path, required=True)
+    p.add_argument("--icc-bundle-sha256", required=True,
+                   help="external same-run bundle.json SHA256; no default artifact pin")
+    p.set_defaults(func=inspect_qce_hash_bundle)
     p = sub.add_parser("validate-log")
     p.add_argument("serial", type=Path)
     p.set_defaults(func=lambda a: print(json.dumps(validate_log(a.serial.read_text()), indent=2)))

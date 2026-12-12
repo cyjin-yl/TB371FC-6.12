@@ -47,6 +47,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
