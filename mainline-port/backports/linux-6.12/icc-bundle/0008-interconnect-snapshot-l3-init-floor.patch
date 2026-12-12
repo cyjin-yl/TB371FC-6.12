@@ -31,7 +31,7 @@ diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
  
  static DEFINE_IDR(icc_idr);
  static LIST_HEAD(icc_providers);
-@@ -294,35 +298,213 @@
+@@ -294,35 +298,216 @@
  			node->avg_bw = max(node->avg_bw, node->init_avg);
  			node->peak_bw = max(node->peak_bw, node->init_peak);
  		}
@@ -88,7 +88,7 @@ diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
 +static int icc_l3_memory_open(struct inode *inode, struct file *file)
 +{
 +	struct icc_l3_memory_snapshot *snapshot;
-+	unsigned int bytes, records, failed;
++	unsigned int bytes, records, failed, global_synced_at_open;
 +	int header_bytes;
 +
 +	/* Allocation/reclaim must never run under icc_bw_lock. */
@@ -102,6 +102,7 @@ diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
 +	bytes = icc_l3_memory.bytes;
 +	records = icc_l3_memory.records;
 +	failed = icc_l3_memory.failed;
++	global_synced_at_open = (unsigned int)synced_state;
 +	if (bytes > ICC_L3_MEMORY_BYTES || records > ICC_L3_MEMORY_RECORDS) {
 +		mutex_unlock(&icc_bw_lock);
 +		kvfree(snapshot);
@@ -111,11 +112,13 @@ diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
 +	       icc_l3_memory.data, bytes);
 +	mutex_unlock(&icc_bw_lock);
 +
-+	/* Only this open's committed prefix is exposed; it is never cleared. */
++	/* Prefix and global flag were copied under the same lock; neither is reset.
++	 * The flag describes open time, not prefix capture or a CPU transition.
++	 */
 +	header_bytes = scnprintf(snapshot->data, ICC_L3_MEMORY_HEADER_BYTES,
-+		"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
-+		"committed_records=%u committed_bytes=%u capture_failed=%u\n",
-+		records, bytes, failed);
++		"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2 "
++		"records=%u bytes=%u capture_failed=%u synced_at_open=%u\n",
++		records, bytes, failed, global_synced_at_open);
 +	memmove(snapshot->data + header_bytes,
 +		snapshot->data + ICC_L3_MEMORY_HEADER_BYTES, bytes);
 +	snapshot->bytes = header_bytes + bytes;
@@ -245,7 +248,7 @@ diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
  out:
  	return ret;
  }
-@@ -1136,14 +1318,18 @@
+@@ -1136,14 +1321,18 @@
  	of_node_put(root);
  
  	icc_debugfs_dir = debugfs_create_dir("interconnect", NULL);

@@ -76,15 +76,15 @@ L3_MEMORY_OPERATION = {
     "input": {
         "path": "mainline-port/backports/linux-6.12/icc-bundle/"
                 "0008-interconnect-snapshot-l3-init-floor.patch",
-        "kind": "recipe", "bytes": 7754,
-        "sha256": "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973"},
+        "kind": "recipe", "bytes": 7937,
+        "sha256": "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707"},
     "header_map": {}, "exclude": [],
     "target_identity": {
         "target": "drivers/interconnect/core.c",
         "before": {"bytes": 27357, "sha256":
                    "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
-        "after": {"bytes": 33076, "sha256":
-                  "4aca44478647d36d4962f4cea99148fb7b3f7865cb31e85cc6a813472b3ff924"},
+        "after": {"bytes": 33256, "sha256":
+                  "48bb91d3761fe6aaf1f45bf05c9bd9e58167a608a37cd9c55faaf300b0f77735"},
         "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
                      "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
 }
