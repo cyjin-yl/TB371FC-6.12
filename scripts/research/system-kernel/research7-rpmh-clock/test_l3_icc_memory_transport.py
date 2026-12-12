@@ -20,6 +20,7 @@ from unittest import mock
 
 import l3_icc_memory_transport as transport
 import test_native_mdss_consumer as mdss_fixture
+from test_native_venus_consumer import strip_native_venus_source
 
 HERE = Path(__file__).resolve().parent
 INIT = HERE / "mm8013_ktz_consumer_init.c"
@@ -47,6 +48,7 @@ OPEN_RETRY_NEW_CALL = "\t/* Bounded OPEN retries only; one successful open is re
 
 def source_without_open_retry(text):
     """Undo only this exact opt-in helper and its one call for historical gates."""
+    text = strip_native_venus_source(text, retry_history=True)
     if text.count(OPEN_RETRY_START) != 1 or text.count(OPEN_RETRY_END) != 1:
         raise ValueError("snapshot OPEN retry boundary missing or duplicated")
     first, end = text.index(OPEN_RETRY_START), text.index(OPEN_RETRY_END)
@@ -76,6 +78,7 @@ def opaque_payload(size=900, records=4):
 
 
 def source_parts(text):
+    text = strip_native_venus_source(text)
     guard_start = text.index("#ifndef CONSUMER_L3_ICC_MEMORY_EXTRACT\n")
     guard_end = text.index("#if CONSUMER_NATIVE_MDSS && !CONSUMER_NATIVE_QCE_BWMON\n", guard_start)
     block_start = text.index(BLOCK_START)

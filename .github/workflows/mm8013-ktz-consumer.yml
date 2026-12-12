@@ -11,6 +11,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*venus*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*videocc*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
@@ -34,6 +35,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*venus*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*videocc*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
@@ -107,6 +109,10 @@ jobs:
             linux-6.12.114/include/dt-bindings \
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
+      - name: Check native Venus observation primitives with host fixtures
+        run: |
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_consumer.py -v
       - name: Check explicit L3 memory extraction with host and compile-only fixtures
         run: |
           set -euo pipefail

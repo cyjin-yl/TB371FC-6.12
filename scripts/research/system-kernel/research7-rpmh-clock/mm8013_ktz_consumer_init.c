@@ -59,6 +59,15 @@ typedef unsigned long usize;
 #ifndef CONSUMER_L3_ICC_MEMORY_EXTRACT
 #define CONSUMER_L3_ICC_MEMORY_EXTRACT 0
 #endif
+#ifndef CONSUMER_NATIVE_VENUS
+#define CONSUMER_NATIVE_VENUS 0
+#endif
+#if CONSUMER_NATIVE_VENUS != 0 && CONSUMER_NATIVE_VENUS != 1
+#error "Native Venus observation selection must be zero or one"
+#endif
+#if CONSUMER_NATIVE_VENUS && (!CONSUMER_CPUFREQ_REFERENCE || !CONSUMER_NATIVE_MDSS || !CONSUMER_L3_ICC_MEMORY_EXTRACT)
+#error "Native Venus observations require CPUFreq, MDSS and the existing read-only primitives"
+#endif
 #if CONSUMER_L3_ICC_MEMORY_EXTRACT != 0 && CONSUMER_L3_ICC_MEMORY_EXTRACT != 1
 #error "L3 memory extraction selection must be zero or one"
 #endif
@@ -2702,6 +2711,27 @@ _Static_assert(CONSUMER_NATIVE_MODULE_COUNT >= 2 &&
 	       CONSUMER_NATIVE_MODULE_COUNT + CONSUMER_USB_MODULE_COUNT <= 23,
 	       "bounded same-cohort native closure");
 struct native_module_definition { const char *name, *filename, *sha256; unsigned long dependencies; };
+
+#if CONSUMER_NATIVE_VENUS
+/* Same syscalls as the old MDSS loop; only the new opt-in shares this helper. */
+static void native_attempt_module(const struct native_module_definition *module,
+                                  unsigned long ready, long result[3])
+{
+    result[0] = result[1] = result[2] = -125;
+    if ((ready & module->dependencies) == module->dependencies) {
+        char path[ADC5_PATH_CAP];
+        if (!adc5_path(path, "/lib/modules", module->filename)) result[0] = -7;
+        else {
+            long fd = open_path(path, O_RDONLY | ADC5_ARM64_O_CLOEXEC);
+            result[0] = fd < 0 ? fd : 0;
+            if (fd >= 0) {
+                result[1] = S3(273, fd, "", 0);
+                result[2] = S1(57, fd);
+            }
+        }
+    }
+}
+#endif
 static const struct native_module_definition native_modules[] = {CONSUMER_NATIVE_MODULE_ROWS};
 _Static_assert(sizeof(native_modules) / sizeof(native_modules[0]) == CONSUMER_NATIVE_MODULE_COUNT,
 	       "native header count");
@@ -3050,6 +3080,9 @@ static void observe_native_mdss(void)
     for (unsigned i = 0; i < CONSUMER_MDSS_MODULE_COUNT; i++) {
         const struct native_module_definition *module = &mdss_modules[i];
         long *result = mdss_module_results[i];
+#if CONSUMER_NATIVE_VENUS
+        native_attempt_module(module, ready, result);
+#else
         result[0] = result[1] = result[2] = -125;
         if ((ready & module->dependencies) == module->dependencies) {
             char path[ADC5_PATH_CAP];
@@ -3063,6 +3096,7 @@ static void observe_native_mdss(void)
                 }
             }
         }
+#endif
         if (!result[0] && !result[1] && !result[2])
             ready |= 1UL << (CONSUMER_USB_MODULE_COUNT + CONSUMER_NATIVE_MODULE_COUNT + i);
         mdss_begin("module"); adc5_integer("index", i); adc5_field("name", module->name);
@@ -3670,6 +3704,202 @@ static void observe_l3_provider_census(void)
 #endif
 
 
+
+/*
+ * Unwired native Venus observation slice. Build/run still reject the
+ * input-only Venus profile. No bind/unbind, firmware, PM or state_synced writes.
+ * sysfs identity is not probe entry/return; the existing outer deadline applies.
+ */
+#if CONSUMER_NATIVE_VENUS
+#ifndef CONSUMER_VENUS_ROOT_ROWS
+#error "Native Venus requires the verified root and predecessor header"
+#endif
+_Static_assert(CONSUMER_VENUS_PREVIOUS_COUNT ==
+               CONSUMER_USB_MODULE_COUNT + CONSUMER_NATIVE_MODULE_COUNT + CONSUMER_MDSS_MODULE_COUNT &&
+               CONSUMER_VENUS_PREVIOUS_COUNT <= 28 &&
+               CONSUMER_VENUS_USB_COUNT == CONSUMER_USB_MODULE_COUNT &&
+               CONSUMER_VENUS_QBW_COUNT == CONSUMER_NATIVE_MODULE_COUNT &&
+               CONSUMER_VENUS_MDSS_COUNT == CONSUMER_MDSS_MODULE_COUNT,
+               "Venus predecessor segments must match the same compiled cohort");
+_Static_assert(CONSUMER_VENUS_ROOT_COUNT >= 1 && CONSUMER_VENUS_ROOT_COUNT <= 64,
+               "bounded Venus root closure");
+struct venus_root_definition {
+    struct native_module_definition module;
+    unsigned slot;
+    long previous_index;
+};
+static const struct native_module_definition venus_previous[] = {CONSUMER_VENUS_PREVIOUS_ROWS};
+static const struct venus_root_definition venus_roots[] = {CONSUMER_VENUS_ROOT_ROWS};
+_Static_assert(sizeof(venus_previous) / sizeof(venus_previous[0]) == CONSUMER_VENUS_PREVIOUS_COUNT &&
+               sizeof(venus_roots) / sizeof(venus_roots[0]) == CONSUMER_VENUS_ROOT_COUNT,
+               "Venus header counts");
+static unsigned venus_records, venus_bytes;
+static const char venus_of[] = "/sys/firmware/devicetree/base/soc@0/video-codec@aa00000";
+static const char venus_driver[] = "/sys/bus/platform/drivers/qcom-venus";
+static const char venus_module[] = "/sys/module/venus_core";
+static const char *venus_init_values[] = {"live\n", "coming\n", "going\n"};
+
+static void venus_begin(const char *kind)
+{
+    adc5_line_used = 0;
+    adc5_append("TB371FC_NATIVE_VENUS_V1 record="); adc5_append(kind);
+}
+
+static int venus_emit(void)
+{
+    adc5_append("\n");
+    if (venus_records >= 192U || adc5_line_used > 960U ||
+        adc5_line_used > 128U * 1024U - venus_bytes) return 0;
+    if (!protocol_record_write(adc5_line, adc5_line_used)) return 0;
+    venus_records++;
+    venus_bytes += adc5_line_used;
+    return 1;
+}
+
+/* Read the original result arrays; never manufacture success from EEXIST. */
+static int venus_previous_receipt(unsigned index, long result[3])
+{
+    const struct native_module_definition *expected = &venus_previous[index];
+    const char *name, *filename, *digest;
+    const long *actual;
+    unsigned long dependencies = expected->dependencies;
+    if (index < CONSUMER_USB_MODULE_COUNT) {
+        const struct usb_module_definition *module = &usb_modules[index];
+        name = module->name; filename = module->filename; digest = module->sha256;
+        actual = usb_module_results[index];
+    } else if (index < CONSUMER_USB_MODULE_COUNT + CONSUMER_NATIVE_MODULE_COUNT) {
+        unsigned local = index - CONSUMER_USB_MODULE_COUNT;
+        const struct native_module_definition *module = &native_modules[local];
+        name = module->name; filename = module->filename; digest = module->sha256;
+        dependencies = module->dependencies; actual = native_module_results[local];
+    } else {
+        unsigned local = index - CONSUMER_USB_MODULE_COUNT - CONSUMER_NATIVE_MODULE_COUNT;
+        const struct native_module_definition *module = &mdss_modules[local];
+        name = module->name; filename = module->filename; digest = module->sha256;
+        dependencies = module->dependencies; actual = mdss_module_results[local];
+    }
+    for (unsigned i = 0; i < 3; i++) result[i] = actual[i];
+    return equal(expected->name, name) && equal(expected->filename, filename) &&
+           equal(expected->sha256, digest) && expected->dependencies == dependencies;
+}
+
+static int venus_identity(const char *phase, const char *kind, long rc, const char *path)
+{
+    venus_begin("identity"); adc5_field("phase", phase); adc5_field("kind", kind);
+    adc5_signed("rc", rc); adc5_field("path", path);
+    return venus_emit();
+}
+
+/* Independent pre/post reads: not the final census's two link-scan phases. */
+static int venus_observe_identity(const char *phase)
+{
+    static const char root[] = "/sys/bus/platform/devices";
+    struct adc5_directory dir;
+    struct l3_census_scan scan;
+    struct l3_census_attr state;
+    char name[256], path[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+    char first[ADC5_PATH_CAP], current_of[ADC5_PATH_CAP], driver[ADC5_PATH_CAP], owner[ADC5_PATH_CAP];
+    long of_rc = -125, driver_rc = -125, owner_rc;
+    unsigned matches = 0, calls = 0;
+    l3_census_scan_init(&scan);
+    (void)adc5_copy(first, sizeof(first), "unavailable");
+    (void)adc5_copy(current_of, sizeof(current_of), "unavailable");
+    (void)adc5_copy(driver, sizeof(driver), "unavailable");
+    long rc = adc5_dir_open(&dir, root);
+    scan.open_rc = rc < 0 ? rc : 0;
+    if (rc >= 0) {
+        while (calls++ < 4096U && (rc = adc5_dir_next(&dir, name, sizeof(name))) > 0) {
+            scan.entries++;
+            int valid = l3_census_entry_name(name);
+            if (!valid) continue;
+            if (valid < 0) { scan.errors++; continue; }
+            long target = l3_census_target_path(root, name, path);
+            if (target != 1 || !adc5_prefix(path, "/sys/devices/")) { scan.errors++; continue; }
+            target = l3_census_target_path(path, "of_node", node);
+            if (target == -2) continue;
+            if (target != 1) { scan.errors++; continue; }
+            if (equal(node, venus_of)) {
+                matches++;
+                if (matches == 1) (void)adc5_copy(first, sizeof(first), path);
+            }
+        }
+        if (rc > 0) rc = -7; /* Bounded incomplete scan; never a unique-proof success. */
+        scan.read_rc = rc; scan.eof = rc == 0; scan.close_rc = S1(57, dir.fd);
+        if (matches == 1 && scan.eof && !scan.close_rc && !scan.errors) {
+            of_rc = l3_census_target_path(first, "of_node", current_of);
+            driver_rc = l3_census_target_path(first, "driver", driver);
+        }
+    }
+    owner_rc = l3_census_target_path(venus_driver, "module", owner);
+    l3_census_read_attr(venus_module, "initstate", venus_init_values, 3, &state);
+    venus_begin("observation"); adc5_field("phase", phase);
+    adc5_signed("open_rc", scan.open_rc); adc5_signed("read_rc", scan.read_rc);
+    adc5_signed("close_rc", scan.close_rc); adc5_integer("entries", scan.entries);
+    adc5_integer("errors", scan.errors); adc5_integer("matches", matches); adc5_integer("eof", scan.eof);
+    adc5_signed("init_rc", state.rc); adc5_signed("init_state", state.value);
+    return venus_emit() &&
+           venus_identity(phase, "device", matches ? 1 : -125, first) &&
+           venus_identity(phase, "of", of_rc, current_of) &&
+           venus_identity(phase, "driver", driver_rc, driver) &&
+           venus_identity(phase, "owner", owner_rc, owner);
+}
+
+static void observe_native_venus(void)
+{
+    unsigned long ready = 0;
+    venus_records = venus_bytes = 0;
+    venus_begin("begin"); adc5_field("manifest_sha256", CONSUMER_VENUS_MANIFEST_SHA);
+    adc5_field("plan_sha256", CONSUMER_VENUS_PLAN_SHA);
+    adc5_integer("previous_count", CONSUMER_VENUS_PREVIOUS_COUNT);
+    adc5_integer("root_count", CONSUMER_VENUS_ROOT_COUNT);
+    if (!venus_emit()) return;
+    for (unsigned i = 0; i < CONSUMER_VENUS_PREVIOUS_COUNT; i++) {
+        long result[3];
+        int matched = venus_previous_receipt(i, result);
+        const struct native_module_definition *module = &venus_previous[i];
+        if (matched && !result[0] && !result[1] && !result[2] &&
+            (ready & module->dependencies) == module->dependencies) ready |= 1UL << i;
+        venus_begin("previous"); adc5_integer("index", i); adc5_integer("same_definition", matched);
+        adc5_signed("open_rc", result[0]); adc5_signed("load_rc", result[1]); adc5_signed("close_rc", result[2]);
+        if (!venus_emit()) return;
+    }
+    if (!venus_observe_identity("before")) return;
+    for (unsigned i = 0; i < CONSUMER_VENUS_ROOT_COUNT; i++) {
+        const struct venus_root_definition *def = &venus_roots[i];
+        const struct native_module_definition *module = &def->module;
+        long result[3] = {-125, -125, -125};
+        int eligible = (ready & module->dependencies) == module->dependencies;
+        if (def->slot >= 64 || def->previous_index >= CONSUMER_VENUS_PREVIOUS_COUNT ||
+            def->previous_index < -1) return;
+        const char *action = def->previous_index >= 0 ? "reuse" : eligible ? "load" : "skip";
+        venus_begin("module_begin"); adc5_integer("index", i); adc5_field("action", action);
+        adc5_integer("slot", def->slot); adc5_signed("previous_index", def->previous_index);
+        if (!venus_emit()) return; /* No syscall when its begin record could not be retained. */
+        if (def->previous_index >= 0) {
+            const struct native_module_definition *previous = &venus_previous[def->previous_index];
+            if (!equal(module->name, previous->name) || !equal(module->filename, previous->filename) ||
+                !equal(module->sha256, previous->sha256) || module->dependencies != previous->dependencies ||
+                def->slot != (unsigned)def->previous_index) return;
+            (void)venus_previous_receipt((unsigned)def->previous_index, result);
+        } else {
+            native_attempt_module(module, ready, result);
+            if (!result[0] && !result[1] && !result[2]) ready |= 1UL << def->slot;
+        }
+        venus_begin("module_end"); adc5_integer("index", i);
+        adc5_signed("open_rc", result[0]); adc5_signed("load_rc", result[1]); adc5_signed("close_rc", result[2]);
+        if (!venus_emit()) return;
+    }
+    if (!venus_observe_identity("after")) return;
+    venus_begin("end"); adc5_integer("ready_mask", ready);
+    adc5_integer("required_mask", CONSUMER_VENUS_REQUIRED_MASK);
+    adc5_integer("probe_result_available", 0); adc5_integer("probe_errno_available", 0);
+    adc5_integer("native_probe_qualified", 0); adc5_integer("firmware_loading_qualified", 0);
+    adc5_integer("pas9_qualified", 0); adc5_integer("hfi_initialization_qualified", 0);
+    adc5_integer("physical_or_guest_qualification", 0);
+    (void)venus_emit();
+}
+#endif
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -3716,6 +3946,9 @@ __attribute__((noreturn)) void _start(void)
 #endif
 #if CONSUMER_NATIVE_MDSS
 	observe_native_mdss();
+#endif
+#if CONSUMER_NATIVE_VENUS
+	observe_native_venus();
 #endif
 #if CONSUMER_PDC_LEGACY
 	observe_pdc_legacy();
