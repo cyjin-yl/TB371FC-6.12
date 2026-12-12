@@ -2816,8 +2816,10 @@ def check_native_qbw_kernel(raw):
 
 
 def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_mdss=False,
-                              l3_icc_diagnostic_inputs=False):
+                              l3_icc_diagnostic_inputs=False, native_qfprom_word_reference=None):
     require(type(native_mdss) is bool, "native MDSS payload selector must be boolean")
+    bind_native_qfprom_word(native_qfprom_word_reference, CPUFREQ_PROFILE, build_record,
+                            native_mdss=native_mdss)
     require(type(l3_icc_diagnostic_inputs) is bool and (not l3_icc_diagnostic_inputs or native_mdss),
             "L3 ICC diagnostic runtime inputs require native MDSS")
     diagnostic_options = {"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}
@@ -3107,6 +3109,86 @@ def bind_native_mdss(enabled, profile, build_record, *, native_qce_bwmon):
                 json.dumps(build_record.get(keys[0]), sort_keys=True) == json.dumps(expected, sort_keys=True),
                 "native MDSS build/run configuration differs")
     return expected
+
+
+NATIVE_QFPROM_WORD_SOURCES = {
+    "hw/misc/qcom-sm8250-qfprom-gpu.c": {
+        "bytes": 14206, "sha256": "b8f73818274494fb5cd095494cbcc62ec69019fdfb5480f8d5565b7415985bfc"},
+    "include/hw/misc/qcom-sm8250-qfprom-gpu.h": {
+        "bytes": 667, "sha256": "e504ecec5d8bfec64baa2985e68a7e65947f6547795a6e22376b053906767620"},
+    "tb371fc/docs/qfprom-gpu-physical-observation-20261129.json": {
+        "bytes": 2049, "sha256": "fd6a36c4777cfd04da04ac01c279134854b20a2ddc9d5921690a3dad2054648a"},
+    "tb371fc/docs/qfprom-gpu-mainline-word-reference-policy.json": {
+        "bytes": 2989, "sha256": "7aede0d7ee51979955c975313d8ab6c677b9a81cd727b4e0a006ecd06cd97367"},
+}
+
+
+def native_qfprom_word_configuration(value, profile, *, native_mdss):
+    require(type(native_mdss) is bool, "native QFPROM word MDSS selector must be boolean")
+    if value is None:
+        return None
+    require(profile == CPUFREQ_PROFILE and native_mdss and
+            type(value) is str and value == "0x40000000",
+            "native QFPROM word reference requires native MDSS and exact literal 0x40000000")
+    return {
+        "schema": "tb371fc-native-qfprom-word-reference-v1",
+        "selection_kind": "explicit-synthetic-reference-word",
+        "word_literal": value,
+        "model_parameters": {"qfprom-gpu-enabled": "on", "qfprom-gpu-speed-bin-word": value},
+        "known_field_mask": "0xe0000000", "known_field_value": "0x40000000",
+        "unknown_physical_mask": "0x1fffffff", "synthetic_zero_mask": "0x1fffffff",
+        "decoded_named_cell_value": 2, "automatic_word_generation_or_padding": False,
+        "source_commit": "4409e9e210450043bd01065cbf1c2e7ce7e553c3",
+        "source_identities": {name: dict(ident) for name, ident in NATIVE_QFPROM_WORD_SOURCES.items()},
+        "source_identity_scope": "fixed declarations; runtime must read and retain these four sources",
+        "historical_policy_status": "draft_for_review_not_a_native_run_selection",
+        "historical_policy_native_value_selected": False,
+        "legacy_byte_or_slope_selected": False,
+        "physical_word_observed": False, "calibration_observed": False,
+        "native_gpu_qualified": False, "physical_hardware_tested": False,
+        "word_mode_migration_or_snapshots_supported": False,
+        "actual_pre_word_compatibility_qualified": False,
+    }
+
+
+def bind_native_qfprom_word(value, profile, build_record, *, native_mdss):
+    expected = native_qfprom_word_configuration(value, profile, native_mdss=native_mdss)
+    key = "native_qfprom_word_reference"
+    runtime_keys = ("native_qfprom_word_reference_sources", "native_qfprom_word_reference_retention")
+    if expected is None:
+        require(not any(name in build_record for name in (key, *runtime_keys)),
+                "QFPROM word-enabled inputs require the matching explicit runtime literal")
+    else:
+        require(key in build_record and not any(name in build_record for name in runtime_keys) and
+                json.dumps(build_record[key], sort_keys=True) == json.dumps(expected, sort_keys=True),
+                "native QFPROM word build/run selection differs")
+    return expected
+
+
+def native_qfprom_word_capture(qemu_source):
+    return {name: native_qbw_snapshot(qemu_source / name, expected)
+            for name, expected in NATIVE_QFPROM_WORD_SOURCES.items()}
+
+
+def verify_native_qfprom_word_capture(qemu_source, capture):
+    require(type(capture) is dict and set(capture) == set(NATIVE_QFPROM_WORD_SOURCES),
+            "native QFPROM word source capture is incomplete")
+    for name, expected in NATIVE_QFPROM_WORD_SOURCES.items():
+        item = capture[name]
+        require(type(item) is dict and item.get("identity") == expected and
+                native_qbw_snapshot(qemu_source / name, expected) == item,
+                "native QFPROM word source inode or content changed")
+
+
+def retain_native_qfprom_word(record, qemu_source, capture):
+    result = {"verified": False, "source_count": len(capture) if type(capture) is dict else 0}
+    try:
+        verify_native_qfprom_word_capture(qemu_source, capture)
+        result["verified"] = True
+    except (OSError, ValueError) as exc:
+        result["error"] = str(exc)[:240]
+    record["native_qfprom_word_reference_retention"] = result
+    return result["verified"]
 
 
 def native_mdss_plan(record, usb_plan, native_plan, *, l3_icc_diagnostic_inputs=False):
@@ -3574,6 +3656,10 @@ def build_cpufreq(args):
         sid=getattr(args, "native_qce_smmu_sid", None), native_mdss=mdss)
     native = native_config is not None
     mdss_config = native_mdss_configuration(mdss, CPUFREQ_PROFILE, native_qce_bwmon=native)
+    qfprom_value = getattr(args, "native_qfprom_word_reference", None)
+    qfprom_config = native_qfprom_word_configuration(qfprom_value, CPUFREQ_PROFILE,
+                                                   native_mdss=mdss_config is not None)
+    qfprom_options = {"native_qfprom_word_reference": qfprom_value} if qfprom_config is not None else {}
     usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE,
                                               native_qce_bwmon=native, native_mdss=mdss)
     usb_input_config = usb_model_input_configuration(
@@ -3611,6 +3697,8 @@ def build_cpufreq(args):
         record["native_mdss_configuration"] = mdss_config
         record["native_mdss_plan"] = bundle["native_mdss_plan"]
         record["native_mdss_kernel"] = check_native_mdss_kernel(payload)
+    if qfprom_config is not None:
+        record["native_qfprom_word_reference"] = qfprom_config
     if ufs_config is not None:
         record["ufs_reference_configuration"] = ufs_config
         record["ufs_kernel_config"] = check_ufs_kernel_config(payload["config"])
@@ -3731,16 +3819,20 @@ def build_cpufreq(args):
             require(native_qbw_sources() == record["native_qce_bwmon_sources"],
                     "native sources changed during compilation")
             check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss,
-                                      **diagnostic_options)
+                                      **diagnostic_options, **qfprom_options)
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps({"build_completed": True, "profile": CPUFREQ_PROFILE,
-                      "output": str(out), "guest_started": False}))
+                      "output": str(out), "guest_started": False,
+                      **({"native_qfprom_word_reference": qfprom_config} if qfprom_config is not None else {})}))
 
 
 def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False,
-                                   native_qce_bwmon=False, native_mdss=False, l3_icc_diagnostic_inputs=False):
+                                   native_qce_bwmon=False, native_mdss=False, l3_icc_diagnostic_inputs=False,
+                                   native_qfprom_word_reference=None):
+    qfprom_config = bind_native_qfprom_word(native_qfprom_word_reference, CPUFREQ_PROFILE, build_record,
+                                          native_mdss=native_mdss)
     require(type(l3_icc_diagnostic_inputs) is bool and (not l3_icc_diagnostic_inputs or native_mdss is True),
             "L3 ICC diagnostic runtime inputs require native MDSS")
     require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
@@ -3749,7 +3841,9 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
         require(usb_reference is True, "native runtime requires USB")
         return check_native_qbw_payloads(
             artifacts, build_record, expected_sha, native_mdss=native_mdss,
-            **({"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}))
+            **({"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}),
+            **({"native_qfprom_word_reference": native_qfprom_word_reference}
+               if qfprom_config is not None else {}))
     options = {"usb_reference": True} if usb_reference else {}
     bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **options)
     cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
@@ -3773,6 +3867,9 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    native_qfprom_word_configuration(getattr(args, "native_qfprom_word_reference", None),
+        CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
+        native_mdss=getattr(args, "native_mdss", False))
     l3_diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
     require(type(l3_diagnostic) is bool and (not l3_diagnostic or
             (getattr(args, "cpufreq_reference", False) is True and getattr(args, "native_mdss", False) is True)),
@@ -6242,13 +6339,16 @@ def verify_snapshots(snapshots):
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
             tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None,
-            native_qce_bwmon=False, native_qce_smmu_sid=None, native_mdss=False):
+            native_qce_bwmon=False, native_qce_smmu_sid=None, native_mdss=False,
+            native_qfprom_word_reference=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
     native = native_qbw_configuration(native_qce_bwmon, profile, usb=usb_reference,
                                        ufs=ufs_disk is not None, model_inputs=usb_model_input is not None,
                                        sid=native_qce_smmu_sid, native_mdss=native_mdss)
     mdss = native_mdss_configuration(native_mdss, profile, native_qce_bwmon=native is not None)
+    qfprom = native_qfprom_word_configuration(native_qfprom_word_reference, profile,
+                                             native_mdss=mdss is not None)
     usb_reference_configuration(usb_reference, profile, native_qce_bwmon=native is not None,
                                 native_mdss=native_mdss)
     usb_model_input_configuration(usb_model_input is not None, profile,
@@ -6268,6 +6368,8 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
     if native is not None:
         machine += (",qce-native-hash-reference=on,qce-sha256-reference-sid=" +
                     str(native["qce_smmu_sid"]) + ",bwmon-control-plane=on")
+    if qfprom is not None:
+        machine += ",qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-word=" + qfprom["word_literal"]
     append = ("console=ttyMSM0,115200 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init loglevel=7 "
               "initcall_blacklist=qcom_llcc_driver_init,tsens_driver_init,disp_cc_sm8250_driver_init,"
               "gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,"
@@ -6372,6 +6474,8 @@ def run_guest(args):
     native_sources_verified = False
     mdss_config = mdss_plan = mdss_whole = mdss_capture = None
     mdss_sources_verified = False
+    qfprom_config = qfprom_capture = qfprom_source = None
+    qfprom_retention_failed = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -6403,6 +6507,12 @@ def run_guest(args):
             native_qce_bwmon=native_config is not None)
         if mdss_config is not None:
             record["native_mdss_configuration"] = mdss_config
+        qfprom_value = getattr(args, "native_qfprom_word_reference", None)
+        qfprom_config = bind_native_qfprom_word(qfprom_value, profile, build_record,
+                                               native_mdss=mdss_config is not None)
+        qfprom_options = {"native_qfprom_word_reference": qfprom_value} if qfprom_config is not None else {}
+        if qfprom_config is not None:
+            record["native_qfprom_word_reference"] = qfprom_config
         l3_diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
         require(type(l3_diagnostic) is bool and (not l3_diagnostic or
                 (profile == CPUFREQ_PROFILE and mdss_config is not None)),
@@ -6441,7 +6551,7 @@ def run_guest(args):
         if profile == CPUFREQ_PROFILE:
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
                 artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options,
-                **diagnostic_options)
+                **diagnostic_options, **qfprom_options)
             record["icc_kernel_bundle"] = bundle
             if native_config is not None:
                 native_plan = bundle["native_qce_bwmon_plan"]
@@ -6513,6 +6623,11 @@ def run_guest(args):
                 "hw/display/qcom-sm8250-dp-host.c", "hw/display/qcom-sm8250-dp-host-core.c",
                 "include/hw/display/qcom-sm8250-dp-host.h",
                 "include/hw/display/qcom-sm8250-dp-host-core.h")}
+        if qfprom_config is not None:
+            qfprom_source = qemu_source
+            qfprom_capture = native_qfprom_word_capture(qfprom_source)
+            record["native_qfprom_word_reference_sources"] = {
+                name: item["identity"] for name, item in qfprom_capture.items()}
         if profile in TSENS_PROFILES:
             require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
                     "retained DT configuration differs from the TSENS build contract")
@@ -6542,6 +6657,7 @@ def run_guest(args):
                                  **usb_options,
                                  **({"native_qce_smmu_sid": native_config["qce_smmu_sid"]}
                                     if native_config is not None else {}),
+                                 **qfprom_options,
                                  **({"usb_model_input": usb_input["path"]} if usb_input is not None else {}))
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
@@ -6575,6 +6691,8 @@ def run_guest(args):
                 record["adc5_event_sources"] = {name: identity(qemu_source / name) for name in (
                     "hw/misc/qcom-spmi-adc5.c", "hw/misc/qcom-spmi-pmic-arb.c",
                     "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events")}
+        if qfprom_config is not None:
+            verify_native_qfprom_word_capture(qfprom_source, qfprom_capture)
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
@@ -6642,6 +6760,9 @@ def run_guest(args):
                                native_probe, artifacts / "icc-bundle", cpufreq_bundle_raw,
                                native_capture, mdss_capture)
             require(record["mdss_native"]["passed"], "native MDSS observations did not pass")
+        if qfprom_config is not None:
+            require(retain_native_qfprom_word(record, qfprom_source, qfprom_capture),
+                    "native QFPROM word source retention failed")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -6703,6 +6824,11 @@ def run_guest(args):
                                mdss_plan, mdss_whole, usb_plan, native_plan,
                                getattr(args, "icc_bundle_sha256", None), native_probe,
                                artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture, mdss_capture)
+        if qfprom_config is not None:
+            if not retain_native_qfprom_word(record, qfprom_source, qfprom_capture):
+                qfprom_retention_failed = record["guest_checks_completed"]
+                record["guest_checks_completed"] = False
+                record.setdefault("error", "native QFPROM word source retention failed")
         if usb_input is not None:
             os.close(usb_input["fd"])
         for item in snapshots.values():
@@ -6710,6 +6836,8 @@ def run_guest(args):
         if executable is not None:
             os.close(executable["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
+    if qfprom_retention_failed:
+        raise ValueError(record["error"])
     print(json.dumps(record, indent=2))
 
 
@@ -6742,6 +6870,8 @@ def main():
                    help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
     p.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                    help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
+    p.add_argument("--native-qfprom-word-reference",
+                   help="explicit native-MDSS synthetic word 0x40000000; no physical fuse, calibration or GPU qualification")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
                    help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
@@ -6773,6 +6903,8 @@ def main():
                    help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
     p.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                    help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
+    p.add_argument("--native-qfprom-word-reference",
+                   help="explicit native-MDSS synthetic word 0x40000000; no physical fuse, calibration or GPU qualification")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
                    help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
