@@ -2634,6 +2634,8 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
             continue
         require(len(selected) < 128 and line.count(NATIVE_QBW_MARKER) == 1,
                 "duplicate or excessive native records")
+        if line.endswith("\r"):
+            line = line[:-1]
         prefix, payload = line.split(NATIVE_QBW_MARKER)
         require(prefix == "" or re.fullmatch(r"\[\s*[0-9]+\.[0-9]{6}\]\s*", prefix) is not None,
                 "native marker prefix differs")

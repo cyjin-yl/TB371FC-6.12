@@ -254,6 +254,37 @@ class NativeQceBwmonTests(unittest.TestCase):
         self.assertFalse(result["dma_trace_observed"])
         self.assertFalse(result["bwmon_governor_loop_qualified"])
 
+    def test_crlf_native_serial_preserves_raw_identity_and_rejects_other_controls(self):
+        expected = self.parse()
+        raw = self.raw.replace(b"\n", b"\r\n")
+        result = self.parse(raw)
+        for key in ("record_count", "modules", "providers", "window", "parent",
+                    "qce_checks_passed", "bwmon_checks_passed"):
+            self.assertEqual(result[key], expected[key])
+        self.assertTrue(result["qce_checks_passed"])
+        self.assertTrue(result["bwmon_checks_passed"])
+        self.assertTrue(result["probe"]["verification_completed"])
+        self.assertEqual(result["probe"]["records"], expected["probe"]["records"])
+        self.assertEqual(result["probe"]["serial"],
+                         {"bytes": len(raw), "sha256": consumer.sha(raw),
+                          "line_count": raw.count(b"\n")})
+        self.assertNotEqual(result["probe"]["serial"], expected["probe"]["serial"])
+        row = (consumer.NATIVE_QBW_MARKER.encode() +
+               b"record=window started_ns=100 completed_ns=200 attempts=1")
+        source = row + b"\r\n"
+        self.assertEqual(raw.count(source), 1)
+        cases = [
+            ("embedded-cr", row.replace(b"started_ns=", b"started_\rns=") + b"\r\n"),
+            ("double-cr", row + b"\r\r\n"),
+        ]
+        cases.extend(
+            (f"control-{value:02x}", row.replace(
+                b"started_ns=", b"started_" + bytes((value,)) + b"ns=") + b"\r\n")
+            for value in (0, 9, 11, 12, 27, 31, 127))
+        for label, changed in cases:
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "malformed native record"):
+                self.parse(raw.replace(source, changed, 1))
+
     def test_outer_wait_failure_does_not_fabricate_qce_success_or_suppress_bwmon(self):
         changed = self.raw.replace(
             b"record=process pid=41 wait_rc=41 status=0 exited=1 exit_code=0 signal=0 attempts=1",
