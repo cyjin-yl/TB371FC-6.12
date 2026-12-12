@@ -47,6 +47,8 @@ SOURCE_FILES = (
     "0006-backlight-tb371fc-align-software-default.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0007-interconnect-observe-l3-init-floor.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0008-interconnect-snapshot-l3-init-floor.patch",
 )
 L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
 L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
@@ -67,6 +69,38 @@ L3_DIAGNOSTIC_OPERATION = {
                   "fd7f0bf46a2a8bf9e3a9f84e85a16b505a2aa54564acb2be1a35cc409684b9aa"},
         "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
                      "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
+}
+L3_MEMORY_PROFILE = "icc-l3-floor-memory-snapshot-v1"
+L3_MEMORY_OPERATION = {
+    "sequence": 44, "op": "patch",
+    "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/"
+                "0008-interconnect-snapshot-l3-init-floor.patch",
+        "kind": "recipe", "bytes": 7754,
+        "sha256": "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973"},
+    "header_map": {}, "exclude": [],
+    "target_identity": {
+        "target": "drivers/interconnect/core.c",
+        "before": {"bytes": 27357, "sha256":
+                   "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
+        "after": {"bytes": 33076, "sha256":
+                  "4aca44478647d36d4962f4cea99148fb7b3f7865cb31e85cc6a813472b3ff924"},
+        "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                     "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
+}
+L3_MEMORY_CONFIG = {
+    "CONFIG_DEBUG_FS": "y",
+    "CONFIG_DEBUG_FS_ALLOW_ALL": "y",
+    "CONFIG_DEBUG_FS_DISALLOW_MOUNT": "n",
+    "CONFIG_DEBUG_FS_ALLOW_NONE": "n",
+}
+L3_MEMORY_SOURCES = {
+    "lib/Kconfig.debug": {
+        "bytes": 102474,
+        "sha256": "34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942"},
+    "fs/debugfs/inode.c": {
+        "bytes": 28962,
+        "sha256": "f1bd82eac1ef786cfb153db4a41b9cd16a7eaa949a42bd25dfdbf4f7528a255e"},
 }
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
@@ -466,30 +500,82 @@ def load_recipe(path=RECIPE):
     return value
 
 
-def l3_diagnostic_recipe(recipe):
-    """Append only the fixed observation patch; the base recipe stays at 43."""
+def l3_diagnostic_recipe(recipe, *, memory_snapshot=False):
+    """Select one fixed transport patch; the unchanged base stays at 43."""
+    require(type(memory_snapshot) is bool, "L3 memory selection must be boolean")
     require("diagnostic_profile" not in recipe, "L3 diagnostic already selected")
     operations = recipe.get("operations")
     require(isinstance(operations, list) and len(operations) == 43 and
             digest(json_bytes(operations)) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256,
             "L3 diagnostic requires the unchanged 43 source operations")
     selected = json.loads(json.dumps(recipe))
-    selected["operations"].append(json.loads(json.dumps(L3_DIAGNOSTIC_OPERATION)))
-    selected["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
+    operation = L3_MEMORY_OPERATION if memory_snapshot else L3_DIAGNOSTIC_OPERATION
+    selected["operations"].append(json.loads(json.dumps(operation)))
+    selected["diagnostic_profile"] = (L3_MEMORY_PROFILE if memory_snapshot
+                                      else L3_DIAGNOSTIC_PROFILE)
     return selected
 
 
 def l3_diagnostic_selected(recipe):
-    """Recognize one explicit 44-operation contract, never an arbitrary count."""
+    """Recognize either fixed transport contract, never an arbitrary count."""
     if "diagnostic_profile" not in recipe:
         return False
     operations = recipe.get("operations")
-    require(recipe["diagnostic_profile"] == L3_DIAGNOSTIC_PROFILE and
-            isinstance(operations, list) and len(operations) == 44 and
+    profile = recipe["diagnostic_profile"]
+    require(type(profile) is str and profile in (L3_DIAGNOSTIC_PROFILE, L3_MEMORY_PROFILE),
+            "unknown L3 diagnostic transport")
+    operation = L3_MEMORY_OPERATION if profile == L3_MEMORY_PROFILE else L3_DIAGNOSTIC_OPERATION
+    require(isinstance(operations, list) and len(operations) == 44 and
             digest(json_bytes(operations[:43])) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 and
-            operations[43] == L3_DIAGNOSTIC_OPERATION,
+            operations[43] == operation,
             "wrong L3 diagnostic source contract")
     return True
+
+
+def l3_memory_snapshot_inputs(config, source, *, phase):
+    """Qualify actual config/source inputs, never future cmdline or mount state."""
+    require(phase in ("baseline", "effective"), "unknown L3 memory config phase")
+    values = parse_config(config)
+    for name, expected in L3_MEMORY_CONFIG.items():
+        require(name in values and values[name] == expected,
+                "L3 memory requires explicit unchanged debugfs capability: " + name)
+    sources = {}
+    for name, expected in L3_MEMORY_SOURCES.items():
+        path = Path(source) / safe_relative(name)
+        data = regular_bytes(path)
+        check_bytes(data, expected, "L3 memory debugfs source " + name)
+        sources[name] = identity(path)
+        require(sources[name]["bytes"] == len(data) and
+                sources[name]["sha256"] == digest(data),
+                "L3 memory debugfs source changed while reading")
+    return {
+        "schema": "tb371fc-l3-memory-snapshot-inputs-v1",
+        "diagnostic_profile": L3_MEMORY_PROFILE,
+        "transport": "debugfs-readonly-per-open-committed-prefix",
+        "configuration_phase": phase,
+        "config": {"bytes": len(config), "sha256": digest(config)},
+        "configuration": {name: {"present": True, "value": values[name]}
+                          for name in L3_MEMORY_CONFIG},
+        "requested_config_change": False,
+        "source_identities": sources,
+        "relative_debugfs_path": "interconnect/tb371fc_l3_memory_snapshot",
+        "file_mode": "0400",
+        "limits": {"callback_pairs": 128, "records": 257, "request_scan": 64,
+                   "payload_bytes": 72 * 1024, "record_buffer_bytes": 512,
+                   "max_record_payload_bytes": 511, "snapshot_header_bytes": 256},
+        "snapshot_semantics": "fixed committed prefix per open; no reset or replay timestamp",
+        "consumer_checks_pending": [
+            "actual command line permits debugfs API and filesystem registration",
+            "debugfs mount and selected regular read endpoint are available",
+            "snapshot header, bounds, capture failure and retained input identity",
+        ],
+        "runtime_cmdline_checked": False,
+        "debugfs_mount_checked": False,
+        "snapshot_capture_observed": False,
+        "consumer_extraction_qualified": False,
+        "synchronous_console_cause_proven": False,
+        "physical_or_guest_qualification": False,
+    }
 
 
 def input_bytes(item, recipe):
@@ -968,7 +1054,7 @@ def prepare(recipe, archive, root, full, commands):
               "producer": source_identity(), "archive": identity(archive),
               "operations": [], "source_commit": recipe["source_commit"]}
     if l3_diagnostic_selected(recipe):
-        record["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
+        record["diagnostic_profile"] = recipe["diagnostic_profile"]
     path = root / "prepared-source.json"
     try:
         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
@@ -977,6 +1063,8 @@ def prepare(recipe, archive, root, full, commands):
         for item in recipe["provenance_contracts"]:
             input_bytes(item, recipe)
         inputs, names = [], {"Makefile"}
+        if recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE:
+            names.update(L3_MEMORY_SOURCES)
         for op in recipe["operations"]:
             data = input_bytes(op["input"], recipe)
             if op["op"] == "patch":
@@ -1056,6 +1144,9 @@ def prepare(recipe, archive, root, full, commands):
         check_bytes(config, recipe["baseline"]["ikconfig"], "baseline IKCONFIG")
         (root / "baseline.config").write_bytes(config)
         record["baseline_config"] = identity(root / "baseline.config")
+        if recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE:
+            record["l3_memory_snapshot"] = l3_memory_snapshot_inputs(
+                config, source, phase="baseline")
         record["target_inventory"] = inventory(source, names)
         record["target_inventory_sha256"] = digest(json_bytes(record["target_inventory"]))
         if full:
@@ -1371,12 +1462,14 @@ def source_check(recipe, archive, output):
     print(json.dumps({"qualified_source": True, "mode": record["mode"],
                       "receipt": str(output / "prepared/prepared-source.json"),
                       "target_inventory_sha256": record["target_inventory_sha256"],
-                      **({"diagnostic_profile": L3_DIAGNOSTIC_PROFILE}
+                      **({"diagnostic_profile": record["diagnostic_profile"]}
                          if "diagnostic_profile" in record else {})}))
 
 
-def qualified_preflight(path, producer, *, l3_diagnostic=False):
-    require(type(l3_diagnostic) is bool, "L3 diagnostic selection must be boolean")
+def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False):
+    require(type(l3_diagnostic) is bool and type(l3_memory_snapshot) is bool and
+            not (l3_diagnostic and l3_memory_snapshot),
+            "L3 transport selection must be boolean and mutually exclusive")
     data = regular_bytes(path, 16 * 1024 * 1024)
     value = json.loads(data)
     require(isinstance(value, dict)
@@ -1386,13 +1479,14 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    if l3_diagnostic:
-        require(value.get("diagnostic_profile") == L3_DIAGNOSTIC_PROFILE and
+    if l3_diagnostic or l3_memory_snapshot:
+        profile = L3_MEMORY_PROFILE if l3_memory_snapshot else L3_DIAGNOSTIC_PROFILE
+        require(value.get("diagnostic_profile") == profile and
                 len(value["operations"]) == 44 and
                 [row.get("sequence") for row in value["operations"]] == list(range(1, 45)) and
                 all(row.get("completed") is True for row in value["operations"]),
                 "incomplete or unselected L3 diagnostic source-only operations")
-        operation = L3_DIAGNOSTIC_OPERATION
+        operation = L3_MEMORY_OPERATION if l3_memory_snapshot else L3_DIAGNOSTIC_OPERATION
         target = operation["target_identity"]
         after = upstream_coverage_identity(path.parent / "linux-6.12.114", target, "after")
         expected = {
@@ -1412,6 +1506,17 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False):
         require(len(value["operations"]) == 43
                 and all(row.get("completed") is True for row in value["operations"]),
                 "incomplete source-only operations")
+    if l3_memory_snapshot:
+        config_path = path.parent / "baseline.config"
+        config = regular_bytes(config_path)
+        require(identity(config_path) == value.get("baseline_config"),
+                "L3 memory preflight baseline config changed")
+        require(json_bytes(value.get("l3_memory_snapshot")) == json_bytes(l3_memory_snapshot_inputs(
+                    config, path.parent / "linux-6.12.114", phase="baseline")),
+                "L3 memory preflight input facts differ")
+    else:
+        require("l3_memory_snapshot" not in value,
+                "unselected L3 memory input facts")
     require(digest(json_bytes(value["target_inventory"])) ==
             value["target_inventory_sha256"], "preflight inventory identity")
     source = path.parent / "linux-6.12.114"
@@ -1424,14 +1529,17 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
           module_profile=None):
     names = module_filenames(recipe, module_profile)
     l3_diagnostic = l3_diagnostic_selected(recipe)
+    l3_memory_snapshot = recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE
     configuration_recipe = (bwmon_recipe(recipe) if module_profile in
                             (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else
                             qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
-    prior, prior_identity = (qualified_preflight(preflight_path, producer, l3_diagnostic=True)
-                             if l3_diagnostic else qualified_preflight(preflight_path, producer))
+    prior, prior_identity = (
+        qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
+        if l3_memory_snapshot else qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+        if l3_diagnostic else qualified_preflight(preflight_path, producer))
     output.mkdir()
     commands = Commands(output / "diagnostics", clean_environment(recipe))
     record = {"schema": "tb371fc-icc-kernel-bundle-v1",
@@ -1443,7 +1551,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
     if module_profile is not None:
         record["module_profile"] = module_profile
     if l3_diagnostic:
-        record["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
+        record["diagnostic_profile"] = recipe["diagnostic_profile"]
     out = output / "out"
     private_key = out / "certs/signing_key.pem"
     pending = output / "public.pending"
@@ -1500,6 +1608,11 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
               json.dumps(guard_values, sort_keys=True, separators=(",", ":")), flush=True)
         record["config_delta"] = qualify_config(baseline, configured, validation_recipe)
         record["selected_tool_config"] = qualify_selected_tool_config(configured)
+        if l3_memory_snapshot:
+            record["l3_memory_snapshot"] = l3_memory_snapshot_inputs(
+                configured, source, phase="effective")
+            write_json(output / "diagnostics/l3-memory-inputs.json",
+                       record["l3_memory_snapshot"])
         relr_env = dict(commands.env)
         relr_env.update({"CC": " ".join(binutils_info["cc_argv"]),
                          "LD": binutils_info["selected_tools"]["ld"]["path"],
@@ -1605,7 +1718,11 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         write_json(output / "diagnostics/source-only-preflight.json", prior)
         require(source_identity() == producer, "producer changed during build")
         require(identity(preflight_path) == prior_identity, "source-only receipt changed")
-        if l3_diagnostic:
+        if l3_memory_snapshot:
+            qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
+            require(json_bytes(l3_memory_snapshot_inputs(configured, source, phase="effective")) ==
+                    json_bytes(record["l3_memory_snapshot"]), "L3 memory build inputs changed")
+        elif l3_diagnostic:
             qualified_preflight(preflight_path, producer, l3_diagnostic=True)
         else:
             qualified_preflight(preflight_path, producer)
@@ -1658,7 +1775,9 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                          if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
                       **({"msm_inputs": record["msm_inputs"]}
                          if module_profile == MSM_MODULE_PROFILE else {}),
-                      **({"diagnostic_profile": L3_DIAGNOSTIC_PROFILE} if l3_diagnostic else {}),
+                      **({"diagnostic_profile": record["diagnostic_profile"]} if l3_diagnostic else {}),
+                      **({"l3_memory_snapshot": record["l3_memory_snapshot"]}
+                         if l3_memory_snapshot else {}),
                       "guest_executed": False}))
 
 
@@ -2112,8 +2231,11 @@ def main(argv=None):
         command = sub.add_parser(name)
         command.add_argument("--kernel-archive", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
-        command.add_argument("--l3-icc-diagnostic", action="store_true",
-                             help="Explicitly append the fixed finite L3 observation patch (43 to 44)")
+        diagnostics = command.add_mutually_exclusive_group()
+        diagnostics.add_argument("--l3-icc-diagnostic", action="store_true",
+                                 help="Select the original finite printk L3 observation (43 to 44)")
+        diagnostics.add_argument("--l3-icc-memory-snapshot", action="store_true",
+                                 help="Select bounded L3 memory capture and readonly debugfs snapshot (43 to 44)")
         if name == "build":
             command.add_argument("--toolchain-archive", type=Path, required=True)
             command.add_argument("--binutils-archive", type=Path, required=True)
@@ -2136,6 +2258,8 @@ def main(argv=None):
     recipe = load_recipe()
     if args.l3_icc_diagnostic:
         recipe = l3_diagnostic_recipe(recipe)
+    elif args.l3_icc_memory_snapshot:
+        recipe = l3_diagnostic_recipe(recipe, memory_snapshot=True)
     archive = args.kernel_archive.resolve(strict=True)
     output = args.output.resolve()
     require(not output.exists(), "output must be new; preserve prior failures")
