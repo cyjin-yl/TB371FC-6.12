@@ -4056,12 +4056,17 @@ def replace_native_venus_payloads(original, init, modules, probe, record, plan, 
     additions = [("lib/modules/" + name, modules[name], 0o100644)
                  for name in selected if name not in USB_MODULES]
     additions.append((NATIVE_QBW_PROBE, probe, 0o100755))
+    # The retained fifteen-module skeleton and init keep their original modes.
+    # Only appended modules and the probe use the modes declared above.
+    expected_modes = {name: fields[1] for name, fields, _ in entries}
+    expected_modes.update({name: mode for name, _, mode in additions})
     output = append_native_payload_entries(entries, additions)
     after = parse_newc(output)
     require({n: (f[1], d) for n, f, d in after if n.endswith(".ko")} ==
-            {"lib/modules/" + name: (0o100644, data) for name, data in modules.items()},
+            {"lib/modules/" + name: (expected_modes["lib/modules/" + name], data)
+             for name, data in modules.items()},
             "native Venus archive omitted or changed a selected module")
-    require([(f[1], d) for n, f, d in after if n == "init"] == [(0o100755, init)] and
+    require([(f[1], d) for n, f, d in after if n == "init"] == [(expected_modes["init"], init)] and
             [(f[1], d) for n, f, d in after if n == NATIVE_QBW_PROBE] == [(0o100755, probe)],
             "native Venus archive init/probe differs")
     return output
@@ -4166,17 +4171,20 @@ def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
                              CPUFREQ_BUNDLE_MAX_BYTES, "native Venus initramfs")
     entries = parse_newc(archive)
     selected = manifest["venus_core_inputs"]["selection"]["resolved_modules"]
-    require({name: (fields[1], data) for name, fields, data in entries if name.endswith(".ko")} ==
-            {"lib/modules/" + name: (0o100644, raw["modules/" + name]) for name in selected},
-            "native Venus archive does not retain every selected module")
-    require([(fields[1], data) for name, fields, data in entries if name == "init"] == [(0o100755, init)] and
-            [(fields[1], data) for name, fields, data in entries if name == NATIVE_QBW_PROBE] ==
-            [(0o100755, probe)], "native Venus archive init/probe binding differs")
     skeleton = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
     require(sha(skeleton) == INITRD_SHA, "native Venus historical archive skeleton differs")
     expected = replace_native_venus_payloads(
         cpufreq_gunzip(skeleton, CPUFREQ_BUNDLE_MAX_BYTES, "native Venus historical skeleton"),
         init, {name: raw["modules/" + name] for name in selected}, probe, manifest, plan, expected_sha)
+    expected_modes = {name: fields[1] for name, fields, _ in parse_newc(expected)}
+    require({name: (fields[1], data) for name, fields, data in entries if name.endswith(".ko")} ==
+            {"lib/modules/" + name: (expected_modes["lib/modules/" + name], raw["modules/" + name])
+             for name in selected},
+            "native Venus archive does not retain every selected module")
+    require([(fields[1], data) for name, fields, data in entries if name == "init"] ==
+            [(expected_modes["init"], init)] and
+            [(fields[1], data) for name, fields, data in entries if name == NATIVE_QBW_PROBE] ==
+            [(0o100755, probe)], "native Venus archive init/probe binding differs")
     require(archive == expected, "native Venus archive contains changed or additional skeleton entries")
     return bundle, raw
 

@@ -316,6 +316,9 @@ class NativeVenusRuntimeTests(unittest.TestCase):
             old.doCleanups()
 
     def test_real_dynamic_n_entire_archive_and_distinct_views_are_bound(self):
+        skeleton = gzip.decompress((consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes())
+        original_entries = consumer.parse_newc(skeleton)
+        original_modes = {name: fields[1] for name, fields, _ in original_entries}
         for helpers in (1, 3, 35):
             with self.subTest(helpers=helpers):
                 bundle = self.root / ("count-" + str(helpers))
@@ -333,10 +336,38 @@ class NativeVenusRuntimeTests(unittest.TestCase):
                                       for name in ("usb", "qbw", "mdss")}), 3)
                 archive = consumer.parse_newc(gzip.decompress((artifacts / "initramfs.cpio.gz").read_bytes()))
                 self.assertEqual(sum(name.endswith(".ko") for name, _, _ in archive), 29 + helpers)
+                observed_modes = {name: fields[1] for name, fields, _ in archive}
+                selected = json.loads(raw["bundle.json"])["venus_core_inputs"]["selection"]["resolved_modules"]
+                for name in selected:
+                    path = "lib/modules/" + name
+                    self.assertEqual(observed_modes[path], original_modes.get(path, 0o100644))
+                self.assertEqual(observed_modes["init"], original_modes["init"])
+                self.assertEqual(observed_modes[consumer.NATIVE_QBW_PROBE], 0o100755)
                 for path, ident in build[BINDING]["header_identities"].items():
                     self.assertEqual(consumer.identity(artifacts / path), ident)
                 self.assertEqual(build[PLAN]["selected_module_count"], 29 + helpers)
                 self.assertFalse(build[PLAN]["runtime_wired"])
+                if helpers == 1:
+                    # Authored permissions exercise preservation independently
+                    # of the historical archive's particular numeric modes.
+                    authored = copy.deepcopy(original_entries)
+                    modes = {"lib/modules/" + consumer.CPUFREQ_MODULES[0]: 0o100600,
+                             "lib/modules/" + consumer.CPUFREQ_MODULES[1]: 0o100755,
+                             "init": 0o100700}
+                    for name, fields, _ in authored:
+                        if name in modes:
+                            fields[1] = modes[name]
+                    manifest = json.loads(raw["bundle.json"])
+                    selected = manifest["venus_core_inputs"]["selection"]["resolved_modules"]
+                    packed = consumer.replace_native_venus_payloads(
+                        consumer.append_native_payload_entries(authored, []),
+                        (artifacts / "init").read_bytes(),
+                        {name: raw["modules/" + name] for name in selected},
+                        (artifacts / consumer.NATIVE_QBW_PROBE).read_bytes(),
+                        manifest, build[PLAN], pin)
+                    packed_modes = {name: fields[1] for name, fields, _ in consumer.parse_newc(packed)}
+                    self.assertEqual({name: packed_modes[name] for name in modes}, modes)
+                    self.assertEqual(packed_modes[consumer.NATIVE_QBW_PROBE], 0o100755)
 
     def test_payload_rejects_stale_profiles_types_source_init_probe_and_views(self):
         artifacts = self.root / "mutated-inputs"
@@ -389,6 +420,21 @@ class NativeVenusRuntimeTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "additional skeleton"):
                 self.payload(artifacts, build)
         path.write_bytes(original)
+        self.payload(artifacts, build)
+        for target in ("lib/modules/" + consumer.CPUFREQ_MODULES[0],
+                       "lib/modules/venus-core.ko", "init", consumer.NATIVE_QBW_PROBE):
+            changed = copy.deepcopy(entries)
+            for name, fields, _ in changed:
+                if name == target:
+                    fields[1] ^= 0o100
+            altered = consumer.append_native_payload_entries(changed, [])
+            self.assertNotEqual(altered, gzip.decompress(original))
+            path.write_bytes(gzip.compress(altered, mtime=0))
+            try:
+                with self.subTest(mode_only=target), self.assertRaisesRegex(ValueError, "native Venus archive"):
+                    self.payload(artifacts, build)
+            finally:
+                path.write_bytes(original)
         self.payload(artifacts, build)
 
     def test_build_control_flow_uses_actual_n_four_headers_and_one_native_macro(self):
@@ -655,71 +701,74 @@ class NativeVenusRuntimeTests(unittest.TestCase):
 
     def test_early_failure_never_borrows_failure_serial_for_venus(self):
         for mode in ("timeout", "nonzero", "early-source"):
-            with self.subTest(mode=mode), self.run_fixture(
-                    mode, timeout=mode == "timeout", nonzero=mode == "nonzero",
-                    early_source=mode == "early-source") as case:
-                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
-                    consumer.run_guest(case.args)
-                case.parser.assert_not_called()
-                case.verdict.assert_not_called()
-            result = json.loads((case.args.output / "run.json").read_text())
-            self.assertFalse(result["guest_checks_completed"])
-            self.assertFalse(result[RESULT]["diagnostic_available"])
-            self.assertFalse(result[RESULT]["verification_completed"])
-            self.assertNotIn("observation", result[RESULT])
-            self.assertIn("serial", result["failure_observation_artifacts"])
-            self.assertFalse(result[extraction.RESULT_KEY]["diagnostic_available"])
-            if mode == "timeout":
-                self.assertNotIn("qemu_exit_code", result)
-                self.assertIn("600 seconds", result["error"])
-            elif mode == "nonzero":
-                self.assertEqual(result["qemu_exit_code"], 1)
-                self.assertIn("exited unsuccessfully", result["error"])
-            else:
-                self.assertEqual(result["qemu_exit_code"], 0)
-                self.assertIn("native source/input identity differs", result["error"])
-                self.assertFalse(result[RESULT]["retained_inputs_verified"])
-            self.assert_seven_closed(case.args)
+            with self.subTest(mode=mode):
+                with self.run_fixture(
+                        mode, timeout=mode == "timeout", nonzero=mode == "nonzero",
+                        early_source=mode == "early-source") as case:
+                    with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
+                        consumer.run_guest(case.args)
+                    case.parser.assert_not_called()
+                    case.verdict.assert_not_called()
+                result = json.loads((case.args.output / "run.json").read_text())
+                self.assertFalse(result["guest_checks_completed"])
+                self.assertFalse(result[RESULT]["diagnostic_available"])
+                self.assertFalse(result[RESULT]["verification_completed"])
+                self.assertNotIn("observation", result[RESULT])
+                self.assertIn("serial", result["failure_observation_artifacts"])
+                self.assertFalse(result[extraction.RESULT_KEY]["diagnostic_available"])
+                if mode == "timeout":
+                    self.assertNotIn("qemu_exit_code", result)
+                    self.assertIn("600 seconds", result["error"])
+                elif mode == "nonzero":
+                    self.assertEqual(result["qemu_exit_code"], 1)
+                    self.assertIn("exited unsuccessfully", result["error"])
+                else:
+                    self.assertEqual(result["qemu_exit_code"], 0)
+                    self.assertIn("native source/input identity differs", result["error"])
+                    self.assertFalse(result[RESULT]["retained_inputs_verified"])
+                self.assert_seven_closed(case.args)
 
     def test_selected_total_gate_requires_zero_module_receipts_after_saving_diagnostics(self):
         plan = consumer.native_venus_root_plan(self.manifest, self.pin)
         root_index = next(index for index, row in enumerate(plan["root_modules"]) if row["previous_index"] == -1)
         for mode in ("negative", "pending"):
-            with self.subTest(mode=mode), self.run_fixture(
-                    "gate-" + mode, strict=False,
-                    module_error={root_index: -19} if mode == "negative" else None,
-                    pending=root_index if mode == "pending" else None) as case:
-                with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "selected native Venus"):
-                    consumer.run_guest(case.args)
-                self.assertEqual(case.calls, [False, False])
-            result = json.loads((case.args.output / "run.json").read_text())
-            self.assertFalse(result["guest_checks_completed"])
-            self.assertTrue(result[RESULT]["diagnostic_available"])
-            self.assertIs(result[RESULT]["verification_completed"], mode == "negative")
-            self.assertFalse(result[RESULT]["observation"]["required_module_receipts_zero"])
-            self.assertTrue(result[extraction.RESULT_KEY]["diagnostic_available"])
-            for child in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
-                self.assertTrue(result[child]["passed"])
-            self.assertIn("selected native Venus", result["error"])
-            self.assert_seven_closed(case.args)
+            with self.subTest(mode=mode):
+                with self.run_fixture(
+                        "gate-" + mode, strict=False,
+                        module_error={root_index: -19} if mode == "negative" else None,
+                        pending=root_index if mode == "pending" else None) as case:
+                    with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "selected native Venus"):
+                        consumer.run_guest(case.args)
+                    self.assertEqual(case.calls, [False, False])
+                result = json.loads((case.args.output / "run.json").read_text())
+                self.assertFalse(result["guest_checks_completed"])
+                self.assertTrue(result[RESULT]["diagnostic_available"])
+                self.assertIs(result[RESULT]["verification_completed"], mode == "negative")
+                self.assertFalse(result[RESULT]["observation"]["required_module_receipts_zero"])
+                self.assertTrue(result[extraction.RESULT_KEY]["diagnostic_available"])
+                for child in ("ufs_reference", "usb_reference", "qce_native_hash", "bwmon_native", "mdss_native"):
+                    self.assertTrue(result[child]["passed"])
+                self.assertIn("selected native Venus", result["error"])
+                self.assert_seven_closed(case.args)
 
     def test_final_source_or_fourth_header_change_preserves_error_and_rejects_late_success(self):
         for mode in ("strict-source", "late-header"):
-            with self.subTest(mode=mode), self.run_fixture(
-                    mode, strict=mode == "strict-source", late_source=mode == "strict-source",
-                    late_header=mode == "late-header") as case:
-                with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
-                    consumer.run_guest(case.args)
-                self.assertEqual(case.calls, [False] if mode == "strict-source" else [True, False])
-            result = json.loads((case.args.output / "run.json").read_text())
-            self.assertFalse(result["guest_checks_completed"])
-            self.assertFalse(result[RESULT]["verification_completed"])
-            self.assertFalse(result[RESULT]["retained_inputs_verified"])
-            self.assertTrue(result[RESULT]["diagnostic_available"])
-            self.assertEqual(result["error"], STRICT_ERROR if mode == "strict-source" else
-                             "selected native Venus module observations or retention are unavailable")
-            self.assertIn("retention_error", result[RESULT])
-            self.assert_seven_closed(case.args)
+            with self.subTest(mode=mode):
+                with self.run_fixture(
+                        mode, strict=mode == "strict-source", late_source=mode == "strict-source",
+                        late_header=mode == "late-header") as case:
+                    with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
+                        consumer.run_guest(case.args)
+                    self.assertEqual(case.calls, [False] if mode == "strict-source" else [True, False])
+                result = json.loads((case.args.output / "run.json").read_text())
+                self.assertFalse(result["guest_checks_completed"])
+                self.assertFalse(result[RESULT]["verification_completed"])
+                self.assertFalse(result[RESULT]["retained_inputs_verified"])
+                self.assertTrue(result[RESULT]["diagnostic_available"])
+                self.assertEqual(result["error"], STRICT_ERROR if mode == "strict-source" else
+                                 "selected native Venus module observations or retention are unavailable")
+                self.assertIn("retention_error", result[RESULT])
+                self.assert_seven_closed(case.args)
 
 
 if __name__ == "__main__":
