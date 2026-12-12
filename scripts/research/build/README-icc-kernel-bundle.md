@@ -830,3 +830,97 @@ and upload rules. Its one build invocation explicitly selects
 `--qce-hash-modules`. Actual olddefconfig, Image, 22-module closure and
 signature results are still required from that normal workflow. At source
 review time, the new tests and build have not been executed.
+
+
+## 默认关闭的 BWMON23 模块交付 profile
+
+显式 build 选项 `--qce-hash-bwmon-modules` 选择
+`usb-qce-hash-bwmon23-v1`。它与 `--usb-modules`、`--qce-hash-modules`
+互斥。未给选项仍请求原 15 模块，另外两选项仍分别请求原 USB21 和 hash22；
+这些旧模式不增加 BWMON 元数据字段。
+
+| 交付模式 | 固定请求集合 | public_files | 包含 manifest 的公共叶 |
+| --- | --- | ---: | ---: |
+| 默认 | 原 15 顺序 | 21 | 22 |
+| usb21-v1 | 原 15 + 原 6 个 USB 模块 | 27 | 28 |
+| usb-qce-hash22-v1 | 原 USB21 + qcrypto.ko | 28 | 29 |
+| usb-qce-hash-bwmon23-v1 | 原 hash22 + icc-bwmon.ko | 29 | 30 |
+
+**23 是请求库存，不是预先确认的依赖闭包。** 每个模块仍使用同次 Image、
+新生成证书、原 SHA512 CMS 验证、vermagic、实际 modinfo / depmod、模块前后
+字节和最终文件保留门。BWMON 新模块不会获得虚构的历史 TSV 行。第 24 个外部
+依赖、漏模块或不匹配元数据必须失败；程序不动态补齐名单。
+
+### 保持 BWMON 为实际模块配置
+
+这次 profile 不修改 43 项源码操作，也不新增配置改写。它继承 hash22 的
+全部 requested changes，仅增加 `CONFIG_QCOM_ICC_BWMON=m` 的 baseline /
+effective 不变量。baseline 不是明确 m 时，在 olddefconfig 前拒绝；
+最终不是明确 m 时也拒绝，不把缺项或 n 默认成 m，不改为 built-in。
+
+固定主源的 Kbuild 行将该符号映射到 `icc-bwmon.o`，模块文件名为
+`icc-bwmon.ko`，模块内部名称应为 `icc_bwmon`。实际
+`modules.builtin` 必须没有 `drivers/soc/qcom/icc-bwmon.ko` 及其
+`kernel/` 前缀形式。
+
+该 Kconfig selects `PM_OPP` 和 `REGMAP_MMIO`。此 profile 不猜测这些依赖的
+实际链接状态，也不修改它们；原完整 config 差分和实际模块闭包负责拒绝不符合
+固定交付集合的产物。编译成功本身不能证明正常 guest 的 OPP、IRQ、ICC 或
+regmap 路径已经完成。
+
+### 同次源码与有限 build-input receipt
+
+新增三份固定 Linux v6.12.114 主源身份，加入已有 configuration dependency
+读取门。完整 assembly 的实际文件逐个核 bytes / SHA256，最终完整源码 inventory
+也必须保持。相对 hash22 仅增加这三项，不替换原有 25 项：
+
+| 主源 | Bytes | SHA256 |
+| --- | ---: | --- |
+| drivers/soc/qcom/Kconfig | 9776 | e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936 |
+| drivers/soc/qcom/Makefile | 1714 | 9968a6dc2f44fc62eb14432f7a4ef262c70fa784522c09bb8e8430c6fd7a5244 |
+| drivers/soc/qcom/icc-bwmon.c | 29794 | 407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488 |
+
+新 `bwmon_inputs` 保存：
+
+- 外层相同的 profile、23 项请求列表与数量；
+- baseline / effective 配置摘要，以及 BWMON 的明确 presence / m；
+- 实际 modules.builtin 的摘要和该模块未内建的有限检查；
+- 同次已核三份主源身份、源码驱动名 `qcom-bwmon`；
+- 全 23 模块通过原签名和闭包门后，才附入真实选定
+  `icc-bwmon.ko` 行的公开 / installed 字节、路径、depends、vermagic、signature。
+
+此时 QCE 子 receipt 的 `module_profile`、`requested_modules`、
+`requested_module_count` 也使用相同外层 23 项集合。旧 hash22 调用的默认值和
+输出仍为 22 项，其配置、built-in 和算法字段保持原义。
+
+以下 BWMON 字段始终为 false，不被生产构建提升为原生消费成功：
+
+- `native_binding_qualified`
+- `native_mmio_observed`
+- `native_traffic_accounted`
+- `native_irq_observed`
+- `native_icc_request_observed`
+- `physical_or_guest_qualification`
+
+固定驱动 probe 会建立 regmap、取得 IRQ、读取 OPP 带宽上下界、申请 IRQ 并
+启动监视器；这些是后续正常 guest 必须实际执行的路径。交付模块或观察到绑定，
+都不等于测得 CPU / cache 流量、产生 IRQ 或完成实际 ICC 请求。
+QEMU 的参考计数注入和被动控制模式也不能替代这些独立资格。
+
+### 普通验证与构建安排
+
+新增普通方法复用已有自有字节 / 命令夹具，检查四种显式模式、
+请求配置不变、m / 非 builtin 拒绝门、QCE receipt 的外层集合、
+三主源实际读取、23 项进入原验证调用、漏模块 / 第 24 依赖 / 假历史拒绝、
+早期失败不发布，以及 CLI 互斥。命令夹具不运行 OpenSSL，也不证明真实密码学闭包。
+
+正常 workflow 的 build 调用改为显式新选项；原 normal / -O、source-only
+43 操作、完整 Image / modules 构建、私钥清理、公开文件门和诊断保留规则不变。
+只有正常同次构建的实际回执才能确定请求集合是否闭合。
+后续消费者仍需明确选择并验证新 profile；旧 15 / 21 / 22 入口不得静默接受 23。
+
+固定来源：
+
+- [Kconfig](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Kconfig)
+- [Kbuild](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Makefile)
+- [驱动 probe 与控制路径](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/icc-bwmon.c)

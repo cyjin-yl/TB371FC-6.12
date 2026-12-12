@@ -55,6 +55,8 @@ LEGACY_MODULES = (
 USB_MODULE_PROFILE = "usb21-v1"
 QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
 QCE_HASH_MODULE_ADDITIONS = ("qcrypto.ko",)
+BWMON_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
+BWMON_MODULE_ADDITIONS = ("icc-bwmon.ko",)
 QCE_HASH_AF_ALG_VISIBILITY = (
     "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
     "CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD", "CONFIG_CRYPTO_SEED",
@@ -162,6 +164,10 @@ def module_filenames(recipe, module_profile=None):
     require(type(recipe) is dict and
             recipe.get("required_modules") == list(LEGACY_MODULES) and
             "module_profile" not in recipe, "recipe must retain the historical 15 modules")
+    if type(module_profile) is str and module_profile == BWMON_MODULE_PROFILE:
+        bwmon_recipe(recipe)
+        return list(LEGACY_MODULES + USB_MODULE_ADDITIONS +
+                    QCE_HASH_MODULE_ADDITIONS + BWMON_MODULE_ADDITIONS)
     if type(module_profile) is str and module_profile == QCE_HASH_MODULE_PROFILE:
         qce_hash_recipe(recipe)
         return list(LEGACY_MODULES + USB_MODULE_ADDITIONS + QCE_HASH_MODULE_ADDITIONS)
@@ -198,6 +204,68 @@ def qce_hash_recipe(recipe):
     config["dependency_sources"] = {**config["dependency_sources"],
                                     **profile["dependency_sources"]}
     return {**recipe, "config": config}
+
+
+
+def bwmon_recipe(recipe):
+    """Add only BWMON source/config invariants to the existing hash22 recipe."""
+    profile = recipe.get("bwmon_profile")
+    require(type(profile) is dict and
+            profile.get("schema") == "tb371fc-bwmon-module-profile-v1" and
+            profile.get("name") == BWMON_MODULE_PROFILE and
+            profile.get("additional_modules") == list(BWMON_MODULE_ADDITIONS) and
+            profile.get("configuration_invariants") == {"CONFIG_QCOM_ICC_BWMON": "m"} and
+            profile.get("module_builtin_path") == "drivers/soc/qcom/icc-bwmon.ko" and
+            profile.get("driver_name") == "qcom-bwmon",
+            "wrong BWMON module production profile")
+    sources = profile.get("dependency_sources")
+    require(type(sources) is dict and set(sources) == {
+                "drivers/soc/qcom/Kconfig", "drivers/soc/qcom/Makefile",
+                "drivers/soc/qcom/icc-bwmon.c"},
+            "BWMON fixed primary source inventory differs")
+    configured = qce_hash_recipe(recipe)
+    config = configured["config"]
+    require("CONFIG_QCOM_ICC_BWMON" not in config["required_changes"] and
+            "CONFIG_QCOM_ICC_BWMON" not in config["invariants"] and
+            not (set(config["dependency_sources"]) & set(sources)),
+            "BWMON profile must not replace an existing configuration/source contract")
+    return {**configured, "config": {
+        **config,
+        "invariants": {**config["invariants"], **profile["configuration_invariants"]},
+        "dependency_sources": {**config["dependency_sources"], **sources},
+    }}
+
+
+def qualify_bwmon_inputs(baseline, configured, builtin, recipe):
+    """Qualify retained modular inputs, never a driver probe or a monitor sample."""
+    bwmon_recipe(recipe)
+    before, after = parse_config(baseline), parse_config(configured)
+    require(before.get("CONFIG_QCOM_ICC_BWMON") == after.get("CONFIG_QCOM_ICC_BWMON") == "m",
+            "BWMON baseline and effective config must both explicitly retain m")
+    path = recipe["bwmon_profile"]["module_builtin_path"]
+    require(not any(line in (path, "kernel/" + path) for line in builtin.decode().splitlines()),
+            "BWMON must be delivered as a module, not built-in")
+    names = module_filenames(recipe, BWMON_MODULE_PROFILE)
+    return {
+        "schema": "tb371fc-bwmon-build-inputs-v1",
+        "module_profile": BWMON_MODULE_PROFILE,
+        "requested_module_count": len(names), "requested_modules": names,
+        "configuration": {
+            "CONFIG_QCOM_ICC_BWMON": {
+                "baseline": {"present": True, "value": before["CONFIG_QCOM_ICC_BWMON"]},
+                "effective": {"present": True, "value": after["CONFIG_QCOM_ICC_BWMON"]},
+                "requested_change": False,
+            },
+        },
+        "baseline_config": {"bytes": len(baseline), "sha256": digest(baseline)},
+        "effective_config": {"bytes": len(configured), "sha256": digest(configured)},
+        "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "source_driver_name": recipe["bwmon_profile"]["driver_name"],
+        "native_binding_qualified": False, "native_mmio_observed": False,
+        "native_traffic_accounted": False, "native_irq_observed": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
 
 
 def qce_hash_validation_recipe(recipe, baseline):
@@ -240,8 +308,11 @@ def qce_hash_validation_recipe(recipe, baseline):
     return {**recipe, "config": {**recipe["config"], "required_changes": changes}}
 
 
-def qualify_qce_hash_builtin(configured, builtin, recipe):
+def qualify_qce_hash_builtin(configured, builtin, recipe, module_profile=QCE_HASH_MODULE_PROFILE):
     """Qualify build inputs, not an algorithm registration or a native request."""
+    require(type(module_profile) is str and
+            module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE),
+            "QCE input receipt requires a hash-capable fixed module profile")
     profile = recipe["qce_hash_profile"]
     values = parse_config(configured)
     expected = {**profile["unchanged"],
@@ -265,9 +336,9 @@ def qualify_qce_hash_builtin(configured, builtin, recipe):
     require(not any(line in ("drivers/crypto/qce/qcrypto.ko",
                               "kernel/drivers/crypto/qce/qcrypto.ko") for line in lines),
             "QCE must be delivered as the selected signed module, not built-in")
-    names = module_filenames(recipe, QCE_HASH_MODULE_PROFILE)
+    names = module_filenames(recipe, module_profile)
     return {"schema": "tb371fc-qce-hash-build-inputs-v1",
-            "module_profile": QCE_HASH_MODULE_PROFILE,
+            "module_profile": module_profile,
             "requested_module_count": len(names), "requested_modules": names,
             "configuration": {name: values.get(name) for name in sorted(set(expected) | set(absent))},
             "builtin_entries": retained,
@@ -1215,8 +1286,8 @@ def qualified_preflight(path, producer):
 def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
           module_profile=None):
     names = module_filenames(recipe, module_profile)
-    configuration_recipe = (qce_hash_recipe(recipe)
-                            if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
+    configuration_recipe = (bwmon_recipe(recipe) if module_profile == BWMON_MODULE_PROFILE else
+                            qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
@@ -1260,8 +1331,11 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             recipe, binutils_archive, output, commands, prefix, tool_info)
         record["binutils_toolchain"] = binutils_info
         baseline = regular_bytes(output / "prepared/baseline.config")
+        if module_profile == BWMON_MODULE_PROFILE:
+            require(parse_config(baseline).get("CONFIG_QCOM_ICC_BWMON") == "m",
+                    "BWMON baseline config must explicitly retain m; no configuration rewrite")
         validation_recipe = (qce_hash_validation_recipe(configuration_recipe, baseline)
-                             if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
+                             if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE) else recipe)
         requested = requested_config(baseline, configuration_recipe)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
@@ -1309,13 +1383,19 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
         record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
-        if module_profile == QCE_HASH_MODULE_PROFILE:
-            record["qce_hash_inputs"] = qualify_qce_hash_builtin(configured, builtin, recipe)
+        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE):
+            record["qce_hash_inputs"] = qualify_qce_hash_builtin(
+                configured, builtin, recipe, module_profile=module_profile)
             old = parse_config(baseline)
             record["qce_hash_inputs"]["derived_baseline"] = {
                 name: {"present": name in old, "value": old.get(name)} for name in
                 ("CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
                  *QCE_HASH_AF_ALG_VISIBILITY)}
+        if module_profile == BWMON_MODULE_PROFILE:
+            record["bwmon_inputs"] = qualify_bwmon_inputs(baseline, configured, builtin, recipe)
+            record["bwmon_inputs"]["source_dependencies"] = {
+                path: record["config_dependency_sources"]["fixed_sources"][path]
+                for path in recipe["bwmon_profile"]["dependency_sources"]}
         commands.run([*make, "modules_install", "INSTALL_MOD_PATH=" + str(installed),
                       "INSTALL_MOD_STRIP=1", "DEPMOD=" +
                       tool_info["tools"]["host_depmod"]["path"]])
@@ -1338,13 +1418,21 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                                            module_profile=module_profile)
         record["modules"] = records
         record["dependency_closure"] = closure
-        if module_profile == QCE_HASH_MODULE_PROFILE:
+        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE):
             qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
             require(len(qcrypto) == 1 and qcrypto[0]["name"] == "qcrypto",
                     "QCE signed module is not present exactly once")
             record["qce_hash_inputs"]["qcrypto_module"] = {
                 key: qcrypto[0][key] for key in
                 ("filename", "name", "identity", "depends", "vermagic", "signature")}
+        if module_profile == BWMON_MODULE_PROFILE:
+            bwmon = [row for row in records if row["filename"] == "icc-bwmon.ko"]
+            require(len(bwmon) == 1 and bwmon[0]["name"] == "icc_bwmon",
+                    "BWMON signed module is not present exactly once")
+            record["bwmon_inputs"]["bwmon_module"] = {
+                key: bwmon[0][key] for key in
+                ("filename", "name", "identity", "installed_identity", "installed_path",
+                 "depends", "vermagic", "signature")}
         record["generated_certificate"] = identity(cert_path)
         record["key_policy"] = {"new_default_kbuild_key": True,
                                 "public_certificate_in_Image_once": True,
@@ -1411,7 +1499,9 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       **({"module_profile": module_profile} if module_profile is not None else {}),
                       "ufs_phy_builtin": record["ufs_phy_builtin"],
                       **({"qce_hash_inputs": record["qce_hash_inputs"]}
-                         if module_profile == QCE_HASH_MODULE_PROFILE else {}),
+                         if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE) else {}),
+                      **({"bwmon_inputs": record["bwmon_inputs"]}
+                         if module_profile == BWMON_MODULE_PROFILE else {}),
                       "guest_executed": False}))
 
 
@@ -1432,6 +1522,8 @@ def main(argv=None):
                                  help="Select the fixed USB21 module profile; default is the historical 15")
             profiles.add_argument("--qce-hash-modules", action="store_true",
                                   help="Select USB21 plus signed qcrypto, hash-only QCE and built-in AF_ALG")
+            profiles.add_argument("--qce-hash-bwmon-modules", action="store_true",
+                                  help="Select hash22 plus signed icc-bwmon; retain its existing modular config")
     args = parser.parse_args(argv)
     recipe = load_recipe()
     archive = args.kernel_archive.resolve(strict=True)
@@ -1443,7 +1535,8 @@ def main(argv=None):
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
               args.binutils_archive.resolve(strict=True),
               args.source_check_receipt.resolve(strict=True), output, args.jobs,
-              module_profile=(QCE_HASH_MODULE_PROFILE if args.qce_hash_modules else
+              module_profile=(BWMON_MODULE_PROFILE if args.qce_hash_bwmon_modules else
+                              QCE_HASH_MODULE_PROFILE if args.qce_hash_modules else
                               USB_MODULE_PROFILE if args.usb_modules else None))
     return 0
 

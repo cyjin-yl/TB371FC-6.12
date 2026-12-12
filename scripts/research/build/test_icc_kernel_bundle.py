@@ -1893,5 +1893,258 @@ int main(void)
             build.assert_not_called()
 
 
+
+class BwmonModuleProfileTests(unittest.TestCase):
+    def setUp(self):
+        # Reuse ordinary fixtures without inheriting/rerunning the old methods.
+        self.fixtures = BundleContractTests("test_default_and_usb21_module_selection_is_explicit")
+        self.fixtures.setUp()
+        self.recipe = self.fixtures.recipe
+
+    def configs(self):
+        before, after, _, _ = self.fixtures.qce_hash_config_fixture()
+        before = bundle.parse_config(before)
+        after = bundle.parse_config(after)
+        before["CONFIG_QCOM_ICC_BWMON"] = after["CONFIG_QCOM_ICC_BWMON"] = "m"
+        return (self.fixtures.qce_canonical_config(before),
+                self.fixtures.qce_canonical_config(after))
+
+    def test_four_explicit_profiles_preserve_old_order_and_add_only_bwmon(self):
+        original = copy.deepcopy(self.recipe)
+        legacy = bundle.module_filenames(self.recipe)
+        usb = bundle.module_filenames(self.recipe, bundle.USB_MODULE_PROFILE)
+        qce = bundle.module_filenames(self.recipe, bundle.QCE_HASH_MODULE_PROFILE)
+        new = bundle.module_filenames(self.recipe, bundle.BWMON_MODULE_PROFILE)
+        self.assertEqual((len(legacy), len(usb), len(qce), len(new)), (15, 21, 22, 23))
+        self.assertEqual(usb[:15], legacy)
+        self.assertEqual(qce, usb + ["qcrypto.ko"])
+        self.assertEqual(new, qce + ["icc-bwmon.ko"])
+        self.assertEqual(self.recipe, original)
+        self.assertNotIn("module_profile", self.recipe)
+        for profile in ("usb-qce-hash-bwmon24-v1", "bwmon23", True, 23):
+            with self.subTest(profile=profile), self.assertRaises(bundle.ContractError):
+                bundle.module_filenames(self.recipe, profile)
+
+    def test_bwmon_recipe_adds_sources_and_invariant_without_config_requests(self):
+        before = copy.deepcopy(self.recipe)
+        old = bundle.qce_hash_recipe(self.recipe)
+        new = bundle.bwmon_recipe(self.recipe)
+        self.assertEqual(new["operations"], old["operations"])
+        self.assertEqual(len(new["operations"]), 43)
+        self.assertEqual(new["required_modules"], old["required_modules"])
+        self.assertEqual(new["config"]["required_changes"], old["config"]["required_changes"])
+        self.assertEqual(new["config"]["invariants"],
+                         {**old["config"]["invariants"], "CONFIG_QCOM_ICC_BWMON": "m"})
+        self.assertEqual(set(new["config"]["dependency_sources"]) -
+                         set(old["config"]["dependency_sources"]), {
+                             "drivers/soc/qcom/Kconfig", "drivers/soc/qcom/Makefile",
+                             "drivers/soc/qcom/icc-bwmon.c"})
+        baseline, configured = self.configs()
+        self.assertEqual(bundle.requested_config(baseline, new),
+                         bundle.requested_config(baseline, old))
+        validated = bundle.qce_hash_validation_recipe(new, baseline)
+        delta = bundle.qualify_config(baseline, configured, validated)
+        self.assertNotIn("CONFIG_QCOM_ICC_BWMON", delta)
+        self.assertEqual(self.recipe, before)
+        for key, value in (("additional_modules", ["icc-bwmon.ko", "another.ko"]),
+                           ("configuration_invariants", {"CONFIG_QCOM_ICC_BWMON": "y"}),
+                           ("module_builtin_path", "drivers/soc/qcom/other.ko"),
+                           ("driver_name", "invented-bwmon")):
+            changed = copy.deepcopy(self.recipe)
+            changed["bwmon_profile"][key] = value
+            with self.subTest(key=key), self.assertRaises(bundle.ContractError):
+                bundle.bwmon_recipe(changed)
+
+    def test_bwmon_inputs_require_explicit_m_and_no_builtin_entry(self):
+        before, after = self.configs()
+        builtin = b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"
+        result = bundle.qualify_bwmon_inputs(before, after, builtin, self.recipe)
+        self.assertEqual(result["module_profile"], bundle.BWMON_MODULE_PROFILE)
+        self.assertEqual(result["requested_module_count"], 23)
+        self.assertEqual(result["requested_modules"][-1], "icc-bwmon.ko")
+        self.assertEqual(result["configuration"]["CONFIG_QCOM_ICC_BWMON"], {
+            "baseline": {"present": True, "value": "m"},
+            "effective": {"present": True, "value": "m"}, "requested_change": False})
+        self.assertEqual(result["baseline_config"],
+                         {"bytes": len(before), "sha256": bundle.digest(before)})
+        self.assertEqual(result["effective_config"],
+                         {"bytes": len(after), "sha256": bundle.digest(after)})
+        self.assertEqual(result["modules_builtin"],
+                         {"bytes": len(builtin), "sha256": bundle.digest(builtin)})
+        self.assertNotIn("bwmon_module", result)
+        for name in ("module_builtin_present", "native_binding_qualified",
+                     "native_mmio_observed", "native_traffic_accounted",
+                     "native_irq_observed", "native_icc_request_observed",
+                     "physical_or_guest_qualification"):
+            self.assertIs(result[name], False)
+        for raw in (b"", b"# CONFIG_QCOM_ICC_BWMON is not set\n",
+                    b"CONFIG_QCOM_ICC_BWMON=y\n", b"CONFIG_QCOM_ICC_BWMON=m\n" * 2):
+            with self.subTest(raw=raw), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(raw, after, builtin, self.recipe)
+            with self.subTest(effective=raw), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(before, raw, builtin, self.recipe)
+        for entry in (b"drivers/soc/qcom/icc-bwmon.ko\n",
+                      b"kernel/drivers/soc/qcom/icc-bwmon.ko\n"):
+            with self.subTest(entry=entry), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(before, after, builtin + entry, self.recipe)
+
+    def test_qce_receipt_matches_its_explicit_outer_cohort_and_old22_is_unchanged(self):
+        _, configured = self.configs()
+        builtin = "".join(path + "\n" for path in
+                          self.recipe["qce_hash_profile"]["builtin_objects"]).encode()
+        old = bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe)
+        explicit = bundle.qualify_qce_hash_builtin(
+            configured, builtin, self.recipe, module_profile=bundle.QCE_HASH_MODULE_PROFILE)
+        self.assertEqual(bundle.json_bytes(old), bundle.json_bytes(explicit))
+        self.assertEqual(old["module_profile"], "usb-qce-hash22-v1")
+        self.assertEqual(old["requested_module_count"], 22)
+        new = bundle.qualify_qce_hash_builtin(
+            configured, builtin, self.recipe, module_profile=bundle.BWMON_MODULE_PROFILE)
+        self.assertEqual(new["module_profile"], "usb-qce-hash-bwmon23-v1")
+        self.assertEqual(new["requested_module_count"], 23)
+        self.assertEqual(new["requested_modules"], old["requested_modules"] + ["icc-bwmon.ko"])
+        old_rest = {key: value for key, value in old.items()
+                    if key not in ("module_profile", "requested_module_count", "requested_modules")}
+        new_rest = {key: value for key, value in new.items()
+                    if key not in ("module_profile", "requested_module_count", "requested_modules")}
+        self.assertEqual(bundle.json_bytes(old_rest), bundle.json_bytes(new_rest))
+        for value in (None, "usb21-v1", "unknown", True):
+            with self.subTest(profile=value), self.assertRaises(bundle.ContractError):
+                bundle.qualify_qce_hash_builtin(configured, builtin, self.recipe, module_profile=value)
+
+    def test_bwmon_source_contract_reads_the_three_actual_fixture_files(self):
+        # Authored bytes exercise the scanner, not upstream or Kconfig output.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            recipe = self.fixtures.config_source_fixture(root)
+            for profile in ("qce_hash_profile", "bwmon_profile"):
+                for name, rule in recipe[profile]["dependency_sources"].items():
+                    raw = ("owned production source fixture " + name + "\n").encode()
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(raw)
+                    rule.update(bytes=len(raw), sha256=bundle.digest(raw))
+            configured = bundle.bwmon_recipe(recipe)
+            inventory = bundle.inventory(root)
+            actual = bundle.qualify_config_sources(root, inventory, configured)
+            self.assertEqual(set(actual["fixed_sources"]),
+                             set(configured["config"]["dependency_sources"]))
+            self.assertEqual(len(actual["fixed_sources"]), 17)  # one old fixture + 13 QCE + three BWMON
+            for name in recipe["bwmon_profile"]["dependency_sources"]:
+                path = root / name
+                original = path.read_bytes()
+                path.write_bytes(original + b"changed\n")
+                with self.subTest(path=name), self.assertRaisesRegex(
+                        bundle.ContractError, "fixed config dependency"):
+                    bundle.qualify_config_sources(root, inventory, configured)
+                path.write_bytes(original)
+
+    def test_selected23_all_use_existing_cms_vermagic_and_closure_gates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.fixtures.usb_module_fixture(Path(directory), bundle.BWMON_MODULE_PROFILE)
+            with patch.object(bundle, "input_bytes", return_value=f["history"]) as history:
+                records, closure = bundle.qualify_modules(
+                    self.recipe, f["installed"], f["public"], f["scratch"],
+                    f["commands"], f["certificate"], module_profile=bundle.BWMON_MODULE_PROFILE)
+            history.assert_called_once_with(self.recipe["baseline"]["module_tsv"], self.recipe)
+            self.assertEqual([row["filename"] for row in records], f["names"])
+            self.assertEqual(closure["selected_count"], 23)
+            self.assertIs(closure["modinfo_and_depmod_closure"], True)
+            self.assertEqual(set(bundle.inventory(f["public"])),
+                             {"modules/" + name for name in f["names"]})
+            cms = [call for call in f["commands"].calls if call[:3] == ["openssl", "cms", "-verify"]]
+            info = [call for call in f["commands"].calls if call[:2] == ["modinfo", "-F"]]
+            self.assertEqual((len(cms), len(info)), (23, 23 * 7))
+            for call in cms:
+                self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                self.assertIn("-nointern", call)
+            row = records[-1]
+            self.assertEqual((row["filename"], row["name"]), ("icc-bwmon.ko", "icc_bwmon"))
+            self.assertEqual(row["identity"]["sha256"], row["installed_identity"]["sha256"])
+            self.assertEqual(row["signature"]["hash"], "sha512")
+            self.assertNotIn("icc-bwmon.ko",
+                             bundle.historical_modules(f["history"], self.recipe["required_modules"]))
+
+    def test_missing_bwmon_or_24th_dependency_or_false_history_is_rejected(self):
+        for case in ("missing", "modinfo", "depmod", "history"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.fixtures.usb_module_fixture(
+                    Path(directory), bundle.BWMON_MODULE_PROFILE,
+                    missing="icc-bwmon.ko" if case == "missing" else None)
+                history = f["history"]
+                original = f["commands"].run
+                if case == "modinfo":
+                    def run(argv):
+                        if argv[:3] == ["modinfo", "-F", "depends"] and Path(argv[3]).name == "icc-bwmon.ko":
+                            return b"outside_module\n"
+                        return original(argv)
+                    f["commands"].run = run
+                elif case == "depmod":
+                    path = f["module_root"] / "modules.dep"
+                    raw = path.read_text()
+                    self.assertEqual(raw.count("kernel/icc-bwmon.ko: \n"), 1)
+                    path.write_text(raw.replace("kernel/icc-bwmon.ko: \n",
+                                                "kernel/icc-bwmon.ko: kernel/outside-module.ko\n"))
+                elif case == "history":
+                    history = history.replace(b"aux-bridge.ko", b"icc-bwmon.ko", 1)
+                message = {"missing": "23 modules missing",
+                           "modinfo": "modinfo dependency outside selected set",
+                           "depmod": "depmod dependency outside selected set",
+                           "history": "historical module filename set"}[case]
+                with patch.object(bundle, "input_bytes", return_value=history):
+                    with self.assertRaisesRegex(bundle.ContractError, message):
+                        bundle.qualify_modules(
+                            self.recipe, f["installed"], f["public"], f["scratch"],
+                            f["commands"], f["certificate"], module_profile=bundle.BWMON_MODULE_PROFILE)
+                if case in ("missing", "history"):
+                    self.assertEqual(f["commands"].calls, [])
+
+    def test_aborted23_build_never_publishes_native_or_bundle_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError("authored pre-build stop")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no command may run")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored pre-build stop"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                 root / "binutils", root / "preflight", output, 2,
+                                 module_profile=bundle.BWMON_MODULE_PROFILE)
+            record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertEqual(record["module_profile"], bundle.BWMON_MODULE_PROFILE)
+            self.assertIs(record["qualified_bundle"], False)
+            self.assertIs(record["physical_or_guest_qualification"], False)
+            self.assertNotIn("bwmon_inputs", record)
+            self.assertNotIn("qce_hash_inputs", record)
+            self.assertFalse((output / "public").exists())
+
+    def test_bwmon_cli_is_explicit_and_all_three_flags_are_mutually_exclusive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                    "--toolchain-archive", str(paths["toolchain"]),
+                    "--binutils-archive", str(paths["binutils"]),
+                    "--source-check-receipt", str(paths["preflight"]),
+                    "--output", str(root / "build")]
+            for option, profile in ((None, None), ("--usb-modules", bundle.USB_MODULE_PROFILE),
+                                    ("--qce-hash-modules", bundle.QCE_HASH_MODULE_PROFILE),
+                                    ("--qce-hash-bwmon-modules", bundle.BWMON_MODULE_PROFILE)):
+                with self.subTest(option=option), patch.object(bundle, "build") as build:
+                    self.assertEqual(bundle.main(argv + ([option] if option else [])), 0)
+                    self.assertEqual(build.call_args.kwargs, {"module_profile": profile})
+            for other in ("--usb-modules", "--qce-hash-modules"):
+                with self.subTest(other=other), patch.object(bundle, "build") as build, \
+                     patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as error:
+                    bundle.main(argv + ["--qce-hash-bwmon-modules", other])
+                self.assertEqual(error.exception.code, 2)
+                build.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
