@@ -1,0 +1,520 @@
+# Separate ICC kernel and signed module bundle
+
+This recipe builds a new Linux 6.12.114 Image with OSM L3 interconnect support
+built in, plus a matching set of 15 newly built and signed modules. It leaves
+the existing Image, modules, initramfs, device trees, consumer profiles and
+their receipts unchanged. A build result is an input for later consumers:
+it does not qualify ICC probe, CPUFreq policies, physical frequencies,
+power management, module loading, or any QEMU/physical guest.
+
+The exact recipe is [icc_kernel_bundle.json](icc_kernel_bundle.json).
+Its fixed source repository commit is
+[920e1db2525283d98831803c4be2ee217c396aa6](https://github.com/cyjin-yl/TB371FC-6.12/tree/920e1db2525283d98831803c4be2ee217c396aa6).
+Every original ingredient is read from that Git object and checked by blob
+identity, SHA256 and byte count. The current helper, recipe, test, workflow,
+README and all recipe-owned patches have their own before/after identities in each
+receipt; they are not described as a recovery of the interrupted local draft.
+
+## Source assembly
+
+The recipe has 42 ordered operations: ten explicit copies and 32 checked
+patches. Operations 1-41 retain their exact order and contents from producer
+`422f9ef48a36ee03ccf2643cd7239ae3aeca99f0`, including the CTN730 protocol-header
+copy at operation 41. Operation 42 appends the serial registration-report
+ordering patch described below; no inherited operation is replaced.
+
+| Stage | Operations |
+| --- | --- |
+| R11 base | Five copied sources, then the 21 listed R11 patches |
+| TFA 6.12 compatibility | Separate R11 compatibility patch; the original large TFA patch excludes only its incompatible codec Makefile |
+| R12/R13 drivers | Touch/pen and CTN730 patches in their recorded order |
+| Camera source integration | GT9772, HI1339, S5K4H7 and its binding are copied; explicit S5K4H7 context patch, GT9772/HI1339 wiring and S5K4H7 clock API patch follow |
+| R14/R16 | Display-helper dependency and CTN730 GPIO/IRQ corrections |
+| Required CTN730 include | Operation 41 copies the fixed protocol header before configuration or compilation |
+| Serial registration report | Operation 42 moves only the report call after the existing PM-on/console-unlock sequence |
+
+Three path adaptations change only the diff, old-file and new-file headers.
+The hunk bytes remain identical, and every run records both original and
+mapped patch hashes.
+
+| Original patch header | Kernel-tree destination |
+| --- | --- |
+| R9: mainline-port/drivers/usb/typec/mux/ps5169.c | drivers/usb/typec/mux/ps5169.c |
+| R9: mainline-port/backports/linux-6.12/panel-novatek-nt36523.c | drivers/gpu/drm/panel/panel-novatek-nt36523.c |
+| R10: mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts | arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts |
+
+The historical local source-check 01 stopped at operation 26 because its
+R10 header still named the repository prefix. That failure is not retroactively
+qualified by this recipe. The new workflow starts a fresh source-only assembly;
+it never skips, forces, resumes a partially patched tree, or treats a failed
+check as success.
+
+The original S5K4H7 wiring patch uses adjacent VIDEO_S5K3M5 context absent
+from Linux 6.12.114. The separate
+[context patch](../../../mainline-port/backports/linux-6.12/icc-bundle/0001-media-i2c-s5k4h7-wiring-context.patch)
+uses the existing S5C73M3/S5K5BAF boundary and retains exactly the seven added
+Kconfig/Makefile lines. The helper compares those additions against the
+fixed original patch. This resolves a source-context gap without claiming
+camera functionality.
+
+The first GHA source-only assembly,
+[run 48725546519](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48725546519),
+stopped at operation 29: command 47 reported that the R12 CTN730 Kconfig and
+Makefile contexts did not apply. It completed no kernel compilation. Its
+original failure receipts remain unchanged. A separate
+[read-only diagnostic run](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48727365222)
+read the original command receipt, stdout, stderr and prepared-source receipt;
+that success qualifies reading those files, not source assembly.
+
+The separate
+[R12 context derivative](../../../mainline-port/backports/linux-6.12/icc-bundle/0002-misc-ctn730-wlc-wiring-context.patch)
+uses the actual Linux 6.12.114 MARVELL_CN10K_DPI tail before the Kconfig
+subdirectory sources and the Makefile NSM/MARVELL/keba boundary. It retains
+the original three files and all 286 added lines: 12 Kconfig lines, one
+Makefile line and all 273 C lines. No driver behavior is added or removed.
+Both context derivatives are checked against their fixed originals for file
+order and every added/deleted hunk byte before normal git apply --check.
+Actual application remains a required source-only gate.
+
+The R12 driver explicitly includes
+[the fixed protocol header](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/drivers/misc/tb371fc-ctn730-proto.h).
+Operation 41 copies its exact 9,037 bytes to
+drivers/misc/tb371fc-ctn730-proto.h; the Git blob and SHA256 are in the recipe.
+Appending this copy retains historical operation IDs. Patch application does
+not compile C; the copy and its inventory check complete before olddefconfig
+or any compilation. The missing include was a separately identified source
+dependency, not an observed compiler failure in the first run.
+
+### R14 dependencies already covered by fixed upstream source
+
+The second normal
+[CI run 48729729698](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48729729698)
+passed its 41 normal and 41 optimized host tests and applied the R12 and S5
+patches, then stopped at operation 39, command 59. Its original stderr reports
+that panel/Kconfig:381 did not apply. This partial progress does not qualify
+all 41 source operations, the final header copy, or any kernel build. The two
+original failures are retained in [the PR record](https://github.com/cyjin-yl/TB371FC-6.12/pull/89#issuecomment-7612596707).
+
+The fixed
+[original R14 patch](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch)
+contains six hunks and twelve select additions. In the fixed
+[Linux 6.12.114 panel Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/drivers/gpu/drm/panel/Kconfig),
+both DRM_DISPLAY_HELPER and DRM_DISPLAY_DP_HELPER are already present in
+DRM_PANEL_LG_SW43408, DRM_PANEL_RAYDIUM_RM692E5, DRM_PANEL_SAMSUNG_ATNA33XC20,
+DRM_PANEL_EDP and DRM_PANEL_VISIONOX_R66451. Operations 1-38 do not target
+this Kconfig. Only DRM_PANEL_NOVATEK_NT36523 lacks its two select lines.
+
+Operation 39 therefore uses an explicit
+[remaining NT36523 hunk](../../../mainline-port/backports/linux-6.12/icc-bundle/0003-drm-panel-nt36523-display-helper.patch).
+It is not a context-only copy of all twelve additions. The recipe records
+the original R14 identity, the five upstream-covered declarations, and these
+complete target identities:
+
+| Stage | Bytes | SHA256 |
+| --- | ---: | --- |
+| Before: exact fixed upstream Kconfig | 31,759 | 49daab2a6bf5b553b9d8d9a3d48e81cb0473d8153ba4033903a182b4474b4bca |
+| After: only the original NT two lines inserted | 31,816 | 25ae68e0997715712b920938d063bc051ff18543db22b8799cc257e5f81d7a0a |
+
+The expected after identity is a static byte derivation, not a claim that a
+runner has already produced it. Both source-only and full assembly must read
+and verify their actual target immediately before git apply --check, then
+verify the complete after file immediately after normal application. Each
+operation receipt records the actual stable bytes/SHA/mode and fixed coverage
+contract. No absolute run directory or transient timestamp enters that
+cross-assembly comparison. A wrong before or after file fails; there is no
+already-applied shortcut, ignored hunk, or removal of the original failure.
+
+The R17 whole-source assembler is not established by the historical receipts.
+In particular, its repository config-fragment patch is not applied to upstream
+source as though it were a kernel patch. This recipe extracts the complete,
+fixed IKCONFIG from the sealed R17 Image and qualifies its exact hash instead.
+
+### Explicit opt-in for the inherited early page-table pool
+
+Operation 6 inherits a 256-page embedded allocation pool from the historical
+vendor-kernel handoff work. The old operation 17 selected that pool using only
+the root compatible `lenovo,tb371fc`. A compatible identifies a board, not a
+particular kexec handoff. A QEMU consumer DT with that same compatible therefore
+also selected a finite pool that normal page-table construction can exhaust.
+
+Operation 17 now applies the recipe-owned
+`icc-bundle/0004-arm64-tb371fc-page-table-pool-opt-in.patch`.
+Default boot restores the exact upstream memblock allocation and failure check.
+The historical pool is selected only when both the root compatible matches
+and the explicit early parameter `tb371fc.early_pgtable_pool=1` is present.
+No parameter or `=0` keeps memblock; missing or malformed values clear the
+opt-in and return `-EINVAL`. Only the exact strings `0` and `1` are accepted.
+A nonmatching board or missing flattened DT continues to use memblock even
+with an opt-in. The consumer launcher does not enable this experimental option.
+
+The array remains ordinary BSS with its original 256-page limit and panic.
+Already used page-table pages are neither reset nor recycled. KPTI, rodata,
+mapping protections, memory size and timeouts are unchanged. For example, under
+4 KiB pages and page-granular direct mapping, a new PTE page covers 2 MiB, so an
+otherwise empty 1 GiB mapping needs 512 leaf PTE pages plus upper levels. This
+is a conditional capacity illustration, not a measurement of an artifact's
+exact config, allocation count or physical device state.
+
+Fixed upstream [`setup_arch()`](https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/kernel/setup.c)
+parses early parameters before `arm64_memblock_init()` and `paging_init()`.
+The [`mmu.c`](https://github.com/gregkh/linux/blob/v6.12.114/arch/arm64/mm/mmu.c)
+name `create_kpti_ng_temp_pgd` is an alias of the common locked mapping helper;
+that symbol in a stack alone does not establish a KPTI-specific allocation.
+The old
+[board-only scope patch](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/mainline-port/backports/linux-6.12/0017-arm64-scope-tb371fc-early-page-table-pool.patch)
+and prior bundle identities remain historical inputs, not newly qualified runs.
+
+The ordinary host tests compile the allocator/parameter code extracted from
+the new patch with small memblock and FDT stubs. They check default/0/1 behavior,
+invalid-value clearing, board scope, retained pool use and both allocation
+failure paths. The source-only gate retains those 41 operations and applies
+the appended serial ordering patch, recording all resulting target identities. A new normal
+bundle build and separately bound guest are needed to qualify the changed
+kernel; an earlier build or guest result is not transferred to it.
+
+## Serial registration report ordering
+
+Operation 42 applies
+[0005-serial-core-report-after-power-up.patch](../../../mainline-port/backports/linux-6.12/icc-bundle/0005-serial-core-report-after-power-up.patch)
+to the fixed
+[Linux 6.12.114 serial core](https://github.com/gregkh/linux/blob/v6.12.114/drivers/tty/serial/serial_core.c).
+The only C change moves `uart_report_port(drv, port)` from before the
+initial `uart_change_pm(..., UART_PM_STATE_ON)` call to after the matching
+`console_unlock()` and before `register_console()`. It does not add a new
+clock, reset, GENI, or runtime-PM API. The existing non-console PM-off branch
+and all other statements in `uart_configure_port()` remain unchanged.
+
+Both source-only and full assembly require the complete target's exact
+before and after identity around the ordinary `git apply --check` / `git apply`
+pair. The existing target-identity helper is reused; no failed context,
+partial application or changed source can be accepted.
+
+| Target | Bytes | SHA256 |
+| --- | ---: | --- |
+| Fixed upstream `drivers/tty/serial/serial_core.c` | 95,593 | `abd402df05bd971601c8ad9169fa1cc38aa76df49615d6cb15e05a0e06e430e6` |
+| After only moving the report call and its blank line | 95,593 | `91cde15d1d209a04d651d5d25c66c952407b12412b304df1a04ca897cd93cf33` |
+
+The upstream blob is `230df69c9f932f7b3c017982937b6c4c92290709`. The new
+operation records that source, the patch identity and both complete target
+identities. A normal source check and full build must each complete all 42
+operations and agree on the resulting target inventory. Old 41-operation
+receipts cannot qualify this producer. The configuration, compiler/binutils,
+RELR, release, fresh-key policy, mandatory SHA512 signatures and 15-module
+closure remain the same contracts; a newly built bundle needs new artifact
+and member identities.
+
+This is a local ordering candidate, not an existing upstream backport.
+At fixed upstream master
+[`b3b75d4f18c4fe2f2be3cb718095483d46330808`](https://github.com/torvalds/linux/blob/b3b75d4f18c4fe2f2be3cb718095483d46330808/drivers/tty/serial/serial_core.c),
+the generic report still precedes PM-on. The corresponding
+[newer GENI driver](https://github.com/torvalds/linux/blob/b3b75d4f18c4fe2f2be3cb718095483d46330808/drivers/tty/serial/qcom_geni_serial.c)
+has a larger runtime-PM lifecycle: probe holds a reference across
+`uart_add_one_port()`, and successful console setup retains its own reference.
+That lifecycle is not backported by this patch.
+
+The [retained second-timeout trace context](https://github.com/cyjin-yl/qemu-tb371fc/pull/158#issuecomment-7621421867)
+establishes a UART access refusal before the first recorded SGI 2 reception.
+It does not contain the caller PC or prove that `uart_report_port()` issued
+that access. The earlier `config_port()` console-lock/unlock pair is also
+unchanged; its unlock can flush queued early-console messages before this
+new report position. This patch therefore covers only the identified
+registration-report ordering window, not every early-console handoff path
+or a proven cause of the timeout. It does not alter QEMU gate admission or
+infer physical clock votes, boot state, or calibration.
+
+The two new ordinary host contracts bind the unchanged 41-operation prefix
+and the exact new patch, then compile only the patched C function reconstructed
+from its hunk with small PM/console/port stubs. They check that report follows
+the PM-on call, occurs outside console and port locks, precedes registration,
+and preserves the normal non-console PM-off balance. They also retain the
+already-registered/RS485 branch and the unknown/missing-port returns. These
+stubs do not exercise real printk flushing, GENI resource failures, physical
+clock transitions or guest boot. The previous 72 methods remain present,
+with only the required operation-count/header-position expectations updated;
+there are 74 methods in the new source.
+
+Build qualification must come from this producer's own normal CI. Runtime
+qualification still requires one separately bound run with the original
+QEMU model, deadline and acceptance contract. Neither an earlier successful
+build nor this source-level ordering proof demonstrates that the timeout
+has been resolved.
+
+## Config and toolchain contract
+
+The source archive is the official linux-6.12.114.tar.xz, 148,721,296 bytes,
+SHA256 7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3.
+The full baseline config is 297,075 bytes, SHA256
+fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30.
+The old Image is only an authenticated source for this config; no old Image
+or module is reused as a newly built output.
+
+The two requested kernel configuration changes remain exact:
+
+- CONFIG_INTERCONNECT_QCOM_OSM_L3 changes from m to y.
+- CONFIG_LOCALVERSION changes from "-tb371fc-round17" to "-tb371fc-icc1".
+
+CONFIG_CC_VERSION_TEXT, CONFIG_AS_VERSION and CONFIG_LD_VERSION remain the
+three tool identity fields. Other differences are rejected except for the
+thirteen exact optional transitions in config.guarded_changes, each subject
+to the functional guards below. These exceptions do not describe capability
+loss as text metadata and do not normalize all missing symbols to n.
+
+The actual [run 48733733541](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48733733541)
+qualified its source-only assembly and independently repeated all 41
+operations in the full source tree, then completed olddefconfig with exit 0.
+Configuration qualification rejected 15 additional names; Image/modules
+compilation did not start. The [read-only configuration diagnostic](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48736350954)
+verified the two prepared receipts and all 20 delta entries against the
+retained effective config. It performed no assembly, compilation or guest
+execution. Those original results remain separate from future builds.
+
+### Original compiler, independently selected binutils
+
+The kernel.org GCC 14.2.0 nolibc AArch64 archive remains fixed by URL and
+SHA256 53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29.
+Its compiler and cc1 bytes remain unchanged. The build separately downloads
+the official [GNU binutils 2.44 release](https://sourceware.org/pipermail/binutils/2025-February/139195.html),
+SHA256 ce2017e059d63e67ddb9240e9d4ec49c2893605035cd60e92ad53177f4377237,
+and builds only binutils, gas and ld with the recorded host compiler under a
+new private prefix. It installs no host-system tools and does not overwrite
+the extracted GCC archive. zlib/zstd support is explicit; --with-zstd fails
+if its required host library is unavailable.
+
+Upstream [AArch64 DT_RELR support](https://sourceware.org/pipermail/binutils-cvs/2024-May/064882.html)
+was introduced before this release. The selected release is
+815d9a14cbbb3b81843f7566222c87fb22e7255d; its aarch64linux.sh loads dt-relr.sh
+and its BFD backend implements compact relative relocations. This source
+difference supports the new tool choice but does not identify which internal
+stage of the earlier CI probe failed.
+
+Kbuild receives explicit LD, AR, NM, OBJCOPY, OBJDUMP, READELF and STRIP paths.
+CC remains the original GCC with a -B path to the new binutils tool directory.
+The exact GCC invocation must resolve as and ld to the recorded new tool
+bytes and cc1 to its original resolved path, bytes and mode. Installation or
+version strings alone are insufficient. GCC -B also affects header/library
+searches, so the recipe explicitly rejects any include entry under that
+prefix, including a symlink, and passes no replacement --sysroot. The original
+extracted tools remain recorded under toolchain for provenance; actual
+Kbuild binutils, GCC subprogram resolution and make variables are in
+binutils_toolchain. The compiler, both cc1 resolutions, selected tools,
+both archives and the absent include entry are checked again before the
+final receipt.
+
+The actual effective config must also report GCC 140200 and assembler/linker
+24400, matching the selected GCC 14.2.0/binutils 2.44. These tool selections
+cannot be qualified by an unrelated installed version.
+CONFIG_TOOLS_SUPPORT_RELR and CONFIG_RELR must both remain y. The fixed
+Linux scripts/tools-support-relr.sh also runs with the exact selected
+CC/LD/NM/OBJCOPY environment after configuration qualification. Failure
+prevents kernel compilation. Its C source does not require libc; the
+separate user-program link probes must not be confused with RELR support.
+
+### Bounded configuration exceptions with actual consumer guards
+
+| Optional transition | Required guard on both actual configs |
+| --- | --- |
+| CC_CAN_LINK and CC_CAN_LINK_STATIC: y to absent | ARM64 remains y; SAMPLES is explicitly n; UAPI_HEADER_TEST and SAMPLE_CONNECTOR remain disabled with identical raw states; no SAMPLE_* is y or m |
+| Rust probe version 0 to 110001, LLVM version 0 to 230105, and the two named capability flags absent to y | RUST remains disabled with identical raw state; the complete four-field transition and the fixed 108800/109800 thresholds must agree |
+| PAHOLE_VERSION 0 to 125 and SPLIT_BTF/LANG_EXCLUDE absent to y | DEBUG_INFO_BTF and DEBUG_INFO_BTF_MODULES remain disabled with identical raw states; the complete three-field transition and 119/124 thresholds must agree |
+| DEBUG_INFO_COMPRESSED_ZSTD: n to absent | DEBUG_INFO remains y; exactly one of NONE/ZLIB stays selected and both alternatives retain their exact raw values |
+| The three TB371FC diagnostic marker declarations: absent to n | Only the three fixed op6 declarations may gain this explicit disabled representation; enabling a marker is rejected |
+
+These are optional, exact rules for the observed failure, not an open-ended
+version allowlist. New Rust/pahole versions or another capability transition
+remain failures until independently reviewed. A disabled guard may have an
+identical absent state where Kconfig hides the option; changing that state
+to or from n is not silently accepted. SAMPLES specifically must be present
+as n. The actual baseline/effective RUST, BTF and compression choices are
+evaluated during the build, not filled in from an assumption about the old
+runner.
+
+The fixed [init/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/init/Kconfig)
+contains a separate UAPI_HEADER_TEST dependency on CC_CAN_LINK outside the
+sample menu. [samples/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/samples/Kconfig)
+and [samples/connector/Makefile](https://github.com/gregkh/linux/blob/v6.12.114/samples/connector/Makefile)
+contain the other recorded configuration/build references. The raw-symbol
+inventory also includes the single comment in
+[usr/include/Makefile:12](https://github.com/gregkh/linux/blob/v6.12.114/usr/include/Makefile#L12);
+it is not another functional consumer. CC_CAN_LINK_STATIC is defined in
+init/Kconfig; similarly named UM symbols are distinct. Before installing
+binutils, the full assembled source is checked against ten fixed dependency
+file hashes and scanned for both exact symbols across all retained regular
+files, including comments. A new consumer/reference, changed source or
+different reference inventory fails before configuration. The recipe records
+those source hashes, line numbers and symbols.
+
+[Run 48746440083](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48746440083)
+completed 69 normal and 69 optimized tests and the source-only assembly, then
+rejected that comment during the full-source reference scan because its
+exact entry was missing. Binutils installation, configuration and kernel
+compilation had not started. The correction adds the eighth fixed file and
+its line 12 reference; the scanner and all configuration guards are unchanged.
+
+The fixed [lib/Kconfig.debug](https://github.com/gregkh/linux/blob/v6.12.114/lib/Kconfig.debug)
+provides the BTF and compression dependencies. The baseline and effective
+configs are parsed independently. A finite ICC_CONFIG_GUARD_VALUES_V1 record
+and config-guard-values.json expose the actual relevant option values before
+qualification; arbitrary config strings are not printed. Unknown or enabled
+consumers keep the build blocked. No target libc is claimed merely because
+a kernel-only build can proceed with its user-space samples disabled.
+
+Compiler/binutils identities, host tools, packages, hosted-image metadata,
+all actual config differences and guard values are retained. This is a
+pinned input recipe, not a claim that Ubuntu package resolution or a fresh
+signing key is bit reproducible.
+
+### Explicit module compression contract
+
+The fixed [kernel/module/Kconfig](https://github.com/gregkh/linux/blob/v6.12.114/kernel/module/Kconfig)
+defines MODULE_COMPRESS and the dependent GZIP/XZ/ZSTD choice and
+MODULE_COMPRESS_ALL. It does not define MODULE_COMPRESS_NONE. Both the
+baseline and effective configs must explicitly disable MODULE_COMPRESS;
+a missing key is not treated as n for this requirement. The other invariant
+semantics and the rejection of unknown configuration changes remain unchanged.
+
+The fixed [scripts/Makefile.modinst](https://github.com/gregkh/linux/blob/v6.12.114/scripts/Makefile.modinst)
+uses MODULE_COMPRESS_ALL to select compressed suffixes. The recipe pins both
+source files and continues to require ordinary .ko files, strip before
+signing, verified SHA512 signatures and the same 15-module dependency closure.
+The finite guard marker includes MODULE_COMPRESS, ALL, GZIP, XZ, ZSTD and the
+obsolete NONE name; missing raw config values are recorded as JSON null.
+
+[Run 48748244759](https://github.com/cyjin-yl/TB371FC-6.12/actions/runs/48748244759)
+completed 69 normal and 69 optimized tests, source assembly, binutils
+configure/build/install and olddefconfig. It then rejected the old
+MODULE_COMPRESS_NONE=y invariant. Its finite marker reported GCC 140200,
+AS/LD 24400 and RELR/TOOLS_SUPPORT_RELR=y in both configs; it did not expose
+the module compression options. Those actual module option values remain
+unobserved in that run. The independent RELR probe, kernel compilation and
+Image/module qualification were not reached.
+
+MODULE_SIG, MODULE_SIG_ALL, MODULE_SIG_FORCE and SHA512 signing remain enabled,
+MODVERSIONS and force-loading remain disabled, and module compression remains
+off. Kbuild generates a fresh RSA key in the new output directory. The key is
+never read into a receipt or artifact; cleanup removes it after build processing.
+Cancellation can interrupt cleanup, so the upload whitelist, rather than
+cleanup alone, excludes all private build directories.
+
+## Source-only gate and normal build
+
+The workflow first runs the ordinary host tests normally and with -O, then
+checks source assembly. No kernel compilation is entered unless those stages
+succeed.
+
+The source-only mode verifies the full source archive but extracts only
+patch/copy targets and the Makefile. Each patch must pass
+git apply --check --recount --whitespace=nowarn before application with the
+same options. Its receipt identifies all 42 operations, raw/effective patch
+hashes, copied-source prior identities and the resulting target inventory.
+
+The full build requires that successful receipt from the same producer and
+checks the retained source-only files. It independently assembles the complete
+verified source archive and requires the same operation receipts and target
+inventory before compiling. Source, producer, archives and retained outputs
+are checked again at final qualification.
+
+The build runs normal in-tree Kbuild Image and modules targets, followed by
+normal modules_install with INSTALL_MOD_STRIP=1. It does not synthesize
+modules.order or reuse Module.symvers from the old kernel. The final 15 modules
+are selected from that official installation, not from pre-existing artifacts.
+The complete baseline has 1,118 config symbols set to m; that count is not a
+prediction of the number of resulting .ko files or of build time.
+
+The new Image must contain the effective IKCONFIG and the generated public
+certificate. modules.builtin must identify icc-osm-l3 exactly once. Every
+selected module must have the new exact vermagic, the AArch64 relocatable ELF
+header, a PKCS#7 SHA512 signature verified with that exact generated public
+certificate, and new bytes distinct from its old sealed counterpart.
+Both modinfo and depmod dependency lists must close over the selected set.
+
+The module parser's envelope tests do not establish cryptographic validity.
+The build uses OpenSSL CMS verification against the exact generated certificate
+with internal signer-certificate discovery disabled. The noverify option omits
+CA-chain policy for this self-signed build key; it does not disable the detached
+content-signature verification.
+
+Example on a normal build host, using new output directories:
+
+    python3 -B scripts/research/build/test_icc_kernel_bundle.py
+    python3 -B -O scripts/research/build/test_icc_kernel_bundle.py
+
+    python3 -B scripts/research/build/icc_kernel_bundle.py source-check \
+      --kernel-archive /absolute/linux-6.12.114.tar.xz \
+      --output /absolute/new-source-check
+
+    python3 -B scripts/research/build/icc_kernel_bundle.py build \
+      --kernel-archive /absolute/linux-6.12.114.tar.xz \
+      --toolchain-archive /absolute/fixed-toolchain.tar.xz \
+      --binutils-archive /absolute/binutils-2.44.tar.xz \
+      --source-check-receipt /absolute/new-source-check/prepared/prepared-source.json \
+      --output /absolute/new-build \
+      --jobs 2
+
+The GHA job has a 240-minute limit and uses two compilation jobs. Capacity,
+duration, compilation, module signatures and closure must be assessed from
+the actual run. An unmet source/config/compiler/signature/dependency condition
+is a failed attempt with preserved diagnostics.
+
+## Outputs, workflow scope and later use
+
+The successful public artifact has exactly:
+
+- Image, config, Module.symvers, modules.builtin and modules.order.
+- signing-certificate.der, containing only the public certificate.
+- modules/ with the 15 required signed filenames.
+- bundle.json with source, build, config, key-policy and output identities.
+
+The always-retained diagnostic artifact includes ordinary-test stdout/stderr/
+exit records, source/build command stdout/stderr and argument receipts, prepared
+source receipts, config dependency inventory, selected binutils identities,
+effective config, config differences, guard values, RELR probe and the final build result.
+It excludes public.pending, source trees, full build/install directories,
+signature payload scratch, firmware and every private key. There is no QEMU,
+module loading, physical getter, flashing or guest execution in this workflow.
+
+Failed commands also emit an ICC_COMMAND_FAILURE_V1 JSON record marked
+diagnostic_only, after saving the original command receipt and full stdout/
+stderr identities. Text previews require an explicit opt-in and are limited
+to git apply, audited make olddefconfig/kernelrelease, and the exact unsigned
+binutils configure/build/install phases. They
+contain at most 8,192 stderr bytes, with full size/SHA, prefix size/SHA and a
+truncation flag. Invalid UTF-8 is displayed with backslash escapes; the
+artifact retains the original bytes. A preview read error is diagnostic
+metadata and does not replace the original nonzero-exit failure.
+
+The make Image/modules and modules_install calls stay metadata-only because
+Kbuild can generate a private key or invoke sign-file within them. Direct
+OpenSSL, signature-related arguments and all other commands also stay
+metadata-only; a detected private-key/signature envelope is not previewed.
+Raw stdout is not printed by this failure summary. Successful Commands.run
+still returns its original stdout bytes to version, kernelrelease and
+modinfo consumers. The public artifact whitelist and private-key policy
+remain unchanged.
+
+The new workflow's path filters cover only its implementation, recipe,
+ordinary tests and dedicated derived patches. README-only edits do not initiate
+a full kernel build. Feature branches are checked via pull_request; push
+builds are limited to main, avoiding a second build for an ordinary branch
+push followed by its pull request. Existing workflows and guards are unchanged.
+The eight recipe-owned source files do not match the existing R7 or MM8013/KTZ
+consumer path filters. A stacked pull request's actual base comparison can
+include older changes; choose its base deliberately rather than weakening
+those existing filters.
+
+A future consumer must explicitly select this new bundle and its identities.
+It still needs the normal ICC/OPP device-tree dependencies and a separately
+qualified model/runtime. Neither deleting ICC dependencies nor substituting
+unobserved physical DCVS/LUT values is part of this recipe.
+
+## Primary source contract
+
+- [Fixed R11 operation inventory](https://github.com/cyjin-yl/TB371FC-6.12/blob/920e1db2525283d98831803c4be2ee217c396aa6/scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round11_linux612_build_qemu_smoke_contract.json).
+  The recipe also binds the fixed R12/R13/R14/R16/R17 source contracts and each
+  applied source file separately.
+- [Linux 6.12.114 Kbuild Makefile](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/Makefile?h=v6.12.114)
+  and [module installation](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/scripts/Makefile.modinst?h=v6.12.114):
+  official module inventory, installation, strip/sign order and depmod.
+- [Certificate generation](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/certs/Makefile?h=v6.12.114)
+  and [built-in certificate assembly](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/certs/system_certificates.S?h=v6.12.114).
+- [Module-signature format](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/include/linux/module_signature.h?h=v6.12.114)
+  and [sign-file](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/scripts/sign-file.c?h=v6.12.114).

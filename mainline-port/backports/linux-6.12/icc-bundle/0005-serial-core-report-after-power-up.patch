@@ -1,0 +1,101 @@
+Subject: [PATCH] serial: core: report a port after its initial power-up
+
+Base: Linux v6.12.114 drivers/tty/serial/serial_core.c
+Upstream blob: 230df69c9f932f7b3c017982937b6c4c92290709
+Base SHA256: abd402df05bd971601c8ad9169fa1cc38aa76df49615d6cb15e05a0e06e430e6
+
+Move only uart_report_port() past the initial PM-on and console-unlock
+sequence, while keeping it before register_console(). Reporting can emit
+console output; the new position follows the PM-on call, outside the console lock.
+The original non-console PM-off path and the earlier config_port unlock
+are unchanged. This does not cover every early-console handoff window.
+
+This is a local ordering candidate, not an existing upstream backport or
+a claim that the observed timeout's caller or root cause is established.
+
+---
+ drivers/tty/serial/serial_core.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/tty/serial/serial_core.c b/drivers/tty/serial/serial_core.c
+--- a/drivers/tty/serial/serial_core.c
++++ b/drivers/tty/serial/serial_core.c
+@@ -2593,76 +2593,76 @@
+ static void
+ uart_configure_port(struct uart_driver *drv, struct uart_state *state,
+ 		    struct uart_port *port)
+ {
+ 	unsigned int flags;
+ 
+ 	/*
+ 	 * If there isn't a port here, don't do anything further.
+ 	 */
+ 	if (!port->iobase && !port->mapbase && !port->membase)
+ 		return;
+ 
+ 	/*
+ 	 * Now do the auto configuration stuff.  Note that config_port
+ 	 * is expected to claim the resources and map the port for us.
+ 	 */
+ 	flags = 0;
+ 	if (port->flags & UPF_AUTO_IRQ)
+ 		flags |= UART_CONFIG_IRQ;
+ 	if (port->flags & UPF_BOOT_AUTOCONF) {
+ 		if (!(port->flags & UPF_FIXED_TYPE)) {
+ 			port->type = PORT_UNKNOWN;
+ 			flags |= UART_CONFIG_TYPE;
+ 		}
+ 		/* Synchronize with possible boot console. */
+ 		if (uart_console(port))
+ 			console_lock();
+ 		port->ops->config_port(port, flags);
+ 		if (uart_console(port))
+ 			console_unlock();
+ 	}
+ 
+ 	if (port->type != PORT_UNKNOWN) {
+ 		unsigned long flags;
+ 
+-		uart_report_port(drv, port);
+-
+ 		/* Synchronize with possible boot console. */
+ 		if (uart_console(port))
+ 			console_lock();
+ 
+ 		/* Power up port for set_mctrl() */
+ 		uart_change_pm(state, UART_PM_STATE_ON);
+ 
+ 		/*
+ 		 * Ensure that the modem control lines are de-activated.
+ 		 * keep the DTR setting that is set in uart_set_options()
+ 		 * We probably don't need a spinlock around this, but
+ 		 */
+ 		uart_port_lock_irqsave(port, &flags);
+ 		port->mctrl &= TIOCM_DTR;
+ 		if (!(port->rs485.flags & SER_RS485_ENABLED))
+ 			port->ops->set_mctrl(port, port->mctrl);
+ 		uart_port_unlock_irqrestore(port, flags);
+ 
+ 		uart_rs485_config(port);
+ 
+ 		if (uart_console(port))
+ 			console_unlock();
+ 
++		uart_report_port(drv, port);
++
+ 		/*
+ 		 * If this driver supports console, and it hasn't been
+ 		 * successfully registered yet, try to re-register it.
+ 		 * It may be that the port was not available.
+ 		 */
+ 		if (port->cons && !console_is_registered(port->cons))
+ 			register_console(port->cons);
+ 
+ 		/*
+ 		 * Power down all ports by default, except the
+ 		 * console if we have one.
+ 		 */
+ 		if (!uart_console(port))
+ 			uart_change_pm(state, UART_PM_STATE_OFF);
+ 	}
+ }

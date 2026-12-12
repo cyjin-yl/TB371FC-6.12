@@ -1,0 +1,37 @@
+From: TB371FC Linux Port <tb371fc@example.invalid>
+Subject: [PATCH] media: i2c: wire S5K4H7 against Linux 6.12.114 context
+
+Retain the seven added wiring lines from 0004-media-i2c-wire-s5k4h7-driver.patch.
+The old patch's adjacent VIDEO_S5K3M5 entry is absent in Linux 6.12.114; use the
+existing S5C73M3/S5K5BAF boundary. This is source assembly, not camera validation.
+---
+ drivers/media/i2c/Kconfig  | 6 ++++++
+ drivers/media/i2c/Makefile | 1 +
+ 2 files changed, 7 insertions(+)
+
+diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
+--- a/drivers/media/i2c/Kconfig
++++ b/drivers/media/i2c/Kconfig
+@@ -679,6 +679,12 @@ config VIDEO_S5C73M3
+ 	  This is a V4L2 sensor driver for Samsung S5C73M3
+ 	  8 Mpixel camera.
+ 
++config VIDEO_S5K4H7
++	tristate "Samsung S5K4H7 sensor support"
++	select V4L2_CCI_I2C
++	help
++	  This is a V4L2 sensor driver for the Samsung S5K4H7 camera.
++
+ config VIDEO_S5K5BAF
+ 	tristate "Samsung S5K5BAF sensor support"
+ 	help
+diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
+--- a/drivers/media/i2c/Makefile
++++ b/drivers/media/i2c/Makefile
+@@ -119,5 +119,6 @@ obj-$(CONFIG_VIDEO_RDACM21) += rdacm21.o
+ obj-$(CONFIG_VIDEO_RJ54N1) += rj54n1cb0c.o
+ obj-$(CONFIG_VIDEO_S5C73M3) += s5c73m3/
++obj-$(CONFIG_VIDEO_S5K4H7) += s5k4h7.o
+ obj-$(CONFIG_VIDEO_S5K5BAF) += s5k5baf.o
+ obj-$(CONFIG_VIDEO_S5K6A3) += s5k6a3.o
+ obj-$(CONFIG_VIDEO_SAA6588) += saa6588.o
