@@ -45,7 +45,29 @@ SOURCE_FILES = (
     "0005-serial-core-report-after-power-up.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0006-backlight-tb371fc-align-software-default.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0007-interconnect-observe-l3-init-floor.patch",
 )
+L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
+    "a711f242e46815fc07019db3331c14578f95432dfaa942de01fb16ed07d1870f")
+L3_DIAGNOSTIC_OPERATION = {
+    "sequence": 44, "op": "patch",
+    "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/"
+                "0007-interconnect-observe-l3-init-floor.patch",
+        "kind": "recipe", "bytes": 2992,
+        "sha256": "82cf7d35fb4b10159b2a9f08a1555d00c0ebeb663fe168fd5bd4dcfe9b3b125c"},
+    "header_map": {}, "exclude": [],
+    "target_identity": {
+        "target": "drivers/interconnect/core.c",
+        "before": {"bytes": 27357, "sha256":
+                   "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
+        "after": {"bytes": 29584, "sha256":
+                  "fd7f0bf46a2a8bf9e3a9f84e85a16b505a2aa54564acb2be1a35cc409684b9aa"},
+        "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                     "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
+}
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
 LEGACY_MODULES = (
@@ -442,6 +464,32 @@ def load_recipe(path=RECIPE):
                 safe_relative(name)
     module_filenames(value)
     return value
+
+
+def l3_diagnostic_recipe(recipe):
+    """Append only the fixed observation patch; the base recipe stays at 43."""
+    require("diagnostic_profile" not in recipe, "L3 diagnostic already selected")
+    operations = recipe.get("operations")
+    require(isinstance(operations, list) and len(operations) == 43 and
+            digest(json_bytes(operations)) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256,
+            "L3 diagnostic requires the unchanged 43 source operations")
+    selected = json.loads(json.dumps(recipe))
+    selected["operations"].append(json.loads(json.dumps(L3_DIAGNOSTIC_OPERATION)))
+    selected["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
+    return selected
+
+
+def l3_diagnostic_selected(recipe):
+    """Recognize one explicit 44-operation contract, never an arbitrary count."""
+    if "diagnostic_profile" not in recipe:
+        return False
+    operations = recipe.get("operations")
+    require(recipe["diagnostic_profile"] == L3_DIAGNOSTIC_PROFILE and
+            isinstance(operations, list) and len(operations) == 44 and
+            digest(json_bytes(operations[:43])) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 and
+            operations[43] == L3_DIAGNOSTIC_OPERATION,
+            "wrong L3 diagnostic source contract")
+    return True
 
 
 def input_bytes(item, recipe):
@@ -919,6 +967,8 @@ def prepare(recipe, archive, root, full, commands):
               "mode": "full" if full else "patch-targets-only",
               "producer": source_identity(), "archive": identity(archive),
               "operations": [], "source_commit": recipe["source_commit"]}
+    if l3_diagnostic_selected(recipe):
+        record["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
     path = root / "prepared-source.json"
     try:
         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
@@ -1320,10 +1370,13 @@ def source_check(recipe, archive, output):
             "partial source changed after assembly")
     print(json.dumps({"qualified_source": True, "mode": record["mode"],
                       "receipt": str(output / "prepared/prepared-source.json"),
-                      "target_inventory_sha256": record["target_inventory_sha256"]}))
+                      "target_inventory_sha256": record["target_inventory_sha256"],
+                      **({"diagnostic_profile": L3_DIAGNOSTIC_PROFILE}
+                         if "diagnostic_profile" in record else {})}))
 
 
-def qualified_preflight(path, producer):
+def qualified_preflight(path, producer, *, l3_diagnostic=False):
+    require(type(l3_diagnostic) is bool, "L3 diagnostic selection must be boolean")
     data = regular_bytes(path, 16 * 1024 * 1024)
     value = json.loads(data)
     require(isinstance(value, dict)
@@ -1333,9 +1386,32 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 43
-            and all(row.get("completed") is True for row in value["operations"]),
-            "incomplete source-only operations")
+    if l3_diagnostic:
+        require(value.get("diagnostic_profile") == L3_DIAGNOSTIC_PROFILE and
+                len(value["operations"]) == 44 and
+                [row.get("sequence") for row in value["operations"]] == list(range(1, 45)) and
+                all(row.get("completed") is True for row in value["operations"]),
+                "incomplete or unselected L3 diagnostic source-only operations")
+        operation = L3_DIAGNOSTIC_OPERATION
+        target = operation["target_identity"]
+        after = upstream_coverage_identity(path.parent / "linux-6.12.114", target, "after")
+        expected = {
+            "sequence": 44, "op": "patch", "input": operation["input"],
+            "raw_sha256": operation["input"]["sha256"],
+            "effective_sha256": operation["input"]["sha256"], "completed": True,
+            "target_identity": {"contract": target,
+                                "before": {**target["before"], "mode": after["mode"]},
+                                "after": after},
+            "header_map": {}, "exclude": []}
+        require(value["operations"][43] == expected and
+                value["target_inventory"].get(target["target"]) == after,
+                "L3 diagnostic operation receipt or retained target differs")
+    else:
+        require("diagnostic_profile" not in value,
+                "L3 diagnostic source cannot enter a default build")
+        require(len(value["operations"]) == 43
+                and all(row.get("completed") is True for row in value["operations"]),
+                "incomplete source-only operations")
     require(digest(json_bytes(value["target_inventory"])) ==
             value["target_inventory_sha256"], "preflight inventory identity")
     source = path.parent / "linux-6.12.114"
@@ -1347,13 +1423,15 @@ def qualified_preflight(path, producer):
 def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
           module_profile=None):
     names = module_filenames(recipe, module_profile)
+    l3_diagnostic = l3_diagnostic_selected(recipe)
     configuration_recipe = (bwmon_recipe(recipe) if module_profile in
                             (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else
                             qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
-    prior, prior_identity = qualified_preflight(preflight_path, producer)
+    prior, prior_identity = (qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+                             if l3_diagnostic else qualified_preflight(preflight_path, producer))
     output.mkdir()
     commands = Commands(output / "diagnostics", clean_environment(recipe))
     record = {"schema": "tb371fc-icc-kernel-bundle-v1",
@@ -1364,6 +1442,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
               "physical_or_guest_qualification": False}
     if module_profile is not None:
         record["module_profile"] = module_profile
+    if l3_diagnostic:
+        record["diagnostic_profile"] = L3_DIAGNOSTIC_PROFILE
     out = output / "out"
     private_key = out / "certs/signing_key.pem"
     pending = output / "public.pending"
@@ -1525,7 +1605,10 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         write_json(output / "diagnostics/source-only-preflight.json", prior)
         require(source_identity() == producer, "producer changed during build")
         require(identity(preflight_path) == prior_identity, "source-only receipt changed")
-        qualified_preflight(preflight_path, producer)
+        if l3_diagnostic:
+            qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+        else:
+            qualified_preflight(preflight_path, producer)
         require(inventory(source) == full_before, "kernel source changed during build")
         require(identity(archive) == prepared["archive"], "kernel archive changed")
         verify_toolchain_retained(tool_info, binutils_info, output,
@@ -1575,6 +1658,7 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                          if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
                       **({"msm_inputs": record["msm_inputs"]}
                          if module_profile == MSM_MODULE_PROFILE else {}),
+                      **({"diagnostic_profile": L3_DIAGNOSTIC_PROFILE} if l3_diagnostic else {}),
                       "guest_executed": False}))
 
 
@@ -2028,6 +2112,8 @@ def main(argv=None):
         command = sub.add_parser(name)
         command.add_argument("--kernel-archive", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
+        command.add_argument("--l3-icc-diagnostic", action="store_true",
+                             help="Explicitly append the fixed finite L3 observation patch (43 to 44)")
         if name == "build":
             command.add_argument("--toolchain-archive", type=Path, required=True)
             command.add_argument("--binutils-archive", type=Path, required=True)
@@ -2048,6 +2134,8 @@ def main(argv=None):
     if args.mode == "inspect-msm-installed":
         return inspect_msm_installed(args.build_output)
     recipe = load_recipe()
+    if args.l3_icc_diagnostic:
+        recipe = l3_diagnostic_recipe(recipe)
     archive = args.kernel_archive.resolve(strict=True)
     output = args.output.resolve()
     require(not output.exists(), "output must be new; preserve prior failures")
