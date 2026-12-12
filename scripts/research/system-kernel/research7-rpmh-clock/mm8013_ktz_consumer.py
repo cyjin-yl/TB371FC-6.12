@@ -177,6 +177,22 @@ MSM_EXTRA_MODULES = ("msm.ko", "mdt_loader.ko", "drm_exec.ko",
 MSM_MODULES = BWMON_MODULES + MSM_EXTRA_MODULES
 MSM_CONFIG = {"CONFIG_DRM": "m", "CONFIG_DRM_MSM": "m",
               "CONFIG_DRM_MSM_MDSS": "y", "CONFIG_DRM_MSM_DPU": "y"}
+
+# One explicit observational kernel input, distinct from every default cohort.
+# These identities bind producer declarations; public bundles do not contain
+# the producer's source tree or complete source-only operation receipts.
+L3_ICC_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+L3_ICC_DIAGNOSTIC_SOURCES = {
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 111785, "sha256":
+        "8828e04240bd7707371445579f48b3dfffb2cb11af315e4cc1ad66ba8f1b4411", "mode": "0644"},
+    "scripts/research/build/icc_kernel_bundle.json": {
+        "bytes": 40118, "sha256":
+        "cd14865984358a0bd70034af02407713cf8d20ddc61244bc2457914b3865e499", "mode": "0644"},
+    "mainline-port/backports/linux-6.12/icc-bundle/0007-interconnect-observe-l3-init-floor.patch": {
+        "bytes": 2992, "sha256":
+        "82cf7d35fb4b10159b2a9f08a1555d00c0ebeb663fe168fd5bd4dcfe9b3b125c", "mode": "0644"},
+}
 # These fixed source/baseline identities remain producer assertions. Their
 # original files are not public bundle leaves and are not reread here.
 BWMON_BASELINE_CONFIG = {
@@ -1004,8 +1020,54 @@ def cpufreq_integer(value, low, high, label):
     return value
 
 
+def check_l3_icc_diagnostic_inputs(record, enabled, *, msm_inputs=False):
+    """Bind one producer source declaration; do not reread its private receipts."""
+    require(type(enabled) is bool, "L3 ICC diagnostic input selection must be a bool")
+    require(type(record) is dict, "L3 ICC diagnostic input requires a bundle record")
+    if not enabled:
+        require("diagnostic_profile" not in record,
+                "diagnostic kernel inputs require explicit L3 ICC diagnostic selection")
+        return None
+    require(msm_inputs is True and record.get("module_profile") == MSM_MODULE_PROFILE and
+            record.get("diagnostic_profile") == L3_ICC_DIAGNOSTIC_PROFILE,
+            "L3 ICC diagnostic inputs require the exact MSM28 diagnostic profile")
+    producer = record.get("producer")
+    require(type(producer) is dict and type(producer.get("files")) is dict,
+            "L3 ICC diagnostic producer source declarations are missing")
+    sources = {}
+    for path, wanted in L3_ICC_DIAGNOSTIC_SOURCES.items():
+        actual = producer["files"].get(path)
+        require(type(actual) is dict and set(actual) == {"bytes", "sha256", "mode"} and
+                type(actual["bytes"]) is int and actual == wanted,
+                "L3 ICC diagnostic producer source declaration differs: " + path)
+        sources[path] = dict(actual)
+    preflight = record.get("source_only_preflight")
+    require(type(preflight) is dict and set(preflight) == {"bytes", "sha256", "mode"} and
+            type(preflight["bytes"]) is int and 0 < preflight["bytes"] <= 16 * 1024 * 1024 and
+            type(preflight["sha256"]) is str and
+            re.fullmatch(r"[0-9a-f]{64}", preflight["sha256"]) is not None and
+            type(preflight["mode"]) is str and re.fullmatch(r"[0-7]{4}", preflight["mode"]) is not None,
+            "L3 ICC diagnostic producer preflight identity is incomplete")
+    inventory = record.get("source_only_inventory_sha256")
+    require(type(inventory) is str and re.fullmatch(r"[0-9a-f]{64}", inventory) is not None,
+            "L3 ICC diagnostic source inventory identity is incomplete")
+    return {
+        "schema": "tb371fc-l3-icc-diagnostic-inputs-v1",
+        "diagnostic_profile": L3_ICC_DIAGNOSTIC_PROFILE,
+        "module_profile": MSM_MODULE_PROFILE,
+        "producer_source_declarations": sources,
+        "producer_source_only_preflight": dict(preflight),
+        "producer_source_only_inventory_sha256": inventory,
+        "producer_contract_base_operations": 43, "producer_contract_total_operations": 44,
+        "producer_contract_appended_sequence": 44,
+        "consumer_producer_source_bytes_read": False, "consumer_preflight_receipt_read": False,
+        "consumer_operation_receipts_reverified": False, "consumer_kernel_source_reverified": False,
+        "native_l3_diagnostic_observed": False, "physical_or_guest_qualification": False,
+    }
+
+
 def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
-                          bwmon_inputs=False, msm_inputs=False):
+                          bwmon_inputs=False, msm_inputs=False, l3_icc_diagnostic_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -1020,6 +1082,7 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
     require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
     require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
+    check_l3_icc_diagnostic_inputs(record, l3_icc_diagnostic_inputs, msm_inputs=msm_inputs)
     if msm_inputs:
         require(usb_reference is False and qce_hash_inputs is False and bwmon_inputs is False and
                 record.get("module_profile") == MSM_MODULE_PROFILE,
@@ -1158,7 +1221,7 @@ def cpufreq_config(raw):
 
 
 def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False,
-                        bwmon_inputs=False, msm_inputs=False):
+                        bwmon_inputs=False, msm_inputs=False, l3_icc_diagnostic_inputs=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1169,7 +1232,8 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
     files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs,
-                                  bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs)
+                                  bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs,
+                                  l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1256,10 +1320,14 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
         summary["consumer_bwmon_baseline_reverification"] = False
     if msm_inputs:
         summary["msm_inputs"] = check_msm_bundle_inputs(record, raw)
-        summary["msm_module_plan"] = msm_module_plan(record)
+        summary["msm_module_plan"] = msm_module_plan(
+            record, **({"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}))
         summary["consumer_msm_config_builtin_reverification"] = True
         summary["consumer_msm_baseline_reverification"] = False
         summary["consumer_msm_declared_dependency_graph_checked"] = True
+    if l3_icc_diagnostic_inputs:
+        summary["l3_icc_diagnostic_inputs"] = check_l3_icc_diagnostic_inputs(
+            record, True, msm_inputs=msm_inputs)
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)
@@ -1512,9 +1580,9 @@ def check_msm_bundle_inputs(record, raw):
     return wanted
 
 
-def msm_module_plan(record):
+def msm_module_plan(record, *, l3_icc_diagnostic_inputs=False):
     """Plan the manifest's declared MSM dependency closure; do not run a loader."""
-    cpufreq_bundle_record(record, msm_inputs=True)
+    cpufreq_bundle_record(record, msm_inputs=True, l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs)
     rows = {row["name"]: row for row in record["modules"]}
     graph = {}
     for name, row in rows.items():
@@ -1564,7 +1632,8 @@ def msm_module_plan(record):
 def inspect_msm_bundle(args):
     """Check one pinned MSM28 bundle and plan loads; do not execute that plan."""
     summary, raw = read_cpufreq_bundle(args.icc_kernel_bundle, args.icc_bundle_sha256,
-                                       msm_inputs=True)
+                                       msm_inputs=True,
+                                       l3_icc_diagnostic_inputs=getattr(args, "l3_icc_diagnostic_inputs", False))
     verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
     print(json.dumps({
         "schema": "tb371fc-msm-bundle-input-check-v1",
@@ -1944,12 +2013,14 @@ def check_usb_kernel_config(raw):
     return dict(USB_REQUIRED_CONFIG)
 
 
-def usb_module_plan(record, *, native_qce_bwmon=False, native_mdss=False):
+def usb_module_plan(record, *, native_qce_bwmon=False, native_mdss=False,
+                    l3_icc_diagnostic_inputs=False):
     """Sort the authenticated modinfo graph; this does not re-run depmod."""
     require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
             (not native_mdss or native_qce_bwmon), "native USB plan selectors differ")
-    cpufreq_bundle_record(record, **({"msm_inputs": True} if native_mdss else
-                                      {"bwmon_inputs": True} if native_qce_bwmon else {"usb_reference": True}))
+    cpufreq_bundle_record(record, l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+                          **({"msm_inputs": True} if native_mdss else
+                             {"bwmon_inputs": True} if native_qce_bwmon else {"usb_reference": True}))
     rows = {row["name"]: row for row in record["modules"]}
     graph = {}
     for name, row in rows.items():
@@ -2511,11 +2582,14 @@ def bind_native_qbw(enabled, profile, build_record, *, usb, ufs, model_inputs, s
     return expected
 
 
-def native_qbw_plan(record, usb_plan, *, native_mdss=False):
+def native_qbw_plan(record, usb_plan, *, native_mdss=False, l3_icc_diagnostic_inputs=False):
     """Actual same-build dependencies, segmented after the existing five USB roots."""
     require(type(native_mdss) is bool, "native MDSS plan selector must be boolean")
-    cpufreq_bundle_record(record, **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
-    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss),
+    cpufreq_bundle_record(record, l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
+                          **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
+    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss,
+                                       **({"l3_icc_diagnostic_inputs": True}
+                                          if l3_icc_diagnostic_inputs else {})),
             "native QCE/BWMON requires the actual same-cohort USB plan")
     rows = {row["name"]: row for row in record["modules"]}
     graph = {name: tuple(sorted(dep.replace("-", "_") for dep in row["depends"]))
@@ -2741,17 +2815,21 @@ def check_native_qbw_kernel(raw):
             "native BAM built-in inventory differs")
 
 
-def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_mdss=False):
+def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_mdss=False,
+                              l3_icc_diagnostic_inputs=False):
     require(type(native_mdss) is bool, "native MDSS payload selector must be boolean")
-    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha,
+    require(type(l3_icc_diagnostic_inputs) is bool and (not l3_icc_diagnostic_inputs or native_mdss),
+            "L3 ICC diagnostic runtime inputs require native MDSS")
+    diagnostic_options = {"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}
+    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **diagnostic_options,
                                      **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
     check_native_qbw_kernel(raw)
     record = json.loads(raw["bundle.json"])
-    usb_plan = usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss)
-    plan = native_qbw_plan(record, usb_plan, native_mdss=native_mdss)
+    usb_plan = usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss, **diagnostic_options)
+    plan = native_qbw_plan(record, usb_plan, native_mdss=native_mdss, **diagnostic_options)
     bundle.update(usb_module_plan=usb_plan, native_qce_bwmon_plan=plan)
     if native_mdss:
-        bundle["native_mdss_plan"] = native_mdss_plan(record, usb_plan, plan)
+        bundle["native_mdss_plan"] = native_mdss_plan(record, usb_plan, plan, **diagnostic_options)
         require(build_record.get("native_mdss_plan") == bundle["native_mdss_plan"] and
                 build_record.get("native_mdss_kernel") == check_native_mdss_kernel(raw),
                 "native MDSS compiled plan/kernel differs")
@@ -3030,13 +3108,14 @@ def bind_native_mdss(enabled, profile, build_record, *, native_qce_bwmon):
     return expected
 
 
-def native_mdss_plan(record, usb_plan, native_plan):
+def native_mdss_plan(record, usb_plan, native_plan, *, l3_icc_diagnostic_inputs=False):
     """Append the actual MSM closure after already attempted USB/QCE/BWMON loads."""
-    cpufreq_bundle_record(record, msm_inputs=True)
-    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True, native_mdss=True) and
-            native_plan == native_qbw_plan(record, usb_plan, native_mdss=True),
+    cpufreq_bundle_record(record, msm_inputs=True, l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs)
+    diagnostic_options = {"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}
+    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True, native_mdss=True, **diagnostic_options) and
+            native_plan == native_qbw_plan(record, usb_plan, native_mdss=True, **diagnostic_options),
             "MDSS requires both actual same-cohort preceding load plans")
-    whole = msm_module_plan(record)
+    whole = msm_module_plan(record, **diagnostic_options)
     previous = [row["name"] for row in usb_plan["modules"] + native_plan["modules"]]
     require(len(previous) == len(set(previous)) and "msm" not in previous,
             "MSM root cannot be preloaded by a preceding segment")
@@ -3429,6 +3508,10 @@ def build_cpufreq(args):
         "explicit consumer profiles are exclusive")
     ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
     mdss = getattr(args, "native_mdss", False)
+    l3_diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
+    require(type(l3_diagnostic) is bool and (not l3_diagnostic or mdss is True),
+            "L3 ICC diagnostic input build requires native MDSS")
+    diagnostic_options = {"l3_icc_diagnostic_inputs": True} if l3_diagnostic else {}
     native_config = native_qbw_configuration(
         getattr(args, "native_qce_bwmon", False), CPUFREQ_PROFILE,
         usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
@@ -3445,14 +3528,16 @@ def build_cpufreq(args):
                    {"usb_reference": True} if usb_config is not None else {})
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
-                                         getattr(args, "icc_bundle_sha256", None), **usb_options)
+                                         getattr(args, "icc_bundle_sha256", None), **usb_options, **diagnostic_options)
     if native:
         manifest = json.loads(payload["bundle.json"])
-        bundle["usb_module_plan"] = usb_module_plan(manifest, native_qce_bwmon=True, native_mdss=mdss)
-        bundle["native_qce_bwmon_plan"] = native_qbw_plan(manifest, bundle["usb_module_plan"], native_mdss=mdss)
+        bundle["usb_module_plan"] = usb_module_plan(
+            manifest, native_qce_bwmon=True, native_mdss=mdss, **diagnostic_options)
+        bundle["native_qce_bwmon_plan"] = native_qbw_plan(
+            manifest, bundle["usb_module_plan"], native_mdss=mdss, **diagnostic_options)
         if mdss:
             bundle["native_mdss_plan"] = native_mdss_plan(
-                manifest, bundle["usb_module_plan"], bundle["native_qce_bwmon_plan"])
+                manifest, bundle["usb_module_plan"], bundle["native_qce_bwmon_plan"], **diagnostic_options)
             check_native_mdss_kernel(payload)
         check_native_qbw_kernel(payload)
     if ufs_config is not None:
@@ -3590,7 +3675,8 @@ def build_cpufreq(args):
         if native:
             require(native_qbw_sources() == record["native_qce_bwmon_sources"],
                     "native sources changed during compilation")
-            check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss)
+            check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss,
+                                      **diagnostic_options)
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -3599,12 +3685,16 @@ def build_cpufreq(args):
 
 
 def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False,
-                                   native_qce_bwmon=False, native_mdss=False):
+                                   native_qce_bwmon=False, native_mdss=False, l3_icc_diagnostic_inputs=False):
+    require(type(l3_icc_diagnostic_inputs) is bool and (not l3_icc_diagnostic_inputs or native_mdss is True),
+            "L3 ICC diagnostic runtime inputs require native MDSS")
     require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
             (not native_mdss or native_qce_bwmon), "native runtime selectors differ")
     if native_qce_bwmon:
         require(usb_reference is True, "native runtime requires USB")
-        return check_native_qbw_payloads(artifacts, build_record, expected_sha, native_mdss=native_mdss)
+        return check_native_qbw_payloads(
+            artifacts, build_record, expected_sha, native_mdss=native_mdss,
+            **({"l3_icc_diagnostic_inputs": True} if l3_icc_diagnostic_inputs else {}))
     options = {"usb_reference": True} if usb_reference else {}
     bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **options)
     cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
@@ -3628,6 +3718,10 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    l3_diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
+    require(type(l3_diagnostic) is bool and (not l3_diagnostic or
+            (getattr(args, "cpufreq_reference", False) is True and getattr(args, "native_mdss", False) is True)),
+            "L3 ICC diagnostic input build requires CPUFreq and native MDSS")
     native_qbw_configuration(getattr(args, "native_qce_bwmon", False),
         CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
         usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
@@ -6254,6 +6348,11 @@ def run_guest(args):
             native_qce_bwmon=native_config is not None)
         if mdss_config is not None:
             record["native_mdss_configuration"] = mdss_config
+        l3_diagnostic = getattr(args, "l3_icc_diagnostic_inputs", False)
+        require(type(l3_diagnostic) is bool and (not l3_diagnostic or
+                (profile == CPUFREQ_PROFILE and mdss_config is not None)),
+                "L3 ICC diagnostic input run requires CPUFreq and native MDSS")
+        diagnostic_options = {"l3_icc_diagnostic_inputs": True} if l3_diagnostic else {}
         usb_config = bind_usb_reference_configuration(
             getattr(args, "usb_reference", False), profile, build_record,
             native_qce_bwmon=native_config is not None, native_mdss=mdss_config is not None)
@@ -6286,7 +6385,8 @@ def run_guest(args):
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         if profile == CPUFREQ_PROFILE:
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
-                artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options)
+                artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options,
+                **diagnostic_options)
             record["icc_kernel_bundle"] = bundle
             if native_config is not None:
                 native_plan = bundle["native_qce_bwmon_plan"]
@@ -6582,6 +6682,8 @@ def main():
                    help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
     p.add_argument("--native-mdss", action="store_true",
                    help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
+    p.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
+                   help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
                    help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
@@ -6611,6 +6713,8 @@ def main():
                    help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
     p.add_argument("--native-mdss", action="store_true",
                    help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
+    p.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
+                   help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
                    help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
@@ -6628,6 +6732,8 @@ def main():
     p.set_defaults(func=inspect_qce_hash_bundle)
     p = sub.add_parser("check-msm-bundle",
                         help="explicit MSM28 public-input audit and declared dependency plan; no module load or guest")
+    p.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
+                   help="require the fixed diagnostic producer declaration; no independent source/receipt replay")
     p.add_argument("--icc-kernel-bundle", type=Path, required=True)
     p.add_argument("--icc-bundle-sha256", required=True,
                    help="external same-run bundle.json SHA256; no default artifact pin")
