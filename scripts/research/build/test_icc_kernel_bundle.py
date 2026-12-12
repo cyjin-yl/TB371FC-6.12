@@ -3480,7 +3480,7 @@ class L3MemorySnapshotTests(unittest.TestCase):
             end += 1
         fragment = after[start:end] + b"\n"
         self.assertEqual(bundle.digest(fragment),
-                         "b99a6b1426459793a56243df53be56c593effb164f7136dca19354c9c440d2a2")
+                         "3862d36cd901783c7c4f1de2dbbffe8d144aef9a557018ec5fc0b9a1e88cff13")
         return data, fragment
 
     def test_memory_profile_is_explicit_and_preserves_old_transport_and_43_operations(self):
@@ -3866,6 +3866,7 @@ struct file_operations {
     void *write;
 };
 static int icc_bw_lock;
+static bool synced_state, synchronize_after_unlock;
 static bool fail_allocation, busy_lock, fail_read;
 static unsigned int allocations, frees, lock_attempts, read_calls, opens;
 static void *kvzalloc(size_t bytes, int flags)
@@ -3901,6 +3902,11 @@ static void mutex_unlock(int *lock)
 {
     CHECK(lock == &icc_bw_lock && *lock == 1);
     *lock = 0;
+    /* Simulate a later sync callback only after this open released the lock. */
+    if (synchronize_after_unlock) {
+        synced_state = true;
+        synchronize_after_unlock = false;
+    }
 }
 static int scnprintf(char *buffer, size_t size, const char *format, ...)
 {
@@ -3970,7 +3976,6 @@ struct icc_req {
 struct icc_path { int num_nodes; struct icc_req reqs[2]; };
 #define hlist_for_each_entry(pos, head, member) \
     for ((pos) = (head)->first; (pos); (pos) = (pos)->member.next)
-static bool synced_state;
 static unsigned int aggregate_calls;
 static int of_device_is_compatible(const struct device_node *node, const char *compatible)
 {
@@ -4140,8 +4145,8 @@ static void snapshot_case(void)
     unsigned int before_allocations, before_frees, before_locks;
     CHECK(icc_l3_memory_open(&inode, &first) == 0);
     length = read_snapshot(&first, one, sizeof(one));
-    CHECK(strcmp(one, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
-        "committed_records=0 committed_bytes=0 capture_failed=0\n") == 0);
+    CHECK(strcmp(one, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2 "
+        "records=0 bytes=0 capture_failed=0 synced_at_open=0\n") == 0);
     CHECK(icc_l3_memory_release(&inode, &first) == 0 && first.private_data == NULL);
     CHECK(icc_l3_memory.records == 0 && allocations == frees);
 
@@ -4152,7 +4157,7 @@ static void snapshot_case(void)
     CHECK(icc_l3_memory.records == 1 && callbacks == 0);
     CHECK(icc_l3_memory_open(&inode, &first) == 0);
     length = read_snapshot(&first, one, sizeof(one));
-    CHECK(strstr(one, "committed_records=1 ") && strstr(one, "phase=before "));
+    CHECK(strstr(one, "records=1 ") && strstr(one, "phase=before "));
     CHECK(strstr(one, "phase=after ") == NULL);
     cpu0.name = "changed-after-capture";
     run_call(0, 2);
@@ -4173,7 +4178,7 @@ static void snapshot_case(void)
     fail_allocation = false;
     CHECK(icc_l3_memory_open(&inode, &later) == 0);
     read_snapshot(&later, same, sizeof(same));
-    CHECK(strstr(same, "committed_records=3 ") && strstr(same, "changed-after-capture"));
+    CHECK(strstr(same, "records=3 ") && strstr(same, "changed-after-capture"));
     CHECK(strstr(same, "phase=after call=1 ") == NULL);
     CHECK(strstr(same, "phase=after call=2 ") != NULL);
     fail_read = true;
@@ -4185,6 +4190,43 @@ static void snapshot_case(void)
     CHECK(icc_l3_memory_release(&inode, &later) == 0);
     CHECK(icc_l3_memory_release(&inode, &first) == 0);
     CHECK(allocations == frees && icc_l3_memory.records == 3);
+}
+static void synced_at_open_case(void)
+{
+    struct inode inode = {0};
+    struct file first = {0}, later = {0};
+    char before[ICC_L3_MEMORY_BYTES + 512], after[ICC_L3_MEMORY_BYTES + 512];
+    char again[ICC_L3_MEMORY_BYTES + 512];
+    size_t before_bytes, after_bytes;
+    unsigned int records, bytes;
+
+    run_call(0, 2);
+    records = icc_l3_memory.records;
+    bytes = icc_l3_memory.bytes;
+    CHECK(!synced_state);
+    synchronize_after_unlock = true;
+    CHECK(icc_l3_memory_open(&inode, &first) == 0);
+    CHECK(synced_state && !synchronize_after_unlock && !icc_bw_lock);
+    before_bytes = read_snapshot(&first, before, sizeof(before));
+    /* The real open must format its locked local, not reread the global. */
+    CHECK(strstr(before, "capture_failed=0 synced_at_open=0\n") != NULL);
+    CHECK(icc_l3_memory.records == records && icc_l3_memory.bytes == bytes);
+
+    CHECK(icc_l3_memory_open(&inode, &later) == 0);
+    after_bytes = read_snapshot(&later, after, sizeof(after));
+    CHECK(strstr(after, "capture_failed=0 synced_at_open=1\n") != NULL);
+    CHECK(before_bytes == after_bytes);
+    CHECK(strcmp(strchr(before, '\n') + 1, strchr(after, '\n') + 1) == 0);
+    CHECK(icc_l3_memory.records == records && icc_l3_memory.bytes == bytes);
+
+    run_call(0, 2);
+    CHECK(read_snapshot(&first, again, sizeof(again)) == before_bytes);
+    CHECK(memcmp(again, before, before_bytes) == 0);
+    CHECK(read_snapshot(&later, again, sizeof(again)) == after_bytes);
+    CHECK(memcmp(again, after, after_bytes) == 0);
+    CHECK(icc_l3_memory_release(&inode, &first) == 0);
+    CHECK(icc_l3_memory_release(&inode, &later) == 0);
+    CHECK(allocations == frees);
 }
 static void capacity_case(void)
 {
@@ -4205,7 +4247,7 @@ static void capacity_case(void)
     run_call(-EIO, 0);
     CHECK(icc_l3_memory_open(&inode, &file) == 0);
     read_snapshot(&file, result, sizeof(result));
-    CHECK(strstr(result, "committed_records=2 ") && strstr(result, "capture_failed=1\n"));
+    CHECK(strstr(result, "records=2 ") && strstr(result, "capture_failed=1 synced_at_open=0\n"));
     CHECK(icc_l3_memory_release(&inode, &file) == 0);
     CHECK(allocations == frees);
 }
@@ -4225,7 +4267,7 @@ static void record_limit_case(void)
     icc_bw_lock = 0;
     CHECK(icc_l3_memory_open(&inode, &file) == 0);
     read_snapshot(&file, result, sizeof(result));
-    CHECK(strstr(result, "committed_records=257 ") && strstr(result, "capture_failed=1\n"));
+    CHECK(strstr(result, "records=257 ") && strstr(result, "capture_failed=1 synced_at_open=0\n"));
     CHECK(!strstr(result, "record 258"));
     CHECK(icc_l3_memory_release(&inode, &file) == 0);
     CHECK(allocations == frees);
@@ -4252,7 +4294,7 @@ static void byte_limit_case(void)
     icc_bw_lock = 0;
     CHECK(icc_l3_memory_open(&inode, &file) == 0);
     read_snapshot(&file, result, sizeof(result));
-    CHECK(strstr(result, "committed_records=144 committed_bytes=73584 capture_failed=1\n"));
+    CHECK(strstr(result, "records=144 bytes=73584 capture_failed=1 synced_at_open=0\n"));
     CHECK(icc_l3_memory_release(&inode, &file) == 0);
     /* Corrupt counters are not copied beyond either bound by open. */
     icc_l3_memory.bytes = ICC_L3_MEMORY_BYTES + 1;
@@ -4273,8 +4315,8 @@ static void embedded_lf_case(void)
     CHECK(icc_l3_memory.records == 0 && icc_l3_memory.bytes == 0);
     CHECK(icc_l3_memory_open(&inode, &file) == 0);
     read_snapshot(&file, result, sizeof(result));
-    CHECK(strcmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
-        "committed_records=0 committed_bytes=0 capture_failed=1\n") == 0);
+    CHECK(strcmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2 "
+        "records=0 bytes=0 capture_failed=1 synced_at_open=0\n") == 0);
     CHECK(icc_l3_memory_release(&inode, &file) == 0);
     CHECK(allocations == frees);
 }
@@ -4296,9 +4338,9 @@ static void maximum_header_case(void)
     CHECK(icc_l3_memory.failed && icc_l3_memory.records == 257 && icc_l3_memory.bytes == 73728);
     icc_bw_lock = 0;
     CHECK(icc_l3_memory_open(&inode, &file) == 0);
-    CHECK(read_snapshot(&file, result, sizeof(result)) == 95 + 73728);
-    CHECK(strncmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
-        "committed_records=257 committed_bytes=73728 capture_failed=1\n", 95) == 0);
+    CHECK(read_snapshot(&file, result, sizeof(result)) == 92 + 73728);
+    CHECK(strncmp(result, "TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2 "
+        "records=257 bytes=73728 capture_failed=1 synced_at_open=0\n", 92) == 0);
     CHECK(icc_l3_memory_release(&inode, &file) == 0);
     CHECK(allocations == frees);
 }
@@ -4310,6 +4352,8 @@ int main(int argc, char **argv)
         capture_case();
     else if (!strcmp(argv[1], "snapshot"))
         snapshot_case();
+    else if (!strcmp(argv[1], "synced-at-open"))
+        synced_at_open_case();
     else if (!strcmp(argv[1], "capacity"))
         capacity_case();
     else if (!strcmp(argv[1], "record-limit"))
@@ -4335,7 +4379,7 @@ int main(int argc, char **argv)
                  str(source), "-o", str(executable)],
                 capture_output=True, text=True, timeout=30, check=False)
             self.assertEqual(compiled.returncode, 0, compiled.stderr[:4096])
-            for case in ("capture", "snapshot", "capacity", "record-limit", "byte-limit",
+            for case in ("capture", "snapshot", "synced-at-open", "capacity", "record-limit", "byte-limit",
                          "embedded-lf", "maximum-header"):
                 with self.subTest(case=case):
                     result = subprocess.run(
