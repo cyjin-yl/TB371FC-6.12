@@ -17,6 +17,131 @@ from unittest.mock import patch
 
 import icc_kernel_bundle as bundle
 
+# Independent record of the olddefconfig baseline/effective pair observed in
+# GitHub Actions run 48879263145 (head 077727ad37a0bbd6a31b75f25aaee83a299207ef),
+# transcribed from the diagnostics artifact
+# tb371fc-icc-diagnostics-48879263145-1 (build/diagnostics/effective.config and
+# build/diagnostics/config-delta.json). Values are literals from that real record,
+# not generated from the recipe under test. "n" entries correspond to
+# "# CONFIG_X is not set" lines in the recorded config; symbols absent from the
+# recorded effective config are omitted. This is the gate-relevant subset of the
+# recorded ~11k-line configs; the rule snapshots below are transcribed from
+# scripts/research/build/icc_kernel_bundle.json at the same recorded state.
+RECORDED_BASELINE = {'CONFIG_ARM64': 'y',
+ 'CONFIG_AS_VERSION': '24400',
+ 'CONFIG_CC_CAN_LINK': 'y',
+ 'CONFIG_CC_CAN_LINK_STATIC': 'y',
+ 'CONFIG_CC_VERSION_TEXT': '"aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0"',
+ 'CONFIG_DEBUG_INFO': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_NONE': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZLIB': 'n',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZSTD': 'n',
+ 'CONFIG_INTERCONNECT_QCOM_OSM_L3': 'm',
+ 'CONFIG_LD_VERSION': '24400',
+ 'CONFIG_LOCALVERSION': '"-tb371fc-round17"',
+ 'CONFIG_LOCALVERSION_AUTO': 'n',
+ 'CONFIG_MODULES': 'y',
+ 'CONFIG_MODULE_COMPRESS': 'n',
+ 'CONFIG_MODULE_FORCE_LOAD': 'n',
+ 'CONFIG_MODULE_SIG': 'y',
+ 'CONFIG_MODULE_SIG_ALL': 'y',
+ 'CONFIG_MODULE_SIG_FORCE': 'y',
+ 'CONFIG_MODULE_SIG_HASH': '"sha512"',
+ 'CONFIG_MODULE_SIG_KEY': '"certs/signing_key.pem"',
+ 'CONFIG_MODULE_SIG_KEY_TYPE_RSA': 'y',
+ 'CONFIG_MODULE_SIG_SHA512': 'y',
+ 'CONFIG_MODVERSIONS': 'n',
+ 'CONFIG_PAHOLE_VERSION': '0',
+ 'CONFIG_RELR': 'y',
+ 'CONFIG_RUSTC_LLVM_VERSION': '0',
+ 'CONFIG_RUSTC_VERSION': '0',
+ 'CONFIG_SAMPLES': 'n',
+ 'CONFIG_SYSTEM_TRUSTED_KEYS': '""',
+ 'CONFIG_TOOLS_SUPPORT_RELR': 'y'}
+
+RECORDED_EFFECTIVE = {'CONFIG_ARM64': 'y',
+ 'CONFIG_AS_VERSION': '24400',
+ 'CONFIG_CC_VERSION_TEXT': '"aarch64-linux-gcc (GCC) 14.2.0"',
+ 'CONFIG_DEBUG_INFO': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_NONE': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZLIB': 'n',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZSTD': 'n',
+ 'CONFIG_INTERCONNECT_QCOM_OSM_L3': 'y',
+ 'CONFIG_LD_VERSION': '24400',
+ 'CONFIG_LOCALVERSION': '"-tb371fc-icc1"',
+ 'CONFIG_LOCALVERSION_AUTO': 'n',
+ 'CONFIG_MODULES': 'y',
+ 'CONFIG_MODULE_COMPRESS': 'n',
+ 'CONFIG_MODULE_FORCE_LOAD': 'n',
+ 'CONFIG_MODULE_SIG': 'y',
+ 'CONFIG_MODULE_SIG_ALL': 'y',
+ 'CONFIG_MODULE_SIG_FORCE': 'y',
+ 'CONFIG_MODULE_SIG_HASH': '"sha512"',
+ 'CONFIG_MODULE_SIG_KEY': '"certs/signing_key.pem"',
+ 'CONFIG_MODULE_SIG_KEY_TYPE_RSA': 'y',
+ 'CONFIG_MODULE_SIG_SHA512': 'y',
+ 'CONFIG_MODVERSIONS': 'n',
+ 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE': 'y',
+ 'CONFIG_PAHOLE_HAS_SPLIT_BTF': 'y',
+ 'CONFIG_PAHOLE_VERSION': '125',
+ 'CONFIG_RELR': 'y',
+ 'CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS': 'y',
+ 'CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES': 'y',
+ 'CONFIG_RUSTC_LLVM_VERSION': '230105',
+ 'CONFIG_RUSTC_VERSION': '110001',
+ 'CONFIG_SAMPLES': 'n',
+ 'CONFIG_SYSTEM_TRUSTED_KEYS': '""',
+ 'CONFIG_TB371FC_EARLY_FB_MARKER': 'n',
+ 'CONFIG_TB371FC_LATE_FB_MARKER': 'n',
+ 'CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT': 'n',
+ 'CONFIG_TOOLS_SUPPORT_RELR': 'y'}
+
+RECORDED_DELTA = {'CONFIG_CC_CAN_LINK': {'from': 'y', 'to': None},
+ 'CONFIG_CC_CAN_LINK_STATIC': {'from': 'y', 'to': None},
+ 'CONFIG_CC_VERSION_TEXT': {'from': '"aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0"',
+                            'to': '"aarch64-linux-gcc (GCC) 14.2.0"'},
+ 'CONFIG_INTERCONNECT_QCOM_OSM_L3': {'from': 'm', 'to': 'y'},
+ 'CONFIG_LOCALVERSION': {'from': '"-tb371fc-round17"', 'to': '"-tb371fc-icc1"'},
+ 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE': {'from': None, 'to': 'y'},
+ 'CONFIG_PAHOLE_HAS_SPLIT_BTF': {'from': None, 'to': 'y'},
+ 'CONFIG_PAHOLE_VERSION': {'from': '0', 'to': '125'},
+ 'CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS': {'from': None, 'to': 'y'},
+ 'CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES': {'from': None, 'to': 'y'},
+ 'CONFIG_RUSTC_LLVM_VERSION': {'from': '0', 'to': '230105'},
+ 'CONFIG_RUSTC_VERSION': {'from': '0', 'to': '110001'},
+ 'CONFIG_TB371FC_EARLY_FB_MARKER': {'from': None, 'to': 'n'},
+ 'CONFIG_TB371FC_LATE_FB_MARKER': {'from': None, 'to': 'n'},
+ 'CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT': {'from': None, 'to': 'n'}}
+
+RECORDED_GUARDED_CHANGES = {'CONFIG_CC_CAN_LINK': {'from': 'y', 'guard': 'disabled_userspace', 'to': None},
+ 'CONFIG_CC_CAN_LINK_STATIC': {'from': 'y', 'guard': 'disabled_userspace', 'to': None},
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZSTD': {'from': 'n',
+                                       'guard': 'unselected_zstd',
+                                       'to': None},
+ 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE': {'from': None, 'guard': 'disabled_btf', 'to': 'y'},
+ 'CONFIG_PAHOLE_HAS_SPLIT_BTF': {'from': None, 'guard': 'disabled_btf', 'to': 'y'},
+ 'CONFIG_PAHOLE_VERSION': {'from': '0', 'guard': 'disabled_btf', 'to': '125'},
+ 'CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS': {'from': None,
+                                                            'guard': 'disabled_rust',
+                                                            'to': 'y'},
+ 'CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES': {'from': None,
+                                             'guard': 'disabled_rust',
+                                             'to': 'y'},
+ 'CONFIG_RUSTC_LLVM_VERSION': {'from': '0', 'guard': 'disabled_rust', 'to': '230105'},
+ 'CONFIG_RUSTC_VERSION': {'from': '0', 'guard': 'disabled_rust', 'to': '110001'},
+ 'CONFIG_TB371FC_EARLY_FB_MARKER': {'from': None,
+                                    'guard': 'disabled_new_marker',
+                                    'to': 'n'},
+ 'CONFIG_TB371FC_LATE_FB_MARKER': {'from': None,
+                                   'guard': 'disabled_new_marker',
+                                   'to': 'n'},
+ 'CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT': {'from': None,
+                                              'guard': 'disabled_new_marker',
+                                              'to': 'n'}}
+
+RECORDED_REQUIRED_CHANGES = {'CONFIG_INTERCONNECT_QCOM_OSM_L3': {'from': 'm', 'to': 'y'},
+ 'CONFIG_LOCALVERSION': {'from': '"-tb371fc-round17"', 'to': '"-tb371fc-icc1"'}}
+
 
 class BundleContractTests(unittest.TestCase):
     def setUp(self):
@@ -71,6 +196,41 @@ class BundleContractTests(unittest.TestCase):
         self.assertNotIn("CONFIG_TOOLS_SUPPORT_RELR", delta)
         self.assertEqual(self.recipe["config"]["toolchain_metadata_only"],
                          ["CONFIG_CC_VERSION_TEXT", "CONFIG_AS_VERSION", "CONFIG_LD_VERSION"])
+
+    def test_independently_recorded_olddefconfig_pair_is_accepted(self):
+        """Review defect 3: the positive case is an independently recorded
+        olddefconfig baseline/result, not generated from the recipe under test."""
+        delta = bundle.qualify_config(self.encode_config(RECORDED_BASELINE),
+                                      self.encode_config(RECORDED_EFFECTIVE),
+                                      self.recipe)
+        self.assertEqual(delta, RECORDED_DELTA)
+
+    def test_recorded_transitions_pin_recipe_rules(self):
+        """Any drift of the recipe transitions must update the independent
+        record; the record never follows the recipe under test."""
+        self.assertEqual(self.recipe["config"]["guarded_changes"],
+                         RECORDED_GUARDED_CHANGES)
+        self.assertEqual(self.recipe["config"]["required_changes"],
+                         RECORDED_REQUIRED_CHANGES)
+
+    def test_recorded_pair_rejects_relaxed_recipe_transition(self):
+        """A relaxed guarded transition (review example: RUSTC_VERSION.to
+        110001 -> 120000) must fail against the recorded pair, where the
+        self-generated fixture silently followed the relaxed recipe."""
+        for case in ("rust-version-relaxed", "pahole-version-relaxed",
+                     "rust-rule-removed"):
+            recipe = copy.deepcopy(self.recipe)
+            if case == "rust-version-relaxed":
+                recipe["config"]["guarded_changes"]["CONFIG_RUSTC_VERSION"]["to"] = "120000"
+            elif case == "pahole-version-relaxed":
+                recipe["config"]["guarded_changes"]["CONFIG_PAHOLE_VERSION"]["to"] = "126"
+            else:
+                del recipe["config"]["guarded_changes"][
+                    "CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES"]
+            with self.subTest(case=case), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(self.encode_config(RECORDED_BASELINE),
+                                      self.encode_config(RECORDED_EFFECTIVE),
+                                      recipe)
 
     def test_module_compression_requires_explicit_disabled_in_both_configs(self):
         before = bundle.parse_config(self.config())
