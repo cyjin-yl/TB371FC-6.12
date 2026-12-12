@@ -3207,6 +3207,437 @@ static void extract_l3_memory_snapshot(void)
 	adc5_integer("chunks", chunks);
 	(void)l3_memory_emit();
 }
+
+
+/*
+ * Post-extraction, read-only census of the fixed full-DT provider set.
+ * Linux 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e:
+ * drivers/base/{core,dd}.c and Documentation/ABI/testing/sysfs-class-devlink.
+ * A driver symlink can exist during probe; state_synced is set before a queued
+ * callback is flushed. Neither observation proves callback execution or the
+ * interconnect core's distinct global synced_state. VIDEOCC/Venus do not have
+ * sync_state callbacks. Missing attributes remain missing, not zero.
+ *
+ * All reads finish before this marker is emitted. The two device observations
+ * bracket this census's link reads, not the earlier snapshot capture. Sysfs
+ * reads are not atomic together, and device-lock waits have no local deadline;
+ * the existing outer 600s run boundary still applies. No sysfs writes occur.
+ */
+#define L3_CENSUS_TARGETS 14U
+#define L3_CENSUS_LINKS 128U
+#define L3_CENSUS_SAMPLES 16U
+#define L3_CENSUS_ATTR_CAP 32U
+#define L3_CENSUS_UNREAD (-125L)
+#define L3_CENSUS_RECORDS (3U + 7U * L3_CENSUS_TARGETS + 4U * L3_CENSUS_SAMPLES)
+#define L3_CENSUS_OUTPUT_BYTES (128U * 1024U)
+#define L3_CENSUS_OF_ROOT "/sys/firmware/devicetree/base"
+#define L3_CENSUS_DEVLINK_ROOT "/sys/devices/virtual/devlink/"
+
+struct l3_census_target {
+	const char *of_node, *driver;
+	unsigned supplier_links;
+};
+static const struct l3_census_target l3_census_targets[L3_CENSUS_TARGETS] = {
+	{ L3_CENSUS_OF_ROOT "/interconnect-qup-virt", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@1500000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@1620000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@163d000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@16e0000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@1700000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@1733000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@1740000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@90c0000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@9100000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@9990000", "qnoc-sm8250", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/interconnect@18590000", "osm-l3", 0 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/video-codec@aa00000", "qcom-venus", 1 },
+	{ L3_CENSUS_OF_ROOT "/soc@0/clock-controller@abf0000", "sm8250-videocc", 1 },
+};
+/*
+ * An unattempted read has rc=-125/value=-1. An attempted attribute preserves
+ * adc5_read_all's rc; value=-1 means unavailable or not an exact listed token.
+ * Directory open_rc=0 means opened (not descriptor zero); read_rc/close_rc are
+ * the actual helper/syscall results. EOF does not make a global atomic census.
+ */
+struct l3_census_attr { long rc, value; };
+struct l3_census_scan {
+	long open_rc, read_rc, close_rc;
+	unsigned entries, references, errors, eof;
+};
+struct l3_census_node {
+	char path[ADC5_PATH_CAP], of_node[2][ADC5_PATH_CAP], driver[2][ADC5_PATH_CAP];
+	long of_rc[2], driver_rc[2];
+	struct l3_census_attr state[2], waiting[2];
+	struct l3_census_scan links;
+	unsigned matches;
+};
+struct l3_census_link {
+	char path[ADC5_PATH_CAP], supplier[ADC5_PATH_CAP], consumer[ADC5_PATH_CAP];
+	long supplier_rc, consumer_rc;
+	struct l3_census_attr status, sync_only, runtime_pm, auto_remove;
+	unsigned origin_supplier_mask, origin_consumer_mask, relation_errors;
+};
+static struct l3_census_node l3_census_nodes[L3_CENSUS_TARGETS];
+static struct l3_census_link l3_census_links[L3_CENSUS_LINKS];
+static struct l3_census_scan l3_census_platform;
+static unsigned l3_census_link_count, l3_census_limit_hit, l3_census_records;
+static usize l3_census_output_bytes;
+_Static_assert(sizeof(l3_census_nodes) + sizeof(l3_census_links) < 384U * 1024U,
+	       "finite census storage, no allocation");
+_Static_assert(ADC5_PATH_CAP + 160U <= 960U, "single census identity record");
+_Static_assert(L3_CENSUS_TARGETS <= 32U && L3_CENSUS_SAMPLES == 16U,
+	       "target masks and first-eight/last-eight samples");
+_Static_assert(L3_CENSUS_RECORDS == 165U, "census record budget");
+
+static void l3_census_scan_init(struct l3_census_scan *s)
+{
+	s->open_rc = s->read_rc = s->close_rc = L3_CENSUS_UNREAD;
+	s->entries = s->references = s->errors = s->eof = 0;
+}
+
+static long l3_census_target_path(const char *dir, const char *leaf, char *out)
+{
+	char raw[ADC5_PATH_CAP];
+	long rc = adc5_target(dir, leaf, raw, out);
+	if (rc != 1) (void)adc5_copy(out, ADC5_PATH_CAP, "unavailable");
+	return rc;
+}
+
+/*
+ * Local output codes, not kernel enum values: binary 0/1; status in array
+ * order 0..6; auto_remove never=0/consumer-unbind=1/supplier-unbind=2.
+ * A "not tracked" link is deliberately counted as nonactive but is not a
+ * sync blocker. No managed flag is inferred. Tokens include exactly one LF.
+ */
+static const char *l3_census_binary_values[] = { "0\n", "1\n" };
+static const char *l3_census_status_values[] = {
+	"not tracked\n", "dormant\n", "available\n", "consumer probing\n",
+	"active\n", "supplier unbinding\n", "unknown\n",
+};
+static const char *l3_census_remove_values[] = {
+	"never\n", "consumer unbind\n", "supplier unbind\n",
+};
+
+static void l3_census_read_attr(const char *dir, const char *leaf,
+				const char *const *values, unsigned count,
+				struct l3_census_attr *a)
+{
+	char path[ADC5_PATH_CAP], text[L3_CENSUS_ATTR_CAP];
+	a->value = -1;
+	a->rc = -7;
+	if (!adc5_path(path, dir, leaf)) return;
+	a->rc = adc5_read_all(path, text, sizeof(text));
+	if (a->rc < 0) return;
+	/* rc is the actual read_all result, including its close-error behavior. */
+	for (unsigned i = 0; i < count; i++)
+		if ((usize)a->rc == length(values[i]) && equal(text, values[i])) {
+			a->value = (long)i;
+			return;
+		}
+}
+
+static int l3_census_entry_name(const char *name)
+{
+	if (equal(name, ".") || equal(name, "..")) return 0;
+	for (const char *p = name; *p; p++)
+		if ((u8)*p <= 32 || (u8)*p >= 127 || *p == '=' || *p == '/') return -1;
+	return 1;
+}
+
+static void l3_census_initialize(void)
+{
+	l3_census_link_count = l3_census_limit_hit = l3_census_records = 0;
+	l3_census_output_bytes = 0;
+	l3_census_scan_init(&l3_census_platform);
+	for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++) {
+		struct l3_census_node *n = &l3_census_nodes[i];
+		n->matches = 0;
+		(void)adc5_copy(n->path, sizeof(n->path), "unavailable");
+		l3_census_scan_init(&n->links);
+		for (unsigned phase = 0; phase < 2; phase++) {
+			(void)adc5_copy(n->of_node[phase], ADC5_PATH_CAP, "unavailable");
+			(void)adc5_copy(n->driver[phase], ADC5_PATH_CAP, "unavailable");
+			n->of_rc[phase] = n->driver_rc[phase] = L3_CENSUS_UNREAD;
+			n->state[phase].rc = n->waiting[phase].rc = L3_CENSUS_UNREAD;
+			n->state[phase].value = n->waiting[phase].value = -1;
+		}
+	}
+}
+
+static void l3_census_discover(void)
+{
+	static const char root[] = "/sys/bus/platform/devices";
+	struct adc5_directory dir;
+	char name[256], path[ADC5_PATH_CAP], of_node[ADC5_PATH_CAP];
+	long rc = adc5_dir_open(&dir, root);
+	l3_census_platform.open_rc = rc < 0 ? rc : 0;
+	if (rc < 0) return;
+	while ((rc = adc5_dir_next(&dir, name, sizeof(name))) > 0) {
+		int valid = l3_census_entry_name(name);
+		if (!valid) continue;
+		l3_census_platform.entries++;
+		if (valid < 0) { l3_census_platform.errors++; continue; }
+		long target = l3_census_target_path(root, name, path);
+		if (target != 1 || !adc5_prefix(path, "/sys/devices/")) {
+			l3_census_platform.errors++;
+			continue;
+		}
+		target = l3_census_target_path(path, "of_node", of_node);
+		if (target == -2) continue; /* Non-OF platform entries are not targets. */
+		if (target != 1) { l3_census_platform.errors++; continue; }
+		for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++)
+			if (equal(of_node, l3_census_targets[i].of_node)) {
+				struct l3_census_node *n = &l3_census_nodes[i];
+				n->matches++;
+				if (n->matches == 1)
+					(void)adc5_copy(n->path, sizeof(n->path), path);
+			}
+	}
+	l3_census_platform.read_rc = rc;
+	l3_census_platform.eof = rc == 0;
+	l3_census_platform.close_rc = S1(57, dir.fd);
+}
+
+static void l3_census_observe_node(unsigned index, unsigned phase)
+{
+	struct l3_census_node *n = &l3_census_nodes[index];
+	/* Zero matches and ambiguous matches are both left unobserved. */
+	if (n->matches != 1) return;
+	n->of_rc[phase] = l3_census_target_path(n->path, "of_node", n->of_node[phase]);
+	n->driver_rc[phase] = l3_census_target_path(n->path, "driver", n->driver[phase]);
+	l3_census_read_attr(n->path, "state_synced", l3_census_binary_values, 2,
+			   &n->state[phase]);
+	l3_census_read_attr(n->path, "waiting_for_supplier", l3_census_binary_values, 2,
+			   &n->waiting[phase]);
+}
+
+static void l3_census_observe_link(struct l3_census_link *link, const char *path)
+{
+	(void)adc5_copy(link->path, sizeof(link->path), path);
+	link->origin_supplier_mask = link->origin_consumer_mask = link->relation_errors = 0;
+	link->supplier_rc = l3_census_target_path(path, "supplier", link->supplier);
+	link->consumer_rc = l3_census_target_path(path, "consumer", link->consumer);
+	l3_census_read_attr(path, "status", l3_census_status_values, 7, &link->status);
+	l3_census_read_attr(path, "sync_state_only", l3_census_binary_values, 2,
+			   &link->sync_only);
+	l3_census_read_attr(path, "runtime_pm", l3_census_binary_values, 2,
+			   &link->runtime_pm);
+	l3_census_read_attr(path, "auto_remove_on", l3_census_remove_values, 3,
+			   &link->auto_remove);
+}
+
+static void l3_census_collect_links(unsigned index)
+{
+	struct l3_census_node *n = &l3_census_nodes[index];
+	if (n->matches != 1 || n->of_rc[0] != 1 ||
+	    !equal(n->of_node[0], l3_census_targets[index].of_node) ||
+	    l3_census_limit_hit) return;
+	struct adc5_directory dir;
+	char name[256], path[ADC5_PATH_CAP];
+	long rc = adc5_dir_open(&dir, n->path);
+	n->links.open_rc = rc < 0 ? rc : 0;
+	if (rc < 0) return;
+	while ((rc = adc5_dir_next(&dir, name, sizeof(name))) > 0) {
+		int valid = l3_census_entry_name(name);
+		if (!valid) continue;
+		n->links.entries++;
+		if (valid < 0) { n->links.errors++; continue; }
+		int supplier = adc5_prefix(name, "consumer:");
+		int consumer = l3_census_targets[index].supplier_links &&
+			       adc5_prefix(name, "supplier:");
+		if (!supplier && !consumer) continue;
+		n->links.references++;
+		long target = l3_census_target_path(n->path, name, path);
+		if (target != 1 || !adc5_prefix(path, L3_CENSUS_DEVLINK_ROOT)) {
+			n->links.errors++;
+			continue;
+		}
+		unsigned found = 0;
+		while (found < l3_census_link_count &&
+		       !equal(path, l3_census_links[found].path)) found++;
+		if (found == l3_census_link_count) {
+			if (l3_census_link_count == L3_CENSUS_LINKS) {
+				/* A 129th unique link, not merely 128 stored links. */
+				l3_census_limit_hit = 1;
+				break;
+			}
+			l3_census_observe_link(&l3_census_links[found], path);
+			l3_census_link_count++;
+		}
+		struct l3_census_link *link = &l3_census_links[found];
+		/* Each unique link is read once; duplicate references add origin bits. */
+		if (supplier) link->origin_supplier_mask |= 1U << index;
+		if (consumer) link->origin_consumer_mask |= 1U << index;
+		if ((supplier && (link->supplier_rc != 1 || !equal(link->supplier, n->path))) ||
+		    (consumer && (link->consumer_rc != 1 || !equal(link->consumer, n->path)))) {
+			link->relation_errors++;
+			n->links.errors++;
+		}
+	}
+	n->links.read_rc = rc;
+	n->links.eof = rc == 0;
+	n->links.close_rc = S1(57, dir.fd);
+}
+
+static int l3_census_expected_driver(unsigned index, unsigned phase)
+{
+	char path[ADC5_PATH_CAP];
+	return l3_census_nodes[index].driver_rc[phase] == 1 &&
+	       adc5_path(path, "/sys/bus/platform/drivers", l3_census_targets[index].driver) &&
+	       equal(l3_census_nodes[index].driver[phase], path);
+}
+
+static void l3_census_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_L3_ICC_CENSUS_V1 record=");
+	adc5_append(record);
+}
+
+static int l3_census_emit(void)
+{
+	adc5_append("\n");
+	if (l3_census_records >= L3_CENSUS_RECORDS ||
+	    adc5_line_used > L3_CENSUS_OUTPUT_BYTES - l3_census_output_bytes) return 0;
+	if (!protocol_record_write(adc5_line, adc5_line_used)) return 0;
+	l3_census_records++;
+	l3_census_output_bytes += adc5_line_used;
+	return 1;
+}
+
+static int l3_census_identity(const char *record, unsigned index,
+			      const char *kind, long rc, const char *path)
+{
+	l3_census_begin(record);
+	adc5_integer("index", index); adc5_field("kind", kind);
+	adc5_signed("rc", rc); adc5_field("path", path);
+	return l3_census_emit();
+}
+
+static int l3_census_emit_node(unsigned index)
+{
+	const struct l3_census_node *n = &l3_census_nodes[index];
+	l3_census_begin("node");
+	adc5_integer("index", index); adc5_integer("matches", n->matches);
+	adc5_field("expected_of", l3_census_targets[index].of_node);
+	adc5_field("expected_driver", l3_census_targets[index].driver);
+	adc5_integer("of_before_matches", n->of_rc[0] == 1 &&
+		     equal(n->of_node[0], l3_census_targets[index].of_node));
+	adc5_integer("of_after_matches", n->of_rc[1] == 1 &&
+		     equal(n->of_node[1], l3_census_targets[index].of_node));
+	adc5_integer("of_link_equal", n->of_rc[0] == 1 && n->of_rc[1] == 1 &&
+		     equal(n->of_node[0], n->of_node[1]));
+	adc5_integer("driver_before_matches", l3_census_expected_driver(index, 0));
+	adc5_integer("driver_after_matches", l3_census_expected_driver(index, 1));
+	adc5_integer("driver_link_equal", n->driver_rc[0] == 1 && n->driver_rc[1] == 1 &&
+		     equal(n->driver[0], n->driver[1]));
+	adc5_signed("link_open_rc", n->links.open_rc);
+	adc5_signed("link_read_rc", n->links.read_rc);
+	adc5_signed("link_close_rc", n->links.close_rc);
+	adc5_integer("link_eof", n->links.eof);
+	adc5_integer("link_entries", n->links.entries);
+	adc5_integer("link_references", n->links.references);
+	adc5_integer("link_errors", n->links.errors);
+	if (!l3_census_emit()) return 0;
+	l3_census_begin("node_attributes"); adc5_integer("index", index);
+	adc5_signed("state_before_rc", n->state[0].rc);
+	adc5_signed("state_before", n->state[0].value);
+	adc5_signed("state_after_rc", n->state[1].rc);
+	adc5_signed("state_after", n->state[1].value);
+	adc5_signed("waiting_before_rc", n->waiting[0].rc);
+	adc5_signed("waiting_before", n->waiting[0].value);
+	adc5_signed("waiting_after_rc", n->waiting[1].rc);
+	adc5_signed("waiting_after", n->waiting[1].value);
+	if (!l3_census_emit()) return 0;
+	return l3_census_identity("node_path", index, "first_match", n->matches ? 1 : L3_CENSUS_UNREAD, n->path) &&
+	       l3_census_identity("node_path", index, "of_before", n->of_rc[0], n->of_node[0]) &&
+	       l3_census_identity("node_path", index, "of_after", n->of_rc[1], n->of_node[1]) &&
+	       l3_census_identity("node_path", index, "driver_before", n->driver_rc[0], n->driver[0]) &&
+	       l3_census_identity("node_path", index, "driver_after", n->driver_rc[1], n->driver[1]);
+}
+
+static int l3_census_emit_link(unsigned index)
+{
+	const struct l3_census_link *link = &l3_census_links[index];
+	l3_census_begin("link_sample"); adc5_integer("index", index);
+	adc5_integer("origin_supplier_mask", link->origin_supplier_mask);
+	adc5_integer("origin_consumer_mask", link->origin_consumer_mask);
+	adc5_integer("relation_errors", link->relation_errors);
+	adc5_signed("status_rc", link->status.rc); adc5_signed("status", link->status.value);
+	adc5_signed("sync_only_rc", link->sync_only.rc); adc5_signed("sync_only", link->sync_only.value);
+	adc5_signed("runtime_pm_rc", link->runtime_pm.rc); adc5_signed("runtime_pm", link->runtime_pm.value);
+	adc5_signed("auto_remove_rc", link->auto_remove.rc); adc5_signed("auto_remove", link->auto_remove.value);
+	if (!l3_census_emit()) return 0;
+	return l3_census_identity("link_path", index, "devlink", 1, link->path) &&
+	       l3_census_identity("link_path", index, "supplier", link->supplier_rc, link->supplier) &&
+	       l3_census_identity("link_path", index, "consumer", link->consumer_rc, link->consumer);
+}
+
+static void observe_l3_provider_census(void)
+{
+	unsigned samples[L3_CENSUS_SAMPLES], nonactive = 0, status_counts[8] = {0};
+	unsigned attribute_errors = 0, endpoint_errors = 0, relation_errors = 0;
+	l3_census_initialize();
+	l3_census_discover();
+	for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++) l3_census_observe_node(i, 0);
+	for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++) l3_census_collect_links(i);
+	for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++) l3_census_observe_node(i, 1);
+	for (unsigned i = 0; i < l3_census_link_count; i++) {
+		const struct l3_census_link *link = &l3_census_links[i];
+		long status = link->status.value;
+		status_counts[status >= 0 && status <= 6 ? (unsigned)status : 7U]++;
+		attribute_errors += link->status.value < 0;
+		attribute_errors += link->sync_only.value < 0;
+		attribute_errors += link->runtime_pm.value < 0;
+		attribute_errors += link->auto_remove.value < 0;
+		endpoint_errors += link->supplier_rc != 1 || !adc5_prefix(link->supplier, "/sys/devices/");
+		endpoint_errors += link->consumer_rc != 1 || !adc5_prefix(link->consumer, "/sys/devices/");
+		relation_errors += link->relation_errors;
+		if (status == 4) continue;
+		if (nonactive < L3_CENSUS_SAMPLES) samples[nonactive] = i;
+		else {
+			for (unsigned j = 8; j + 1 < L3_CENSUS_SAMPLES; j++) samples[j] = samples[j + 1];
+			samples[L3_CENSUS_SAMPLES - 1] = i;
+		}
+		nonactive++;
+	}
+	unsigned sample_count = nonactive < L3_CENSUS_SAMPLES ? nonactive : L3_CENSUS_SAMPLES;
+	/* All observation syscalls are above; serialization performs only record writes. */
+	l3_census_begin("begin");
+	adc5_integer("targets", L3_CENSUS_TARGETS); adc5_integer("link_limit", L3_CENSUS_LINKS);
+	adc5_integer("sample_limit", L3_CENSUS_SAMPLES); adc5_integer("record_limit", L3_CENSUS_RECORDS);
+	adc5_integer("byte_limit", L3_CENSUS_OUTPUT_BYTES); adc5_integer("post_extract_call", 1);
+	adc5_signed("platform_open_rc", l3_census_platform.open_rc);
+	adc5_signed("platform_read_rc", l3_census_platform.read_rc);
+	adc5_signed("platform_close_rc", l3_census_platform.close_rc);
+	adc5_integer("platform_eof", l3_census_platform.eof);
+	adc5_integer("platform_entries", l3_census_platform.entries);
+	adc5_integer("platform_errors", l3_census_platform.errors);
+	if (!l3_census_emit()) return;
+	for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++)
+		if (!l3_census_emit_node(i)) return;
+	l3_census_begin("links");
+	adc5_integer("unique", l3_census_link_count); adc5_integer("limit_hit", l3_census_limit_hit);
+	adc5_integer("status_not_tracked", status_counts[0]); adc5_integer("status_dormant", status_counts[1]);
+	adc5_integer("status_available", status_counts[2]); adc5_integer("status_probing", status_counts[3]);
+	adc5_integer("status_active", status_counts[4]); adc5_integer("status_unbinding", status_counts[5]);
+	adc5_integer("status_unknown", status_counts[6]); adc5_integer("status_unparsed", status_counts[7]);
+	adc5_integer("attribute_errors", attribute_errors); adc5_integer("endpoint_errors", endpoint_errors);
+	adc5_integer("relation_errors", relation_errors);
+	adc5_integer("nonactive", nonactive); adc5_integer("samples", sample_count);
+	adc5_integer("omitted", nonactive - sample_count);
+	if (!l3_census_emit()) return;
+	for (unsigned i = 0; i < sample_count; i++)
+		if (!l3_census_emit_link(samples[i])) return;
+	l3_census_begin("end"); adc5_integer("records", l3_census_records + 1U);
+	adc5_integer("collection_finished", 1);
+	adc5_integer("atomic_snapshot", 0); adc5_integer("managed_flag_observed", 0);
+	adc5_integer("state_callback_proven", 0); adc5_integer("icc_global_synced_observed", 0);
+	adc5_integer("pending_set_complete", 0); adc5_integer("snapshot_time_associated", 0);
+	adc5_integer("seq0_associated", 0); adc5_integer("icc_cause_proven", 0);
+	adc5_integer("runtime_qualified", 0); adc5_integer("physical_qualified", 0);
+	(void)l3_census_emit();
+}
 #endif
 
 
@@ -3314,6 +3745,7 @@ __attribute__((noreturn)) void _start(void)
 #endif
 #if CONSUMER_L3_ICC_MEMORY_EXTRACT
 	extract_l3_memory_snapshot();
+	observe_l3_provider_census();
 #endif
 	poweroff();
 }

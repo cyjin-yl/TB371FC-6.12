@@ -28,7 +28,7 @@ BASELINE_BYTES = 131926
 BASELINE_SHA256 = "7650100bfcc8a61e0dd5c00c696d6642966e8244dd45196c33e8e371470ca67f"
 HOST_CC = "cc"
 AARCH64_CC = "aarch64-linux-gnu-gcc"
-EXTRACT_CALL = "#if CONSUMER_L3_ICC_MEMORY_EXTRACT\n\textract_l3_memory_snapshot();\n#endif\n"
+EXTRACT_CALL = "#if CONSUMER_L3_ICC_MEMORY_EXTRACT\n\textract_l3_memory_snapshot();\n\tobserve_l3_provider_census();\n#endif\n"
 BLOCK_START = "/* L3 memory snapshot transport: compiled only for the explicit extraction input. */\n"
 START_FUNCTION = "__attribute__((noreturn)) void _start(void)"
 
@@ -58,10 +58,23 @@ def source_parts(text):
     block_start = text.index(BLOCK_START)
     block_end = text.index(START_FUNCTION, block_start)
     guard, block = text[guard_start:guard_end], text[block_start:block_end]
-    if text.count(EXTRACT_CALL) != 1:
-        raise ValueError("extractor call is not unique")
+    census_marker = "\n\n/*\n * Post-extraction, read-only census of the fixed full-DT provider set.\n"
+    census_call = "\tobserve_l3_provider_census();\n"
+    if (text.count(EXTRACT_CALL) != 1 or text.count(census_call) != 1 or
+            text.count(census_marker) != 1 or block.count(census_marker) != 1):
+        raise ValueError("extractor/census boundary is not unique")
+    trailer = "#endif\n\n\n"
+    if not block.endswith(trailer):
+        raise ValueError("extractor/census closing guard differs")
+    census_start = block.index(census_marker)
+    census = block[census_start:-len(trailer)]
+    if not census or "#endif" in census:
+        raise ValueError("census is not the independent tail of the extraction block")
+    # The old host harness covers only the unchanged extractor. The AArch64
+    # method still compiles self.source, the complete actual candidate C.
+    extractor_block = block[:census_start] + trailer
     original = text.replace(guard, "", 1).replace(block, "", 1).replace(EXTRACT_CALL, "", 1)
-    return guard, block, original
+    return guard, extractor_block, original
 
 
 def real_function(text, name):
