@@ -13,12 +13,14 @@ import lzma
 import os
 from pathlib import Path, PurePosixPath
 import re
+import selectors
 import shutil
 import stat
 import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 REPO = Path(__file__).resolve().parents[3]
@@ -43,9 +45,93 @@ SOURCE_FILES = (
     "0005-serial-core-report-after-power-up.patch",
     "mainline-port/backports/linux-6.12/icc-bundle/"
     "0006-backlight-tb371fc-align-software-default.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0007-interconnect-observe-l3-init-floor.patch",
+    "mainline-port/backports/linux-6.12/icc-bundle/"
+    "0008-interconnect-snapshot-l3-init-floor.patch",
 )
+L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
+    "a711f242e46815fc07019db3331c14578f95432dfaa942de01fb16ed07d1870f")
+L3_DIAGNOSTIC_OPERATION = {
+    "sequence": 44, "op": "patch",
+    "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/"
+                "0007-interconnect-observe-l3-init-floor.patch",
+        "kind": "recipe", "bytes": 2992,
+        "sha256": "82cf7d35fb4b10159b2a9f08a1555d00c0ebeb663fe168fd5bd4dcfe9b3b125c"},
+    "header_map": {}, "exclude": [],
+    "target_identity": {
+        "target": "drivers/interconnect/core.c",
+        "before": {"bytes": 27357, "sha256":
+                   "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
+        "after": {"bytes": 29584, "sha256":
+                  "fd7f0bf46a2a8bf9e3a9f84e85a16b505a2aa54564acb2be1a35cc409684b9aa"},
+        "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                     "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
+}
+L3_MEMORY_PROFILE = "icc-l3-floor-memory-snapshot-v1"
+L3_MEMORY_OPERATION = {
+    "sequence": 44, "op": "patch",
+    "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/"
+                "0008-interconnect-snapshot-l3-init-floor.patch",
+        "kind": "recipe", "bytes": 7754,
+        "sha256": "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973"},
+    "header_map": {}, "exclude": [],
+    "target_identity": {
+        "target": "drivers/interconnect/core.c",
+        "before": {"bytes": 27357, "sha256":
+                   "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
+        "after": {"bytes": 33076, "sha256":
+                  "4aca44478647d36d4962f4cea99148fb7b3f7865cb31e85cc6a813472b3ff924"},
+        "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
+                     "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
+}
+L3_MEMORY_CONFIG = {
+    "CONFIG_DEBUG_FS": "y",
+    "CONFIG_DEBUG_FS_ALLOW_ALL": "y",
+    "CONFIG_DEBUG_FS_DISALLOW_MOUNT": "n",
+    "CONFIG_DEBUG_FS_ALLOW_NONE": "n",
+}
+L3_MEMORY_SOURCES = {
+    "lib/Kconfig.debug": {
+        "bytes": 102474,
+        "sha256": "34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942"},
+    "fs/debugfs/inode.c": {
+        "bytes": 28962,
+        "sha256": "f1bd82eac1ef786cfb153db4a41b9cd16a7eaa949a42bd25dfdbf4f7528a255e"},
+}
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
+LEGACY_MODULES = (
+    "aux-bridge.ko", "ctn730-wlc.ko", "drm.ko", "drm_display_helper.ko",
+    "drm_kms_helper.ko", "drm_panel_orientation_quirks.ko", "gt9772.ko",
+    "hi1339.ko", "nt36523_ts.ko", "panel-novatek-nt36523.ko", "ps5169.ko",
+    "s5k4h7.ko", "snd-soc-tfa98xx.ko", "tb371fc-ktz8866.ko", "v4l2-cci.ko",
+)
+USB_MODULE_PROFILE = "usb21-v1"
+QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
+QCE_HASH_MODULE_ADDITIONS = ("qcrypto.ko",)
+BWMON_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
+BWMON_MODULE_ADDITIONS = ("icc-bwmon.ko",)
+MSM_MODULE_PROFILE = "usb-qce-hash-bwmon-msm28-v1"
+MSM_MODULE_ADDITIONS = (
+    "msm.ko", "mdt_loader.ko", "drm_exec.ko", "gpu-sched.ko", "drm_dp_aux_bus.ko",
+)
+MSM_CONFIG_INVARIANTS = {
+    "CONFIG_DRM": "m", "CONFIG_DRM_MSM": "m",
+    "CONFIG_DRM_MSM_MDSS": "y", "CONFIG_DRM_MSM_DPU": "y",
+}
+QCE_HASH_AF_ALG_VISIBILITY = (
+    "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
+    "CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD", "CONFIG_CRYPTO_SEED",
+    "CONFIG_CRYPTO_TEA", "CONFIG_CRYPTO_ARC4",
+)
+USB_MODULE_ADDITIONS = (
+    "aux-hpd-bridge.ko", "phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
+    "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko",
+)
 
 
 class ContractError(RuntimeError):
@@ -140,6 +226,248 @@ def source_identity():
             "files": {p: identity(REPO / p) for p in SOURCE_FILES}}
 
 
+def module_filenames(recipe, module_profile=None):
+    require(type(recipe) is dict and
+            recipe.get("required_modules") == list(LEGACY_MODULES) and
+            "module_profile" not in recipe, "recipe must retain the historical 15 modules")
+    if type(module_profile) is str and module_profile == MSM_MODULE_PROFILE:
+        bwmon_recipe(recipe)
+        return list(LEGACY_MODULES + USB_MODULE_ADDITIONS +
+                    QCE_HASH_MODULE_ADDITIONS + BWMON_MODULE_ADDITIONS +
+                    MSM_MODULE_ADDITIONS)
+    if type(module_profile) is str and module_profile == BWMON_MODULE_PROFILE:
+        bwmon_recipe(recipe)
+        return list(LEGACY_MODULES + USB_MODULE_ADDITIONS +
+                    QCE_HASH_MODULE_ADDITIONS + BWMON_MODULE_ADDITIONS)
+    if type(module_profile) is str and module_profile == QCE_HASH_MODULE_PROFILE:
+        qce_hash_recipe(recipe)
+        return list(LEGACY_MODULES + USB_MODULE_ADDITIONS + QCE_HASH_MODULE_ADDITIONS)
+    require(module_profile is None or
+            (type(module_profile) is str and module_profile == USB_MODULE_PROFILE),
+            "unknown module profile")
+    return list(LEGACY_MODULES + (USB_MODULE_ADDITIONS if module_profile else ()))
+
+
+def qce_hash_recipe(recipe):
+    """Select one explicit production-input profile; never mutate old profiles."""
+    profile = recipe.get("qce_hash_profile")
+    require(type(profile) is dict and
+            profile.get("schema") == "tb371fc-qce-hash-production-profile-v1" and
+            profile.get("name") == QCE_HASH_MODULE_PROFILE and
+            profile.get("additional_modules") == list(QCE_HASH_MODULE_ADDITIONS),
+            "wrong QCE hash production profile")
+    require(profile.get("requested_changes") == {
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": {"from": "y", "to": "n"},
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": {"from": "n", "to": "y"},
+                "CONFIG_CRYPTO_USER_API_HASH": {"from": "n", "to": "y"}},
+            "QCE hash requested configuration changed")
+    require(profile.get("hidden_removals") == {
+                "CONFIG_CRYPTO_DEV_QCE_SKCIPHER": {"from": "y", "to": None},
+                "CONFIG_CRYPTO_DEV_QCE_AEAD": {"from": "y", "to": None}},
+            "QCE hidden algorithm configuration changed")
+    config = dict(recipe["config"])
+    require(not (set(config["required_changes"]) & set(profile["requested_changes"]))
+            and not (set(config["dependency_sources"]) &
+                     set(profile["dependency_sources"])),
+            "QCE profile must not replace the prior configuration/source contracts")
+    config["required_changes"] = {**config["required_changes"],
+                                  **profile["requested_changes"]}
+    config["dependency_sources"] = {**config["dependency_sources"],
+                                    **profile["dependency_sources"]}
+    return {**recipe, "config": config}
+
+
+
+def bwmon_recipe(recipe):
+    """Add only BWMON source/config invariants to the existing hash22 recipe."""
+    profile = recipe.get("bwmon_profile")
+    require(type(profile) is dict and
+            profile.get("schema") == "tb371fc-bwmon-module-profile-v1" and
+            profile.get("name") == BWMON_MODULE_PROFILE and
+            profile.get("additional_modules") == list(BWMON_MODULE_ADDITIONS) and
+            profile.get("configuration_invariants") == {"CONFIG_QCOM_ICC_BWMON": "m"} and
+            profile.get("module_builtin_path") == "drivers/soc/qcom/icc-bwmon.ko" and
+            profile.get("driver_name") == "qcom-bwmon",
+            "wrong BWMON module production profile")
+    sources = profile.get("dependency_sources")
+    require(type(sources) is dict and set(sources) == {
+                "drivers/soc/qcom/Kconfig", "drivers/soc/qcom/Makefile",
+                "drivers/soc/qcom/icc-bwmon.c"},
+            "BWMON fixed primary source inventory differs")
+    configured = qce_hash_recipe(recipe)
+    config = configured["config"]
+    require("CONFIG_QCOM_ICC_BWMON" not in config["required_changes"] and
+            "CONFIG_QCOM_ICC_BWMON" not in config["invariants"] and
+            not (set(config["dependency_sources"]) & set(sources)),
+            "BWMON profile must not replace an existing configuration/source contract")
+    return {**configured, "config": {
+        **config,
+        "invariants": {**config["invariants"], **profile["configuration_invariants"]},
+        "dependency_sources": {**config["dependency_sources"], **sources},
+    }}
+
+
+def qualify_bwmon_inputs(baseline, configured, builtin, recipe,
+                         module_profile=BWMON_MODULE_PROFILE):
+    """Qualify retained modular inputs, never a driver probe or a monitor sample."""
+    require(type(module_profile) is str and
+            module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE),
+            "BWMON input receipt requires a fixed BWMON module profile")
+    bwmon_recipe(recipe)
+    before, after = parse_config(baseline), parse_config(configured)
+    require(before.get("CONFIG_QCOM_ICC_BWMON") == after.get("CONFIG_QCOM_ICC_BWMON") == "m",
+            "BWMON baseline and effective config must both explicitly retain m")
+    path = recipe["bwmon_profile"]["module_builtin_path"]
+    require(not any(line in (path, "kernel/" + path) for line in builtin.decode().splitlines()),
+            "BWMON must be delivered as a module, not built-in")
+    names = module_filenames(recipe, module_profile)
+    return {
+        "schema": "tb371fc-bwmon-build-inputs-v1",
+        "module_profile": module_profile,
+        "requested_module_count": len(names), "requested_modules": names,
+        "configuration": {
+            "CONFIG_QCOM_ICC_BWMON": {
+                "baseline": {"present": True, "value": before["CONFIG_QCOM_ICC_BWMON"]},
+                "effective": {"present": True, "value": after["CONFIG_QCOM_ICC_BWMON"]},
+                "requested_change": False,
+            },
+        },
+        "baseline_config": {"bytes": len(baseline), "sha256": digest(baseline)},
+        "effective_config": {"bytes": len(configured), "sha256": digest(configured)},
+        "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "source_driver_name": recipe["bwmon_profile"]["driver_name"],
+        "native_binding_qualified": False, "native_mmio_observed": False,
+        "native_traffic_accounted": False, "native_irq_observed": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
+
+
+def qualify_msm_inputs(baseline, configured, builtin, recipe, records):
+    """Bind selected build inputs after the common 28-module qualification."""
+    names = module_filenames(recipe, MSM_MODULE_PROFILE)
+    before, after = parse_config(baseline), parse_config(configured)
+    for name, value in MSM_CONFIG_INVARIANTS.items():
+        require(before.get(name) == after.get(name) == value,
+                "MSM baseline and effective invariant: " + name)
+    path = "drivers/gpu/drm/msm/msm.ko"
+    require(not any(line in (path, "kernel/" + path)
+                    for line in builtin.decode().splitlines()),
+            "MSM must be delivered as a module, not built-in")
+    require(type(records) is list and all(type(row) is dict for row in records) and
+            [row.get("filename") for row in records] == names,
+            "MSM input receipt requires the exact ordered 28-module cohort")
+    msm = next(row for row in records if row["filename"] == "msm.ko")
+    fields = ("filename", "name", "identity", "installed_identity", "installed_path",
+              "depends", "vermagic", "signature")
+    require(set(msm) == set(fields) and msm["name"] == "msm" and
+            msm["installed_path"] == MSM_ROOT,
+            "MSM signed module root identity mismatch")
+    return {
+        "schema": "tb371fc-msm-build-inputs-v1",
+        "module_profile": MSM_MODULE_PROFILE,
+        "requested_module_count": len(names), "requested_modules": names,
+        "additional_modules": list(MSM_MODULE_ADDITIONS),
+        "configuration": {
+            name: {"baseline": {"present": True, "value": before[name]},
+                   "effective": {"present": True, "value": after[name]},
+                   "requested_change": False}
+            for name in MSM_CONFIG_INVARIANTS
+        },
+        "baseline_config": {"bytes": len(baseline), "sha256": digest(baseline)},
+        "effective_config": {"bytes": len(configured), "sha256": digest(configured)},
+        "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "msm_module": {key: msm[key] for key in fields},
+        "native_binding_qualified": False, "native_pm_qualified": False,
+        "native_display_qualified": False, "native_gpu_qualified": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
+
+
+def qce_hash_validation_recipe(recipe, baseline):
+    """Derive only fixed Kconfig dependency changes from sealed baseline bytes."""
+    profile = recipe["qce_hash_profile"]
+    before = parse_config(baseline)
+    for name, value in profile["unchanged"].items():
+        require(before.get(name) == value, "QCE baseline invariant: " + name)
+    user_api = before.get("CONFIG_CRYPTO_USER_API")
+    require(user_api in (None, "n", "m", "y"),
+            "QCE baseline CRYPTO_USER_API is not an explicit finite tristate/absence")
+    sw_name = "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"
+    sw_value = before.get(sw_name)
+    require(type(sw_value) is str and
+            re.fullmatch(r"-?(?:0|[1-9][0-9]{0,9})", sw_value) and
+            -(1 << 31) <= int(sw_value) < (1 << 31),
+            "QCE baseline software threshold must be an explicit bounded integer")
+    # Hidden, unselected symbols are absent in fixed Kconfig's .config writer.
+    changes = {**recipe["config"]["required_changes"],
+               **profile["hidden_removals"],
+               sw_name: {"from": sw_value, "to": None}}
+    if user_api != "y":
+        changes["CONFIG_CRYPTO_USER_API"] = {"from": user_api, "to": "y"}
+    # Fixed crypto/Kconfig: the now-visible obsolete switch defaults to y
+    # only if absent. Explicit n/y is retained; visible algorithm prompts
+    # without a saved value default to n, not to an enabled implementation.
+    obsolete_name, *algorithm_names = QCE_HASH_AF_ALG_VISIBILITY
+    obsolete = before.get(obsolete_name)
+    require(obsolete in (None, "n", "y"),
+            "QCE baseline obsolete-algorithm switch is not a finite bool/absence")
+    if obsolete is None:
+        changes[obsolete_name] = {"from": None, "to": "y"}
+    if obsolete != "n":
+        for name in algorithm_names:
+            value = before.get(name)
+            require(value in (None, "n", "m", "y"),
+                    "QCE baseline obsolete-algorithm value is not a finite tristate/absence")
+            if value is None:
+                changes[name] = {"from": None, "to": "n"}
+    return {**recipe, "config": {**recipe["config"], "required_changes": changes}}
+
+
+def qualify_qce_hash_builtin(configured, builtin, recipe, module_profile=QCE_HASH_MODULE_PROFILE):
+    """Qualify build inputs, not an algorithm registration or a native request."""
+    require(type(module_profile) is str and
+            module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE),
+            "QCE input receipt requires a hash-capable fixed module profile")
+    profile = recipe["qce_hash_profile"]
+    values = parse_config(configured)
+    expected = {**profile["unchanged"],
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": "n",
+                "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": "y",
+                "CONFIG_CRYPTO_USER_API_HASH": "y",
+                "CONFIG_CRYPTO_USER_API": "y"}
+    for name, value in expected.items():
+        require(values.get(name) == value, "QCE effective invariant: " + name)
+    absent = ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "CONFIG_CRYPTO_DEV_QCE_AEAD",
+              "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN")
+    require(all(name not in values for name in absent),
+            "QCE hidden cipher/AEAD/software-threshold symbols must be absent")
+    lines = builtin.decode().splitlines()
+    retained = {}
+    for name in profile["builtin_objects"]:
+        safe_relative(name)
+        matches = [line for line in lines if line in (name, "kernel/" + name)]
+        require(len(matches) == 1, "QCE dependency is not exactly once built-in: " + name)
+        retained[name] = matches[0]
+    require(not any(line in ("drivers/crypto/qce/qcrypto.ko",
+                              "kernel/drivers/crypto/qce/qcrypto.ko") for line in lines),
+            "QCE must be delivered as the selected signed module, not built-in")
+    names = module_filenames(recipe, module_profile)
+    return {"schema": "tb371fc-qce-hash-build-inputs-v1",
+            "module_profile": module_profile,
+            "requested_module_count": len(names), "requested_modules": names,
+            "configuration": {name: values.get(name) for name in sorted(set(expected) | set(absent))},
+            "builtin_entries": retained,
+            "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+            "source_driver_names": ["sha256-qce", "hmac-sha256-qce"],
+            "af_alg_visibility_configuration": {
+                name: values.get(name) for name in QCE_HASH_AF_ALG_VISIBILITY},
+            "runtime_self_tests_enabled": False, "self_tests_executed": False,
+            "native_probe_qualified": False, "native_requests_executed": False,
+            "physical_or_guest_qualification": False}
+
+
 def load_recipe(path=RECIPE):
     value = json.loads(regular_bytes(path, 128 * 1024))
     require(isinstance(value, dict) and value.get("schema") == SCHEMA
@@ -168,10 +496,86 @@ def load_recipe(path=RECIPE):
                 safe_relative(new)
             for name in op["exclude"]:
                 safe_relative(name)
-    require(len(value["required_modules"]) == 15
-            and len(set(value["required_modules"])) == 15,
-            "wrong module filename set")
+    module_filenames(value)
     return value
+
+
+def l3_diagnostic_recipe(recipe, *, memory_snapshot=False):
+    """Select one fixed transport patch; the unchanged base stays at 43."""
+    require(type(memory_snapshot) is bool, "L3 memory selection must be boolean")
+    require("diagnostic_profile" not in recipe, "L3 diagnostic already selected")
+    operations = recipe.get("operations")
+    require(isinstance(operations, list) and len(operations) == 43 and
+            digest(json_bytes(operations)) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256,
+            "L3 diagnostic requires the unchanged 43 source operations")
+    selected = json.loads(json.dumps(recipe))
+    operation = L3_MEMORY_OPERATION if memory_snapshot else L3_DIAGNOSTIC_OPERATION
+    selected["operations"].append(json.loads(json.dumps(operation)))
+    selected["diagnostic_profile"] = (L3_MEMORY_PROFILE if memory_snapshot
+                                      else L3_DIAGNOSTIC_PROFILE)
+    return selected
+
+
+def l3_diagnostic_selected(recipe):
+    """Recognize either fixed transport contract, never an arbitrary count."""
+    if "diagnostic_profile" not in recipe:
+        return False
+    operations = recipe.get("operations")
+    profile = recipe["diagnostic_profile"]
+    require(type(profile) is str and profile in (L3_DIAGNOSTIC_PROFILE, L3_MEMORY_PROFILE),
+            "unknown L3 diagnostic transport")
+    operation = L3_MEMORY_OPERATION if profile == L3_MEMORY_PROFILE else L3_DIAGNOSTIC_OPERATION
+    require(isinstance(operations, list) and len(operations) == 44 and
+            digest(json_bytes(operations[:43])) == L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 and
+            operations[43] == operation,
+            "wrong L3 diagnostic source contract")
+    return True
+
+
+def l3_memory_snapshot_inputs(config, source, *, phase):
+    """Qualify actual config/source inputs, never future cmdline or mount state."""
+    require(phase in ("baseline", "effective"), "unknown L3 memory config phase")
+    values = parse_config(config)
+    for name, expected in L3_MEMORY_CONFIG.items():
+        require(name in values and values[name] == expected,
+                "L3 memory requires explicit unchanged debugfs capability: " + name)
+    sources = {}
+    for name, expected in L3_MEMORY_SOURCES.items():
+        path = Path(source) / safe_relative(name)
+        data = regular_bytes(path)
+        check_bytes(data, expected, "L3 memory debugfs source " + name)
+        sources[name] = identity(path)
+        require(sources[name]["bytes"] == len(data) and
+                sources[name]["sha256"] == digest(data),
+                "L3 memory debugfs source changed while reading")
+    return {
+        "schema": "tb371fc-l3-memory-snapshot-inputs-v1",
+        "diagnostic_profile": L3_MEMORY_PROFILE,
+        "transport": "debugfs-readonly-per-open-committed-prefix",
+        "configuration_phase": phase,
+        "config": {"bytes": len(config), "sha256": digest(config)},
+        "configuration": {name: {"present": True, "value": values[name]}
+                          for name in L3_MEMORY_CONFIG},
+        "requested_config_change": False,
+        "source_identities": sources,
+        "relative_debugfs_path": "interconnect/tb371fc_l3_memory_snapshot",
+        "file_mode": "0400",
+        "limits": {"callback_pairs": 128, "records": 257, "request_scan": 64,
+                   "payload_bytes": 72 * 1024, "record_buffer_bytes": 512,
+                   "max_record_payload_bytes": 511, "snapshot_header_bytes": 256},
+        "snapshot_semantics": "fixed committed prefix per open; no reset or replay timestamp",
+        "consumer_checks_pending": [
+            "actual command line permits debugfs API and filesystem registration",
+            "debugfs mount and selected regular read endpoint are available",
+            "snapshot header, bounds, capture failure and retained input identity",
+        ],
+        "runtime_cmdline_checked": False,
+        "debugfs_mount_checked": False,
+        "snapshot_capture_observed": False,
+        "consumer_extraction_qualified": False,
+        "synchronous_console_cause_proven": False,
+        "physical_or_guest_qualification": False,
+    }
 
 
 def input_bytes(item, recipe):
@@ -301,9 +705,13 @@ def requested_config(data, recipe):
     for name, change in recipe["config"]["required_changes"].items():
         require(values.get(name) == change["from"],
                 "baseline config changed: " + name)
-        old = name + "=" + change["from"]
+        old = ("# " + name + " is not set" if change["from"] == "n"
+               else name + "=" + change["from"])
         new = name + "=" + change["to"]
         require(output.splitlines().count(old) == 1, "ambiguous config edit")
+        if change["from"] == "n":
+            require(output.count(old + "\n") == 1,
+                    "disabled config source must be one complete canonical line")
         output = output.replace(old + "\n", new + "\n", 1)
     return output.encode()
 
@@ -645,6 +1053,8 @@ def prepare(recipe, archive, root, full, commands):
               "mode": "full" if full else "patch-targets-only",
               "producer": source_identity(), "archive": identity(archive),
               "operations": [], "source_commit": recipe["source_commit"]}
+    if l3_diagnostic_selected(recipe):
+        record["diagnostic_profile"] = recipe["diagnostic_profile"]
     path = root / "prepared-source.json"
     try:
         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
@@ -653,6 +1063,8 @@ def prepare(recipe, archive, root, full, commands):
         for item in recipe["provenance_contracts"]:
             input_bytes(item, recipe)
         inputs, names = [], {"Makefile"}
+        if recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE:
+            names.update(L3_MEMORY_SOURCES)
         for op in recipe["operations"]:
             data = input_bytes(op["input"], recipe)
             if op["op"] == "patch":
@@ -732,6 +1144,9 @@ def prepare(recipe, archive, root, full, commands):
         check_bytes(config, recipe["baseline"]["ikconfig"], "baseline IKCONFIG")
         (root / "baseline.config").write_bytes(config)
         record["baseline_config"] = identity(root / "baseline.config")
+        if recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE:
+            record["l3_memory_snapshot"] = l3_memory_snapshot_inputs(
+                config, source, phase="baseline")
         record["target_inventory"] = inventory(source, names)
         record["target_inventory_sha256"] = digest(json_bytes(record["target_inventory"]))
         if full:
@@ -975,25 +1390,28 @@ def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutil
             "GCC -B prefix contains an include entry at final retention")
 
 
-def qualify_modules(recipe, installed, public, scratch, commands, certificate):
+def qualify_modules(recipe, installed, public, scratch, commands, certificate,
+                    module_profile=None):
+    names = module_filenames(recipe, module_profile)
     old = historical_modules(input_bytes(recipe["baseline"]["module_tsv"], recipe),
                              recipe["required_modules"])
     module_root = installed / "lib/modules" / recipe["config"]["new_release"]
     require(module_root.is_dir(), "installed release missing")
     selected = {}
     for path in module_root.rglob("*.ko"):
-        if path.name in recipe["required_modules"]:
+        if path.name in names:
             require(path.name not in selected, "duplicate installed module filename")
             require(not path.is_symlink(), "installed module symlink")
             selected[path.name] = path
-    require(set(selected) == set(recipe["required_modules"]), "15 modules missing")
+    require(set(selected) == set(names), f"{len(names)} modules missing")
     records = []
     (public / "modules").mkdir()
     scratch.mkdir()
-    for name in recipe["required_modules"]:
+    for name in names:
         path = selected[name]
         data = regular_bytes(path)
-        require(digest(data) != old[name]["sha256"], "old module reused: " + name)
+        if name in old:
+            require(digest(data) != old[name]["sha256"], "old module reused: " + name)
         payload, signature = module_signature(data)
         require_arm64_module(payload)
         unsigned_path, der_path = scratch / (name + ".payload"), scratch / (name + ".der")
@@ -1043,10 +1461,15 @@ def source_check(recipe, archive, output):
             "partial source changed after assembly")
     print(json.dumps({"qualified_source": True, "mode": record["mode"],
                       "receipt": str(output / "prepared/prepared-source.json"),
-                      "target_inventory_sha256": record["target_inventory_sha256"]}))
+                      "target_inventory_sha256": record["target_inventory_sha256"],
+                      **({"diagnostic_profile": record["diagnostic_profile"]}
+                         if "diagnostic_profile" in record else {})}))
 
 
-def qualified_preflight(path, producer):
+def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False):
+    require(type(l3_diagnostic) is bool and type(l3_memory_snapshot) is bool and
+            not (l3_diagnostic and l3_memory_snapshot),
+            "L3 transport selection must be boolean and mutually exclusive")
     data = regular_bytes(path, 16 * 1024 * 1024)
     value = json.loads(data)
     require(isinstance(value, dict)
@@ -1056,9 +1479,44 @@ def qualified_preflight(path, producer):
             and value.get("source_commit") == BASE
             and value.get("producer") == producer,
             "source-only preflight does not match this producer")
-    require(len(value["operations"]) == 43
-            and all(row.get("completed") is True for row in value["operations"]),
-            "incomplete source-only operations")
+    if l3_diagnostic or l3_memory_snapshot:
+        profile = L3_MEMORY_PROFILE if l3_memory_snapshot else L3_DIAGNOSTIC_PROFILE
+        require(value.get("diagnostic_profile") == profile and
+                len(value["operations"]) == 44 and
+                [row.get("sequence") for row in value["operations"]] == list(range(1, 45)) and
+                all(row.get("completed") is True for row in value["operations"]),
+                "incomplete or unselected L3 diagnostic source-only operations")
+        operation = L3_MEMORY_OPERATION if l3_memory_snapshot else L3_DIAGNOSTIC_OPERATION
+        target = operation["target_identity"]
+        after = upstream_coverage_identity(path.parent / "linux-6.12.114", target, "after")
+        expected = {
+            "sequence": 44, "op": "patch", "input": operation["input"],
+            "raw_sha256": operation["input"]["sha256"],
+            "effective_sha256": operation["input"]["sha256"], "completed": True,
+            "target_identity": {"contract": target,
+                                "before": {**target["before"], "mode": after["mode"]},
+                                "after": after},
+            "header_map": {}, "exclude": []}
+        require(value["operations"][43] == expected and
+                value["target_inventory"].get(target["target"]) == after,
+                "L3 diagnostic operation receipt or retained target differs")
+    else:
+        require("diagnostic_profile" not in value,
+                "L3 diagnostic source cannot enter a default build")
+        require(len(value["operations"]) == 43
+                and all(row.get("completed") is True for row in value["operations"]),
+                "incomplete source-only operations")
+    if l3_memory_snapshot:
+        config_path = path.parent / "baseline.config"
+        config = regular_bytes(config_path)
+        require(identity(config_path) == value.get("baseline_config"),
+                "L3 memory preflight baseline config changed")
+        require(json_bytes(value.get("l3_memory_snapshot")) == json_bytes(l3_memory_snapshot_inputs(
+                    config, path.parent / "linux-6.12.114", phase="baseline")),
+                "L3 memory preflight input facts differ")
+    else:
+        require("l3_memory_snapshot" not in value,
+                "unselected L3 memory input facts")
     require(digest(json_bytes(value["target_inventory"])) ==
             value["target_inventory_sha256"], "preflight inventory identity")
     source = path.parent / "linux-6.12.114"
@@ -1067,11 +1525,21 @@ def qualified_preflight(path, producer):
     return value, identity(path)
 
 
-def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs):
+def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
+          module_profile=None):
+    names = module_filenames(recipe, module_profile)
+    l3_diagnostic = l3_diagnostic_selected(recipe)
+    l3_memory_snapshot = recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE
+    configuration_recipe = (bwmon_recipe(recipe) if module_profile in
+                            (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else
+                            qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
-    prior, prior_identity = qualified_preflight(preflight_path, producer)
+    prior, prior_identity = (
+        qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
+        if l3_memory_snapshot else qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+        if l3_diagnostic else qualified_preflight(preflight_path, producer))
     output.mkdir()
     commands = Commands(output / "diagnostics", clean_environment(recipe))
     record = {"schema": "tb371fc-icc-kernel-bundle-v1",
@@ -1080,6 +1548,10 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
               "source_only_inventory_sha256": prior["target_inventory_sha256"],
               "source_commit": recipe["source_commit"],
               "physical_or_guest_qualification": False}
+    if module_profile is not None:
+        record["module_profile"] = module_profile
+    if l3_diagnostic:
+        record["diagnostic_profile"] = recipe["diagnostic_profile"]
     out = output / "out"
     private_key = out / "certs/signing_key.pem"
     pending = output / "public.pending"
@@ -1092,7 +1564,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "full assembly operation receipts differ")
         full_before = json.loads(regular_bytes(
             output / "prepared/full-source-inventory.json", 32 * 1024 * 1024))
-        record["config_dependency_sources"] = qualify_config_sources(source, full_before, recipe)
+        record["config_dependency_sources"] = qualify_config_sources(
+            source, full_before, configuration_recipe)
         write_json(output / "diagnostics/config-source-contract.json",
                    record["config_dependency_sources"])
         out.mkdir()
@@ -1108,7 +1581,17 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             recipe, binutils_archive, output, commands, prefix, tool_info)
         record["binutils_toolchain"] = binutils_info
         baseline = regular_bytes(output / "prepared/baseline.config")
-        requested = requested_config(baseline, recipe)
+        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+            require(parse_config(baseline).get("CONFIG_QCOM_ICC_BWMON") == "m",
+                    "BWMON baseline config must explicitly retain m; no configuration rewrite")
+        if module_profile == MSM_MODULE_PROFILE:
+            baseline_values = parse_config(baseline)
+            for name, value in MSM_CONFIG_INVARIANTS.items():
+                require(baseline_values.get(name) == value,
+                        "MSM baseline invariant; no configuration rewrite: " + name)
+        validation_recipe = (qce_hash_validation_recipe(configuration_recipe, baseline)
+                             if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else recipe)
+        requested = requested_config(baseline, configuration_recipe)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
                 "ARCH=arm64", "CROSS_COMPILE=" + prefix,
@@ -1123,8 +1606,13 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         write_json(output / "diagnostics/config-guard-values.json", guard_values)
         print("ICC_CONFIG_GUARD_VALUES_V1 " +
               json.dumps(guard_values, sort_keys=True, separators=(",", ":")), flush=True)
-        record["config_delta"] = qualify_config(baseline, configured, recipe)
+        record["config_delta"] = qualify_config(baseline, configured, validation_recipe)
         record["selected_tool_config"] = qualify_selected_tool_config(configured)
+        if l3_memory_snapshot:
+            record["l3_memory_snapshot"] = l3_memory_snapshot_inputs(
+                configured, source, phase="effective")
+            write_json(output / "diagnostics/l3-memory-inputs.json",
+                       record["l3_memory_snapshot"])
         relr_env = dict(commands.env)
         relr_env.update({"CC": " ".join(binutils_info["cc_argv"]),
                          "LD": binutils_info["selected_tools"]["ld"]["path"],
@@ -1155,6 +1643,20 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
         record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
+        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+            record["qce_hash_inputs"] = qualify_qce_hash_builtin(
+                configured, builtin, recipe, module_profile=module_profile)
+            old = parse_config(baseline)
+            record["qce_hash_inputs"]["derived_baseline"] = {
+                name: {"present": name in old, "value": old.get(name)} for name in
+                ("CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
+                 *QCE_HASH_AF_ALG_VISIBILITY)}
+        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+            record["bwmon_inputs"] = qualify_bwmon_inputs(
+                baseline, configured, builtin, recipe, module_profile=module_profile)
+            record["bwmon_inputs"]["source_dependencies"] = {
+                path: record["config_dependency_sources"]["fixed_sources"][path]
+                for path in recipe["bwmon_profile"]["dependency_sources"]}
         commands.run([*make, "modules_install", "INSTALL_MOD_PATH=" + str(installed),
                       "INSTALL_MOD_STRIP=1", "DEPMOD=" +
                       tool_info["tools"]["host_depmod"]["path"]])
@@ -1173,9 +1675,28 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         require("Public Key Algorithm: rsaEncryption" in cert_description,
                 "generated certificate is not RSA")
         records, closure = qualify_modules(recipe, installed, pending,
-                                           output / "signature-checks", commands, cert_pem)
+                                           output / "signature-checks", commands, cert_pem,
+                                           module_profile=module_profile)
         record["modules"] = records
         record["dependency_closure"] = closure
+        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+            qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
+            require(len(qcrypto) == 1 and qcrypto[0]["name"] == "qcrypto",
+                    "QCE signed module is not present exactly once")
+            record["qce_hash_inputs"]["qcrypto_module"] = {
+                key: qcrypto[0][key] for key in
+                ("filename", "name", "identity", "depends", "vermagic", "signature")}
+        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+            bwmon = [row for row in records if row["filename"] == "icc-bwmon.ko"]
+            require(len(bwmon) == 1 and bwmon[0]["name"] == "icc_bwmon",
+                    "BWMON signed module is not present exactly once")
+            record["bwmon_inputs"]["bwmon_module"] = {
+                key: bwmon[0][key] for key in
+                ("filename", "name", "identity", "installed_identity", "installed_path",
+                 "depends", "vermagic", "signature")}
+        if module_profile == MSM_MODULE_PROFILE:
+            record["msm_inputs"] = qualify_msm_inputs(
+                baseline, configured, builtin, recipe, records)
         record["generated_certificate"] = identity(cert_path)
         record["key_policy"] = {"new_default_kbuild_key": True,
                                 "public_certificate_in_Image_once": True,
@@ -1192,12 +1713,19 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         require(set(record["public_files"]) ==
                 {"Image", "config", "signing-certificate.der", "Module.symvers",
                  "modules.builtin", "modules.order"} |
-                {"modules/" + name for name in recipe["required_modules"]},
+                {"modules/" + name for name in names},
                 "public output whitelist mismatch")
         write_json(output / "diagnostics/source-only-preflight.json", prior)
         require(source_identity() == producer, "producer changed during build")
         require(identity(preflight_path) == prior_identity, "source-only receipt changed")
-        qualified_preflight(preflight_path, producer)
+        if l3_memory_snapshot:
+            qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
+            require(json_bytes(l3_memory_snapshot_inputs(configured, source, phase="effective")) ==
+                    json_bytes(record["l3_memory_snapshot"]), "L3 memory build inputs changed")
+        elif l3_diagnostic:
+            qualified_preflight(preflight_path, producer, l3_diagnostic=True)
+        else:
+            qualified_preflight(preflight_path, producer)
         require(inventory(source) == full_before, "kernel source changed during build")
         require(identity(archive) == prepared["archive"], "kernel archive changed")
         verify_toolchain_retained(tool_info, binutils_info, output,
@@ -1239,8 +1767,461 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       "bundle": str(output / "public/bundle.json"),
                       "Image": record["public_files"]["Image"],
                       "signed_modules": len(record["modules"]),
+                      **({"module_profile": module_profile} if module_profile is not None else {}),
                       "ufs_phy_builtin": record["ufs_phy_builtin"],
+                      **({"qce_hash_inputs": record["qce_hash_inputs"]}
+                         if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
+                      **({"bwmon_inputs": record["bwmon_inputs"]}
+                         if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
+                      **({"msm_inputs": record["msm_inputs"]}
+                         if module_profile == MSM_MODULE_PROFILE else {}),
+                      **({"diagnostic_profile": record["diagnostic_profile"]} if l3_diagnostic else {}),
+                      **({"l3_memory_snapshot": record["l3_memory_snapshot"]}
+                         if l3_memory_snapshot else {}),
                       "guest_executed": False}))
+
+
+
+MSM_ROOT = "kernel/drivers/gpu/drm/msm/msm.ko"
+MSM_REPORT = "diagnostics/msm-installed-diagnostic.json"
+MSM_FIELDS = ("name", "vermagic", "depends", "sig_id", "sig_hashalgo", "signer", "sig_key")
+MSM_LIMITS = {
+    "nodes": 64, "depth": 32, "edges": 512, "path_bytes": 512,
+    "dep_bytes": 16 * 1024 * 1024, "dep_rows": 32768, "dep_line_bytes": 16384,
+    "module_bytes": 64 * 1024 * 1024, "module_read_bytes": 256 * 1024 * 1024,
+    "field_bytes": 4096, "node_metadata_bytes": 16384,
+    "stderr_bytes": 4096, "commands": 513, "command_seconds": 10,
+    "seconds": 240, "report_bytes": 256 * 1024,
+}
+
+
+def msm_deadline(deadline):
+    require(time.monotonic() < deadline, "msm.time_limit")
+
+
+def msm_parent(root, relative):
+    """Open every directory component without following symlinks."""
+    root = Path(root)
+    require(root.is_absolute() and str(root) == os.path.normpath(str(root)),
+            "msm.root_path")
+    safe_relative(relative)
+    require(len(relative.encode()) <= MSM_LIMITS["path_bytes"], "msm.path_limit")
+    parts = root.parts[1:] + PurePosixPath(relative).parts
+    require(len(parts) <= 64, "msm.path_depth")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW
+    fd = os.open("/", flags)
+    tokens = []
+    try:
+        for part in parts[:-1]:
+            next_fd = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+            status = os.fstat(fd)
+            tokens.append((status.st_dev, status.st_ino, status.st_mode))
+        return fd, parts[-1], tuple(tokens)
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def msm_read(root, relative, maximum, deadline, charge=None):
+    """Return bytes, public identity and a private retention token from one fd."""
+    msm_deadline(deadline)
+    parent, leaf, directories = msm_parent(root, relative)
+    fd = None
+    stamp = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns,
+                       s.st_ctime_ns, s.st_mode)
+    try:
+        fd = os.open(leaf, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,
+                "msm.file_bound")
+        chunks, total = [], 0
+        while total < before.st_size:
+            msm_deadline(deadline)
+            chunk = os.read(fd, min(1024 * 1024, before.st_size - total))
+            if not chunk:
+                break
+            if charge is not None:
+                charge(len(chunk))
+            chunks.append(chunk)
+            total += len(chunk)
+        after = os.fstat(fd)
+        named = os.stat(leaf, dir_fd=parent, follow_symlinks=False)
+        require(stamp(before) == stamp(after) == stamp(named) and total == before.st_size,
+                "msm.file_changed")
+        data = b"".join(chunks)
+        return data, {"bytes": total, "sha256": digest(data),
+                      "mode": format(stat.S_IMODE(before.st_mode), "04o")}, (
+                          directories, stamp(before))
+    finally:
+        if fd is not None:
+            os.close(fd)
+        os.close(parent)
+
+
+def msm_private_key_absent(root):
+    parent, leaf, _ = msm_parent(root, "out/certs/signing_key.pem")
+    try:
+        try:
+            os.stat(leaf, dir_fd=parent, follow_symlinks=False)
+        except FileNotFoundError:
+            return
+        raise ContractError("msm.private_key_present")
+    finally:
+        os.close(parent)
+
+
+def msm_module_path(value):
+    safe_relative(value)
+    require(len(value.encode()) <= MSM_LIMITS["path_bytes"]
+            and re.fullmatch(r"kernel/(?:[A-Za-z0-9_.+-]+/)*[A-Za-z0-9_+-]+\.ko", value),
+            "msm.module_path")
+    return value
+
+
+def msm_dep_index(data):
+    require(len(data) <= MSM_LIMITS["dep_bytes"] and data.endswith(b"\n"), "msm.dep_bound")
+    index, names = {}, {}
+    for number, raw in enumerate(io.BytesIO(data), 1):
+        require(number <= MSM_LIMITS["dep_rows"] and len(raw) <= MSM_LIMITS["dep_line_bytes"],
+                "msm.dep_bound")
+        line = raw.decode("utf-8").rstrip("\n")
+        require("\r" not in line and line.count(":") == 1, "msm.dep_format")
+        path, tail = line.split(":")
+        msm_module_path(path)
+        require(path not in index, "msm.dep_duplicate")
+        dependencies = tail.split()
+        require(len(dependencies) == len(set(dependencies)), "msm.dep_duplicate")
+        for item in dependencies:
+            msm_module_path(item)
+        index[path] = dependencies
+        name = normalized_module(PurePosixPath(path).name[:-3])
+        names.setdefault(name, []).append(path)
+    require(MSM_ROOT in index, "msm.root_missing")
+    return index, names
+
+
+def msm_graph_order(graph):
+    visiting, finished, order = set(), set(), []
+    def visit(path, depth):
+        require(depth <= MSM_LIMITS["depth"], "msm.depth_limit")
+        require(path not in visiting, "msm.dependency_cycle")
+        if path in finished:
+            return
+        require(path in graph, "msm.dependency_missing")
+        visiting.add(path)
+        for dependency in graph[path]:
+            visit(dependency, depth + 1)
+        visiting.remove(path)
+        finished.add(path)
+        order.append(path)
+    visit(MSM_ROOT, 1)
+    return order
+
+
+def msm_command(argv, env, deadline, state, kind, stdout_limit):
+    """Only fixed modinfo/OpenSSL calls; drain both pipes within byte/time bounds."""
+    msm_deadline(deadline)
+    require(state["count"] < MSM_LIMITS["commands"], "msm.command_limit")
+    state["count"] += 1
+    stop = min(deadline, time.monotonic() + MSM_LIMITS["command_seconds"])
+    state["last"] = {"kind": kind, "exit_code": None, "started": False}
+    child = subprocess.Popen([str(x) for x in argv], env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
+    buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    limits = {"stdout": stdout_limit, "stderr": MSM_LIMITS["stderr_bytes"]}
+    selector = selectors.DefaultSelector()
+    outputs_complete = False
+    try:
+        for name in buffers:
+            pipe = getattr(child, name)
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, name)
+        while selector.get_map():
+            require(time.monotonic() < stop, "msm.command_timeout")
+            for key, _ in selector.select(min(0.1, max(0.0, stop - time.monotonic()))):
+                name = key.data
+                try:
+                    chunk = os.read(key.fileobj.fileno(), 4096)
+                except BlockingIOError:
+                    continue
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                require(len(buffers[name]) + len(chunk) <= limits[name], "msm.command_output")
+                buffers[name].extend(chunk)
+        outputs_complete = True
+        child.wait(timeout=max(0.001, stop - time.monotonic()))
+        require(time.monotonic() < stop, "msm.command_timeout")
+        require(child.returncode == 0, "msm.command_failed")
+        return bytes(buffers["stdout"])
+    except subprocess.TimeoutExpired:
+        raise ContractError("msm.command_timeout") from None
+    finally:
+        if child.poll() is None:
+            child.kill()
+        child.wait()
+        selector.close()
+        child.stdout.close()
+        child.stderr.close()
+        state["last"] = {"kind": kind, "exit_code": child.returncode,
+                         "started": True, "outputs_complete": outputs_complete,
+                         **{name: {"bytes": len(data), "sha256": digest(data)}
+                            for name, data in buffers.items()}}
+
+
+def msm_publish_report(root, report):
+    data = json_bytes(report)
+    if len(data) > MSM_LIMITS["report_bytes"]:
+        report = {"schema": "tb371fc-msm-installed-diagnostic-v1",
+                  "diagnostic_complete": False, "error": {"code": "msm.report_limit"},
+                  "root": MSM_ROOT, "limits": dict(MSM_LIMITS),
+                  "discarded_report": {"bytes": len(data), "sha256": digest(data)},
+                  "public_cohort_modified": False, "native_probe_executed": False,
+                  "physical_hardware_tested": False}
+        data = json_bytes(report)
+    require(len(data) <= MSM_LIMITS["report_bytes"], "msm.report_limit")
+    parent, leaf, _ = msm_parent(root, MSM_REPORT)
+    fd = None
+    try:
+        fd = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC
+                     | os.O_NOFOLLOW, 0o644, dir_fd=parent)
+        view = memoryview(data)
+        while view:
+            count = os.write(fd, view)
+            require(count > 0, "msm.report_write")
+            view = view[count:]
+        os.fsync(fd)
+    finally:
+        if fd is not None:
+            os.close(fd)
+        os.close(parent)
+    print("ICC_MSM_INSTALLED_DIAGNOSTIC_V1 " + json.dumps({
+        "diagnostic_complete": report["diagnostic_complete"],
+        "root": MSM_ROOT, "nodes": len(report.get("modules", [])),
+        "report": {"bytes": len(data), "sha256": digest(data)},
+        "error": report.get("error"), "native_probe_executed": False,
+    }, sort_keys=True, separators=(",", ":")), flush=True)
+    return 0 if report["diagnostic_complete"] else 1
+
+
+def inspect_msm_installed(output):
+    """Inspect one existing installation, without changing its sealed bundle."""
+    output = Path(output)
+    deadline = time.monotonic() + MSM_LIMITS["seconds"]
+    report = {"schema": "tb371fc-msm-installed-diagnostic-v1",
+              "diagnostic_complete": False, "root": MSM_ROOT, "limits": dict(MSM_LIMITS),
+              "modules": [], "modinfo_graph": {}, "depmod_graph": {},
+              "public_cohort_modified": False, "native_probe_executed": False,
+              "physical_hardware_tested": False}
+    snapshots, tool_snapshots = {}, {}
+    commands = {"count": 0}
+    module_read_bytes = 0
+    stage, current = "admission", None
+    private_directory = None
+
+    def read(relative, maximum, module=False):
+        nonlocal module_read_bytes
+        def charge(count):
+            nonlocal module_read_bytes
+            module_read_bytes += count
+            require(module_read_bytes <= MSM_LIMITS["module_read_bytes"], "msm.module_read_limit")
+        remaining = MSM_LIMITS["module_read_bytes"] - module_read_bytes
+        require(not module or remaining > 0, "msm.module_read_limit")
+        data, ident, token = msm_read(output, relative,
+                                     min(maximum, remaining) if module else maximum,
+                                     deadline, charge if module else None)
+        if relative in snapshots:
+            require(snapshots[relative] == (ident, token, maximum, module), "msm.retention")
+        else:
+            snapshots[relative] = (ident, token, maximum, module)
+        return data, ident
+
+    try:
+        producer = source_identity()
+        require(not producer["tracked_status"], "msm.source_changed")
+        recipe = load_recipe()
+        encoded, bundle_identity = read("public/bundle.json", 1024 * 1024)
+        receipt, receipt_identity = read("diagnostics/build-receipt.json", 1024 * 1024)
+        require(encoded == receipt, "msm.receipt_mismatch")
+        record = json.loads(encoded)
+        require(record["schema"] == "tb371fc-icc-kernel-bundle-v1"
+                and record["qualified_bundle"] is True and record["private_key_removed"] is True
+                and record["producer"] == producer
+                and record["key_policy"] == {"new_default_kbuild_key": True,
+                    "public_certificate_in_Image_once": True, "private_key_uploaded": False},
+                "msm.build_binding")
+        release = record["kernel_release"]
+        require(release == recipe["config"]["new_release"], "msm.release")
+        names = module_filenames(recipe, record.get("module_profile"))
+        require([row["filename"] for row in record["modules"]] == names, "msm.cohort")
+        public = record["public_files"]
+        require(set(public) == {"Image", "config", "signing-certificate.der", "Module.symvers",
+                                "modules.builtin", "modules.order"} |
+                {"modules/" + name for name in names}, "msm.public_whitelist")
+        report["binding"] = {"producer_commit": producer["commit"],
+                             "producer_tree": producer["tree"], "bundle": bundle_identity,
+                             "build_receipt": receipt_identity, "kernel_release": release,
+                             "module_profile": record.get("module_profile"),
+                             "public_module_count": len(names)}
+        bound_public = {}
+        for name, maximum in (("signing-certificate.der", 65536), ("config", 1024 * 1024),
+                              ("Image", 512 * 1024 * 1024)):
+            data, ident = read("public/" + name, maximum)
+            require(ident == public[name], "msm.public_identity")
+            report["binding"][name] = ident
+            if name != "Image":
+                bound_public[name] = data
+            else:
+                require(data.count(bound_public["signing-certificate.der"]) == 1,
+                        "msm.certificate_image")
+        certificate, original_cert = read("out/certs/signing_key.x509", 65536)
+        require(original_cert == record["generated_certificate"]
+                and certificate == bound_public["signing-certificate.der"], "msm.certificate")
+        msm_private_key_absent(output)
+        config = parse_config(bound_public["config"])
+        report["configuration"] = {key: {"present": key in config, "value": config.get(key)}
+            for key in ("CONFIG_DRM", "CONFIG_DRM_MSM", "CONFIG_DRM_MSM_MDSS", "CONFIG_DRM_MSM_DPU")}
+        installed = "installed/lib/modules/" + release + "/"
+        dep_data, dep_identity = read(installed + "modules.dep", MSM_LIMITS["dep_bytes"])
+        require(dep_identity == record["dependency_closure"]["modules_dep"], "msm.dep_identity")
+        report["modules_dep"] = dep_identity
+        index, name_index = msm_dep_index(dep_data)
+        report["installed_dep_rows"] = len(index)
+        stage = "tool_binding"
+        tools = {}
+        report["tools"] = {}
+        for name in ("modinfo", "openssl"):
+            prior = record["toolchain"]["tools"]["host_" + name]
+            original = Path(prior["path"])
+            resolved = original.resolve(strict=True)
+            data, ident, token = msm_read(Path("/"), str(resolved).lstrip("/"),
+                                         32 * 1024 * 1024, deadline)
+            require(ident == {key: prior[key] for key in ("bytes", "sha256", "mode")},
+                    "msm.tool_identity")
+            require(os.access(resolved, os.X_OK), "msm.tool_not_executable")
+            tools[name] = original
+            tool_snapshots[name] = (original, resolved, ident, token)
+            report["tools"][name] = ident
+        environment = clean_environment(recipe)
+        stage = "module_closure"
+        with tempfile.TemporaryDirectory(prefix="icc-msm-private-", dir=output) as private:
+            private = Path(private)
+            private_directory = private
+            cert_der, cert_pem = private / "certificate.der", private / "certificate.pem"
+            cert_der.write_bytes(certificate)
+            msm_command([tools["openssl"], "x509", "-inform", "DER", "-in", cert_der,
+                         "-out", cert_pem], environment, deadline, commands, "certificate-pem", 0)
+            queue, visited = [MSM_ROOT], set()
+            public_rows = {row["installed_path"]: row for row in record["modules"]}
+            while queue:
+                msm_deadline(deadline)
+                current = queue.pop(0)
+                if current in visited:
+                    continue
+                require(len(visited) < MSM_LIMITS["nodes"], "msm.node_limit")
+                require(current in index, "msm.dependency_missing")
+                visited.add(current)
+                try:
+                    data, ident = read(installed + current, MSM_LIMITS["module_bytes"], module=True)
+                except FileNotFoundError:
+                    raise ContractError("msm.root_missing" if current == MSM_ROOT
+                                        else "msm.dependency_missing") from None
+                payload, signature = module_signature(data)
+                require_arm64_module(payload)
+                filename = PurePosixPath(current).name
+                with tempfile.TemporaryDirectory(prefix="node-", dir=private) as node:
+                    node = Path(node)
+                    module, unsigned, signed = node / filename, node / "payload", node / "signature.der"
+                    module.write_bytes(data)
+                    unsigned.write_bytes(payload)
+                    signed.write_bytes(signature)
+                    info, info_identities, info_bytes = {}, {}, 0
+                    for field in MSM_FIELDS:
+                        value = msm_command([tools["modinfo"], "-F", field, module], environment,
+                                            deadline, commands, "modinfo-" + field,
+                                            MSM_LIMITS["field_bytes"])
+                        info_bytes += len(value)
+                        require(info_bytes <= MSM_LIMITS["node_metadata_bytes"], "msm.metadata_limit")
+                        info_identities[field] = {"bytes": len(value), "sha256": digest(value)}
+                        info[field] = value.decode("utf-8").strip()
+                        require(all(ord(char) >= 32 for char in info[field]), "msm.metadata_format")
+                    require(info["name"] == normalized_module(filename[:-3]), "msm.module_name")
+                    require(info["vermagic"] == release + " SMP preempt mod_unload aarch64",
+                            "msm.vermagic")
+                    require(info["sig_id"] == "PKCS#7" and info["sig_hashalgo"] == "sha512"
+                            and info["signer"] and info["sig_key"], "msm.signature_metadata")
+                    depends = info["depends"].split(",") if info["depends"] else []
+                    require(len(depends) == len(set(depends)), "msm.dependency_duplicate")
+                    actual_paths = []
+                    for name in depends:
+                        require(re.fullmatch(r"[A-Za-z0-9_+-]{1,128}", name), "msm.dependency_name")
+                        candidates = name_index.get(normalized_module(name), [])
+                        require(len(candidates) == 1, "msm.dependency_name_ambiguous_or_missing")
+                        actual_paths.append(candidates[0])
+                    require(len(actual_paths) == len(set(actual_paths)), "msm.dependency_duplicate")
+                    msm_command([tools["openssl"], "cms", "-verify", "-binary", "-inform", "DER",
+                                 "-in", signed, "-content", unsigned, "-certfile", cert_pem,
+                                 "-nointern", "-noverify", "-out", "/dev/null"],
+                                environment, deadline, commands, "cms-verify", 0)
+                if current in public_rows:
+                    require(ident == public_rows[current]["installed_identity"],
+                            "msm.selected_module_changed")
+                require(sum(map(len, report["modinfo_graph"].values())) +
+                        sum(map(len, report["depmod_graph"].values())) +
+                        len(actual_paths) + len(index[current]) <= MSM_LIMITS["edges"],
+                        "msm.edge_limit")
+                report["modinfo_graph"][current] = actual_paths
+                report["depmod_graph"][current] = index[current]
+                report["modules"].append({
+                    "filename": filename, "name": info["name"], "installed_path": current,
+                    "identity": ident, "depends": depends, "vermagic": info["vermagic"],
+                    "metadata_fields": info_identities,
+                    "signature": {"sig_id": info["sig_id"], "hash": info["sig_hashalgo"],
+                        "signer": info["signer"], "key_id": info["sig_key"],
+                        "detached_bytes": len(signature), "detached_sha256": digest(signature),
+                        "verified_with_exact_generated_certificate": True},
+                    "already_in_public_cohort": current in public_rows})
+                queue.extend(index[current])
+                queue.extend(actual_paths)
+            info_order = msm_graph_order(report["modinfo_graph"])
+            dep_order = msm_graph_order(report["depmod_graph"])
+            require(set(info_order) == set(dep_order), "msm.closure_set_mismatch")
+            check_dependency_closure(report["modules"], dep_data.decode("utf-8"))
+            report["modinfo_reachable"] = sorted(info_order)
+            report["depmod_reachable"] = sorted(dep_order)
+            report["load_order"] = info_order
+            report["closure_sets_equal"] = True
+            report["direct_edges_required_equal"] = False
+            stage, current = "retention", None
+            for relative, (_, _, maximum, is_module) in list(snapshots.items()):
+                read(relative, maximum, module=is_module)
+            for name, (original, resolved, ident, token) in tool_snapshots.items():
+                require(original.resolve(strict=True) == resolved, "msm.tool_changed")
+                _, actual, actual_token = msm_read(
+                    Path("/"), str(resolved).lstrip("/"), 32 * 1024 * 1024, deadline)
+                require((actual, actual_token) == (ident, token), "msm.tool_changed")
+            require(source_identity() == producer, "msm.source_changed")
+            msm_private_key_absent(output)
+            msm_deadline(deadline)
+        msm_deadline(deadline)
+        report["diagnostic_complete"] = True
+    except (ContractError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        message = str(error)
+        code = message if re.fullmatch(r"msm\.[a-z_]+", message) else "msm.validation_failed"
+        report["error"] = {"stage": stage, "code": code, "type": type(error).__name__,
+                           "module": current}
+    report["temporary_materials_removed"] = (
+        private_directory is None or not os.path.lexists(private_directory))
+    if not report["temporary_materials_removed"]:
+        report["diagnostic_complete"] = False
+        report.setdefault("error", {"stage": "cleanup", "code": "msm.temporary_cleanup"})
+    report["module_read_bytes"] = module_read_bytes
+    report["command_count"] = commands["count"]
+    if "error" in report and "last" in commands:
+        report["last_command"] = commands["last"]
+    return msm_publish_report(output, report)
 
 
 def main(argv=None):
@@ -1250,13 +2231,35 @@ def main(argv=None):
         command = sub.add_parser(name)
         command.add_argument("--kernel-archive", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
+        diagnostics = command.add_mutually_exclusive_group()
+        diagnostics.add_argument("--l3-icc-diagnostic", action="store_true",
+                                 help="Select the original finite printk L3 observation (43 to 44)")
+        diagnostics.add_argument("--l3-icc-memory-snapshot", action="store_true",
+                                 help="Select bounded L3 memory capture and readonly debugfs snapshot (43 to 44)")
         if name == "build":
             command.add_argument("--toolchain-archive", type=Path, required=True)
             command.add_argument("--binutils-archive", type=Path, required=True)
             command.add_argument("--source-check-receipt", type=Path, required=True)
             command.add_argument("--jobs", type=int, default=2)
+            profiles = command.add_mutually_exclusive_group()
+            profiles.add_argument("--usb-modules", action="store_true",
+                                 help="Select the fixed USB21 module profile; default is the historical 15")
+            profiles.add_argument("--qce-hash-modules", action="store_true",
+                                  help="Select USB21 plus signed qcrypto, hash-only QCE and built-in AF_ALG")
+            profiles.add_argument("--qce-hash-bwmon-modules", action="store_true",
+                                  help="Select hash22 plus signed icc-bwmon; retain its existing modular config")
+            profiles.add_argument("--qce-hash-bwmon-msm-modules", action="store_true",
+                                  help="Select BWMON23 plus five signed MSM dependency modules; retain config")
+    inspect = sub.add_parser("inspect-msm-installed", help="Inspect only the existing signed msm closure")
+    inspect.add_argument("--build-output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.mode == "inspect-msm-installed":
+        return inspect_msm_installed(args.build_output)
     recipe = load_recipe()
+    if args.l3_icc_diagnostic:
+        recipe = l3_diagnostic_recipe(recipe)
+    elif args.l3_icc_memory_snapshot:
+        recipe = l3_diagnostic_recipe(recipe, memory_snapshot=True)
     archive = args.kernel_archive.resolve(strict=True)
     output = args.output.resolve()
     require(not output.exists(), "output must be new; preserve prior failures")
@@ -1265,7 +2268,11 @@ def main(argv=None):
     else:
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
               args.binutils_archive.resolve(strict=True),
-              args.source_check_receipt.resolve(strict=True), output, args.jobs)
+              args.source_check_receipt.resolve(strict=True), output, args.jobs,
+              module_profile=(MSM_MODULE_PROFILE if args.qce_hash_bwmon_msm_modules else
+                              BWMON_MODULE_PROFILE if args.qce_hash_bwmon_modules else
+                              QCE_HASH_MODULE_PROFILE if args.qce_hash_modules else
+                              USB_MODULE_PROFILE if args.usb_modules else None))
     return 0
 
 
