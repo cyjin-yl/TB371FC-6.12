@@ -596,3 +596,250 @@ jobs:
             ${{ runner.temp }}/native-mdss-compile/compile-only.json
           if-no-files-found: error
           retention-days: 7
+      - name: Check same-N native Venus compile headers without starting a guest
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_compile_headers.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_compile_headers.py -v
+      - name: Compile the complete native Venus AArch64 PID1 without executing it
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import struct
+          import subprocess
+          import sys
+          
+          def require(condition, label):
+              if not condition:
+                  raise SystemExit(label)
+          
+          def identity(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          
+          def stamp(value):
+              return {key: getattr(value, key) for key in (
+                  "st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")}
+          
+          def capture(path, cap=2 * 1024 * 1024):
+              fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+              try:
+                  before = os.fstat(fd)
+                  require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= cap,
+                          "Venus compile input/output is not a bounded regular file")
+                  with os.fdopen(fd, "rb", closefd=False) as stream:
+                      raw = stream.read(cap + 1)
+                  after = os.fstat(fd)
+                  named = path.stat(follow_symlinks=False)
+                  require(stamp(before) == stamp(after) == stamp(named) and len(raw) == before.st_size,
+                          "Venus compile input/output changed while captured")
+                  return raw, {**identity(raw), "mode": format(stat.S_IMODE(before.st_mode), "04o"),
+                               "stat": stamp(before)}
+              finally:
+                  os.close(fd)
+          
+          def static_aarch64(raw, label):
+              require(64 <= len(raw) <= 1024 * 1024 and raw[:7] == b"\x7fELF\x02\x01\x01",
+                      label + ": bounded ELF64 little-endian executable required")
+              kind, machine, version = struct.unpack_from("<HHI", raw, 16)
+              entry, phoff = struct.unpack_from("<QQ", raw, 24)
+              ehsize, phsize, phnum = struct.unpack_from("<HHH", raw, 52)
+              require((kind, machine, version, ehsize, phsize) == (2, 183, 1, 64, 56),
+                      label + ": static AArch64 ELF header differs")
+              require(0 < phnum <= 16 and phoff + phsize * phnum <= len(raw),
+                      label + ": incomplete program headers")
+              executable_entry, load_segments = False, 0
+              for index in range(phnum):
+                  ptype, flags, offset, vaddr, _paddr, filesz, memsz, _align = struct.unpack_from(
+                      "<IIQQQQQQ", raw, phoff + index * phsize)
+                  require(ptype not in (2, 3), label + ": dynamic loading is forbidden")
+                  if ptype == 1:
+                      load_segments += 1
+                      require(offset + filesz <= len(raw) and filesz <= memsz,
+                              label + ": incomplete load segment")
+                      if flags & 1 and vaddr <= entry < vaddr + filesz:
+                          executable_entry = True
+              require(load_segments > 0 and executable_entry,
+                      label + ": entry is outside executable file bytes")
+              return {"elf_type": kind, "machine": machine, "entry": entry,
+                      "load_segments": load_segments, "program_header_count": phnum,
+                      "static_executable_entry_verified": True}
+          
+          source_root = Path("scripts/research/system-kernel/research7-rpmh-clock").resolve()
+          source_names = (
+              "mm8013_ktz_consumer.py", "mm8013_ktz_consumer_init.c", "qce_native_hash_probe.c",
+              "qce_native_hash_probe.py",
+              "test_cpufreq_venus_core_bundle.py", "test_native_venus_compile_headers.py",
+              "test_cpufreq_consumer.py", "test_usb_consumer.py", "test_cpufreq_qce_hash_bundle.py",
+              "test_cpufreq_bwmon_bundle.py", "test_cpufreq_msm_bundle.py",
+              "test_l3_icc_memory_snapshot_inputs.py", "test_l3_icc_diagnostic_inputs.py",
+              "test_native_mdss_consumer.py", "test_native_qce_bwmon_consumer.py",
+              "test_qce_native_hash_probe.py", "test_tsens_consumer.py", "test_mm8013_ktz_consumer.py")
+          sources = {name: capture(source_root / name) for name in source_names}
+          source = source_root / "mm8013_ktz_consumer_init.c"
+          require(identity(sources[source.name][0]) == {
+              "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
+              "Venus full PID1 source differs from the reviewed C")
+          sys.path.insert(0, str(source_root))
+          import mm8013_ktz_consumer as consumer
+          import test_cpufreq_venus_core_bundle as fixture
+          
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          standalone = temporary / "qce-native-probe-compile/qce-native-hash-probe"
+          probe_raw, probe_capture = capture(standalone, 1024 * 1024)
+          receipt_path = standalone.parent / "compile-only.json"
+          receipt_raw, receipt_capture = capture(receipt_path, 128 * 1024)
+          receipt = json.loads(receipt_raw, object_pairs_hook=consumer.unique_json_fields)
+          probe_id = consumer.native_qbw_elf(probe_raw)
+          probe_format = static_aarch64(probe_raw, "existing QCE probe")
+          require(type(receipt) is dict and receipt.get("schema") == "tb371fc-native-qce-probe-compile-v1" and
+                  type(receipt.get("compiler_exit")) is int and receipt["compiler_exit"] == 0 and
+                  receipt.get("source_only_compiled") is True and
+                  receipt.get("source_and_binary_retained") is True and
+                  consumer.same_json(receipt.get("elf"), probe_id) and
+                  consumer.same_json(receipt.get("source"), identity(sources["qce_native_hash_probe.c"][0])),
+                  "Venus compile requires the actual preceding QCE compile receipt")
+          require(all(receipt.get(key) is False for key in (
+              "program_executed", "guest_started", "native_requests_executed", "signed_bundle_consumed",
+              "qemu_dma_trace_verified", "qemu_irq_delivery_verified")),
+              "QCE compile receipt crosses its source-only scope")
+          require(all(consumer.same_json(receipt.get(key), value) for key, value in probe_format.items()),
+                  "QCE receipt differs from independent complete ELF validation")
+          
+          output = temporary / "native-venus-compile"
+          output.mkdir(mode=0o700)
+          authored = output / "authored-format-only"
+          authored.mkdir(mode=0o700)
+          record, pin = fixture.fixture(authored, helper_count=3)
+          summary, payload = consumer.read_cpufreq_bundle(
+              authored, pin, venus_core_inputs=True, l3_icc_memory_snapshot_inputs=True)
+          plan = consumer.native_venus_root_plan(record, pin)
+          compiled_headers = consumer.native_venus_compile_headers(record, plan, pin, probe_id)
+          generator_false = (
+              "consumer_payload_bytes_read", "probe_bytes_read", "compiler_executed", "modules_loaded",
+              "runtime_wired", "native_probe_qualified", "firmware_loading_qualified", "pas9_qualified",
+              "hfi_initialization_qualified", "physical_or_guest_qualification")
+          require(type(compiled_headers) is dict and set(compiled_headers) == {
+              "schema", "headers", "header_identities", "base_plans", "msm_root_plan", "module_profile",
+              "selected_module_count", "manifest_sha256", "selection_sha256", "native_venus_plan_sha256",
+              "probe_identity", *generator_false} and
+              compiled_headers["schema"] == "tb371fc-native-venus-compile-headers-v1" and
+              all(compiled_headers[key] is False for key in generator_false),
+              "Venus compile header result fields or pure-generation scope differ")
+          require(compiled_headers["module_profile"] == record["module_profile"] == plan["module_profile"] and
+                  type(compiled_headers["selected_module_count"]) is int and
+                  compiled_headers["selected_module_count"] == plan["selected_module_count"] == len(record["modules"]) and
+                  compiled_headers["manifest_sha256"] == pin == plan["manifest_sha256"] and
+                  compiled_headers["selection_sha256"] == plan["selection_sha256"] and
+                  compiled_headers["native_venus_plan_sha256"] == plan["sha256"] and
+                  consumer.same_json(compiled_headers["probe_identity"], probe_id),
+                  "Venus compile headers do not share the original N-module cohort")
+          header_names = ("usb-module-plan.h", "native-qce-bwmon-plan.h",
+                          "native-mdss-plan.h", "native-venus-plan.h")
+          headers = compiled_headers["headers"]
+          require(type(headers) is dict and set(headers) == set(header_names) and
+                  type(compiled_headers["header_identities"]) is dict and
+                  set(compiled_headers["header_identities"]) == set(header_names) and
+                  type(compiled_headers["base_plans"]) is dict and
+                  set(compiled_headers["base_plans"]) == {"usb", "qbw", "mdss"},
+                  "Venus compile requires all four fixed headers and all three original segments")
+          header_captures = {}
+          for name in header_names:
+              raw = headers[name]
+              require(type(raw) is bytes and 0 < len(raw) <= 128 * 1024 and
+                      consumer.same_json(compiled_headers["header_identities"][name], identity(raw)),
+                      "Venus header identity differs from its generated bytes")
+              with (output / name).open("xb") as stream:
+                  stream.write(raw)
+              (output / name).chmod(0o644)
+              header_captures[name] = capture(output / name, 128 * 1024)
+              require(header_captures[name][0] == raw, "Venus header write differs")
+          
+          elf = output / "init-native-venus"
+          command = [
+              "aarch64-linux-gnu-gcc",
+              "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
+              "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
+              "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
+              "-DCONSUMER_UFS_REFERENCE=1", "-DCONSUMER_USB_REFERENCE=1",
+              "-DCONSUMER_NATIVE_QCE_BWMON=1", "-DCONSUMER_NATIVE_MDSS=1",
+              "-DCONSUMER_L3_ICC_MEMORY_EXTRACT=1", "-DCONSUMER_NATIVE_VENUS=1",
+              *[word for name in header_names for word in ("-include", str(output / name))],
+              "-DCONSUMER_TSENS_REFERENCE_VERSION=0x20030000",
+              "-DCONSUMER_TSENS_REFERENCE_TEMPERATURE=25000",
+              "-DCONSUMER_TSENS_REFERENCE_BOOT_MASK=0xffff",
+              '-DCONSUMER_PROFILE="mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"',
+              '-DCONSUMER_MODEL="Lenovo TB371FC ADC28 TSENS CPUFreq SO01 and L3 DF01 synthetic reference QEMU consumer v1"',
+              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
+              "-fno-stack-protector", "-fno-pie", "-nostdlib", "-static", "-no-pie",
+              "-Wl,--build-id=none", "-Wl,-e,_start", str(source), "-o", str(elf)]
+          child = subprocess.run(command, check=True, timeout=120)
+          elf_raw, elf_capture = capture(elf, 1024 * 1024)
+          elf_id = consumer.native_qbw_elf(elf_raw)
+          elf_format = static_aarch64(elf_raw, "complete native Venus PID1")
+          compiled_constants = {
+              "native_marker": "TB371FC_NATIVE_VENUS_V1 ",
+              "native_venus_plan_sha256": plan["sha256"], "manifest_sha256": pin}
+          require(all(value.encode("ascii") in elf_raw for value in compiled_constants.values()),
+                  "Complete PID1 omits the native Venus marker or generated cohort identities")
+          
+          for name, original in sources.items():
+              require(capture(source_root / name) == original, "Venus compile source bytes/mode/inode changed")
+          for name, original in header_captures.items():
+              require(capture(output / name, 128 * 1024) == original, "Venus compile header bytes/mode/inode changed")
+          require(capture(standalone, 1024 * 1024) == (probe_raw, probe_capture) and
+                  capture(receipt_path, 128 * 1024) == (receipt_raw, receipt_capture) and
+                  capture(elf, 1024 * 1024) == (elf_raw, elf_capture),
+                  "Venus compile retained probe, receipt or PID1 changed")
+          consumer.verify_cpufreq_bundle_retained(authored, payload)
+          for module in tuple(sys.modules.values()):
+              origin = getattr(module, "__file__", None)
+              if origin is not None:
+                  path = Path(origin)
+                  if path.parent == source_root:
+                      require(path.name in sources, "Venus compile imported an untracked local source")
+          
+          report = {
+              "schema": "tb371fc-native-venus-compile-v1", "source_only_compiled": True,
+              "checkout_commit": os.environ["GITHUB_SHA"], "compiler_exit": child.returncode,
+              "source": sources[source.name][1], "source_inputs": {name: value[1] for name, value in sources.items()},
+              "elf": elf_id, "elf_capture": elf_capture, "elf_format": elf_format,
+              "compiled_constants_present": compiled_constants,
+              "standalone_elf": probe_id, "standalone_capture": probe_capture,
+              "standalone_compile_receipt": receipt_capture, "standalone_elf_format": probe_format,
+              "authored_manifest": {"bytes": len(payload["bundle.json"]), "sha256": pin},
+              "authored_module_profile": record["module_profile"],
+              "authored_selected_module_count": len(record["modules"]), "authored_root_plan": plan,
+              "compiled_header_views": {key: value for key, value in compiled_headers.items() if key != "headers"},
+              "headers": {name: value[1] for name, value in header_captures.items()}, "command": command,
+              "source_header_probe_and_pid1_retained": True, "authored_input_bytes_retained": True,
+              "full_candidate_c_compiled": True, "authored_fixture_only": True,
+              "qualified_producer_bundle_consumed": False, "consumer_cryptographic_reverification": False,
+              "runnable_inputs_built": False, "initramfs_built": False, "pid1_executed": False,
+              "guest_started": False, "modules_loaded": False, "native_probe_qualified": False,
+              "firmware_input_added": False, "firmware_loading_qualified": False, "pas9_qualified": False,
+              "hfi_initialization_qualified": False, "video_session_qualified": False,
+              "physical_or_guest_qualification": False}
+          encoded = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+          require(len(encoded) <= 128 * 1024, "Venus compile report exceeds 128 KiB")
+          with (output / "compile-only.json").open("xb") as stream:
+              stream.write(encoded)
+          print(encoded.decode("ascii"), end="")
+          PY
+      - name: Retain native Venus compile-only PID1 headers and identities
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-native-venus-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/native-venus-compile/init-native-venus
+            ${{ runner.temp }}/native-venus-compile/usb-module-plan.h
+            ${{ runner.temp }}/native-venus-compile/native-qce-bwmon-plan.h
+            ${{ runner.temp }}/native-venus-compile/native-mdss-plan.h
+            ${{ runner.temp }}/native-venus-compile/native-venus-plan.h
+            ${{ runner.temp }}/native-venus-compile/compile-only.json
+          if-no-files-found: error
+          retention-days: 7
