@@ -171,6 +171,12 @@ QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
 QCE_HASH_MODULES = USB_MODULES + ("qcrypto.ko",)
 BWMON_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
 BWMON_MODULES = QCE_HASH_MODULES + ("icc-bwmon.ko",)
+MSM_MODULE_PROFILE = "usb-qce-hash-bwmon-msm28-v1"
+MSM_EXTRA_MODULES = ("msm.ko", "mdt_loader.ko", "drm_exec.ko",
+                     "gpu-sched.ko", "drm_dp_aux_bus.ko")
+MSM_MODULES = BWMON_MODULES + MSM_EXTRA_MODULES
+MSM_CONFIG = {"CONFIG_DRM": "m", "CONFIG_DRM_MSM": "m",
+              "CONFIG_DRM_MSM_MDSS": "y", "CONFIG_DRM_MSM_DPU": "y"}
 # These fixed source/baseline identities remain producer assertions. Their
 # original files are not public bundle leaves and are not reread here.
 BWMON_BASELINE_CONFIG = {
@@ -999,7 +1005,7 @@ def cpufreq_integer(value, low, high, label):
 
 
 def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
-                          bwmon_inputs=False):
+                          bwmon_inputs=False, msm_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -1013,7 +1019,13 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
             "a qualified same-build icc1 bundle is required; no old-kernel fallback")
     require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
-    if bwmon_inputs:
+    require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
+    if msm_inputs:
+        require(usb_reference is False and qce_hash_inputs is False and bwmon_inputs is False and
+                record.get("module_profile") == MSM_MODULE_PROFILE,
+                "MSM28 input audit requires its exclusive explicit profile")
+        cohort = MSM_MODULES
+    elif bwmon_inputs:
         require(usb_reference is False and qce_hash_inputs is False and
                 record.get("module_profile") == BWMON_MODULE_PROFILE,
                 "BWMON23 input audit requires its exclusive explicit profile")
@@ -1146,7 +1158,7 @@ def cpufreq_config(raw):
 
 
 def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False,
-                        bwmon_inputs=False):
+                        bwmon_inputs=False, msm_inputs=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1157,7 +1169,7 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
     files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs,
-                                  bwmon_inputs=bwmon_inputs)
+                                  bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1227,20 +1239,27 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
-    if qce_hash_inputs or bwmon_inputs:
-        summary["module_profile"] = BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE
+    if qce_hash_inputs or bwmon_inputs or msm_inputs:
+        summary["module_profile"] = (MSM_MODULE_PROFILE if msm_inputs else
+                                     BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE)
         summary["qce_hash_inputs"], summary["producer_qce_config_dependency_sources"] = (
-            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs))
+            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs))
         summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
         summary["consumer_qce_config_builtin_reverification"] = True
         summary["consumer_qce_config_source_reverification"] = False
         summary["consumer_qce_baseline_reverification"] = False
-    if bwmon_inputs:
+    if bwmon_inputs or msm_inputs:
         summary["bwmon_inputs"], summary["producer_bwmon_config_dependency_sources"] = (
-            check_bwmon_bundle_inputs(record, raw))
+            check_bwmon_bundle_inputs(record, raw, msm_inputs=msm_inputs))
         summary["consumer_bwmon_config_builtin_reverification"] = True
         summary["consumer_bwmon_config_source_reverification"] = False
         summary["consumer_bwmon_baseline_reverification"] = False
+    if msm_inputs:
+        summary["msm_inputs"] = check_msm_bundle_inputs(record, raw)
+        summary["msm_module_plan"] = msm_module_plan(record)
+        summary["consumer_msm_config_builtin_reverification"] = True
+        summary["consumer_msm_baseline_reverification"] = False
+        summary["consumer_msm_declared_dependency_graph_checked"] = True
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)
@@ -1266,15 +1285,18 @@ def hash_bundle_config_values(config):
     return values, disabled
 
 
-def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False):
+def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False, msm_inputs=False):
     """Cross-check retained config/builtin/module bytes, not native execution.
 
     The external manifest pin authenticates the producer's source, baseline,
     CMS and depmod assertions. Only public payload bytes are reread here.
     """
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
-    profile = BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE
-    cohort = BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES
+    require(type(msm_inputs) is bool and not (bwmon_inputs and msm_inputs),
+            "MSM28 and BWMON23 input selections must be exclusive booleans")
+    profile = (MSM_MODULE_PROFILE if msm_inputs else
+               BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE)
+    cohort = MSM_MODULES if msm_inputs else BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES
     claim = record.get("qce_hash_inputs")
     require(type(claim) is dict, "hash22 producer build-input record is required")
     baseline = claim.get("derived_baseline")
@@ -1386,9 +1408,12 @@ def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False):
     return wanted, sources
 
 
-def check_bwmon_bundle_inputs(record, raw):
+def check_bwmon_bundle_inputs(record, raw, *, msm_inputs=False):
     """Bind modular BWMON declarations to public bytes, not native observations."""
-    require(record.get("module_profile") == BWMON_MODULE_PROFILE,
+    require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
+    profile = MSM_MODULE_PROFILE if msm_inputs else BWMON_MODULE_PROFILE
+    cohort = MSM_MODULES if msm_inputs else BWMON_MODULES
+    require(record.get("module_profile") == profile,
             "BWMON23 requires its explicit outer profile")
     claim = record.get("bwmon_inputs")
     require(type(claim) is dict, "BWMON23 producer build-input record is required")
@@ -1422,8 +1447,8 @@ def check_bwmon_bundle_inputs(record, raw):
         sources[name] = row
     wanted = {
         "schema": "tb371fc-bwmon-build-inputs-v1",
-        "module_profile": BWMON_MODULE_PROFILE,
-        "requested_module_count": 23, "requested_modules": list(BWMON_MODULES),
+        "module_profile": profile,
+        "requested_module_count": len(cohort), "requested_modules": list(cohort),
         "configuration": {"CONFIG_QCOM_ICC_BWMON": {
             "baseline": {"present": True, "value": "m"},
             "effective": {"present": True, "value": "m"}, "requested_change": False}},
@@ -1440,6 +1465,117 @@ def check_bwmon_bundle_inputs(record, raw):
     require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
             "BWMON23 producer build-input claim differs from retained payloads")
     return wanted, sources
+
+
+def check_msm_bundle_inputs(record, raw):
+    """Cross-link MSM producer declarations to retained public bytes only."""
+    require(record.get("module_profile") == MSM_MODULE_PROFILE,
+            "MSM28 requires its explicit outer profile")
+    claim = record.get("msm_inputs")
+    require(type(claim) is dict, "MSM28 producer build-input record is required")
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(all(values.get(key) == value and key not in record["config_delta"]
+                for key, value in MSM_CONFIG.items()),
+            "MSM28 must retain its four explicit config values without a claimed change")
+    builtin = raw["modules.builtin"]
+    path = "drivers/gpu/drm/msm/msm.ko"
+    require(not any(line in (path, "kernel/" + path)
+                    for line in builtin.decode("ascii").splitlines()),
+            "MSM28 must deliver msm as a module, not built-in")
+    selected = [row for row in record["modules"] if row["filename"] == "msm.ko"]
+    require(len(selected) == 1 and selected[0]["name"] == "msm" and
+            selected[0]["installed_path"] == "kernel/" + path,
+            "MSM28 selected msm module identity or installed path differs")
+    msm = {key: selected[0][key] for key in (
+        "filename", "name", "identity", "installed_identity", "installed_path",
+        "depends", "vermagic", "signature")}
+    wanted = {
+        "schema": "tb371fc-msm-build-inputs-v1",
+        "module_profile": MSM_MODULE_PROFILE,
+        "requested_module_count": 28, "requested_modules": list(MSM_MODULES),
+        "additional_modules": list(MSM_EXTRA_MODULES),
+        "configuration": {key: {
+            "baseline": {"present": True, "value": value},
+            "effective": {"present": True, "value": value},
+            "requested_change": False} for key, value in MSM_CONFIG.items()},
+        "baseline_config": dict(BWMON_BASELINE_CONFIG),
+        "effective_config": {"bytes": len(raw["config"]), "sha256": sha(raw["config"])},
+        "modules_builtin": {"bytes": len(builtin), "sha256": sha(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "msm_module": msm,
+        "native_binding_qualified": False, "native_pm_qualified": False,
+        "native_display_qualified": False, "native_gpu_qualified": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
+    require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+            "MSM28 producer build-input claim differs from retained payloads")
+    return wanted
+
+
+def msm_module_plan(record):
+    """Plan the manifest's declared MSM dependency closure; do not run a loader."""
+    cpufreq_bundle_record(record, msm_inputs=True)
+    rows = {row["name"]: row for row in record["modules"]}
+    graph = {}
+    for name, row in rows.items():
+        deps = tuple(dep.replace("-", "_") for dep in row["depends"])
+        require(len(deps) == len(set(deps)) and all(dep in rows for dep in deps),
+                "MSM28 module dependencies are duplicated or outside the exact cohort")
+        graph[name] = tuple(sorted(deps))
+    state = {}
+    def visit(name, order):
+        require(state.get(name) != 1, "MSM28 module dependency cycle")
+        if state.get(name) == 2:
+            return
+        state[name] = 1
+        for dep in graph[name]:
+            visit(dep, order)
+        state[name] = 2
+        order.append(name)
+    all_order = []
+    for name in rows:
+        visit(name, all_order)
+    state.clear()
+    selected = []
+    visit("msm", selected)
+    require(1 <= len(selected) <= 28 and len(selected) == len(set(selected)) and
+            selected[-1] == "msm", "MSM28 root load plan is not bounded")
+    seen = set()
+    modules = []
+    for name in selected:
+        require(set(graph[name]) <= seen, "MSM28 load plan is not topological")
+        modules.append({"name": name, "filename": rows[name]["filename"],
+                        "identity": rows[name]["identity"], "depends": list(graph[name])})
+        seen.add(name)
+    plan = {
+        "schema": "tb371fc-msm-module-load-plan-v1",
+        "module_profile": MSM_MODULE_PROFILE, "roots": ["msm.ko"],
+        "modules": modules,
+        "load_order": selected, "selected_module_count": len(selected),
+        "dependency_source": "authenticated manifest modules[].depends",
+        "all_packaged_module_dependencies_checked": True,
+        "modules_loaded": False, "native_binding_qualified": False,
+        "consumer_modinfo_or_depmod_executed": False,
+    }
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return plan
+
+
+def inspect_msm_bundle(args):
+    """Check one pinned MSM28 bundle and plan loads; do not execute that plan."""
+    summary, raw = read_cpufreq_bundle(args.icc_kernel_bundle, args.icc_bundle_sha256,
+                                       msm_inputs=True)
+    verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
+    print(json.dumps({
+        "schema": "tb371fc-msm-bundle-input-check-v1",
+        "input_bytes_verified": True, "retained_input_bytes_verified": True,
+        "bundle": summary, "guest_started": False, "modules_loaded": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "native_binding_qualified": False, "native_pm_qualified": False,
+        "native_display_qualified": False, "native_gpu_qualified": False,
+        "native_icc_request_observed": False, "self_tests_executed": False,
+        "physical_or_guest_qualification": False,
+    }, indent=2, sort_keys=True))
 
 
 def inspect_bwmon_bundle(args):
@@ -5929,6 +6065,12 @@ def main():
     p.add_argument("--icc-bundle-sha256", required=True,
                    help="external same-run bundle.json SHA256; no default artifact pin")
     p.set_defaults(func=inspect_qce_hash_bundle)
+    p = sub.add_parser("check-msm-bundle",
+                        help="explicit MSM28 public-input audit and declared dependency plan; no module load or guest")
+    p.add_argument("--icc-kernel-bundle", type=Path, required=True)
+    p.add_argument("--icc-bundle-sha256", required=True,
+                   help="external same-run bundle.json SHA256; no default artifact pin")
+    p.set_defaults(func=inspect_msm_bundle)
     p = sub.add_parser("check-bwmon-bundle",
                        help="explicit BWMON23 public-input audit only; no module load, build or guest")
     p.add_argument("--icc-kernel-bundle", type=Path, required=True)
