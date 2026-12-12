@@ -1807,6 +1807,118 @@ def native_venus_root_header(record, plan, manifest_sha256):
     return "\n".join(lines).encode("ascii")
 
 
+def native_venus_compile_headers(record, plan, manifest_sha, probe_identity):
+    """Generate four headers from one admitted N-module graph, without I/O or compilation."""
+    expected = native_venus_root_plan(record, manifest_sha)
+    require(same_json(plan, expected), "native Venus compile plan changed")
+    require(type(probe_identity) is dict and set(probe_identity) == {"bytes", "sha256"} and
+            type(probe_identity["bytes"]) is int and 64 <= probe_identity["bytes"] <= 1024 * 1024 and
+            type(probe_identity["sha256"]) is str and
+            re.fullmatch(r"[0-9a-f]{64}", probe_identity["sha256"]) is not None,
+            "native Venus compile probe identity differs")
+    # These are projections of the already checked union order. Propagate its
+    # direct dependencies forward; do not run a different graph traversal.
+    previous = expected["previous_modules"]
+    slots, reachable_masks = {}, {}
+    for row in previous:
+        path, slot = row["installed_path"], row["slot"]
+        require(slot == len(slots) and set(row["depends"]) <= slots.keys() and
+                row["dependency_mask"] == sum(1 << slots[p] for p in row["depends"]),
+                "native Venus compile predecessor slots or direct mask differ")
+        mask = 1 << slot
+        for dependency in row["depends"]:
+            mask |= reachable_masks[dependency]
+        slots[path], reachable_masks[path] = slot, mask
+    by_filename = {row["filename"]: row["installed_path"] for row in previous}
+    binding = {
+        "module_profile": expected["module_profile"],
+        "selected_module_count": expected["selected_module_count"],
+        "manifest_sha256": manifest_sha, "selection_sha256": expected["selection_sha256"],
+        "native_venus_plan_sha256": expected["sha256"],
+    }
+    def copied_rows(rows):
+        return [{"name": row["name"], "filename": row["filename"],
+                 "identity": dict(row["identity"]), "installed_path": row["installed_path"],
+                 "depends": list(row["depends"]), "slot": row["slot"],
+                 "dependency_mask": row["dependency_mask"]} for row in rows]
+    def seal(view):
+        view["sha256"] = sha(json.dumps(view, sort_keys=True, separators=(",", ":")).encode("ascii"))
+        return view
+    msm_path = by_filename["msm.ko"]
+    msm_mask = reachable_masks[msm_path]
+    msm_rows = copied_rows(row for row in previous if msm_mask & (1 << row["slot"]))
+    require(msm_rows and msm_rows[-1]["installed_path"] == msm_path,
+            "native Venus compile MSM root order differs")
+    msm_root_plan = seal({
+        "schema": "tb371fc-native-venus-msm-root-view-v1", **binding,
+        "requested_root": msm_path, "modules": msm_rows,
+        "load_order": [row["installed_path"] for row in msm_rows], "required_mask": msm_mask,
+    })
+    base_plans = {}
+    for segment, roots in (("usb", USB_LOAD_ROOTS), ("qbw", NATIVE_QBW_ROOTS),
+                           ("mdss", ("msm.ko",))):
+        view = {
+            "schema": "tb371fc-native-venus-base-segment-v1", **binding, "segment": segment,
+            "roots": list(roots), "modules": copied_rows(expected["base_segments"][segment]),
+            "required_masks": {name: reachable_masks[by_filename[name]] for name in roots},
+            "preceding_plan_sha256": {name: item["sha256"] for name, item in base_plans.items()},
+        }
+        if segment == "mdss":
+            view["msm_root_plan_sha256"] = msm_root_plan["sha256"]
+        base_plans[segment] = seal(view)
+
+    def render(macros, rows_macro, rows, *, direct_mask):
+        definitions = []
+        for row in rows:
+            values = [json.dumps(value) for value in
+                      (row["name"], row["filename"], row["identity"]["sha256"])]
+            if direct_mask:
+                values.append(str(row["dependency_mask"]) + "UL")
+            definitions.append("    {" + ", ".join(values) + "},")
+        lines = ["/* Native Venus compile-only projection of the unchanged N-module manifest. */"]
+        lines.extend("#define " + name + " " + value for name, value in macros)
+        lines.extend(["#define " + rows_macro + " \\\n" + " \\\n".join(definitions), ""])
+        return "\n".join(lines).encode("ascii")
+
+    usb, qbw, mdss = (base_plans[name] for name in ("usb", "qbw", "mdss"))
+    headers = {
+        "usb-module-plan.h": render([
+            ("CONSUMER_USB_MODULE_PROFILE", json.dumps(binding["module_profile"])),
+            ("CONSUMER_USB_MANIFEST_SHA", json.dumps(manifest_sha)),
+            ("CONSUMER_USB_PLAN_SHA", json.dumps(usb["sha256"])),
+            ("CONSUMER_USB_MODULE_COUNT", str(len(usb["modules"])))],
+            "CONSUMER_USB_MODULE_ROWS", usb["modules"], direct_mask=False),
+        "native-qce-bwmon-plan.h": render([
+            ("CONSUMER_NATIVE_MANIFEST_SHA", json.dumps(manifest_sha)),
+            ("CONSUMER_NATIVE_PLAN_SHA", json.dumps(qbw["sha256"])),
+            ("CONSUMER_NATIVE_PROBE_SHA", json.dumps(probe_identity["sha256"])),
+            ("CONSUMER_NATIVE_MODULE_COUNT", str(len(qbw["modules"]))),
+            ("CONSUMER_NATIVE_QCE_MASK", str(qbw["required_masks"]["qcrypto.ko"]) + "UL"),
+            ("CONSUMER_NATIVE_BWMON_MASK", str(qbw["required_masks"]["icc-bwmon.ko"]) + "UL")],
+            "CONSUMER_NATIVE_MODULE_ROWS", qbw["modules"], direct_mask=True),
+        "native-mdss-plan.h": render([
+            ("CONSUMER_MDSS_MANIFEST_SHA", json.dumps(manifest_sha)),
+            ("CONSUMER_MDSS_PLAN_SHA", json.dumps(mdss["sha256"])),
+            ("CONSUMER_MDSS_ROOT_PLAN_SHA", json.dumps(msm_root_plan["sha256"])),
+            ("CONSUMER_MDSS_MODULE_COUNT", str(len(mdss["modules"]))),
+            ("CONSUMER_MDSS_REQUIRED_MASK", str(msm_mask) + "UL")],
+            "CONSUMER_MDSS_MODULE_ROWS", mdss["modules"], direct_mask=True),
+        "native-venus-plan.h": native_venus_root_header(record, expected, manifest_sha),
+    }
+    return {
+        "schema": "tb371fc-native-venus-compile-headers-v1", **binding,
+        "probe_identity": dict(probe_identity), "base_plans": base_plans,
+        "msm_root_plan": msm_root_plan, "headers": headers,
+        "header_identities": {name: {"bytes": len(raw), "sha256": sha(raw)}
+                              for name, raw in headers.items()},
+        "consumer_payload_bytes_read": False, "probe_bytes_read": False,
+        "compiler_executed": False, "modules_loaded": False, "runtime_wired": False,
+        "native_probe_qualified": False, "firmware_loading_qualified": False,
+        "pas9_qualified": False, "hfi_initialization_qualified": False,
+        "physical_or_guest_qualification": False,
+    }
+
+
 def validate_native_venus_log(raw, record, plan, manifest_sha256):
     """Parse a finite observation prefix. A returned report is never probe success."""
     require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES, "native Venus serial exceeds 64 MiB")
