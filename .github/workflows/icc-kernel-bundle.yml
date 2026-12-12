@@ -75,17 +75,24 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential bison flex bc libssl-dev libelf-dev pkg-config \
             kmod python3 curl xz-utils openssl dwarves zlib1g-dev libzstd-dev texinfo
+      # Retry finite public GETs after transport errors; the fixed SHA256 gates below remain mandatory.
       - name: Fetch the fixed public source and toolchain archives
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+          curl --fail --location --proto '=https' --tlsv1.2 --http1.1 \
+            --retry 3 --retry-all-errors --connect-timeout 30 \
+            --max-time 600 --retry-max-time 1200 --no-progress-meter \
             https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz \
             -o "$BUNDLE_WORK/linux-6.12.114.tar.xz"
-          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+          curl --fail --location --proto '=https' --tlsv1.2 --http1.1 \
+            --retry 3 --retry-all-errors --connect-timeout 30 \
+            --max-time 600 --retry-max-time 1200 --no-progress-meter \
             https://mirrors.edge.kernel.org/pub/tools/crosstool/files/bin/x86_64/14.2.0/x86_64-gcc-14.2.0-nolibc-aarch64-linux.tar.xz \
             -o "$BUNDLE_WORK/toolchain.tar.xz"
-          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+          curl --fail --location --proto '=https' --tlsv1.2 --http1.1 \
+            --retry 3 --retry-all-errors --connect-timeout 30 \
+            --max-time 600 --retry-max-time 1200 --no-progress-meter \
             https://ftp.gnu.org/gnu/binutils/binutils-2.44.tar.xz \
             -o "$BUNDLE_WORK/binutils-2.44.tar.xz"
           printf '%s  %s\n' \
@@ -100,20 +107,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B scripts/research/build/icc_kernel_bundle.py source-check \
+            --l3-icc-memory-snapshot \
             --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
             --output "$BUNDLE_WORK/source-check"
-      - name: Build one new Image and the fixed USB21 signed modules
+      - name: Build one new Image with hash-only QCE and the fixed 28 requested modules
         id: bundle
         shell: bash
         run: |
           set -euo pipefail
           python3 -B scripts/research/build/icc_kernel_bundle.py build \
+            --l3-icc-memory-snapshot \
             --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
             --toolchain-archive "$BUNDLE_WORK/toolchain.tar.xz" \
             --binutils-archive "$BUNDLE_WORK/binutils-2.44.tar.xz" \
             --source-check-receipt "$BUNDLE_WORK/source-check/prepared/prepared-source.json" \
             --output "$BUNDLE_WORK/build" \
-            --usb-modules \
+            --qce-hash-bwmon-msm-modules \
             --jobs 2
       - name: Upload only the qualified public bundle
         if: success() && steps.bundle.outcome == 'success'
@@ -124,6 +133,14 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
+      - name: Inspect installed MSM closure without expanding the public bundle
+        if: success() && steps.bundle.outcome == 'success'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/build/icc_kernel_bundle.py inspect-msm-installed \
+            --build-output "$BUNDLE_WORK/build"
       - name: Retain bounded-scope build diagnostics on success or failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

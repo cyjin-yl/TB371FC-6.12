@@ -1008,5 +1008,169 @@
     "target": "aarch64-linux",
     "release_commit": "815d9a14cbbb3b81843f7566222c87fb22e7255d",
     "checksum_source": "https://sourceware.org/pipermail/binutils/2025-February/139195.html"
+  },
+  "qce_hash_profile": {
+    "schema": "tb371fc-qce-hash-production-profile-v1",
+    "name": "usb-qce-hash22-v1",
+    "additional_modules": [
+      "qcrypto.ko"
+    ],
+    "requested_changes": {
+      "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": {
+        "from": "y",
+        "to": "n"
+      },
+      "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": {
+        "from": "n",
+        "to": "y"
+      },
+      "CONFIG_CRYPTO_USER_API_HASH": {
+        "from": "n",
+        "to": "y"
+      }
+    },
+    "hidden_removals": {
+      "CONFIG_CRYPTO_DEV_QCE_SKCIPHER": {
+        "from": "y",
+        "to": null
+      },
+      "CONFIG_CRYPTO_DEV_QCE_AEAD": {
+        "from": "y",
+        "to": null
+      }
+    },
+    "unchanged": {
+      "CONFIG_ARCH_QCOM": "y",
+      "CONFIG_HAS_IOMEM": "y",
+      "CONFIG_NET": "y",
+      "CONFIG_CRYPTO": "y",
+      "CONFIG_CRYPTO_DEV_QCE": "m",
+      "CONFIG_CRYPTO_DEV_QCE_SHA": "y",
+      "CONFIG_CRYPTO_DEV_QCE_ENABLE_SKCIPHER": "n",
+      "CONFIG_CRYPTO_DEV_QCE_ENABLE_AEAD": "n",
+      "CONFIG_CRYPTO_ALGAPI": "y",
+      "CONFIG_CRYPTO_ALGAPI2": "y",
+      "CONFIG_CRYPTO_HASH": "y",
+      "CONFIG_CRYPTO_HASH2": "y",
+      "CONFIG_CRYPTO_SHA1": "y",
+      "CONFIG_CRYPTO_SHA256": "y",
+      "CONFIG_CRYPTO_LIB_SHA1": "y",
+      "CONFIG_CRYPTO_LIB_SHA256": "y",
+      "CONFIG_CRYPTO_HMAC": "y",
+      "CONFIG_CRYPTO_MANAGER2": "y",
+      "CONFIG_CRYPTO_MANAGER_DISABLE_TESTS": "y",
+      "CONFIG_QCOM_BAM_DMA": "y",
+      "CONFIG_DMA_ENGINE": "y",
+      "CONFIG_DMA_VIRTUAL_CHANNELS": "y",
+      "CONFIG_ARM_SMMU": "y"
+    },
+    "builtin_objects": [
+      "crypto/crypto.ko",
+      "crypto/crypto_algapi.ko",
+      "crypto/crypto_hash.ko",
+      "crypto/cryptomgr.ko",
+      "crypto/sha1_generic.ko",
+      "crypto/sha256_generic.ko",
+      "crypto/hmac.ko",
+      "crypto/af_alg.ko",
+      "crypto/algif_hash.ko",
+      "drivers/dma/qcom/bam_dma.ko"
+    ],
+    "dependency_sources": {
+      "drivers/crypto/Kconfig": {
+        "bytes": 26406,
+        "sha256": "8f4f0677c2fae7bd42ae33e3369970f459e3b248bd6881a83b89a47c72dd2a77",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/Kconfig"
+      },
+      "drivers/crypto/qce/Makefile": {
+        "bytes": 274,
+        "sha256": "eb9b7bbe2c0721cf04c1baa378ea1e45863a1745fa4a20dec1c0e118c6b913fe",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/Makefile"
+      },
+      "drivers/crypto/qce/core.c": {
+        "bytes": 7033,
+        "sha256": "52c8e2822fc43945894009ff68ae65455cf8f9933d9bfe673bc8c929c056b7b2",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/core.c"
+      },
+      "drivers/crypto/qce/sha.c": {
+        "bytes": 13995,
+        "sha256": "79eb37d0a9ceccbf3a2a8a91158409a82975a6b6ce72dad1e6bc5460c9ebd7ae",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/crypto/qce/sha.c"
+      },
+      "crypto/Kconfig": {
+        "bytes": 39838,
+        "sha256": "ddca23794465dc41fabecfc64b08b79bf69207f4d76d31f86c65282a1d738242",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/Kconfig"
+      },
+      "crypto/Makefile": {
+        "bytes": 8399,
+        "sha256": "d624d082cab3daa8410a7d3744b8dc073e10b20156b9d29ba0fbed322b5a054f",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/Makefile"
+      },
+      "crypto/af_alg.c": {
+        "bytes": 28378,
+        "sha256": "fd2e8ea29c00070d159a02e16bfc81053c374123b709b8041d0facb2f57032b0",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/af_alg.c"
+      },
+      "crypto/algif_hash.c": {
+        "bytes": 9847,
+        "sha256": "23b1d14a7ab6d012769c2fe547c9e8289db49298fcad3ffa957fdd6e03c3360d",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/algif_hash.c"
+      },
+      "crypto/testmgr.c": {
+        "bytes": 156360,
+        "sha256": "5350005dd349fa922cfd3b6637895a5b2d8377763035a4bfdfef66ec59dad15f",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/crypto/testmgr.c"
+      },
+      "drivers/dma/qcom/Kconfig": {
+        "bytes": 2159,
+        "sha256": "33ea68584e4d55162372828d1dd9421eca851b4c882bfb07ab11ef9f0303ab40",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/dma/qcom/Kconfig"
+      },
+      "drivers/dma/qcom/Makefile": {
+        "bytes": 329,
+        "sha256": "51979a3fb844ef742ffd12c1c8948726dd33666941680b07b3a3be1c14520f60",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/dma/qcom/Makefile"
+      },
+      "scripts/kconfig/symbol.c": {
+        "bytes": 28879,
+        "sha256": "69628ef36cd38dddf6f80c9be78c2d50d09b18f2d54f975c19355b1be46fcfa0",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/symbol.c"
+      },
+      "scripts/kconfig/confdata.c": {
+        "bytes": 22316,
+        "sha256": "4f3fbcb2a4e3e21bbd9bf89dd549eb82f1fee4199366fa7e27eb66fdfa1d01f7",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/confdata.c"
+      }
+    }
+  },
+  "bwmon_profile": {
+    "schema": "tb371fc-bwmon-module-profile-v1",
+    "name": "usb-qce-hash-bwmon23-v1",
+    "additional_modules": [
+      "icc-bwmon.ko"
+    ],
+    "configuration_invariants": {
+      "CONFIG_QCOM_ICC_BWMON": "m"
+    },
+    "module_builtin_path": "drivers/soc/qcom/icc-bwmon.ko",
+    "driver_name": "qcom-bwmon",
+    "dependency_sources": {
+      "drivers/soc/qcom/Kconfig": {
+        "bytes": 9776,
+        "sha256": "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Kconfig"
+      },
+      "drivers/soc/qcom/Makefile": {
+        "bytes": 1714,
+        "sha256": "9968a6dc2f44fc62eb14432f7a4ef262c70fa784522c09bb8e8430c6fd7a5244",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Makefile"
+      },
+      "drivers/soc/qcom/icc-bwmon.c": {
+        "bytes": 29794,
+        "sha256": "407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/icc-bwmon.c"
+      }
+    }
   }
 }
