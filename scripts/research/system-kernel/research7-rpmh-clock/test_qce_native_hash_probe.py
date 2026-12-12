@@ -97,6 +97,8 @@ class NativeQceProbeRecordTests(unittest.TestCase):
         report = probe.inspect_probe(raw)
         self.assertIs(report["verification_completed"], True)
         self.assertEqual(len(report["records"]), 61)
+        self.assertEqual(report["records"][3]["fields"]["of"],
+                         "/soc@0/crypto@1dfa000")
         self.assertEqual(len(report["syscalls"]), 23)
         self.assertEqual([case["digest"] for case in report["cases"]],
                          [row[3] for row in VECTORS])
@@ -235,6 +237,10 @@ class NativeQceProbeRecordTests(unittest.TestCase):
 
     def test_record_format_and_size_limits_fail_closed(self):
         raw = encode(fixture())
+        of_value = b"of=/soc@0/crypto@1dfa000"
+        for suffix in (b" ", b"|", b"\x00", b"\xff"):
+            with self.subTest(of_suffix=suffix), self.assertRaises(ValueError):
+                probe.read_records(raw.replace(of_value, of_value + suffix, 1))
         invalid = (
             raw[:-1], raw + b"x" * probe.MAX_SERIAL,
             raw.replace(b"record=start", b"record=start record=start", 1),

@@ -21,7 +21,7 @@ MAX_RECORDS = 128
 MAX_LINE = 1024
 MAX_REPORT = 256 * 1024
 PREFIX = re.compile(rb"(?:\[[ \t]*[0-9]+\.[0-9]+\][ \t]+)?")
-TOKEN = re.compile(r"([a-z_]+)=([A-Za-z0-9_./()+:-]+)")
+TOKEN = re.compile(r"([a-z_]+)=([A-Za-z0-9_./()+:@-]+)")
 CASES = (
     ("sha256_abc", "sha256-qce", b"abc", None,
      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
