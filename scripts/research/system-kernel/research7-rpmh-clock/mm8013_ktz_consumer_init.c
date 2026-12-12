@@ -38,6 +38,24 @@ typedef unsigned long usize;
 #ifndef CONSUMER_ADC5_28_INVENTORY
 #define CONSUMER_ADC5_28_INVENTORY 0
 #endif
+#ifndef CONSUMER_TSENS_REFERENCE
+#define CONSUMER_TSENS_REFERENCE 0
+#endif
+#if CONSUMER_TSENS_REFERENCE
+#if !CONSUMER_ADC5_28_INVENTORY || !CONSUMER_ADC5_MULTI_EVENTS
+#error "TSENS reference requires the retained ADC28 six-reference consumer"
+#endif
+#if !defined(CONSUMER_TSENS_REFERENCE_VERSION) || !defined(CONSUMER_TSENS_REFERENCE_TEMPERATURE) || !defined(CONSUMER_TSENS_REFERENCE_BOOT_MASK)
+#error "All synthetic TSENS inputs must be supplied explicitly"
+#endif
+_Static_assert(CONSUMER_TSENS_REFERENCE_VERSION >= 0 &&
+	       CONSUMER_TSENS_REFERENCE_VERSION <= 0xffffffffUL &&
+	       (CONSUMER_TSENS_REFERENCE_VERSION >> 28) == 2, "explicit synthetic v2 identity");
+_Static_assert(CONSUMER_TSENS_REFERENCE_TEMPERATURE >= 100 &&
+	       CONSUMER_TSENS_REFERENCE_TEMPERATURE <= 83900 &&
+	       CONSUMER_TSENS_REFERENCE_TEMPERATURE % 100 == 0, "below-trip nonzero reference input");
+_Static_assert(CONSUMER_TSENS_REFERENCE_BOOT_MASK == 0xffff, "explicit class-global reference mask");
+#endif
 #if CONSUMER_ADC5_EVENTS && CONSUMER_ADC5_MULTI_EVENTS
 #error "ADC5 single and multi consumers are mutually exclusive"
 #endif
@@ -73,6 +91,26 @@ static long console_fd = -1;
 static char line_buffer[256];
 static usize line_length;
 
+#if CONSUMER_TSENS_REFERENCE
+/*
+ * /dev/kmsg is a record endpoint: never submit a partial tail as another
+ * message. Leave room for the console prefix and printk's terminating NUL.
+ */
+static __attribute__((noreturn)) void poweroff(void);
+static int protocol_record_write(const char *record, usize size)
+{
+	if (!size || size > 960 || record[size - 1] != '\n') return 0;
+	for (usize i = 0; i + 1 < size; i++)
+		if ((u8)record[i] < 32 || (u8)record[i] >= 127) return 0;
+	for (unsigned calls = 0; calls < 128; calls++) {
+		long written = S3(64, console_fd, record, size);
+		if (written == -4) continue;
+		return written == (long)size;
+	}
+	return 0;
+}
+#endif
+
 static usize length(const char *s)
 {
 	usize n = 0;
@@ -92,12 +130,16 @@ static void output(const char *s)
 		if (line_length >= sizeof(line_buffer)) return;
 		line_buffer[line_length++] = *s;
 		if (*s++ == '\n') {
+#if CONSUMER_TSENS_REFERENCE
+			if (!protocol_record_write(line_buffer, line_length)) poweroff();
+#else
 			usize at = 0;
 			while (at < line_length) {
 				long n = S3(64, console_fd, line_buffer + at, line_length - at);
 				if (n <= 0) return;
 				at += (usize)n;
 			}
+#endif
 			line_length = 0;
 		}
 	}
@@ -434,6 +476,9 @@ static void adc5_signed(const char *key, long value)
 static void adc5_end(void)
 {
 	adc5_append("\n");
+#if CONSUMER_TSENS_REFERENCE
+	if (!protocol_record_write(adc5_line, adc5_line_used)) adc5_output_failure();
+#else
 	usize at = 0;
 	for (unsigned calls = 0; at < adc5_line_used && calls < 128; calls++) {
 		long n = S3(64, console_fd, adc5_line + at, adc5_line_used - at);
@@ -442,6 +487,7 @@ static void adc5_end(void)
 		at += (usize)n;
 	}
 	if (at != adc5_line_used) adc5_output_failure();
+#endif
 }
 
 static __attribute__((noreturn)) void adc5_abort(const char *step, long code)
@@ -1397,6 +1443,280 @@ static void observe_adc5_multi_events(void)
 #endif
 #endif
 
+#if CONSUMER_TSENS_REFERENCE
+/* Linux 6.12.114 thermal_of/core/sysfs: a thermal zone is a virtual class
+ * device. It has a type, not a provider of_node link. Join its unique type
+ * with the live DT phandle/channel and the separately observed provider.
+ * These are synthetic model reads; the host requires VALID on every STATUS
+ * read, including automatic thermal-core reads. No getter-to-trace clock or
+ * IRQ/freshness/calibration claim is made here.
+ */
+struct tsens_provider {
+	char path[ADC5_PATH_CAP], driver[ADC5_PATH_CAP], driver_link[ADC5_PATH_CAP];
+	char node[ADC5_PATH_CAP], node_link[ADC5_PATH_CAP];
+	u32 phandle;
+};
+struct tsens_zone_identity {
+	char entry[64], path[ADC5_PATH_CAP], link[ADC5_PATH_CAP], dt_path[ADC5_PATH_CAP];
+};
+struct tsens_zone_definition { unsigned controller, channel; const char *type; };
+static const struct tsens_zone_definition tsens_zones[] = {
+	{0, 0, "aoss0-thermal"}, {0, 1, "cpu0-thermal"}, {0, 2, "cpu1-thermal"},
+	{0, 3, "cpu2-thermal"}, {0, 4, "cpu3-thermal"}, {0, 5, "cluster0-thermal"},
+	{0, 6, "cluster1-thermal"}, {0, 7, "cpu4-top-thermal"}, {0, 8, "cpu5-top-thermal"},
+	{0, 9, "cpu6-top-thermal"}, {0, 10, "cpu7-top-thermal"},
+	{0, 11, "cpu4-bottom-thermal"}, {0, 12, "cpu5-bottom-thermal"},
+	{0, 13, "cpu6-bottom-thermal"}, {0, 14, "cpu7-bottom-thermal"},
+	{0, 15, "gpu-top-thermal"}, {1, 0, "aoss1-thermal"}, {1, 1, "wlan-thermal"},
+	{1, 2, "video-thermal"}, {1, 3, "mem-thermal"}, {1, 4, "q6-hvx-thermal"},
+	{1, 5, "camera-thermal"}, {1, 6, "compute-thermal"}, {1, 7, "npu-thermal"},
+	{1, 8, "gpu-bottom-thermal"},
+};
+_Static_assert(sizeof(tsens_zones) / sizeof(tsens_zones[0]) == 25, "exact TSENS DT inventory");
+static const char *tsens_nodes[] = {
+	"/sys/firmware/devicetree/base/soc@0/thermal-sensor@c263000",
+	"/sys/firmware/devicetree/base/soc@0/thermal-sensor@c265000",
+};
+static struct tsens_provider tsens_providers[2];
+static struct tsens_zone_identity tsens_ids[25];
+
+static void tsens_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_TSENS_REFERENCE_V1 record="); adc5_append(record);
+}
+
+static __attribute__((noreturn)) void tsens_abort(const char *step, long code)
+{
+	tsens_begin("error"); adc5_field("step", step); adc5_signed("code", code); adc5_end();
+	output("TB371FC_TSENS_REFERENCE_V1 FAIL\n"); poweroff();
+}
+
+static void tsens_check(const char *step, long actual, long expected)
+{
+	tsens_begin("check"); adc5_field("step", step); adc5_signed("actual", actual);
+	adc5_signed("expected", expected); adc5_end();
+	if (actual != expected) tsens_abort(step, actual);
+}
+
+static unsigned long tsens_now(void)
+{
+	struct timespec t;
+	long rc = S2(113, 1, &t);
+	if (rc != 0) tsens_abort("clock-monotonic", rc);
+	if (t.sec < 0 || t.nsec < 0 || t.nsec >= 1000000000L ||
+	    (unsigned long)t.sec > (~0UL - (unsigned long)t.nsec) / 1000000000UL)
+		tsens_abort("clock-range", -75);
+	return (unsigned long)t.sec * 1000000000UL + (unsigned long)t.nsec;
+}
+
+static long tsens_read_words(const char *dir, const char *leaf, u32 *words, unsigned count)
+{
+	char path[ADC5_PATH_CAP], bytes[33];
+	if (!count || count > 8 || !adc5_path(path, dir, leaf)) return -7;
+	long n = adc5_read_all(path, bytes, count * 4 + 1);
+	if (n != (long)count * 4) return n < 0 ? n : -22;
+	for (unsigned i = 0; i < count; i++)
+		words[i] = ((u32)(u8)bytes[i * 4] << 24) | ((u32)(u8)bytes[i * 4 + 1] << 16) |
+			   ((u32)(u8)bytes[i * 4 + 2] << 8) | (u8)bytes[i * 4 + 3];
+	return 0;
+}
+
+static long tsens_exact_bytes(const char *dir, const char *leaf, const char *expected, usize size)
+{
+	char path[ADC5_PATH_CAP], bytes[128];
+	if (size >= sizeof(bytes) || !adc5_path(path, dir, leaf)) return -7;
+	long n = adc5_read_all(path, bytes, sizeof(bytes));
+	if (n != (long)size) return n < 0 ? n : -22;
+	for (usize i = 0; i < size; i++) if (bytes[i] != expected[i]) return -22;
+	return 0;
+}
+
+static long tsens_provider_properties(struct tsens_provider *id, unsigned controller)
+{
+	static const char compatible[] = "qcom,sm8250-tsens\0qcom,tsens-v2";
+	static const char interrupt_names[] = "uplow\0critical";
+	u32 words[8], tm = controller ? 0xc265000 : 0xc263000;
+	u32 srot = controller ? 0xc223000 : 0xc222000, count = controller ? 9 : 16;
+	long rc = tsens_exact_bytes(id->node, "compatible", compatible, sizeof(compatible));
+	if (rc) return rc;
+	rc = tsens_exact_bytes(id->node, "interrupt-names", interrupt_names, sizeof(interrupt_names));
+	if (rc) return rc;
+	rc = tsens_read_words(id->node, "reg", words, 8);
+	if (rc) return rc;
+	if (words[0] || words[1] != tm || words[2] || words[3] != 0x1ff ||
+	    words[4] || words[5] != srot || words[6] || words[7] != 0x1ff) return -22;
+	rc = tsens_read_words(id->node, "interrupts", words, 6);
+	if (rc) return rc;
+	if (words[0] || words[1] != 506 + controller || words[2] != 4 ||
+	    words[3] || words[4] != 508 + controller || words[5] != 4) return -22;
+	rc = tsens_read_words(id->node, "#qcom,sensors", words, 1);
+	if (rc || words[0] != count) return rc ? rc : -22;
+	rc = tsens_read_words(id->node, "#thermal-sensor-cells", words, 1);
+	if (rc || words[0] != 1) return rc ? rc : -22;
+	rc = tsens_read_words(id->node, "phandle", words, 1);
+	if (rc || !words[0]) return rc ? rc : -22;
+	id->phandle = words[0];
+	return 0;
+}
+
+static long tsens_find_providers(void)
+{
+	const char *dirpath = "/sys/bus/platform/drivers/qcom-tsens";
+	struct adc5_directory dir;
+	char entry[128], link[ADC5_PATH_CAP], path[ADC5_PATH_CAP];
+	char node_link[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+	unsigned seen = 0;
+	long rc = adc5_dir_open(&dir, dirpath);
+	if (rc < 0) return rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (equal(entry, ".") || equal(entry, "..") || equal(entry, "bind") ||
+		    equal(entry, "unbind") || equal(entry, "uevent") || equal(entry, "module")) continue;
+		rc = adc5_target(dirpath, entry, link, path);
+		if (rc < 0) goto done;
+		rc = adc5_target(path, "of_node", node_link, node);
+		if (rc < 0) goto done;
+		unsigned controller;
+		for (controller = 0; controller < 2; controller++) if (equal(node, tsens_nodes[controller])) break;
+		if (controller == 2 || (seen & (1U << controller)) || !adc5_prefix(path, "/sys/devices/platform/")) {
+			rc = -22; goto done;
+		}
+		struct tsens_provider *id = &tsens_providers[controller];
+		if (!adc5_copy(id->path, sizeof(id->path), path) || !adc5_copy(id->node, sizeof(id->node), node) ||
+		    !adc5_copy(id->node_link, sizeof(id->node_link), node_link)) { rc = -7; goto done; }
+		rc = adc5_target(path, "driver", id->driver_link, id->driver);
+		if (rc < 0) goto done;
+		if (!equal(id->driver, dirpath)) { rc = -22; goto done; }
+		rc = tsens_provider_properties(id, controller);
+		if (rc < 0) goto done;
+		seen |= 1U << controller;
+	}
+	if (rc == 0) rc = seen == 3 && tsens_providers[0].phandle != tsens_providers[1].phandle ? 2 : -22;
+done:
+	{
+		long closed = S1(57, dir.fd);
+		return rc >= 0 && closed < 0 ? closed : rc;
+	}
+}
+
+static int tsens_class_entry(const char *entry)
+{
+	if (!adc5_prefix(entry, "thermal_zone")) return 0;
+	const char *p = entry + 12;
+	if (!*p || (*p == '0' && p[1])) return 0;
+	for (; *p; p++) if (*p < '0' || *p > '9') return 0;
+	return 1;
+}
+
+static long tsens_find_zones(void)
+{
+	const char *classdir = "/sys/class/thermal";
+	struct adc5_directory dir;
+	char entry[64], path[ADC5_PATH_CAP], attribute[ADC5_PATH_CAP], type[64];
+	u32 seen = 0;
+	long rc = adc5_dir_open(&dir, classdir);
+	if (rc < 0) return rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (!tsens_class_entry(entry)) continue;
+		if (!adc5_path(path, classdir, entry) || !adc5_path(attribute, path, "type")) { rc = -7; goto done; }
+		long n = adc5_read_all(attribute, type, sizeof(type));
+		if (n <= 0 || type[n - 1] != '\n') { rc = n < 0 ? n : -22; goto done; }
+		type[n - 1] = 0;
+		if ((usize)n != length(type) + 1) { rc = -22; goto done; }
+		unsigned zone;
+		for (zone = 0; zone < 25; zone++) if (equal(type, tsens_zones[zone].type)) break;
+		/* Other thermal types are not TSENS observations and get no temp read. */
+		if (zone == 25) continue;
+		if (seen & (1U << zone)) { rc = -22; goto done; }
+		const struct tsens_zone_definition *definition = &tsens_zones[zone];
+		struct tsens_zone_identity *id = &tsens_ids[zone];
+		if (!adc5_copy(id->entry, sizeof(id->entry), entry)) { rc = -7; goto done; }
+		rc = adc5_target(classdir, entry, id->link, id->path);
+		if (rc < 0) goto done;
+		if (!adc5_path(path, "/sys/devices/virtual/thermal", entry) || !equal(path, id->path) ||
+		    !adc5_path(id->dt_path, "/sys/firmware/devicetree/base/thermal-zones", type)) { rc = -22; goto done; }
+		u32 words[2];
+		rc = tsens_read_words(id->dt_path, "thermal-sensors", words, 2);
+		if (rc < 0) goto done;
+		if (words[0] != tsens_providers[definition->controller].phandle ||
+		    words[1] != definition->channel) { rc = -22; goto done; }
+		rc = tsens_exact_bytes(id->path, "mode", "enabled\n", 8);
+		if (rc < 0) goto done;
+		seen |= 1U << zone;
+	}
+	if (rc == 0) rc = seen == ((1U << 25) - 1) ? 25 : -22;
+done:
+	{
+		long closed = S1(57, dir.fd);
+		return rc >= 0 && closed < 0 ? closed : rc;
+	}
+}
+
+static void observe_tsens_reference(void)
+{
+	const char *chosen = "/sys/firmware/devicetree/base/chosen";
+	const char *properties[] = {"tb371fc,qemu-tsens-reference-version",
+		"tb371fc,qemu-tsens-reference-temperature-millicelsius", "tb371fc,qemu-tsens-reference-boot-enable-mask"};
+	const u32 values[] = {CONSUMER_TSENS_REFERENCE_VERSION, CONSUMER_TSENS_REFERENCE_TEMPERATURE,
+		CONSUMER_TSENS_REFERENCE_BOOT_MASK};
+	long rc = tsens_exact_bytes(chosen, "tb371fc,qemu-tsens-reference-provenance", "synthetic", sizeof("synthetic"));
+	if (rc) tsens_abort("synthetic-provenance", rc);
+	for (unsigned i = 0; i < 3; i++) {
+		u32 value;
+		rc = tsens_read_words(chosen, properties[i], &value, 1);
+		if (rc || value != values[i]) tsens_abort("synthetic-input", rc ? rc : -22);
+	}
+	tsens_begin("config"); adc5_field("provenance", "synthetic");
+	adc5_integer("version_word", CONSUMER_TSENS_REFERENCE_VERSION);
+	adc5_integer("temperature_millicelsius", CONSUMER_TSENS_REFERENCE_TEMPERATURE);
+	adc5_integer("boot_enable_mask", CONSUMER_TSENS_REFERENCE_BOOT_MASK); adc5_end();
+	tsens_check("synthetic-config", 1, 1);
+	rc = tsens_find_providers();
+	if (rc != 2) tsens_abort("provider-discovery", rc);
+	for (unsigned controller = 0; controller < 2; controller++) {
+		struct tsens_provider *id = &tsens_providers[controller];
+		tsens_begin("controller"); adc5_integer("controller", controller);
+		adc5_field("device_path", id->path); adc5_field("driver", id->driver);
+		adc5_field("driver_link", id->driver_link); adc5_field("of_node", id->node);
+		adc5_field("of_node_link", id->node_link); adc5_integer("phandle", id->phandle); adc5_end();
+	}
+	tsens_check("provider-count", rc, 2);
+	rc = tsens_find_zones();
+	if (rc != 25) tsens_abort("zone-discovery", rc);
+	for (unsigned zone = 0; zone < 25; zone++) {
+		const struct tsens_zone_definition *d = &tsens_zones[zone];
+		struct tsens_zone_identity *id = &tsens_ids[zone];
+		tsens_begin("zone"); adc5_integer("controller", d->controller); adc5_integer("channel", d->channel);
+		adc5_field("type", d->type); adc5_field("entry", id->entry); adc5_field("device_path", id->path);
+		adc5_field("class_link", id->link); adc5_field("dt_zone_path", id->dt_path);
+		adc5_integer("provider_phandle", tsens_providers[d->controller].phandle);
+		adc5_field("mode", "enabled"); adc5_end();
+	}
+	tsens_check("zone-count", rc, 25);
+	unsigned long previous = 0;
+	for (unsigned zone = 0; zone < 25; zone++) {
+		const struct tsens_zone_definition *d = &tsens_zones[zone];
+		struct tsens_zone_identity *id = &tsens_ids[zone];
+		char path[ADC5_PATH_CAP], text[64];
+		if (!adc5_path(path, id->path, "temp")) tsens_abort("temp-path", -7);
+		unsigned long start = tsens_now();
+		if (start < previous) tsens_abort("clock-regressed", -22);
+		long n = adc5_read_all(path, text, sizeof(text));
+		unsigned long finish = tsens_now(), temperature;
+		if (finish < start) tsens_abort("clock-regressed", -22);
+		if (n <= 1 || text[n - 1] != '\n' ||
+		    !adc5_decimal(text, (usize)n - 1, 83900, &temperature) ||
+		    temperature != CONSUMER_TSENS_REFERENCE_TEMPERATURE) tsens_abort("temp-value", n < 0 ? n : -22);
+		tsens_begin("sample"); adc5_integer("seq", zone); adc5_integer("controller", d->controller);
+		adc5_integer("channel", d->channel); adc5_field("entry", id->entry); adc5_field("type", d->type);
+		adc5_integer("temperature_millicelsius", temperature); adc5_integer("start_ns", start);
+		adc5_integer("end_ns", finish); adc5_end();
+		previous = finish;
+	}
+	tsens_check("sample-count", 25, 25);
+}
+#endif
+
 static long read_number(const char *path)
 {
 	char buf[32];
@@ -1534,6 +1854,19 @@ __attribute__((noreturn)) void _start(void)
 	S5(40, "sysfs", "/sys", "sysfs", 0, 0);
 	console_fd = open_path("/dev/ttyMSM0", O_WRONLY);
 	if (console_fd < 0) console_fd = open_path("/dev/console", O_WRONLY);
+#if CONSUMER_TSENS_REFERENCE
+	/* A devkmsg write can otherwise silently return success at its rate limit. */
+	char devkmsg_mode[16];
+	long record_fd = open_path("/dev/kmsg", O_WRONLY);
+	if (record_fd < 0 ||
+	    read_file("/proc/sys/kernel/printk_devkmsg", devkmsg_mode, sizeof(devkmsg_mode)) != 3 ||
+	    !equal(devkmsg_mode, "on\n")) {
+		output("TB371FC_TSENS_REFERENCE_V1 FAIL\n");
+		poweroff();
+	}
+	/* Retain the already-open UART descriptor and its existing activation. */
+	console_fd = record_fd;
+#endif
 	check("pid1", S1(172, 0), 1);
 	struct utsname u;
 	check("uname", S1(160, &u), 0);
@@ -1551,6 +1884,9 @@ __attribute__((noreturn)) void _start(void)
 	observe_adc5_events();
 #elif CONSUMER_ADC5_MULTI_EVENTS
 	observe_adc5_multi_events();
+#endif
+#if CONSUMER_TSENS_REFERENCE
+	observe_tsens_reference();
 #endif
 	/* No I2C or brightness writes before the exact QEMU-only DT identity. */
 	wait_path("/dev/i2c-3"); wait_path("/dev/i2c-5"); wait_path("/dev/i2c-11");
@@ -1573,6 +1909,9 @@ __attribute__((noreturn)) void _start(void)
 	check("mm-still-unknown", read_register(mm, 0x55, 0x06, 2, &unused), -ENXIO);
 	batid_unknown(mm);
 	S1(57, mm); S1(57, a); S1(57, b);
+#if CONSUMER_TSENS_REFERENCE
+	tsens_check("complete", 0, 0);
+#endif
 #if CONSUMER_ADC5_EVENTS || CONSUMER_ADC5_MULTI_EVENTS
 	adc5_check("complete", 0, 0);
 #endif

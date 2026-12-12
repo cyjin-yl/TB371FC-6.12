@@ -5,6 +5,7 @@ on:
       - '.github/workflows/mm8013-ktz-consumer.yml'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*adc5*declarations*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*tsens*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -15,6 +16,7 @@ on:
       - '.github/workflows/mm8013-ktz-consumer.yml'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*mm8013*ktz*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*adc5*declarations*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*tsens*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -35,6 +37,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_mm8013_ktz_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_adc5_dt_declarations.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_adc5_dt_declarations.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_tsens_consumer.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
@@ -49,7 +53,7 @@ jobs:
             linux-6.12.114/include/dt-bindings \
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
-      - name: Compile all seven explicit guest profiles without running QEMU
+      - name: Compile eight explicit guest profiles without running QEMU
         run: |
           set -euo pipefail
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
@@ -73,3 +77,10 @@ jobs:
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc --adc5-28-multi-events \
             --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-multi-build"
+          # Deliberate synthetic test identity; no physical TSENS revision or temperature is inferred.
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc --tsens-reference \
+            --tsens-reference-version 0x20030000 \
+            --tsens-reference-temperature-millicelsius 25000 \
+            --tsens-reference-boot-enable-mask 0xffff \
+            --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-tsens-build"
