@@ -1319,3 +1319,251 @@ C fixtures, the new method requires a real host C compiler and fails if
 `cc` is unavailable; it does not skip. The current workflow's host
 tests precede its apt dependency-install step, so this requirement is
 explicit rather than hidden by an environment-dependent skip.
+
+
+## Separate L3 memory snapshot profile
+
+The new explicit diagnostic profile is
+`icc-l3-floor-memory-snapshot-v1`, selected with
+`--l3-icc-memory-snapshot` in both `source-check` and `build`.
+It is mutually exclusive with `--l3-icc-diagnostic`, which continues to select
+the unchanged `icc-l3-floor-observation-v1` printk profile. Omitting both
+options still selects the original 43-operation source recipe. The module
+profile remains an independent explicit selection; the normal workflow uses
+the existing MSM28 profile and the memory snapshot option in both stages.
+
+This is a producer-only change. It reduces the synchronous console work
+performed by the three L3 observation sites. It does not establish that the
+old `pr_info` calls caused any retained timeout, that a UART clock was
+available, or that a new kernel will reach PID1. No consumer, PID1, DT,
+QEMU argument, FD contract, 184-record acceptance rule, strict CPU/L3 check
+or guest deadline is changed here. There is no runtime capture or guest
+qualification at this source checkpoint.
+
+### Reproducible source and configuration selection
+
+The base JSON recipe and its first 43 operations remain byte-for-byte
+unchanged. The new option adds a different fixed operation 44:
+`0008-interconnect-snapshot-l3-init-floor.patch`, applied directly to the
+same upstream `drivers/interconnect/core.c` as the old `0007` patch.
+The two operation-44 alternatives are never applied together. The producer
+checks the entire target before and after patching, the patch bytes, the
+source-only target inventory, and the complete assembled-source retention.
+The old `0007` patch is unchanged and remains selectable.
+
+A source-only preflight for one transport cannot enter a build selecting
+the other transport or no transport. Its explicit diagnostic profile,
+exact operation receipt and retained target must match the build selection.
+The memory profile additionally re-reads the actual retained baseline
+configuration and its fixed debugfs dependency sources. It checks the
+following four literals in both the baseline configuration and the effective
+configuration produced by the existing `olddefconfig` step:
+
+| Configuration symbol | Required explicit value |
+| --- | --- |
+| `CONFIG_DEBUG_FS` | `y` |
+| `CONFIG_DEBUG_FS_ALLOW_ALL` | `y` |
+| `CONFIG_DEBUG_FS_DISALLOW_MOUNT` | `n` |
+| `CONFIG_DEBUG_FS_ALLOW_NONE` | `n` |
+
+An absent symbol is unknown and fails this profile. Duplicate symbols,
+module values, other choices and noncanonical substitute values also fail.
+The profile does not enable debugfs, change its default access mode, add a
+Kconfig request or relax the existing configuration-delta checks. The
+preflight checks the actual baseline extracted from the already fixed
+baseline Image; the build checks the actual effective `.config` before
+kernel compilation. Both checks require the same four values. A failure
+remains a failed source/build receipt, with no public bundle qualification.
+
+The finite `l3_memory_snapshot` input receipt identifies the configuration
+bytes and phase (`baseline` or `effective`), the explicit presence/value of
+each option, and the actual retained source identities. The two source
+contracts are fixed at Linux v6.12.114 commit
+`85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e`:
+
+| Source | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `lib/Kconfig.debug` | 102474 | `34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942` |
+| `fs/debugfs/inode.c` | 28962 | `f1bd82eac1ef786cfb153db4a41b9cd16a7eaa949a42bd25dfdbf4f7528a255e` |
+
+The first file defines the compile-time access choice. The second registers
+the filesystem and handles the actual `debugfs=on`, `no-mount` and `off`
+boot option. Their fixed identities are checked against extracted source in
+both source-only and full assembly. They are additional observed dependency
+files, not additional source operations. The existing full source inventory,
+actual Image/config binding, same-build signing, module ABI and dependency
+closure, private-key cleanup and public-leaf whitelist still apply unchanged.
+
+These checks establish compiled capability and its default access mode
+only. A producer cannot know a future kernel command line, mount result,
+permission/lockdown result, actual snapshot contents or whether userspace
+will execute. Accordingly, `runtime_cmdline_checked`,
+`debugfs_mount_checked`, `snapshot_capture_observed`,
+`consumer_extraction_qualified`, `synchronous_console_cause_proven` and
+`physical_or_guest_qualification` are all false. The receipt lists the
+remaining consumer checks instead of inventing successful runtime facts.
+No actual value for these four configuration symbols is inferred from their
+Kconfig defaults or from an earlier bundle's configuration hash.
+
+The normal source/build invocations now explicitly select the memory
+profile. To reproduce the old transport, select `--l3-icc-diagnostic` in
+both invocations instead; all the remaining source, toolchain, output and
+module-profile arguments retain their existing meaning. An older qualified
+bundle does not acquire either transport by changing its label.
+
+### Capture contract and exact payloads
+
+The three sampling positions are the old observer's `before`, its matching
+`after`, and the single budget-exhaustion notification. All their format
+strings and arguments are unchanged, including
+`TB371FC_L3_ICC_DIAGNOSTIC_V1`, the request device/tag, maximum device/tag,
+raw and aggregate peaks, initial floor, synchronized state, scan completeness
+and provider return value. The observation still selects only the existing
+EPSS-L3 master 10000 to slave 10001 pair with `icc_std_aggregate`.
+It leaves the original `p->set` call, return value and error path intact.
+
+Each formatted payload is copied immediately into a static 72 KiB byte
+pool while the caller holds the existing `icc_bw_lock`. No device, request
+or name pointer is retained. There is no allocation, printk, tracepoint,
+workqueue, userspace copy or explicit console operation in the new append
+function. Formatting remains bounded: a 512-byte temporary buffer permits
+at most 511 payload bytes including the final LF. The original two fixed
+formats have upper bounds of 358 and 115 bytes, and the budget
+line is 73 bytes. Thus 128 complete pairs plus that line require no more
+than 60,617 payload bytes. The byte-pool limit is enforced independently.
+
+The original limits remain 128 callback pairs, 257 committed records and
+64 scanned requests per observation. The original name precision remains
+24 bytes. Only complete formatted records are committed. Record, byte,
+format-length, missing final LF or embedded LF failure sets a sticky
+`capture_failed` flag and retains the earlier committed prefix; later
+diagnostic appends stop. Provider calls and their original results continue.
+No ring wraps, no record is overwritten, and no reader resets or clears
+the capture budget.
+
+This representation is a contiguous LF-delimited byte stream plus a
+committed-record count, not an array of record descriptors. The append
+function rejects embedded LF before committing a record. A future consumer
+must independently check the header's exact bytes and record count against
+the payload and physical LF count, and reject an embedded separator,
+unterminated record or bound mismatch. Neither the header nor the byte
+pool alone is a completion attestation.
+
+An `after` payload is emitted only if the original callback returned.
+Neither snapshot creation nor EOF manufactures a matching `after`, a
+completion record, a synchronized state or a successful callback. If the
+callback blocks while holding the ICC mutex, opening the snapshot can
+report unavailable rather than waiting behind it.
+
+### Read-only per-open snapshot
+
+The patch registers only
+`interconnect/tb371fc_l3_memory_snapshot` under the existing ICC debugfs
+directory, with mode `0400` and no write operation. If the directory or
+file cannot be created, the diagnostic endpoint is unavailable; the core
+initialization and provider paths keep their original behavior. There is no
+fallback to printk, tracefs or another filesystem.
+
+Each open first allocates a private, bounded snapshot with `kvzalloc`
+outside the ICC mutex. It then uses `mutex_trylock`, copies only the
+committed payload prefix and its finite counters, and releases the mutex.
+A busy lock returns `-EAGAIN`; allocation failure returns `-ENOMEM`.
+Counters outside the fixed byte/record bounds return `-EIO` before any
+copy. There is no lock wait and no allocation under `icc_bw_lock`.
+
+The header is formatted after unlocking. It has the following fixed form,
+where the three decimal values are observations from that open:
+
+    TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 committed_records=N committed_bytes=B capture_failed=F
+
+The header is followed immediately by the original payload bytes, in
+capture order. The counters are bounded before formatting: `N <= 257`,
+`B <= 73728`, and `F` is a boolean converted to 0 or 1. The largest header
+is therefore exactly 95 bytes including LF, below its 256-byte buffer.
+`F=1` marks a capture failure; `F=0` is not proof of complete execution or
+a complete request history.
+
+Debugfs inode `i_size` is not this per-open snapshot length. A future
+consumer must perform a bounded read through EOF and validate the header's
+actual payload bytes and records, rather than treating a stat size as proof.
+Reads use `simple_read_from_buffer` on this private copy. They neither
+hold nor acquire the ICC mutex, and later captures cannot change an
+already open file's contents or EOF. Each release frees its own allocation
+and clears its private pointer. The fixed upstream `nonseekable_open`
+only removes seek/pread/pwrite modes and returns zero; there is no later
+open-failure branch that abandons the allocated snapshot. A second open
+may observe a later committed prefix, but cannot clear the global pool.
+There is no write, clear, retry worker, event-budget reset or automatic
+replay operation.
+
+The 256-byte header buffer and the 72 KiB payload bound also bound each
+open's private data. Read errors remain read errors. A reader must preserve
+an incomplete or unavailable result rather than interpreting a short
+history or EOF as complete execution.
+
+### Future extraction boundary
+
+No extraction program is implemented in this producer change. A future
+consumer must explicitly select this transport, check its actual command
+line and mount/access result, and bind the read bytes and the independent
+diagnostic result to its retained inputs. It must also verify the snapshot
+header, all bounds, `capture_failed`, pair completeness and exhaustion.
+
+In particular, the payloads now contain neither original printk timestamps
+nor original serial positions. Re-emitting them later with a userspace
+timestamp would not recover their capture time. They must not be passed
+to an existing contemporaneous kernel/CPU/MMIO window parser as if they
+were live printk observations. A future format must identify the bytes as
+a kernel-memory snapshot and keep capture order distinct from transport
+order and from cross-CPU causality.
+
+Boot calls can consume the finite budget before PID1; opening the file
+does not grant a fresh budget. If the kernel never reaches a safe extraction
+point, no snapshot has been observed. This change does not promise recovery
+from a blocked boot, retained UART clocks, a synchronized ICC fabric, an
+effective L3 clock, physical bandwidth, or an explanation for a historical
+timeout.
+
+### Source and host-test scope
+
+Seven additional ordinary methods cover:
+
+- Explicit default/old/new transport isolation, unchanged base operations
+  and modules, and byte-exact old sampling payloads and callback placement.
+- Actual temporary configuration/source files, all four missing or wrong
+  configuration literals, duplicate symbols, source mutation and symlink
+  rejection.
+- Complete preflight/profile/operation/config/source binding, typed receipt
+  facts, mode mismatch and later file mutations.
+- Explicit CLI selection in both phases and rejection of combined selectors.
+- Failed source/build receipts with original errors and no early qualification.
+- The effective configuration gate before any kernel/module compilation.
+- The actual new C functions compiled against small authored host
+  allocation/lock/VFS/list/OF/provider interfaces.
+
+The C method uses separate bounded processes for capture/budget behavior,
+per-open snapshot consistency, allocation/trylock/read failure, line-length
+failure, record exhaustion, byte-pool exhaustion, embedded LF and the
+maximum header. It checks that the original callback still runs and returns
+its error after a capture failure, that an unmatched before stays unmatched,
+that names were copied at capture, that snapshots are released, and that
+no user read happens with the fixture's ICC mutex held. The interfaces are
+symbolic host fixtures, not kernel ABI, real debugfs, a mounted filesystem,
+concurrency scheduling or a second guest run. A real host C compiler is
+required; the method fails instead of skipping when `cc` is unavailable.
+
+The old 131 methods remain byte-for-byte unchanged. The combined 138 methods
+are authored at this checkpoint and have not been executed here. The normal
+workflow retains its ordinary and optimized invocations of the same test
+entrypoint. Only a later normal producer build can establish real kernel
+compilation and a new signed bundle; source review or host fixtures alone
+do not do so.
+
+Primary implementation references at the same fixed Linux commit are
+[ICC core](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/core.c),
+[debugfs API](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/linux/debugfs.h),
+[debugfs access and registration](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/debugfs/inode.c),
+[buffer reads](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/libfs.c),
+[nonseekable open](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/open.c),
+[allocation declarations](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/linux/slab.h)
+and [debugfs configuration](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.debug).
