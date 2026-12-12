@@ -2572,5 +2572,319 @@ class MsmInstalledDiagnosticTests(unittest.TestCase):
         source_check.assert_not_called()
 
 
+
+class MsmModuleProfileTests(unittest.TestCase):
+    """Authored files and command stubs test gates, not CMS or a native probe."""
+
+    def setUp(self):
+        self.fixtures = BundleContractTests("test_default_and_usb21_module_selection_is_explicit")
+        self.fixtures.setUp()
+        self.recipe = self.fixtures.recipe
+
+    def configs(self):
+        before, after, _, _ = self.fixtures.qce_hash_config_fixture()
+        before, after = bundle.parse_config(before), bundle.parse_config(after)
+        for values in (before, after):
+            values["CONFIG_QCOM_ICC_BWMON"] = "m"
+            values.update(bundle.MSM_CONFIG_INVARIANTS)
+        return (self.fixtures.qce_canonical_config(before),
+                self.fixtures.qce_canonical_config(after))
+
+    def installed_fixture(self, root, missing=None):
+        f = self.fixtures.usb_module_fixture(root, bundle.MSM_MODULE_PROFILE, missing=missing)
+        # These are authored graph/path fixtures, not a future modinfo result.
+        paths = {name: "kernel/" + name for name in f["names"]}
+        paths.update({
+            "msm.ko": "kernel/drivers/gpu/drm/msm/msm.ko",
+            "mdt_loader.ko": "kernel/drivers/soc/qcom/mdt_loader.ko",
+            "drm_exec.ko": "kernel/drivers/gpu/drm/drm_exec.ko",
+            "gpu-sched.ko": "kernel/drivers/gpu/drm/scheduler/gpu-sched.ko",
+            "drm_dp_aux_bus.ko": "kernel/drivers/gpu/drm/display/drm_dp_aux_bus.ko",
+        })
+        for name, relative in paths.items():
+            old, new = f["module_root"] / "kernel" / name, f["module_root"] / relative
+            if old != new and old.exists():
+                new.parent.mkdir(parents=True, exist_ok=True)
+                old.rename(new)
+        deps = {
+            "msm.ko": ["drm", "drm_kms_helper", "drm_display_helper", "gpu-sched",
+                       "drm_dp_aux_bus", "drm_exec", "mdt_loader"],
+            "drm.ko": ["drm_panel_orientation_quirks"],
+            "drm_kms_helper.ko": ["drm"],
+            "drm_display_helper.ko": ["drm", "drm_kms_helper"],
+            "drm_exec.ko": ["drm"], "gpu-sched.ko": ["drm"],
+            "qcom_pmic_tcpm.ko": ["tcpm"],
+        }
+        by_name = {bundle.normalized_module(name[:-3]): name for name in f["names"]}
+        dep_lines = []
+        for name in f["names"]:
+            edges = list(deps.get(name, []))
+            if name == "msm.ko":
+                # depmod may include a transitive edge not in direct modinfo.
+                edges.append("drm_panel_orientation_quirks")
+            targets = [paths[by_name[bundle.normalized_module(value)]] for value in edges]
+            dep_lines.append(paths[name] + ": " + " ".join(targets) + "\n")
+        (f["module_root"] / "modules.dep").write_text(
+            "".join(dep_lines) + "kernel/outside-module.ko:\n")
+        original = f["commands"].run
+
+        def run(argv):
+            result = original(argv)
+            if argv[:3] == ["modinfo", "-F", "depends"]:
+                return (",".join(deps.get(Path(argv[3]).name, [])) + "\n").encode()
+            return result
+
+        f["commands"].run = run
+        f["paths"], f["depends"] = paths, deps
+        return f
+
+    def qualify(self, f):
+        with patch.object(bundle, "input_bytes", return_value=f["history"]):
+            return bundle.qualify_modules(
+                self.recipe, f["installed"], f["public"], f["scratch"],
+                f["commands"], f["certificate"], module_profile=bundle.MSM_MODULE_PROFILE)
+
+    def test_msm28_is_explicit_and_keeps_the_old_profiles_and_requested_config(self):
+        original = copy.deepcopy(self.recipe)
+        profiles = (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE,
+                    bundle.BWMON_MODULE_PROFILE, bundle.MSM_MODULE_PROFILE)
+        cohorts = [bundle.module_filenames(self.recipe, profile) for profile in profiles]
+        self.assertEqual([len(names) for names in cohorts], [15, 21, 22, 23, 28])
+        self.assertEqual(cohorts[0], self.recipe["required_modules"])
+        self.assertEqual(cohorts[1], cohorts[0] + list(bundle.USB_MODULE_ADDITIONS))
+        self.assertEqual(cohorts[2], cohorts[1] + ["qcrypto.ko"])
+        self.assertEqual(cohorts[3], cohorts[2] + ["icc-bwmon.ko"])
+        self.assertEqual(cohorts[4], cohorts[3] + [
+            "msm.ko", "mdt_loader.ko", "drm_exec.ko", "gpu-sched.ko", "drm_dp_aux_bus.ko"])
+        before, after = self.configs()
+        configured_recipe = bundle.bwmon_recipe(self.recipe)
+        self.assertEqual(bundle.requested_config(before, configured_recipe),
+                         bundle.requested_config(before, bundle.qce_hash_recipe(self.recipe)))
+        validation = bundle.qce_hash_validation_recipe(configured_recipe, before)
+        delta = bundle.qualify_config(before, after, validation)
+        self.assertFalse(set(bundle.MSM_CONFIG_INVARIANTS) & set(delta))
+        self.assertEqual(configured_recipe["operations"], original["operations"])
+        self.assertEqual(len(original["operations"]), 43)
+        self.assertEqual(self.recipe, original)
+        for bad in ("msm28", "usb-qce-hash-bwmon-msm29-v1", True, 28):
+            with self.subTest(profile=bad), self.assertRaises(bundle.ContractError):
+                bundle.module_filenames(self.recipe, bad)
+
+    def test_all28_use_common_cms_and_closure_before_msm_input_crosslink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.installed_fixture(Path(directory))
+            records, closure = self.qualify(f)
+            self.assertEqual([row["filename"] for row in records], f["names"])
+            self.assertEqual(closure["selected_count"], 28)
+            self.assertIs(closure["modinfo_and_depmod_closure"], True)
+            self.assertEqual(set(bundle.inventory(f["public"])),
+                             {"modules/" + name for name in f["names"]})
+            cms = [call for call in f["commands"].calls if call[:3] == ["openssl", "cms", "-verify"]]
+            info = [call for call in f["commands"].calls if call[:2] == ["modinfo", "-F"]]
+            self.assertEqual((len(cms), len(info)), (28, 28 * 7))
+            for call in cms:
+                self.assertEqual(call[call.index("-certfile") + 1], str(f["certificate"]))
+                self.assertIn("-nointern", call)
+                self.assertIn("-noverify", call)
+            for row in records:
+                self.assertEqual(row["identity"]["sha256"], row["installed_identity"]["sha256"])
+                self.assertEqual(row["signature"]["hash"], "sha512")
+            history = bundle.historical_modules(f["history"], self.recipe["required_modules"])
+            self.assertFalse(set(bundle.MSM_MODULE_ADDITIONS) & set(history))
+            before, after = self.configs()
+            builtin = b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"
+            receipt = bundle.qualify_msm_inputs(before, after, builtin, self.recipe, records)
+            self.assertEqual(receipt["schema"], "tb371fc-msm-build-inputs-v1")
+            self.assertEqual(receipt["module_profile"], bundle.MSM_MODULE_PROFILE)
+            self.assertEqual(receipt["requested_module_count"], 28)
+            self.assertEqual(receipt["requested_modules"], f["names"])
+            self.assertEqual(receipt["additional_modules"], list(bundle.MSM_MODULE_ADDITIONS))
+            self.assertEqual(receipt["msm_module"],
+                             next(row for row in records if row["filename"] == "msm.ko"))
+            self.assertEqual(receipt["msm_module"]["installed_path"], bundle.MSM_ROOT)
+            self.assertEqual(len(receipt["msm_module"]), 8)
+            for name, value in bundle.MSM_CONFIG_INVARIANTS.items():
+                self.assertEqual(receipt["configuration"][name], {
+                    "baseline": {"present": True, "value": value},
+                    "effective": {"present": True, "value": value}, "requested_change": False})
+            for name, raw in (("baseline_config", before), ("effective_config", after),
+                              ("modules_builtin", builtin)):
+                self.assertEqual(receipt[name], {"bytes": len(raw), "sha256": bundle.digest(raw)})
+            for name in ("module_builtin_present", "native_binding_qualified",
+                         "native_pm_qualified", "native_display_qualified", "native_gpu_qualified",
+                         "native_icc_request_observed", "physical_or_guest_qualification"):
+                self.assertIs(receipt[name], False)
+
+    def test_msm_config_nonbuiltin_and_exact_selected_root_are_required(self):
+        with tempfile.TemporaryDirectory() as directory:
+            f = self.installed_fixture(Path(directory))
+            records, _ = self.qualify(f)
+            before, after = self.configs()
+            builtin = b"kernel/drivers/interconnect/qcom/icc-osm-l3.ko\n"
+            for name, expected in bundle.MSM_CONFIG_INVARIANTS.items():
+                for value in (None, "n", "y" if expected == "m" else "m"):
+                    for side in ("baseline", "effective"):
+                        altered = bundle.parse_config(before if side == "baseline" else after)
+                        if value is None:
+                            altered.pop(name)
+                        else:
+                            altered[name] = value
+                        raw = self.fixtures.qce_canonical_config(altered)
+                        with self.subTest(name=name, value=value, side=side), self.assertRaisesRegex(
+                                bundle.ContractError, "MSM baseline and effective invariant"):
+                            bundle.qualify_msm_inputs(
+                                raw if side == "baseline" else before,
+                                raw if side == "effective" else after, builtin, self.recipe, records)
+            for entry in (b"drivers/gpu/drm/msm/msm.ko\n", (bundle.MSM_ROOT + "\n").encode()):
+                with self.subTest(entry=entry), self.assertRaisesRegex(
+                        bundle.ContractError, "MSM must be delivered as a module"):
+                    bundle.qualify_msm_inputs(before, after, builtin + entry, self.recipe, records)
+            for bad in (records[:-1], list(reversed(records)), records + [records[-1]]):
+                with self.subTest(count=len(bad)), self.assertRaisesRegex(
+                        bundle.ContractError, "exact ordered 28-module cohort"):
+                    bundle.qualify_msm_inputs(before, after, builtin, self.recipe, bad)
+            for key, value in (("name", "other"), ("installed_path", "kernel/msm.ko")):
+                bad = copy.deepcopy(records)
+                next(row for row in bad if row["filename"] == "msm.ko")[key] = value
+                with self.subTest(key=key), self.assertRaisesRegex(
+                        bundle.ContractError, "MSM signed module root identity"):
+                    bundle.qualify_msm_inputs(before, after, builtin, self.recipe, bad)
+
+    def test_qce_and_bwmon_receipts_share28_without_changing_old_receipt_fields(self):
+        before, after = self.configs()
+        builtin = "".join(path + "\n" for path in
+                          self.recipe["qce_hash_profile"]["builtin_objects"]).encode()
+        keys = {"module_profile", "requested_modules", "requested_module_count"}
+        for function, args, old_profile in (
+                (bundle.qualify_qce_hash_builtin, (after, builtin, self.recipe),
+                 bundle.QCE_HASH_MODULE_PROFILE),
+                (bundle.qualify_bwmon_inputs, (before, after, builtin, self.recipe),
+                 bundle.BWMON_MODULE_PROFILE)):
+            old = function(*args)
+            explicit = function(*args, module_profile=old_profile)
+            self.assertEqual(bundle.json_bytes(old), bundle.json_bytes(explicit))
+            new = function(*args, module_profile=bundle.MSM_MODULE_PROFILE)
+            self.assertEqual(new["module_profile"], bundle.MSM_MODULE_PROFILE)
+            self.assertEqual(new["requested_module_count"], 28)
+            self.assertEqual(new["requested_modules"],
+                             bundle.module_filenames(self.recipe, bundle.MSM_MODULE_PROFILE))
+            self.assertEqual({key: value for key, value in old.items() if key not in keys},
+                             {key: value for key, value in new.items() if key not in keys})
+        for bad in (None, bundle.USB_MODULE_PROFILE, bundle.QCE_HASH_MODULE_PROFILE, True):
+            with self.subTest(profile=bad), self.assertRaises(bundle.ContractError):
+                bundle.qualify_bwmon_inputs(before, after, builtin, self.recipe, module_profile=bad)
+
+    def test_missing_msm_members_and_actual_external_dependency_edges_reject(self):
+        for missing in bundle.MSM_MODULE_ADDITIONS:
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory), missing=missing)
+                with self.assertRaisesRegex(bundle.ContractError, "28 modules missing"):
+                    self.qualify(f)
+                self.assertEqual(f["commands"].calls, [])
+        for kind in ("modinfo", "depmod"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory))
+                original = f["commands"].run
+                if kind == "modinfo":
+                    def run(argv):
+                        result = original(argv)
+                        if argv[:3] == ["modinfo", "-F", "depends"] and Path(argv[3]).name == "msm.ko":
+                            return result.rstrip(b"\n") + b",outside_module\n"
+                        return result
+                    f["commands"].run = run
+                else:
+                    path = f["module_root"] / "modules.dep"
+                    lines = path.read_text().splitlines()
+                    path.write_text("\n".join(
+                        line + " kernel/outside-module.ko" if line.startswith(bundle.MSM_ROOT + ":")
+                        else line for line in lines) + "\n")
+                with self.assertRaisesRegex(bundle.ContractError, kind + " dependency outside selected set"):
+                    self.qualify(f)
+
+    def test_new_msm_members_inherit_signature_metadata_and_retention_rejections(self):
+        messages = {"unsigned": "unsigned module", "cms": "authored certificate rejection",
+                    "hash": "module signature metadata", "vermagic": "module vermagic mismatch",
+                    "retention": "module changed while qualifying"}
+        for case, message in messages.items():
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory))
+                module = f["module_root"] / bundle.MSM_ROOT
+                original = f["commands"].run
+                if case == "unsigned":
+                    module.write_bytes(b"owned unsigned module bytes")
+                else:
+                    def run(argv):
+                        result = original(argv)
+                        if argv[:3] == ["openssl", "cms", "-verify"] and case == "cms":
+                            if Path(argv[argv.index("-content") + 1]).name == "msm.ko.payload":
+                                raise bundle.ContractError("authored certificate rejection")
+                        if argv[:2] == ["modinfo", "-F"] and Path(argv[3]).name == "msm.ko":
+                            if case == "hash" and argv[2] == "sig_hashalgo":
+                                return b"sha256\n"
+                            if case == "vermagic" and argv[2] == "vermagic":
+                                return b"wrong-release SMP preempt mod_unload aarch64\n"
+                            if case == "retention" and argv[2] == "sig_key":
+                                module.write_bytes(module.read_bytes() + b"changed")
+                        return result
+                    f["commands"].run = run
+                with self.assertRaisesRegex(bundle.ContractError, message):
+                    self.qualify(f)
+                self.assertFalse((f["public"] / "bundle.json").exists())
+
+    def test_msm28_does_not_accept_new_members_as_historical_signature_evidence(self):
+        for name in bundle.MSM_MODULE_ADDITIONS:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                f = self.installed_fixture(Path(directory))
+                f["history"] = f["history"].replace(b"aux-bridge.ko", name.encode(), 1)
+                with self.assertRaisesRegex(bundle.ContractError, "historical module filename set"):
+                    self.qualify(f)
+                self.assertEqual(f["commands"].calls, [])
+
+    def test_aborted28_build_does_not_publish_a_module_or_native_qualification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "build"
+            producer = {"tracked_status": "", "commit": "authored", "tree": "authored"}
+            prior = {"target_inventory_sha256": "authored"}
+            with patch.object(bundle, "source_identity", return_value=producer), \
+                 patch.object(bundle, "qualified_preflight", return_value=(prior, {})), \
+                 patch.object(bundle, "prepare", side_effect=bundle.ContractError("authored pre-build stop")), \
+                 patch.object(bundle.Commands, "run", side_effect=AssertionError("no command may run")):
+                with self.assertRaisesRegex(bundle.ContractError, "authored pre-build stop"):
+                    bundle.build(self.recipe, root / "kernel", root / "toolchain",
+                                 root / "binutils", root / "preflight", output, 2,
+                                 module_profile=bundle.MSM_MODULE_PROFILE)
+            receipt = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+            self.assertEqual(receipt["module_profile"], bundle.MSM_MODULE_PROFILE)
+            self.assertIs(receipt["qualified_bundle"], False)
+            self.assertIs(receipt["physical_or_guest_qualification"], False)
+            for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs", "modules"):
+                self.assertNotIn(key, receipt)
+            self.assertFalse((output / "public").exists())
+
+    def test_msm_cli_is_default_off_and_mutually_exclusive_with_all_old_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in paths.values():
+                path.write_bytes(b"owned CLI input fixture\n")
+            argv = ["build", "--kernel-archive", str(paths["kernel"]),
+                    "--toolchain-archive", str(paths["toolchain"]),
+                    "--binutils-archive", str(paths["binutils"]),
+                    "--source-check-receipt", str(paths["preflight"]),
+                    "--output", str(root / "build")]
+            option = "--qce-hash-bwmon-msm-modules"
+            for selected, profile in (([], None), ([option], bundle.MSM_MODULE_PROFILE)):
+                with self.subTest(selected=selected), patch.object(bundle, "build") as build:
+                    self.assertEqual(bundle.main(argv + selected), 0)
+                    self.assertEqual(build.call_args.kwargs, {"module_profile": profile})
+            for other in ("--usb-modules", "--qce-hash-modules", "--qce-hash-bwmon-modules"):
+                with self.subTest(other=other), patch.object(bundle, "build") as build, \
+                     patch("sys.stderr", new=io.StringIO()), self.assertRaises(SystemExit) as error:
+                    bundle.main(argv + [option, other])
+                self.assertEqual(error.exception.code, 2)
+                build.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
