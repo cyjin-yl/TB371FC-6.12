@@ -41,7 +41,7 @@ PRODUCER_HELPER_PATH = "scripts/research/build/icc_kernel_bundle.py"
 PRODUCER_HELPER_PIN = {"bytes": 118640,
     "sha256": "65daa9da6b14b3d360a5e99a7b1df3d3eeb280dcf92d20f7c7c8d176ceb48179"}
 CONSUMER_COMMIT = "dd45c4b298212575b02ff32850c40eb6fdac307b"
-READER_BRANCH = "refs/heads/codex/l3-icc-memory-artifact-review-20261212-847964cc"
+READER_BRANCH = "refs/heads/codex/icc-provider-config-review-20261212-847964cc"
 ARTIFACT_ID = 16618297557
 ARTIFACT_NAME = "tb371fc-icc-kernel-48975126517-1"
 ZIP_PIN = {"bytes": 15847951,
@@ -85,6 +85,46 @@ API_URLS = {
 }
 ARCHIVE_URL = API_URLS["artifact"] + "/zip"
 AUTHENTICATED_URLS = set(API_URLS.values()) | {ARCHIVE_URL}
+
+# Reviewed v6.12.114 Kconfig/Kbuild names, not new reader-side source inputs.
+# All nine files are outside the fixed producer's 43 base operations and
+# the appended 0008 patch, which changes only drivers/interconnect/core.c.
+PROVIDER_SOURCE_COMMIT = "85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e"
+PROVIDER_SOURCE_FILES = {
+    "drivers/interconnect/qcom/Kconfig": {"bytes": 9820,
+        "sha256": "015b196c48370f88b78cdf139101fa942579a36a28dcbd40835d5bdf1636b981"},
+    "drivers/interconnect/qcom/Makefile": {"bytes": 3371,
+        "sha256": "6bfa2d04ddda936d4ebc6c599ebc7b321321ac96f84ef73994e84fefaf35f092"},
+    "drivers/base/Kconfig": {"bytes": 8218,
+        "sha256": "5098439ddedfbd4dcb32095e43944af77af05d5ddf926ddf114b01ab9218c5fe"},
+    "drivers/soc/qcom/Kconfig": {"bytes": 9776,
+        "sha256": "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936"},
+    "drivers/soc/qcom/Makefile": {"bytes": 1714,
+        "sha256": "9968a6dc2f44fc62eb14432f7a4ef262c70fa784522c09bb8e8430c6fd7a5244"},
+    "drivers/clk/qcom/Kconfig": {"bytes": 41796,
+        "sha256": "75d1bebd2c88fb738855414a99601ca6f68922995ed895a36e7de2a8e05d5041"},
+    "drivers/clk/qcom/Makefile": {"bytes": 7132,
+        "sha256": "79f736c6e66856e51e4a72c23efed6c1e1e1202e31d1c9f0056e60d6b698ee22"},
+    "drivers/media/platform/qcom/venus/Kconfig": {"bytes": 518,
+        "sha256": "5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b"},
+    "drivers/media/platform/qcom/venus/Makefile": {"bytes": 511,
+        "sha256": "819838fb7a556484f31ae00a60abe922d9eabca0edbc62b7d647c9875c142b66"},
+}
+PROVIDER_MODULE_PATHS = {
+    "CONFIG_INTERCONNECT_QCOM_SM8250": ("drivers/interconnect/qcom/qnoc-sm8250.ko",),
+    "CONFIG_INTERCONNECT_QCOM_RPMH": ("drivers/interconnect/qcom/icc-rpmh.ko",),
+    "CONFIG_INTERCONNECT_QCOM_BCM_VOTER": ("drivers/interconnect/qcom/icc-bcm-voter.ko",),
+    "CONFIG_INTERCONNECT_QCOM_OSM_L3": ("drivers/interconnect/qcom/icc-osm-l3.ko",),
+    "CONFIG_FW_DEVLINK_SYNC_STATE_TIMEOUT": (),
+    "CONFIG_QCOM_RPMH": ("drivers/soc/qcom/qcom_rpmh.ko",),
+    "CONFIG_QCOM_COMMAND_DB": ("drivers/soc/qcom/cmd-db.ko",),
+    "CONFIG_SM_VIDEOCC_8250": ("drivers/clk/qcom/videocc-sm8250.ko",),
+    "CONFIG_VIDEO_QCOM_VENUS": (
+        "drivers/media/platform/qcom/venus/venus-core.ko",
+        "drivers/media/platform/qcom/venus/venus-dec.ko",
+        "drivers/media/platform/qcom/venus/venus-enc.ko",
+    ),
+}
 
 
 def require(condition, label):
@@ -344,6 +384,37 @@ def unpack_bundle(raw, directory, consumer, deadline):
                         "expanded_bytes": expanded, "materialized_mode": "0644"}
 
 
+def provider_configuration_projection(consumer, raw):
+    """Project already-verified bytes; do not change the original bundle verdict."""
+    values, disabled = consumer.hash_bundle_config_values(raw["config"])
+    builtin = raw["modules.builtin"].decode("ascii").splitlines()
+    return {
+        "schema": "tb371fc-provider-config-builtin-projection-v1",
+        "input_identities": {name: identity(raw[name]) for name in
+                             ("bundle.json", "config", "modules.builtin")},
+        "configuration": {
+            symbol: {"present": symbol in values, "value": values.get(symbol),
+                     "not_set_comment": symbol in disabled}
+            for symbol in PROVIDER_MODULE_PATHS
+        },
+        "builtin_paths": {
+            symbol: [
+                {"path": candidate, "present": candidate in builtin,
+                 "occurrences": builtin.count(candidate)}
+                for path in paths for candidate in (path, "kernel/" + path)
+            ]
+            for symbol, paths in PROVIDER_MODULE_PATHS.items()
+        },
+        "path_match": "exact Kbuild-relative and kernel/ installed forms; no basename matching",
+        "mapping_sources": {"repository": "gregkh/linux", "commit": PROVIDER_SOURCE_COMMIT,
+                            "files": PROVIDER_SOURCE_FILES, "bytes_read_by_reader": False},
+        "projection_only": True, "new_archive_members_read": False,
+        "runtime_binding_observed": False, "icc_sync_state_observed": False,
+        "runtime_cmdline_overrides_checked": False, "firmware_presence_verified": False,
+        "absence_from_builtin_proves_unbuilt": False, "physical_or_guest_qualification": False,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--consumer-source", type=Path, required=True)
@@ -505,6 +576,7 @@ def main():
                 "identity": PRODUCER_HELPER_PIN, "source_bytes_read_by_reader": False},
             consumer_sources={path: identity(raw) for path, (raw, _) in snapshots.items()},
             metadata_identities={name: identity(raw) for name, raw in raw_metadata.items()},
+            provider_configuration=provider_configuration_projection(consumer, bundle_raw),
             reader_source=identity(own[0]), data_check_completed=True)
         status = 0
     except Exception as error:
