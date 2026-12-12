@@ -53,6 +53,12 @@ typedef unsigned long usize;
 #ifndef CONSUMER_NATIVE_QCE_BWMON
 #define CONSUMER_NATIVE_QCE_BWMON 0
 #endif
+#ifndef CONSUMER_NATIVE_MDSS
+#define CONSUMER_NATIVE_MDSS 0
+#endif
+#if CONSUMER_NATIVE_MDSS && !CONSUMER_NATIVE_QCE_BWMON
+#error "Native MDSS requires the combined native QCE/BWMON input"
+#endif
 #ifndef CONSUMER_USB_MODULE_PROFILE
 #define CONSUMER_USB_MODULE_PROFILE "usb21-v1"
 #endif
@@ -2867,6 +2873,251 @@ static void observe_native_qce_bwmon(void)
 #endif
 
 
+#if CONSUMER_NATIVE_MDSS
+#ifndef CONSUMER_MDSS_MODULE_ROWS
+#error "Native MDSS requires the authenticated same-build MSM28 append header"
+#endif
+_Static_assert(CONSUMER_MDSS_MODULE_COUNT >= 1 &&
+               CONSUMER_MDSS_MODULE_COUNT + CONSUMER_NATIVE_MODULE_COUNT + CONSUMER_USB_MODULE_COUNT <= 28,
+               "bounded same-cohort MDSS append");
+static const struct native_module_definition mdss_modules[] = {CONSUMER_MDSS_MODULE_ROWS};
+_Static_assert(sizeof(mdss_modules) / sizeof(mdss_modules[0]) == CONSUMER_MDSS_MODULE_COUNT,
+               "MDSS header count");
+static const struct native_provider_definition mdss_providers[] = {
+    {"rpmhpd", "/sys/bus/platform/drivers/qcom-rpmhpd",
+     "/sys/firmware/devicetree/base/soc@0/rsc@18200000/power-controller", 0},
+    {"dispcc", "/sys/bus/platform/drivers/disp_cc-sm8250",
+     "/sys/firmware/devicetree/base/soc@0/clock-controller@af00000", 0},
+    {"mdss", "/sys/bus/platform/drivers/msm-mdss",
+     "/sys/firmware/devicetree/base/soc@0/display-subsystem@ae00000", "/sys/module/msm"},
+};
+static struct native_observed_provider mdss_observed[3];
+static long mdss_module_results[28][3];
+struct mdss_power_state {
+    long control_rc, status_rc;
+    char control[16], status[16];
+};
+struct mdss_power_write {
+    long attempted, open_rc, write_rc, close_rc;
+};
+static struct mdss_power_state mdss_power_states[3];
+static struct mdss_power_write mdss_power_writes[2];
+
+static void mdss_begin(const char *kind)
+{
+    adc5_line_used = 0;
+    adc5_append("TB371FC_NATIVE_MDSS_V1 record="); adc5_append(kind);
+}
+
+static void mdss_identity(const char *role, const char *key, const char *value)
+{
+    mdss_begin("identity"); adc5_field("role", role); adc5_field("key", key);
+    adc5_field("value", value); adc5_end();
+}
+
+static long mdss_find_provider(unsigned index)
+{
+    const struct native_provider_definition *def = &mdss_providers[index];
+    struct native_observed_provider *id = &mdss_observed[index];
+    struct adc5_directory dir;
+    char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+    char driver[ADC5_PATH_CAP], module[ADC5_PATH_CAP], state_path[ADC5_PATH_CAP], state[32];
+    unsigned found = 0;
+    id->owner_rc = -125;
+    adc5_copy(id->path, sizeof(id->path), "unavailable");
+    adc5_copy(id->node, sizeof(id->node), "unavailable");
+    adc5_copy(id->driver, sizeof(id->driver), "unavailable");
+    adc5_copy(id->module, sizeof(id->module), "unavailable");
+    long rc = adc5_dir_open(&dir, def->driver);
+    if (rc < 0) return rc == -2 ? 0 : rc;
+    while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+        if (usb_control_entry(entry)) continue;
+        rc = adc5_target(def->driver, entry, raw, path);
+        if (rc < 0) break;
+        rc = adc5_target(path, "of_node", raw, node);
+        if (rc < 0) break;
+        if (!equal(node, def->node)) continue;
+        rc = adc5_target(path, "driver", raw, driver);
+        if (rc < 0) break;
+        if (!equal(driver, def->driver) || !adc5_prefix(path, "/sys/devices/platform/") || ++found != 1) {
+            rc = -22; break;
+        }
+        adc5_copy(module, sizeof(module), "unavailable");
+        id->owner_rc = adc5_target(driver, "module", raw, module);
+        if (def->module) {
+            if (id->owner_rc != 1 || !equal(module, def->module)) { rc = -22; break; }
+            if (!adc5_path(state_path, module, "initstate") ||
+                adc5_read_all(state_path, state, sizeof(state)) != 5 || !equal(state, "live\n")) {
+                id->owner_rc = -22; rc = -22; break;
+            }
+        } else {
+            /* Actual config/modules.builtin independently require both providers built-in. */
+            if (id->owner_rc != -2) { rc = -22; break; }
+            adc5_copy(module, sizeof(module), "builtin");
+        }
+        if (!adc5_copy(id->path, sizeof(id->path), path) ||
+            !adc5_copy(id->node, sizeof(id->node), node) ||
+            !adc5_copy(id->driver, sizeof(id->driver), driver) ||
+            !adc5_copy(id->module, sizeof(id->module), module)) { rc = -7; break; }
+    }
+    long closed = S1(57, dir.fd);
+    if (rc < 0) return rc;
+    if (closed < 0) return closed;
+    return found == 1 ? 1 : 0;
+}
+
+static void mdss_read_power(struct mdss_power_state *out)
+{
+    char path[ADC5_PATH_CAP], raw[64];
+    if (!adc5_path(path, mdss_observed[2].path, "power/control")) out->control_rc = -7;
+    else out->control_rc = adc5_read_all(path, raw, sizeof(raw));
+    if (out->control_rc >= 0) {
+        const char *value = "invalid";
+        if (out->control_rc == 3 && equal(raw, "on\n")) value = "on";
+        if (out->control_rc == 5 && equal(raw, "auto\n")) value = "auto";
+        adc5_copy(out->control, sizeof(out->control), value);
+    }
+    if (!adc5_path(path, mdss_observed[2].path, "power/runtime_status")) out->status_rc = -7;
+    else out->status_rc = adc5_read_all(path, raw, sizeof(raw));
+    if (out->status_rc >= 0) {
+        const char *value = "invalid";
+        if (out->status_rc == 7 && equal(raw, "active\n")) value = "active";
+        if (out->status_rc == 10 && equal(raw, "suspended\n")) value = "suspended";
+        if (out->status_rc == 11 && equal(raw, "suspending\n")) value = "suspending";
+        if (out->status_rc == 9 && equal(raw, "resuming\n")) value = "resuming";
+        if (out->status_rc == 6 && equal(raw, "error\n")) value = "error";
+        if (out->status_rc == 12 && equal(raw, "unsupported\n")) value = "unsupported";
+        adc5_copy(out->status, sizeof(out->status), value);
+    }
+}
+
+static void mdss_emit_power_read(const char *phase, const struct mdss_power_state *out)
+{
+    mdss_begin("power_read"); adc5_field("phase", phase);
+    adc5_signed("control_rc", out->control_rc); adc5_signed("status_rc", out->status_rc);
+    adc5_field("control", out->control); adc5_field("status", out->status); adc5_end();
+}
+
+static void mdss_write_power(const char *value, struct mdss_power_write *out)
+{
+    char path[ADC5_PATH_CAP];
+    const char *raw = equal(value, "auto") ? "auto\n" : "on\n";
+    out->attempted = 1;
+    if (!adc5_path(path, mdss_observed[2].path, "power/control")) out->open_rc = -7;
+    else {
+        long fd = open_path(path, O_WRONLY | ADC5_ARM64_O_CLOEXEC);
+        out->open_rc = fd < 0 ? fd : 0;
+        if (fd >= 0) {
+            /* One complete standard sysfs write, never a private driver callback. */
+            out->write_rc = S3(64, fd, raw, length(raw));
+            out->close_rc = S1(57, fd);
+        }
+    }
+}
+
+static void mdss_emit_power_write(const char *phase, const char *target, const struct mdss_power_write *out)
+{
+    mdss_begin("power_write"); adc5_field("phase", phase); adc5_signed("attempted", out->attempted);
+    adc5_field("target", target); adc5_signed("open_rc", out->open_rc);
+    adc5_signed("write_rc", out->write_rc); adc5_signed("close_rc", out->close_rc); adc5_end();
+}
+
+static void observe_native_mdss(void)
+{
+    unsigned long ready = 0, started = usb_now();
+    unsigned attempts = 0;
+    mdss_begin("configuration");
+    adc5_field("manifest_sha256", CONSUMER_MDSS_MANIFEST_SHA);
+    adc5_field("plan_sha256", CONSUMER_MDSS_PLAN_SHA);
+    adc5_field("root_plan_sha256", CONSUMER_MDSS_ROOT_PLAN_SHA);
+    adc5_integer("module_count", CONSUMER_MDSS_MODULE_COUNT);
+    adc5_integer("authored_boot_handoff", 1); adc5_end();
+    for (unsigned i = 0; i < CONSUMER_USB_MODULE_COUNT; i++)
+        if (!usb_module_results[i][0] && !usb_module_results[i][1] && !usb_module_results[i][2])
+            ready |= 1UL << i;
+    for (unsigned i = 0; i < CONSUMER_NATIVE_MODULE_COUNT; i++)
+        if (!native_module_results[i][0] && !native_module_results[i][1] && !native_module_results[i][2])
+            ready |= 1UL << (CONSUMER_USB_MODULE_COUNT + i);
+    for (unsigned i = 0; i < CONSUMER_MDSS_MODULE_COUNT; i++) {
+        const struct native_module_definition *module = &mdss_modules[i];
+        long *result = mdss_module_results[i];
+        result[0] = result[1] = result[2] = -125;
+        if ((ready & module->dependencies) == module->dependencies) {
+            char path[ADC5_PATH_CAP];
+            if (!adc5_path(path, "/lib/modules", module->filename)) result[0] = -7;
+            else {
+                long fd = open_path(path, O_RDONLY | ADC5_ARM64_O_CLOEXEC);
+                result[0] = fd < 0 ? fd : 0;
+                if (fd >= 0) {
+                    result[1] = S3(273, fd, "", 0);
+                    result[2] = S1(57, fd);
+                }
+            }
+        }
+        if (!result[0] && !result[1] && !result[2])
+            ready |= 1UL << (CONSUMER_USB_MODULE_COUNT + CONSUMER_NATIVE_MODULE_COUNT + i);
+        mdss_begin("module"); adc5_integer("index", i); adc5_field("name", module->name);
+        adc5_field("filename", module->filename); adc5_field("sha256", module->sha256);
+        adc5_signed("open_rc", result[0]); adc5_signed("load_rc", result[1]);
+        adc5_signed("close_rc", result[2]); adc5_end();
+    }
+    for (unsigned round = 0; round < 3000; round++) {
+        int all = 1;
+        attempts++;
+        for (unsigned i = 0; i < 3; i++) {
+            mdss_observed[i].rc = mdss_find_provider(i);
+            if (mdss_observed[i].rc != 1) all = 0;
+        }
+        if (all) break;
+        delay();
+    }
+    for (unsigned i = 0; i < 3; i++) {
+        const struct native_provider_definition *def = &mdss_providers[i];
+        const struct native_observed_provider *id = &mdss_observed[i];
+        mdss_begin("provider"); adc5_integer("index", i); adc5_field("role", def->role);
+        adc5_signed("rc", id->rc); adc5_signed("owner_rc", id->owner_rc); adc5_end();
+        mdss_identity(def->role, "path", id->path);
+        mdss_identity(def->role, "node", id->node);
+        mdss_identity(def->role, "driver", id->driver);
+        mdss_identity(def->role, "module", id->module);
+    }
+    mdss_begin("window"); adc5_integer("started_ns", started);
+    adc5_integer("completed_ns", usb_now()); adc5_integer("attempts", attempts); adc5_end();
+    for (unsigned i = 0; i < 3; i++) {
+        mdss_power_states[i].control_rc = mdss_power_states[i].status_rc = -125;
+        adc5_copy(mdss_power_states[i].control, sizeof(mdss_power_states[i].control), "unavailable");
+        adc5_copy(mdss_power_states[i].status, sizeof(mdss_power_states[i].status), "unavailable");
+    }
+    for (unsigned i = 0; i < 2; i++) {
+        mdss_power_writes[i].attempted = 0;
+        mdss_power_writes[i].open_rc = mdss_power_writes[i].write_rc = mdss_power_writes[i].close_rc = -125;
+    }
+    int eligible = (ready & CONSUMER_MDSS_REQUIRED_MASK) == CONSUMER_MDSS_REQUIRED_MASK &&
+                   mdss_observed[0].rc == 1 && mdss_observed[1].rc == 1 && mdss_observed[2].rc == 1;
+    if (eligible) mdss_read_power(&mdss_power_states[0]);
+    mdss_emit_power_read("before", &mdss_power_states[0]);
+    const char *original = mdss_power_states[0].control;
+    int readable = equal(original, "auto") || equal(original, "on");
+    if (eligible && readable) mdss_write_power("on", &mdss_power_writes[0]);
+    mdss_emit_power_write("request", "on", &mdss_power_writes[0]);
+    if (eligible && readable) mdss_read_power(&mdss_power_states[1]);
+    mdss_emit_power_read("requested", &mdss_power_states[1]);
+    /*
+     * Restore even after open/write/close failure: a short or failed syscall is
+     * not evidence that no control state changed. No "auto" implies suspended.
+     * A synchronous kernel PM call can block; the unchanged outer 600s governs.
+     */
+    if (eligible && readable) mdss_write_power(original, &mdss_power_writes[1]);
+    mdss_emit_power_write("restore", readable ? original : "unavailable", &mdss_power_writes[1]);
+    if (eligible && readable) mdss_read_power(&mdss_power_states[2]);
+    mdss_emit_power_read("restored", &mdss_power_states[2]);
+    mdss_begin("result"); adc5_integer("module_count", CONSUMER_MDSS_MODULE_COUNT);
+    adc5_integer("providers", 3); adc5_end();
+    /* Preserve all child-driver diagnostics and the original strict CPU/L3 path. */
+}
+#endif
+
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -2910,6 +3161,9 @@ __attribute__((noreturn)) void _start(void)
 #endif
 #if CONSUMER_NATIVE_QCE_BWMON
 	observe_native_qce_bwmon();
+#endif
+#if CONSUMER_NATIVE_MDSS
+	observe_native_mdss();
 #endif
 #if CONSUMER_PDC_LEGACY
 	observe_pdc_legacy();

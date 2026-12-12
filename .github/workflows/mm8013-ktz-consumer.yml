@@ -10,6 +10,8 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*usb*consumer*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -25,6 +27,8 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*usb*consumer*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -61,6 +65,10 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
@@ -456,5 +464,96 @@ jobs:
           path: |
             ${{ runner.temp }}/native-qce-bwmon-compile/init-native-qce-bwmon
             ${{ runner.temp }}/native-qce-bwmon-compile/compile-only.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Compile native MDSS PID1 with authored headers and the actual standalone ELF; no guest
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          sys.path.insert(0, "scripts/research/system-kernel/research7-rpmh-clock")
+          import mm8013_ktz_consumer as consumer
+          import test_native_mdss_consumer as fixture
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          output = temporary / "native-mdss-compile"
+          output.mkdir(mode=0o700)
+          authored = output / "authored-format-only"
+          authored.mkdir()
+          standalone = temporary / "qce-native-probe-compile/qce-native-hash-probe"
+          probe_raw = standalone.read_bytes()
+          inputs = fixture.input_fixture(authored, probe_raw)
+          record, pin, usb, native, whole, mdss, probe = inputs
+          previous = json.loads((standalone.parent / "compile-only.json").read_text())
+          if previous["elf"] != probe or previous["source_only_compiled"] is not True:
+              raise SystemExit("MDSS standalone compile identity differs")
+          headers = fixture.compile_headers(*inputs)
+          for name, raw in headers.items():
+              (output / name).write_bytes(raw)
+          source = consumer.HERE / "mm8013_ktz_consumer_init.c"
+          before = source.read_bytes()
+          tracked_sources = {name: (consumer.HERE / name).read_bytes() for name in (
+              "mm8013_ktz_consumer.py", "test_native_mdss_consumer.py")}
+          dt_path = temporary / "cpufreq-source-only/consumer-source-only.dtb"
+          dt_before = dt_path.read_bytes()
+          elf = output / "init-native-mdss"
+          command = [
+              "aarch64-linux-gnu-gcc",
+              "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
+              "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
+              "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
+              "-DCONSUMER_UFS_REFERENCE=1", "-DCONSUMER_USB_REFERENCE=1",
+              "-DCONSUMER_NATIVE_QCE_BWMON=1", "-DCONSUMER_NATIVE_MDSS=1",
+              "-include", str(output / "usb-module-plan.h"),
+              "-include", str(output / "native-qce-bwmon-plan.h"),
+              "-include", str(output / "native-mdss-plan.h"),
+              "-DCONSUMER_TSENS_REFERENCE_VERSION=0x20030000",
+              "-DCONSUMER_TSENS_REFERENCE_TEMPERATURE=25000",
+              "-DCONSUMER_TSENS_REFERENCE_BOOT_MASK=0xffff",
+              '-DCONSUMER_PROFILE="mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1"',
+              '-DCONSUMER_MODEL="Lenovo TB371FC ADC28 TSENS CPUFreq SO01 and L3 DF01 synthetic reference QEMU consumer v1"',
+              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
+              "-fno-stack-protector", "-fno-pie", "-nostdlib", "-static", "-no-pie",
+              "-Wl,--build-id=none", "-Wl,-e,_start", str(source), "-o", str(elf)]
+          compiled = subprocess.run(command, check=True, timeout=120)
+          raw = elf.read_bytes()
+          elf_id = consumer.native_qbw_elf(raw)
+          dt = consumer.check_native_mdss_dtb(dt_path)
+          if (source.read_bytes() != before or standalone.read_bytes() != probe_raw or
+                  elf.read_bytes() != raw or dt_path.read_bytes() != dt_before):
+              raise SystemExit("MDSS compile input/output retention differs")
+          if any((output / name).read_bytes() != value for name, value in headers.items()):
+              raise SystemExit("MDSS compile header retention differs")
+          if any((consumer.HERE / name).read_bytes() != value for name, value in tracked_sources.items()):
+              raise SystemExit("MDSS source/helper retention differs")
+          report = {
+              "schema": "tb371fc-native-mdss-compile-v1", "source_only_compiled": True,
+              "checkout_commit": os.environ["GITHUB_SHA"], "compiler_exit": compiled.returncode,
+              "source": {"bytes": len(before), "sha256": consumer.sha(before)}, "elf": elf_id,
+              "standalone_elf": probe, "authored_module_plan": mdss, "dt_joins": dt,
+              "dt_identity": {"bytes": len(dt_before), "sha256": consumer.sha(dt_before)},
+              "headers": {name: {"bytes": len(value), "sha256": consumer.sha(value)}
+                          for name, value in headers.items()},
+              "helper_sources": {name: {"bytes": len(value), "sha256": consumer.sha(value)}
+                                 for name, value in tracked_sources.items()},
+              "command": command, "qualified_msm28_bundle": False, "runnable_inputs_built": False,
+              "program_executed": False, "guest_started": False, "modules_loaded": False,
+              "native_binding_qualified": False, "native_pm_qualified": False,
+              "mmcx_hardware_state_observed": False, "ubwc_configuration_observed": False,
+              "icc_convergence_observed": False, "native_display_qualified": False,
+              "native_gpu_qualified": False, "physical_or_guest_qualification": False}
+          (output / "compile-only.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          PY
+      - name: Retain only native MDSS compile-only PID1 and identity
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-native-mdss-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/native-mdss-compile/init-native-mdss
+            ${{ runner.temp }}/native-mdss-compile/compile-only.json
           if-no-files-found: error
           retention-days: 7
