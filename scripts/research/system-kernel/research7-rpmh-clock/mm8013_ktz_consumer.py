@@ -3165,8 +3165,10 @@ def check_native_qbw_kernel(raw):
 
 def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_mdss=False,
                               l3_icc_diagnostic_inputs=False, l3_icc_memory_snapshot_inputs=False,
-                              l3_icc_memory_snapshot_extract=False, native_qfprom_word_reference=None):
+                              l3_icc_memory_snapshot_extract=False, native_qfprom_word_reference=None,
+                              native_videocc=False):
     require(type(native_mdss) is bool, "native MDSS payload selector must be boolean")
+    videocc = bind_native_videocc(native_videocc, CPUFREQ_PROFILE, build_record, native_mdss=native_mdss)
     bind_native_qfprom_word(native_qfprom_word_reference, CPUFREQ_PROFILE, build_record,
                             native_mdss=native_mdss)
     diagnostic_options = l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs)
@@ -3177,6 +3179,10 @@ def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_m
     bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **diagnostic_options,
                                      **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
     check_native_qbw_kernel(raw)
+    if videocc is not None:
+        require(same_json(build_record["native_videocc_kernel"], check_native_videocc_kernel(raw)) and
+                same_json(build_record["native_videocc_dt"], check_native_videocc_dtb(artifacts / "consumer.dtb")),
+                "native VIDEOCC retained kernel or DT contract differs")
     record = json.loads(raw["bundle.json"])
     usb_plan = usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss, **diagnostic_options)
     plan = native_qbw_plan(record, usb_plan, native_mdss=native_mdss, **diagnostic_options)
@@ -3539,6 +3545,186 @@ def retain_native_qfprom_word(record, qemu_source, capture):
     except (OSError, ValueError) as exc:
         result["error"] = str(exc)[:240]
     record["native_qfprom_word_reference_retention"] = result
+    return result["verified"]
+
+
+
+NATIVE_VIDEOCC_GLOBALS = (
+    "qcom-sm8250-videocc.enabled-reference=on",
+    "qcom-sm8250-videocc.mainline-lucid=on",
+    "qcom-video-gdsc.enabled-reference=on",
+)
+# These are fixed source declarations, not a replacement for the selected
+# executable's externally pinned artifact contract. No Venus binary is used.
+NATIVE_VIDEOCC_SOURCES = {
+    "hw/misc/qcom-sm8250-videocc.c": {
+        "bytes": 41044,
+        "sha256": "ea0067ecdd08add396c9a8c82fff3d0ef26514d41be8175eac020258f01b7fd6"
+    },
+    "include/hw/misc/qcom-sm8250-videocc.h": {
+        "bytes": 2418,
+        "sha256": "ab4e3f17321397d76389073a6251be8b57f34a8da9302e0191728b44028022ab"
+    },
+    "hw/misc/qcom-sm8250-videocc-data.inc": {
+        "bytes": 7184,
+        "sha256": "7e98e8885f0cca0781063890c7e0011dac370f60c4ebb8e885f31fa1fd84cbc8"
+    },
+    "hw/misc/qcom-video-gdsc.c": {
+        "bytes": 18587,
+        "sha256": "409ca13bb78a52265e0248732f9625d7ac48f160afffa0aed0d10892fa51146a"
+    },
+    "include/hw/misc/qcom-video-gdsc.h": {
+        "bytes": 1352,
+        "sha256": "257659302af6054dfcc190e5b6badead24a46050b1a66651d325d93b519ba6eb"
+    },
+    "hw/arm/lenovo-tb371fc.c": {
+        "bytes": 274032,
+        "sha256": "791f3028fd75894d7f959d5f3f7111aebef5211729b144517f467d2394072495"
+    }
+}
+NATIVE_VIDEOCC_KERNEL = {"CONFIG_SM_VIDEOCC_8250": "y"}
+NATIVE_VIDEOCC_BUILTIN = "drivers/clk/qcom/videocc-sm8250.ko"
+NATIVE_VIDEOCC_NODE = "/soc@0/clock-controller@abf0000"
+
+
+def native_videocc_configuration(enabled, profile, *, native_mdss):
+    require(type(enabled) is bool and type(native_mdss) is bool,
+            "native VIDEOCC selectors must be explicit booleans")
+    if not enabled:
+        return None
+    require(profile == CPUFREQ_PROFILE and native_mdss,
+            "native VIDEOCC requires CPUFreq and the explicit native MDSS full-DT path")
+    return {
+        "schema": "tb371fc-native-videocc-v1",
+        "software_globals": list(NATIVE_VIDEOCC_GLOBALS),
+        "removed_blacklist_entry": "video_cc_sm8250_driver_init",
+        "source_commit": "39d9bd999c5f126e6cd4b30dad0ec7a556c32c69",
+        "source_tree": "c3938c3b73080e52f644af818f2959f4a8b1da5a",
+        "source_identities": {name: dict(ident) for name, ident in NATIVE_VIDEOCC_SOURCES.items()},
+        "source_identity_scope": (
+            "fixed reference source declarations; runtime must read and retain these six sources; "
+            "the executable and selected checkout still require their explicit artifact contract"),
+        "controller_node": NATIVE_VIDEOCC_NODE,
+        "required_configuration": dict(NATIVE_VIDEOCC_KERNEL),
+        "builtin_path": NATIVE_VIDEOCC_BUILTIN,
+        "full_dt_required": True, "outer_qemu_timeout_seconds": 600,
+        "native_probe_completed": False, "native_binding_qualified": False,
+        "driver_symlink_proves_probe_completion": False,
+        "icc_sync_qualified": False, "pll_rate_verified": False,
+        "venus_module_loaded": False, "venus_firmware_executed": False,
+        "pas_authentication_observed": False, "hfi_completion_observed": False,
+        "video_decode_observed": False, "physical_hardware_tested": False,
+    }
+
+
+def bind_native_videocc(enabled, profile, build_record, *, native_mdss):
+    expected = native_videocc_configuration(enabled, profile, native_mdss=native_mdss)
+    keys = ("native_videocc_configuration", "native_videocc_kernel", "native_videocc_dt")
+    runtime_keys = ("native_videocc_sources", "native_videocc_retention")
+    if expected is None:
+        require(not any(key in build_record for key in (*keys, *runtime_keys)),
+                "VIDEOCC-enabled inputs require the matching explicit runtime selector")
+    else:
+        require(build_record.get("profile") == CPUFREQ_PROFILE and
+                all(type(build_record.get(key)) is dict for key in keys) and
+                not any(key in build_record for key in runtime_keys) and
+                same_json(build_record[keys[0]], expected),
+                "native VIDEOCC build/run selection differs")
+    return expected
+
+
+def check_native_videocc_kernel(raw):
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(all(values.get(key) == value for key, value in NATIVE_VIDEOCC_KERNEL.items()),
+            "native VIDEOCC requires the actual built-in SM8250 VIDEOCC driver")
+    rows = raw["modules.builtin"].decode("ascii").splitlines()
+    require(sum(row in (NATIVE_VIDEOCC_BUILTIN, "kernel/" + NATIVE_VIDEOCC_BUILTIN)
+                for row in rows) == 1, "native VIDEOCC built-in inventory differs")
+    return {"required": dict(NATIVE_VIDEOCC_KERNEL), "builtin_path": NATIVE_VIDEOCC_BUILTIN,
+            "config": {"bytes": len(raw["config"]), "sha256": sha(raw["config"])},
+            "modules_builtin": {"bytes": len(raw["modules.builtin"]), "sha256": sha(raw["modules.builtin"])},
+            "native_probe_completed": False, "native_binding_qualified": False}
+
+
+def check_native_videocc_dtb(path):
+    nodes, strings = read_dtb(path)
+    require(strings(nodes.get("/chosen", {}).get("tb371fc,qemu-consumer-profile", b"")) == [CPUFREQ_PROFILE] and
+            strings(nodes.get("/", {}).get("model", b"")) == [CPUFREQ_MODEL],
+            "native VIDEOCC requires the explicit CPUFreq full-DT identity")
+    gcc = "/soc@0/clock-controller@100000"
+    rpmhcc = "/soc@0/rsc@18200000/clock-controller"
+    rpmhpd = "/soc@0/rsc@18200000/power-controller"
+    opp = rpmhpd + "/opp-table/opp3"
+    expected = ((NATIVE_VIDEOCC_NODE, "qcom,sm8250-videocc"),
+                (gcc, "qcom,gcc-sm8250"), (rpmhcc, "qcom,sm8250-rpmh-clk"),
+                (rpmhpd, "qcom,sm8250-rpmhpd"))
+    for node, compatible in expected:
+        require(node in nodes and effective_status(nodes, node) == "enabled" and
+                strings(nodes[node].get("compatible", b"")) == [compatible],
+                "native VIDEOCC provider declaration differs: " + node)
+    require(nodes[NATIVE_VIDEOCC_NODE].get("reg") == struct.pack(">4I", 0, 0xabf0000, 0, 0x10000) and
+            nodes[gcc].get("reg") == struct.pack(">4I", 0, 0x100000, 0, 0x1f0000),
+            "native VIDEOCC or GCC register declaration differs")
+    for node, property_name in (
+            (NATIVE_VIDEOCC_NODE, "#clock-cells"), (NATIVE_VIDEOCC_NODE, "#reset-cells"),
+            (NATIVE_VIDEOCC_NODE, "#power-domain-cells"), (gcc, "#clock-cells"),
+            (rpmhcc, "#clock-cells"), (rpmhpd, "#power-domain-cells")):
+        require(nodes[node].get(property_name) == struct.pack(">I", 1),
+                "native VIDEOCC provider cell count differs")
+    def phandle(node):
+        require(node in nodes and effective_status(nodes, node) == "enabled",
+                "native VIDEOCC parent or OPP is unavailable")
+        value = nodes[node].get("phandle", b"")
+        require(len(value) == 4 and value not in (b"\0"*4, b"\xff"*4) and
+                sum(props.get("phandle") == value for props in nodes.values()) == 1,
+                "native VIDEOCC parent phandle is invalid or ambiguous")
+        return value
+    # Fixed v6.12.114 binding IDs: GCC_VIDEO_AHB_CLK=196,
+    # RPMH_CXO_CLK=0, RPMH_CXO_CLK_A=1, RPMHPD_MMCX=6.
+    clock_cells = phandle(gcc) + struct.pack(">I", 196)
+    clock_cells += phandle(rpmhcc) + struct.pack(">I", 0)
+    clock_cells += phandle(rpmhcc) + struct.pack(">I", 1)
+    power_cells = phandle(rpmhpd) + struct.pack(">I", 6)
+    require(nodes[NATIVE_VIDEOCC_NODE].get("clock-names") == b"iface\0bi_tcxo\0bi_tcxo_ao\0" and
+            nodes[NATIVE_VIDEOCC_NODE].get("clocks") == clock_cells and
+            nodes[NATIVE_VIDEOCC_NODE].get("power-domains") == power_cells and
+            nodes[NATIVE_VIDEOCC_NODE].get("required-opps") == phandle(opp),
+            "native VIDEOCC clock/MMCX/OPP parent joins differ")
+    return {"node": NATIVE_VIDEOCC_NODE, "compatible": "qcom,sm8250-videocc",
+            "reg": [0, 0xabf0000, 0, 0x10000],
+            "clock_names": ["iface", "bi_tcxo", "bi_tcxo_ao"],
+            "clock_parents": [gcc, rpmhcc, rpmhcc], "clock_ids": [196, 0, 1],
+            "power_domain": {"node": rpmhpd, "id": 6}, "required_opp": opp,
+            "clock_cells": list(struct.unpack(">6I", clock_cells)),
+            "power_domain_cells": list(struct.unpack(">2I", power_cells)),
+            "required_opp_phandle": struct.unpack(">I", phandle(opp))[0],
+            "native_probe_completed": False, "native_binding_qualified": False,
+            "full_dt_qualified": False, "icc_sync_qualified": False}
+
+
+def native_videocc_capture(qemu_source):
+    return {name: native_qbw_snapshot(qemu_source / name, expected)
+            for name, expected in NATIVE_VIDEOCC_SOURCES.items()}
+
+
+def verify_native_videocc_capture(qemu_source, capture):
+    require(type(capture) is dict and set(capture) == set(NATIVE_VIDEOCC_SOURCES),
+            "native VIDEOCC source capture is incomplete")
+    for name, expected in NATIVE_VIDEOCC_SOURCES.items():
+        item = capture[name]
+        require(type(item) is dict and same_json(item.get("identity"), expected) and
+                same_json(native_qbw_snapshot(qemu_source / name, expected), item),
+                "native VIDEOCC source inode or content changed")
+
+
+def retain_native_videocc(record, qemu_source, capture):
+    result = {"verified": False, "source_count": len(capture) if type(capture) is dict else 0}
+    try:
+        verify_native_videocc_capture(qemu_source, capture)
+        result["verified"] = True
+    except (OSError, ValueError) as exc:
+        result["error"] = str(exc)[:240]
+    record["native_videocc_retention"] = result
     return result["verified"]
 
 
@@ -4015,6 +4201,9 @@ def build_cpufreq(args):
         sid=getattr(args, "native_qce_smmu_sid", None), native_mdss=mdss)
     native = native_config is not None
     mdss_config = native_mdss_configuration(mdss, CPUFREQ_PROFILE, native_qce_bwmon=native)
+    videocc_config = native_videocc_configuration(getattr(args, "native_videocc", False), CPUFREQ_PROFILE,
+                                                 native_mdss=mdss_config is not None)
+    videocc_options = {"native_videocc": True} if videocc_config is not None else {}
     qfprom_value = getattr(args, "native_qfprom_word_reference", None)
     qfprom_config = native_qfprom_word_configuration(qfprom_value, CPUFREQ_PROFILE,
                                                    native_mdss=mdss_config is not None)
@@ -4060,6 +4249,9 @@ def build_cpufreq(args):
         record["native_mdss_kernel"] = check_native_mdss_kernel(payload)
     if qfprom_config is not None:
         record["native_qfprom_word_reference"] = qfprom_config
+    if videocc_config is not None:
+        record["native_videocc_configuration"] = videocc_config
+        record["native_videocc_kernel"] = check_native_videocc_kernel(payload)
     if ufs_config is not None:
         record["ufs_reference_configuration"] = ufs_config
         record["ufs_kernel_config"] = check_ufs_kernel_config(payload["config"])
@@ -4166,6 +4358,8 @@ def build_cpufreq(args):
             record["native_qce_bwmon_dt"] = check_native_qbw_dtb(out / "consumer.dtb", native_config["qce_smmu_sid"])
         if mdss:
             record["native_mdss_dt"] = check_native_mdss_dtb(out / "consumer.dtb")
+        if videocc_config is not None:
+            record["native_videocc_dt"] = check_native_videocc_dtb(out / "consumer.dtb")
         record["inputs"] = {"round17_archive_skeleton": INITRD_SHA, "old_modules_reused": 0,
                             "new_signed_modules": len(cohort), "new_kernel": bundle["public_files"]["Image"],
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
@@ -4183,7 +4377,7 @@ def build_cpufreq(args):
             require(native_qbw_sources() == record["native_qce_bwmon_sources"],
                     "native sources changed during compilation")
             check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss,
-                                      **diagnostic_options, **extract_options, **qfprom_options)
+                                      **diagnostic_options, **extract_options, **qfprom_options, **videocc_options)
         if extract_config is not None:
             verify_l3_icc_memory_extract_capture(extract_capture)
         record["build_completed"] = True
@@ -4191,13 +4385,15 @@ def build_cpufreq(args):
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps({"build_completed": True, "profile": CPUFREQ_PROFILE,
                       "output": str(out), "guest_started": False,
-                      **({"native_qfprom_word_reference": qfprom_config} if qfprom_config is not None else {})}))
+                      **({"native_qfprom_word_reference": qfprom_config} if qfprom_config is not None else {}),
+                      **({"native_videocc_configuration": videocc_config} if videocc_config is not None else {})}))
 
 
 def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False,
                                    native_qce_bwmon=False, native_mdss=False, l3_icc_diagnostic_inputs=False,
                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False,
-                                   native_qfprom_word_reference=None):
+                                   native_qfprom_word_reference=None, native_videocc=False):
+    videocc_config = bind_native_videocc(native_videocc, CPUFREQ_PROFILE, build_record, native_mdss=native_mdss)
     qfprom_config = bind_native_qfprom_word(native_qfprom_word_reference, CPUFREQ_PROFILE, build_record,
                                           native_mdss=native_mdss)
     diagnostic_options = l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs)
@@ -4214,7 +4410,8 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
             **diagnostic_options,
             **({"l3_icc_memory_snapshot_extract": True} if l3_icc_memory_snapshot_extract else {}),
             **({"native_qfprom_word_reference": native_qfprom_word_reference}
-               if qfprom_config is not None else {}))
+               if qfprom_config is not None else {}),
+            **({"native_videocc": True} if videocc_config is not None else {}))
     options = {"usb_reference": True} if usb_reference else {}
     bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **options)
     cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
@@ -4238,6 +4435,9 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    native_videocc_configuration(getattr(args, "native_videocc", False),
+        CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
+        native_mdss=getattr(args, "native_mdss", False))
     l3_icc_memory_extract_configuration(
         getattr(args, "l3_icc_memory_snapshot_extract", False),
         CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
@@ -6718,7 +6918,7 @@ def verify_snapshots(snapshots):
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
             tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None,
             native_qce_bwmon=False, native_qce_smmu_sid=None, native_mdss=False,
-            native_qfprom_word_reference=None):
+            native_qfprom_word_reference=None, native_videocc=False):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
     native = native_qbw_configuration(native_qce_bwmon, profile, usb=usb_reference,
@@ -6727,6 +6927,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
     mdss = native_mdss_configuration(native_mdss, profile, native_qce_bwmon=native is not None)
     qfprom = native_qfprom_word_configuration(native_qfprom_word_reference, profile,
                                              native_mdss=mdss is not None)
+    videocc = native_videocc_configuration(native_videocc, profile, native_mdss=mdss is not None)
     usb_reference_configuration(usb_reference, profile, native_qce_bwmon=native is not None,
                                 native_mdss=native_mdss)
     usb_model_input_configuration(usb_model_input is not None, profile,
@@ -6768,6 +6969,9 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
     if mdss is not None:
         require(append.count("disp_cc_sm8250_driver_init,") == 1, "DISPCC blacklist item differs")
         append = append.replace("disp_cc_sm8250_driver_init,", "", 1)
+    if videocc is not None:
+        require(append.count("video_cc_sm8250_driver_init,") == 1, "VIDEOCC blacklist item differs")
+        append = append.replace("video_cc_sm8250_driver_init,", "", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
@@ -6780,6 +6984,9 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             "-monitor", "none", "-no-reboot"]
     if mdss is not None:
         for value in NATIVE_MDSS_GLOBALS:
+            argv += ["-global", value]
+    if videocc is not None:
+        for value in NATIVE_VIDEOCC_GLOBALS:
             argv += ["-global", value]
     if profile in PDC_PROFILES:
         trace_flags = ("unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
@@ -6854,6 +7061,8 @@ def run_guest(args):
     mdss_sources_verified = False
     qfprom_config = qfprom_capture = qfprom_source = None
     qfprom_retention_failed = False
+    videocc_config = videocc_capture = videocc_source = None
+    videocc_retention_failed = False
     extract_config = extract_capture = extract_observation = None
     extract_retention_failed = False
     try:
@@ -6893,6 +7102,12 @@ def run_guest(args):
         qfprom_options = {"native_qfprom_word_reference": qfprom_value} if qfprom_config is not None else {}
         if qfprom_config is not None:
             record["native_qfprom_word_reference"] = qfprom_config
+        videocc_config = bind_native_videocc(getattr(args, "native_videocc", False), profile, build_record,
+                                              native_mdss=mdss_config is not None)
+        videocc_options = {"native_videocc": True} if videocc_config is not None else {}
+        if videocc_config is not None:
+            require(artifact_contract is not None, "native VIDEOCC requires an explicit QEMU artifact contract")
+            record["native_videocc_configuration"] = videocc_config
         diagnostic_options = l3_icc_input_options(
             getattr(args, "l3_icc_diagnostic_inputs", False), getattr(args, "l3_icc_memory_snapshot_inputs", False))
         require(not diagnostic_options or (profile == CPUFREQ_PROFILE and mdss_config is not None),
@@ -6938,7 +7153,7 @@ def run_guest(args):
         if profile == CPUFREQ_PROFILE:
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
                 artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options,
-                **diagnostic_options, **extract_options, **qfprom_options)
+                **diagnostic_options, **extract_options, **qfprom_options, **videocc_options)
             record["icc_kernel_bundle"] = bundle
             if extract_config is not None:
                 extract_capture = l3_icc_memory_extract_capture(artifacts, build_record)
@@ -6957,6 +7172,8 @@ def run_guest(args):
                 for key in ("native_mdss_plan", "native_mdss_header", "native_mdss_kernel"):
                     record[key] = build_record[key]
                 record["native_mdss_input_capture"] = mdss_capture
+            if videocc_config is not None:
+                record["native_videocc_kernel"] = check_native_videocc_kernel(cpufreq_bundle_raw)
             if usb_config is not None:
                 usb_plan = bundle["usb_module_plan"]
                 record["usb_module_plan"] = usb_plan
@@ -7013,6 +7230,14 @@ def run_guest(args):
                 "hw/display/qcom-sm8250-dp-host.c", "hw/display/qcom-sm8250-dp-host-core.c",
                 "include/hw/display/qcom-sm8250-dp-host.h",
                 "include/hw/display/qcom-sm8250-dp-host-core.h")}
+        if videocc_config is not None:
+            record["native_videocc_dt"] = check_native_videocc_dtb(checked_paths["consumer.dtb"])
+            require(same_json(record["native_videocc_dt"], build_record["native_videocc_dt"]),
+                    "native VIDEOCC build/launch DT joins differ")
+            videocc_source = qemu_source
+            videocc_capture = native_videocc_capture(videocc_source)
+            record["native_videocc_sources"] = {
+                name: item["identity"] for name, item in videocc_capture.items()}
         if qfprom_config is not None:
             qfprom_source = qemu_source
             qfprom_capture = native_qfprom_word_capture(qfprom_source)
@@ -7047,7 +7272,7 @@ def run_guest(args):
                                  **usb_options,
                                  **({"native_qce_smmu_sid": native_config["qce_smmu_sid"]}
                                     if native_config is not None else {}),
-                                 **qfprom_options,
+                                 **qfprom_options, **videocc_options,
                                  **({"usb_model_input": usb_input["path"]} if usb_input is not None else {}))
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
@@ -7083,6 +7308,8 @@ def run_guest(args):
                     "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events")}
         if qfprom_config is not None:
             verify_native_qfprom_word_capture(qfprom_source, qfprom_capture)
+        if videocc_config is not None:
+            verify_native_videocc_capture(videocc_source, videocc_capture)
         if extract_config is not None:
             verify_l3_icc_memory_extract_capture(extract_capture, artifacts=artifacts)
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -7157,6 +7384,9 @@ def run_guest(args):
         if qfprom_config is not None:
             require(retain_native_qfprom_word(record, qfprom_source, qfprom_capture),
                     "native QFPROM word source retention failed")
+        if videocc_config is not None:
+            require(retain_native_videocc(record, videocc_source, videocc_capture),
+                    "native VIDEOCC source retention failed")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -7223,6 +7453,11 @@ def run_guest(args):
                 qfprom_retention_failed = record["guest_checks_completed"]
                 record["guest_checks_completed"] = False
                 record.setdefault("error", "native QFPROM word source retention failed")
+        if videocc_config is not None:
+            if not retain_native_videocc(record, videocc_source, videocc_capture):
+                videocc_retention_failed = record["guest_checks_completed"]
+                record["guest_checks_completed"] = False
+                record.setdefault("error", "native VIDEOCC source retention failed")
         if extract_config is not None:
             if not retain_l3_icc_memory_extract(record, extract_observation, out, artifacts,
                                                  cpufreq_bundle_raw, extract_capture):
@@ -7236,7 +7471,7 @@ def run_guest(args):
         if executable is not None:
             os.close(executable["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
-    if qfprom_retention_failed or extract_retention_failed:
+    if qfprom_retention_failed or extract_retention_failed or videocc_retention_failed:
         raise ValueError(record["error"])
     print(json.dumps(record, indent=2))
 
@@ -7268,6 +7503,8 @@ def main():
                    help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
     p.add_argument("--native-mdss", action="store_true",
                    help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
+    p.add_argument("--native-videocc", action="store_true",
+                   help="explicit built-in VIDEOCC controller inputs and model capability; no native probe completion claim")
     l3_inputs = p.add_mutually_exclusive_group()
     l3_inputs.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                    help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
@@ -7306,6 +7543,8 @@ def main():
                    help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
     p.add_argument("--native-mdss", action="store_true",
                    help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
+    p.add_argument("--native-videocc", action="store_true",
+                   help="explicit built-in VIDEOCC controller inputs and model capability; no native probe completion claim")
     l3_inputs = p.add_mutually_exclusive_group()
     l3_inputs.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                    help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
