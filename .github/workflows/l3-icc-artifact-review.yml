@@ -1,8 +1,8 @@
-name: Fixed L3 ICC diagnostic artifact input review
+name: Fixed L3 ICC memory artifact input review
 
 on:
   push:
-    branches: [codex/l3-icc-artifact-review-20261212-847964cc]
+    branches: [codex/l3-icc-memory-artifact-review-20261212-847964cc]
     paths:
       - '.github/workflows/l3-icc-artifact-review.yml'
       - 'scripts/research/artifacts/l3_icc_artifact_review.py'
@@ -12,7 +12,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: l3-icc-artifact-review-${{ github.ref }}
+  group: l3-icc-memory-artifact-review-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -27,7 +27,7 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - name: Check out the fixed input checker and isolated data runner
+      - name: Check out the isolated data reader
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -35,6 +35,14 @@ jobs:
           sparse-checkout: |
             .github/workflows/l3-icc-artifact-review.yml
             scripts/research/artifacts/l3_icc_artifact_review.py
+      - name: Check out the fixed qualified memory input checker
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: dd45c4b298212575b02ff32850c40eb6fdac307b
+          path: qualified-consumer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
             scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
             docs/research/2026-12-09/evidence/round17-modules.tsv
       - name: Bind the data review to this clean workflow checkout
@@ -42,25 +50,32 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C qualified-consumer rev-parse HEAD)" = dd45c4b298212575b02ff32850c40eb6fdac307b
+          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = efe73c8a6680d232769ec4aed3cb9b98b1806583
+          test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
       - name: Download the fixed public ZIP and verify its input-only contract
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 -B scripts/research/artifacts/l3_icc_artifact_review.py \
-            --work "$RUNNER_TEMP/l3-icc-input-private" \
-            --output "$RUNNER_TEMP/l3-icc-input-review"
+            --consumer-source "$GITHUB_WORKSPACE/qualified-consumer" \
+            --work "$RUNNER_TEMP/l3-icc-memory-input-private" \
+            --output "$RUNNER_TEMP/l3-icc-memory-input-review"
       - name: Verify the source checkout remains unchanged
         if: always()
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C qualified-consumer rev-parse HEAD)" = dd45c4b298212575b02ff32850c40eb6fdac307b
+          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = efe73c8a6680d232769ec4aed3cb9b98b1806583
+          test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
       - name: Retain only the finite input review
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tb371fc-l3-icc-input-review-${{ github.sha }}-${{ github.run_attempt }}
+          name: tb371fc-l3-icc-memory-input-review-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: warn
-          path: ${{ runner.temp }}/l3-icc-input-review/review.json
+          path: ${{ runner.temp }}/l3-icc-memory-input-review/review.json

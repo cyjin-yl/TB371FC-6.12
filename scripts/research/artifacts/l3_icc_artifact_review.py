@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the fixed diagnostic MSM28 artifact with the explicit L3 input consumer.
+"""Check the fixed memory-snapshot MSM28 artifact with the explicit L3 input consumer.
 
 The externally fixed ZIP is the trust anchor. Its manifest digest is derived
 after archive verification, not claimed as a second independent source. No
@@ -7,8 +7,10 @@ kernel, module, guest or hardware is executed. Only finite JSON is published.
 The fixed successful producer and all 28 declared module dependencies are checked;
 the MSM-root load plan is derived from this manifest, never a historical list.
 The separate installed-MSM diagnostics archive is not read by this data check.
-The diagnostic profile and source inventory are fixed to the successful producer;
+The memory profile and source inventory are fixed to the successful producer;
 its manifest preflight identity remains a declaration, not a replayed receipt.
+The separately pinned consumer checks the effective public config and Image
+IKCONFIG. No debugfs endpoint, extractor, snapshot, or live CPU window is read.
 """
 import argparse
 from datetime import datetime, timezone
@@ -28,41 +30,43 @@ import zipfile
 
 REPOSITORY = "cyjin-yl/TB371FC-6.12"
 REPOSITORY_ID = 1467954892
-SOURCE_RUN = 48932025463
-SOURCE_JOB = 150496361126
-SOURCE_HEAD = "69fa0bae3fe1440a32c9e9bf9f7811e836de5517"
-SOURCE_BASE = "eb23375ba8ec70c25f2c88070dbb4bc3ffa6511d"
-SOURCE_BRANCH = "codex/l3-icc-floor-diagnostic-20261212-847964cc"
-PRODUCER_COMMIT = "ae832973454a7b7e71fcf7a9eaf46ed44c5ee6c3"
-PRODUCER_TREE = "a782719f49266592a62506183420a9afcc396392"
+SOURCE_RUN = 48975126517
+SOURCE_JOB = 150634726560
+SOURCE_HEAD = "337fd256fa9120add2280273f820f6979455769b"
+SOURCE_BASE = "69fa0bae3fe1440a32c9e9bf9f7811e836de5517"
+SOURCE_BRANCH = "codex/l3-icc-memory-snapshot-20261212-847964cc"
+PRODUCER_COMMIT = "08eba2752e1796175a43505d6cd0fbb523856f11"
+PRODUCER_TREE = "8fda694fd246eca3d4bc139f513f2b2b67dce16c"
 PRODUCER_HELPER_PATH = "scripts/research/build/icc_kernel_bundle.py"
-PRODUCER_HELPER_PIN = {"bytes": 111785,
-    "sha256": "8828e04240bd7707371445579f48b3dfffb2cb11af315e4cc1ad66ba8f1b4411"}
-CONSUMER_COMMIT = "ff9c3eb91e1267a849915567a19f7489e3771145"
-READER_BRANCH = "refs/heads/codex/l3-icc-artifact-review-20261212-847964cc"
-ARTIFACT_ID = 16601260101
-ARTIFACT_NAME = "tb371fc-icc-kernel-48932025463-1"
-ZIP_PIN = {"bytes": 15847259,
-           "sha256": "74ac6e39273e88afa1867ec97de845374965e358b05766e3ac8a1be1f44a8589"}
+PRODUCER_HELPER_PIN = {"bytes": 118640,
+    "sha256": "65daa9da6b14b3d360a5e99a7b1df3d3eeb280dcf92d20f7c7c8d176ceb48179"}
+CONSUMER_COMMIT = "dd45c4b298212575b02ff32850c40eb6fdac307b"
+READER_BRANCH = "refs/heads/codex/l3-icc-memory-artifact-review-20261212-847964cc"
+ARTIFACT_ID = 16618297557
+ARTIFACT_NAME = "tb371fc-icc-kernel-48975126517-1"
+ZIP_PIN = {"bytes": 15847951,
+           "sha256": "50dd480b73ecf4d161e740dd9fe901e5f9d7d9fc09d1e8cb6f16d8087e02f349"}
 IMAGE_PIN = {"bytes": 38373384,
-             "sha256": "10df0a6c52efc5b76173657cd9b3942adf37ee43d555c06e6b596bb1fb028065"}
+             "sha256": "163809e452286e04d4a920894f652aa95860536fc99df7471ef652ab36623257"}
+CONFIG_PIN = {"bytes": 297210,
+              "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"}
 QCRYPTO_PIN = {"bytes": 24729,
-               "sha256": "865e964dace9a3dcc32ce7bc205d77a7c584fedc9820c594220d86d172110ddc"}
+               "sha256": "ed0e181ca63f42bdb4455a32f87fadbbbab666a36fc20532ab8ccb441e4ab4df"}
 BWMON_PIN = {"bytes": 21217,
-             "sha256": "7f8bef272ca1ecfcd04108f35b42305fc7ef1e8fa67ee93c6f73a6a7d00cf5be"}
+             "sha256": "4e53e3359c11b5d7a0376edefe2a25a5fafdb2ac644dddcf99ab874c80075930"}
 MSM_PIN = {"bytes": 1560953,
-           "sha256": "7f2595b7fe62eee13c835423cca6e94299fb057c03c6eef340ae17c9547f267d"}
+           "sha256": "2ed4d4367a82a1e6dc6f11728bb12c37cf8075dea42f11f76478fabcd31fae48"}
 RELEASE = "6.12.114-tb371fc-icc1"
 PROFILE = "usb-qce-hash-bwmon-msm28-v1"
-DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
-TARGET_INVENTORY_SHA256 = "734026d800d1a09edb81ad26eeb81dd5f678f9f60863c23d1b1b438fdb751136"
+DIAGNOSTIC_PROFILE = "icc-l3-floor-memory-snapshot-v1"
+TARGET_INVENTORY_SHA256 = "7bb1f74db5b6487f8001aa76a63066439ea6eb7dbaa1cabd6e33aa03f76263ec"
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
 TSV_PATH = "docs/research/2026-12-09/evidence/round17-modules.tsv"
 SOURCE_FILES = {
-    CONSUMER_PATH: {"bytes": 419857,
-        "sha256": "c18f80f0751def30825098bed3e2ad706df85c2f11891b97adf654ecf27ef883"},
+    CONSUMER_PATH: {"bytes": 443434,
+        "sha256": "38f5c93cb33fe8a2c5ec250ab914e4cf94745df1ac84cea0bfdb1546f1c810f8"},
     TSV_PATH: {"bytes": 1417,
         "sha256": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"},
 }
@@ -148,7 +152,7 @@ def http_get_once(url, maximum, deadline, token=None):
             len(url) <= 16384 and all(ord(char) >= 32 for char in url),
             "https-download-url")
     # The fixed /zip URL is an API redirect endpoint, not the binary body.
-    headers = {"User-Agent": "tb371fc-l3-icc-input-review",
+    headers = {"User-Agent": "tb371fc-l3-icc-memory-input-review",
                "Accept": "application/vnd.github+json" if url in AUTHENTICATED_URLS
                          else "application/octet-stream",
                "Accept-Encoding": "identity"}
@@ -282,8 +286,8 @@ def validate_metadata(data):
 
 
 
-def load_consumer():
-    path = REPO / CONSUMER_PATH
+def load_consumer(source_root):
+    path = source_root / CONSUMER_PATH
     spec = importlib.util.spec_from_file_location("tb371fc_pinned_l3_icc_consumer", path)
     require(spec is not None and spec.loader is not None, "consumer-module-loader")
     consumer = importlib.util.module_from_spec(spec)
@@ -331,25 +335,31 @@ def unpack_bundle(raw, directory, consumer, deadline):
                 require(len(data) == item.file_size and stream.read(1) == b"", "zip-member-length")
             write_new(directory / name, data, 0o644)
             identities[name] = identity(data)
-    require(identities["Image"] == IMAGE_PIN and identities["modules/qcrypto.ko"] == QCRYPTO_PIN and
+    require(identities["Image"] == IMAGE_PIN and identities["config"] == CONFIG_PIN and
+            identities["modules/qcrypto.ko"] == QCRYPTO_PIN and
             identities["modules/icc-bwmon.ko"] == BWMON_PIN and
             identities["modules/msm.ko"] == MSM_PIN,
-            "independent-image-qcrypto-bwmon-msm-identities")
+            "independent-image-config-qcrypto-bwmon-msm-identities")
     return identities, {"regular_files": len(regular), "entries": len(items),
                         "expanded_bytes": expanded, "materialized_mode": "0644"}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--consumer-source", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     report = {
-        "schema": "tb371fc-l3-icc-artifact-input-review-v1",
+        "schema": "tb371fc-l3-icc-memory-artifact-input-review-v1",
         "diagnostic_profile": DIAGNOSTIC_PROFILE,
         "kernel_floor_observer_executed": False,
         "consumer_preflight_receipt_read": False,
         "consumer_source_operations_replayed": False,
+        "consumer_debugfs_source_bytes_read": False, "consumer_private_baseline_read": False,
+        "runtime_cmdline_checked": False, "debugfs_mount_checked": False,
+        "snapshot_capture_observed": False, "consumer_extraction_qualified": False,
+        "live_seq0_window_associated": False, "synchronous_console_cause_proven": False,
         "data_check_completed": False, "input_bytes_verified": False,
         "producer_overall_success": None, "installed_msm_diagnostic_read": False,
         "modules_loaded": False, "declared_dependency_graph_checked": False,
@@ -386,8 +396,12 @@ def main():
         require(token and "\n" not in token and "\r" not in token, "readonly-token-required")
         deadline = time.monotonic() + 480
         phase = "source"
+        source_root = args.consumer_source
+        require(source_root.is_absolute() and source_root.is_dir() and
+                not source_root.is_symlink() and source_root != REPO,
+                "separate-fixed-consumer-checkout")
         for path, wanted in SOURCE_FILES.items():
-            before = snapshot(REPO / path, wanted["bytes"])
+            before = snapshot(source_root / path, wanted["bytes"])
             require(identity(before[0]) == wanted, "fixed-consumer-source")
             snapshots[path] = before
         own = snapshot(Path(__file__), MIB)
@@ -406,7 +420,7 @@ def main():
                               "authenticated_host": "api.github.com",
                               "token_forwarded_to_redirect": False}
         phase = "unpack"
-        consumer = load_consumer()
+        consumer = load_consumer(source_root)
         directory = args.work / "bundle"
         materialized, zip_summary = unpack_bundle(raw_zip, directory, consumer, deadline)
         manifest_raw, _ = snapshot(directory / "bundle.json", MIB)
@@ -430,7 +444,7 @@ def main():
             "external_trust_anchor": ZIP_PIN, "second_independent_manifest_source": False}
         phase = "consumer"
         summary, bundle_raw = consumer.read_cpufreq_bundle(
-            directory, manifest_id["sha256"], msm_inputs=True, l3_icc_diagnostic_inputs=True)
+            directory, manifest_id["sha256"], msm_inputs=True, l3_icc_memory_snapshot_inputs=True)
         consumer.verify_cpufreq_bundle_retained(directory, bundle_raw)
         require(summary["producer_commit"] == PRODUCER_COMMIT and
                 summary["producer_tree"] == PRODUCER_TREE and
@@ -441,16 +455,23 @@ def main():
                 summary["consumer_cryptographic_reverification"] is False and
                 summary["consumer_dependency_graph_reverification"] is False and
                 summary["physical_or_guest_qualification"] is False, "consumer-scope")
-        diagnostic = summary.get("l3_icc_diagnostic_inputs")
+        require("l3_icc_diagnostic_inputs" not in summary, "old-printk-input-selector-refused")
+        diagnostic = summary.get("l3_icc_memory_snapshot_inputs")
         require(type(diagnostic) is dict and
-                diagnostic.get("schema") == "tb371fc-l3-icc-diagnostic-inputs-v1" and
+                diagnostic.get("schema") == "tb371fc-l3-icc-memory-snapshot-inputs-v1" and
                 diagnostic.get("diagnostic_profile") == DIAGNOSTIC_PROFILE and
                 diagnostic.get("producer_source_only_inventory_sha256") == TARGET_INVENTORY_SHA256 and
+                diagnostic.get("consumer_effective_config_reverified") is True and
+                diagnostic.get("consumer_image_ikconfig_reverified") is True and
                 all(diagnostic.get(key) is False for key in (
-                    "consumer_producer_source_bytes_read", "consumer_preflight_receipt_read",
+                    "consumer_producer_source_bytes_read", "consumer_debugfs_source_bytes_read",
+                    "consumer_private_baseline_read", "consumer_preflight_receipt_read",
                     "consumer_operation_receipts_reverified", "consumer_kernel_source_reverified",
-                    "native_l3_diagnostic_observed", "physical_or_guest_qualification")),
-                "diagnostic-input-declaration-scope")
+                    "runtime_cmdline_checked", "debugfs_mount_checked", "snapshot_capture_observed",
+                    "consumer_extraction_qualified", "native_l3_diagnostic_observed",
+                    "live_seq0_window_associated", "synchronous_console_cause_proven",
+                    "physical_or_guest_qualification")),
+                "memory-input-effective-config-and-declaration-scope")
         # The fixed consumer validates every declared edge in all 28 rows before
         # selecting the MSM root. Do not replace this with a historical load list.
         plan = summary["msm_module_plan"]
@@ -463,7 +484,7 @@ def main():
         declared = {row["filename"]: row["depends"] for row in manifest["modules"]}
         phase = "retention"
         for path, before in snapshots.items():
-            require(snapshot(REPO / path, SOURCE_FILES[path]["bytes"]) == before,
+            require(snapshot(source_root / path, SOURCE_FILES[path]["bytes"]) == before,
                     "retained-consumer-source")
         require(snapshot(Path(__file__), MIB) == own, "retained-reader-source")
         for name, raw in raw_metadata.items():
@@ -475,8 +496,8 @@ def main():
         deadline_check(deadline)
         report.update(
             input_bytes_verified=True, retained_input_bytes_verified=True,
-            consumer_bundle=summary, diagnostic_input_declaration=diagnostic,
-            independent_Image=IMAGE_PIN,
+            consumer_bundle=summary, memory_snapshot_input_declaration=diagnostic,
+            independent_Image=IMAGE_PIN, independent_config=CONFIG_PIN,
             independent_qcrypto=QCRYPTO_PIN, independent_bwmon=BWMON_PIN,
             independent_msm=MSM_PIN, declared_module_dependencies=declared,
             declared_dependency_graph_checked=True,
