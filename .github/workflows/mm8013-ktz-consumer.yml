@@ -11,6 +11,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
@@ -29,6 +30,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
@@ -69,6 +71,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_floor_analysis.py -v
