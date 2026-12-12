@@ -77,8 +77,9 @@ configuration values:
 | `CONFIG_DEBUG_FS_DISALLOW_MOUNT` | Explicit `# ... is not set`, value `n` |
 | `CONFIG_DEBUG_FS_ALLOW_NONE` | Explicit `# ... is not set`, value `n` |
 
-Missing values are unknown and fail admission. A changed config is rejected
-even if its public file and Image identities are updated consistently.
+Missing, duplicate or incorrect capability values fail admission even when
+the public file and Image identities are updated consistently. Unrelated
+comments may change if all declarations, embedded bytes and the pin agree.
 The effective receipt's config byte count and SHA256 must also agree with
 those actual bytes. None of the four symbols may occur in the producer's
 requested `config_delta`; this consumer does not alter the configuration.

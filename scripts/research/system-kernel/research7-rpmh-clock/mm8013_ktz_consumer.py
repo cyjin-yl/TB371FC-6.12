@@ -435,6 +435,18 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def same_json(actual, expected):
+    return json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
+
+
+def unique_json_fields(pairs):
+    fields = {}
+    for name, value in pairs:
+        require(name not in fields, "duplicate JSON field: " + name)
+        fields[name] = value
+    return fields
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -1177,7 +1189,7 @@ def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False):
         "snapshot_capture_observed": False, "consumer_extraction_qualified": False,
         "synchronous_console_cause_proven": False, "physical_or_guest_qualification": False,
     }
-    require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+    require(same_json(claim, wanted),
             "L3 ICC memory effective-input declaration differs")
     if raw is not None:
         require(type(raw) is dict and type(raw.get("config")) is bytes and
@@ -1345,8 +1357,8 @@ def cpufreq_config(raw):
     require(type(raw) is bytes and 0 < len(raw) < 1024 * 1024, "bounded kernel config required")
     values = {}
     for line in raw.decode("ascii").splitlines():
-        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
-        disabled = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        match = re.fullmatch(r"(CONFIG_[A-Za-z0-9_]+)=(.*)", line)
+        disabled = re.fullmatch(r"# (CONFIG_[A-Za-z0-9_]+) is not set", line)
         if match or disabled:
             key, value = match.groups() if match else (disabled.group(1), "n")
             require(key not in values, "duplicate kernel configuration symbol")
@@ -1379,7 +1391,7 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
             "icc1 bundle root must be a direct directory")
     manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
-    record = json.loads(manifest)
+    record = json.loads(manifest, object_pairs_hook=unique_json_fields)
     files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs,
                                   bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs,
                                   l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
@@ -1497,8 +1509,8 @@ def hash_bundle_config_values(config):
             "hash22 requires a complete bounded config")
     values, disabled = {}, set()
     for line in config.decode("ascii").splitlines():
-        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
-        unset = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        match = re.fullmatch(r"(CONFIG_[A-Za-z0-9_]+)=(.*)", line)
+        unset = re.fullmatch(r"# (CONFIG_[A-Za-z0-9_]+) is not set", line)
         if match or unset:
             key, value = match.groups() if match else (unset.group(1), "n")
             require(key not in values, "duplicate hash22 kernel configuration symbol")
@@ -2954,8 +2966,8 @@ def native_qbw_capture(artifacts, build_record):
                      artifacts / "native-qce-bwmon-plan.h": build_record["native_qce_bwmon_header"],
                      artifacts / "usb-module-plan.h": build_record["usb_module_header"],
                      artifacts / "build.json": identity(artifacts / "build.json")})
-    require(json.loads(read_verified_bytes(artifacts / "build.json")) == build_record,
-            "native retained build record differs")
+    retained = json.loads(read_verified_bytes(artifacts / "build.json"), object_pairs_hook=unique_json_fields)
+    require(same_json(retained, build_record), "native retained build record differs")
     return {str(path): native_qbw_snapshot(path, ident) for path, ident in expected.items()}
 
 
@@ -2993,26 +3005,26 @@ def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_m
     bundle.update(usb_module_plan=usb_plan, native_qce_bwmon_plan=plan)
     if native_mdss:
         bundle["native_mdss_plan"] = native_mdss_plan(record, usb_plan, plan, **diagnostic_options)
-        require(build_record.get("native_mdss_plan") == bundle["native_mdss_plan"] and
-                build_record.get("native_mdss_kernel") == check_native_mdss_kernel(raw),
+        require(same_json(build_record.get("native_mdss_plan"), bundle["native_mdss_plan"]) and
+                same_json(build_record.get("native_mdss_kernel"), check_native_mdss_kernel(raw)),
                 "native MDSS compiled plan/kernel differs")
     probe = read_verified_bytes(artifacts / NATIVE_QBW_PROBE)
-    require(native_qbw_elf(probe) == build_record.get("native_qce_bwmon_probe") and
-            build_record.get("native_qce_bwmon_plan") == plan and
-            build_record.get("icc_kernel_bundle") == bundle and
-            build_record.get("usb_module_plan") == usb_plan, "native build/bundle/plan/probe differs")
+    require(same_json(build_record.get("native_qce_bwmon_probe"), native_qbw_elf(probe)) and
+            same_json(build_record.get("native_qce_bwmon_plan"), plan) and
+            same_json(build_record.get("icc_kernel_bundle"), bundle) and
+            same_json(build_record.get("usb_module_plan"), usb_plan), "native build/bundle/plan/probe differs")
     for name, expected, key in (
         ("usb-module-plan.h", usb_module_header(usb_plan, expected_sha, native_qce_bwmon=True, native_mdss=native_mdss), "usb_module_header"),
         ("native-qce-bwmon-plan.h", native_qbw_header(plan, usb_plan, expected_sha, native_qbw_elf(probe), native_mdss=native_mdss),
          "native_qce_bwmon_header")):
         require(read_verified_bytes(artifacts / name) == expected and
-                build_record.get(key) == {"bytes": len(expected), "sha256": sha(expected)},
+                same_json(build_record.get(key), {"bytes": len(expected), "sha256": sha(expected)}),
                 "native compiled header changed")
     if native_mdss:
         expected = native_mdss_header(bundle["native_mdss_plan"], bundle["msm_module_plan"], usb_plan, plan,
                                       expected_sha, native_qbw_elf(probe))
         require(read_verified_bytes(artifacts / "native-mdss-plan.h") == expected and
-                build_record.get("native_mdss_header") == {"bytes": len(expected), "sha256": sha(expected)},
+                same_json(build_record.get("native_mdss_header"), {"bytes": len(expected), "sha256": sha(expected)}),
                 "native MDSS compiled header changed")
     require(read_verified_bytes(artifacts / "Image") == raw["Image"], "native Image differs")
     entries = parse_newc(cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
@@ -4014,11 +4026,11 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
     if usb_reference:
         header = usb_module_header(bundle["usb_module_plan"], expected_sha)
-        require(build_record.get("usb_module_plan") == bundle["usb_module_plan"] and
-                build_record.get("usb_module_header") == {"bytes": len(header), "sha256": sha(header)} and
+        require(same_json(build_record.get("usb_module_plan"), bundle["usb_module_plan"]) and
+                same_json(build_record.get("usb_module_header"), {"bytes": len(header), "sha256": sha(header)}) and
                 read_verified_bytes(artifacts / "usb-module-plan.h") == header,
                 "USB compiled load-plan input changed")
-    require(build_record.get("icc_kernel_bundle") == bundle, "icc1 build/retained bundle differs")
+    require(same_json(build_record.get("icc_kernel_bundle"), bundle), "icc1 build/retained bundle differs")
     require(read_verified_bytes(artifacts / "Image") == raw["Image"], "icc1 Image differs from the bundle")
     archive = cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
                             CPUFREQ_BUNDLE_MAX_BYTES, "icc1 initramfs")
@@ -6649,7 +6661,7 @@ def run_guest(args):
                 "--qemu-contract and --qemu-contract-sha256 are required together")
         artifact_contract = (read_qemu_contract(contract_path, contract_sha)
                              if contract_path is not None else None)
-        build_record = json.loads((artifacts / "build.json").read_text())
+        build_record = json.loads((artifacts / "build.json").read_text(), object_pairs_hook=unique_json_fields)
         require(build_record.get("build_completed") is True, "successful separate build record required")
         profile = build_record["profile"]
         require(profile in PROFILE_MODELS, "build profile identity differs")

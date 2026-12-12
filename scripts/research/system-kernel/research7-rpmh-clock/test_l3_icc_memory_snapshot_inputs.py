@@ -268,6 +268,39 @@ class MemorySnapshotInputTests(unittest.TestCase):
             with self.subTest(delta=key), self.assertRaises(ValueError):
                 consumer.cpufreq_bundle_record(record, msm_inputs=True, l3_icc_memory_snapshot_inputs=True)
 
+    def test_repeated_manifest_field_cannot_hide_an_earlier_value(self):
+        self.enable()
+        path = self.bundle / "bundle.json"
+        field = b'"requested_config_change": false'
+        manifest = path.read_bytes()
+        self.assertEqual(manifest.count(field), 1)
+        changed = manifest.replace(field, b'"requested_config_change": true, ' + field)
+        path.write_bytes(changed)
+        self.pin = consumer.sha(changed)
+        with self.assertRaisesRegex(ValueError, "duplicate JSON field: requested_config_change"):
+            self.read()
+
+    def test_rebound_config_allows_comments_but_counts_empty_assignments(self):
+        original = (self.bundle / "config").read_bytes()
+        line = b"CONFIG_DEBUG_FS=y\n"
+        self.assertEqual(original.count(line), 1)
+        commented = original + b"# unrelated comment\n"
+        msm.replace_config(self.bundle, self.record, commented)
+        self.enable()
+        self.assertEqual(self.read()[1]["config"], commented)
+        for name in (b"CONFIG_DEBUG_FS", b"CONFIG_mixedCase"):
+            if name == b"CONFIG_DEBUG_FS":
+                changed = original.replace(line, line + name + b"=\n")
+            else:
+                changed = original + b"# " + name + b" is not set\n" + name + b"=\n"
+            msm.replace_config(self.bundle, self.record, changed)
+            self.enable()
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError, "duplicate kernel configuration symbol"):
+                    self.read()
+                with self.assertRaisesRegex(ValueError, "duplicate hash22 kernel configuration symbol"):
+                    consumer.hash_bundle_config_values(changed)
+
     def test_actual_config_presence_values_duplicates_and_ikconfig_are_checked(self):
         self.enable()
         original = (self.bundle / "config").read_bytes()
@@ -375,12 +408,18 @@ class MemorySnapshotInputTests(unittest.TestCase):
         self.assertTrue(result["retained_input_bytes_verified"])
         self.assertFalse(result["guest_started"])
         self.assertEqual(result["bundle"][KEY]["diagnostic_profile"], PROFILE)
-        for action in ("build", "run", "check-msm-bundle"):
-            args = ["consumer", action, "--l3-icc-diagnostic-inputs", "--l3-icc-memory-snapshot-inputs"]
-            with self.subTest(action=action), mock.patch("sys.argv", args), \
-                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
-                consumer.main()
-            self.assertEqual(raised.exception.code, 2)
+        for action, required in (
+                ("build", ["--linux-source", "linux", "--dtc", "dtc", "--output", "out"]),
+                ("run", ["--qemu", "qemu", "--qemu-source", "src", "--artifacts", "build", "--output", "out"]),
+                ("check-msm-bundle", argv[2:-1])):
+            args = ["consumer", action, *required, "--l3-icc-diagnostic-inputs", "--l3-icc-memory-snapshot-inputs"]
+            stderr = io.StringIO()
+            with self.subTest(action=action), mock.patch("sys.argv", args), contextlib.redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as raised:
+                    consumer.main()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("argument --l3-icc-memory-snapshot-inputs: not allowed with argument "
+                              "--l3-icc-diagnostic-inputs", stderr.getvalue())
         for action in ("check-qce-hash-bundle", "check-bwmon-bundle"):
             args = argv[:]; args[1] = action
             with self.subTest(action=action), mock.patch("sys.argv", args), \
@@ -441,6 +480,28 @@ class MemorySnapshotInputTests(unittest.TestCase):
         header = self.root / "native-mdss-plan.h"; header.write_bytes(header.read_bytes() + b"changed\n")
         with self.assertRaises(ValueError):
             consumer.check_cpufreq_runtime_payloads(self.root, build, self.pin, **options)
+
+    def test_retained_build_rejects_equal_values_of_different_json_types(self):
+        self.enable()
+        build, _ = self.owned_build(self.root)
+        path = self.root / "build.json"
+        for keys, value in ((("consumer_effective_config_reverified",), 1),
+                            (("producer_memory_snapshot", "limits", "records"), 257.0)):
+            changed = copy.deepcopy(build)
+            target = changed["icc_kernel_bundle"][KEY]
+            for name in keys[:-1]:
+                target = target[name]
+            self.assertEqual(target[keys[-1]], value)
+            self.assertIsNot(type(target[keys[-1]]), type(value))
+            target[keys[-1]] = value
+            path.write_text(json.dumps(changed, sort_keys=True) + "\n")
+            with self.subTest(keys=keys):
+                with self.assertRaisesRegex(ValueError, "native build/bundle/plan/probe differs"):
+                    consumer.check_cpufreq_runtime_payloads(
+                        self.root, json.loads(path.read_text()), self.pin, usb_reference=True,
+                        native_qce_bwmon=True, native_mdss=True, **{KEY: True})
+                with self.assertRaisesRegex(ValueError, "native retained build record differs"):
+                    consumer.native_qbw_capture(self.root, build)
 
     def test_run_missing_or_wrong_selection_rejects_before_executable_snapshot(self):
         self.enable()
