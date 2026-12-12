@@ -1,0 +1,83 @@
+name: Fixed Venus-core public artifact input review
+
+on:
+  push:
+    branches: [codex/venus-core-artifact-review-20261212-847964cc]
+    paths:
+      - '.github/workflows/venus-core-artifact-review.yml'
+      - 'scripts/research/artifacts/venus_core_artifact_review.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: venus-core-artifact-review-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  public-input-review:
+    if: github.repository == 'cyjin-yl/TB371FC-6.12' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the isolated data reader
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/venus-core-artifact-review.yml
+            scripts/research/artifacts/venus_core_artifact_review.py
+      - name: Check out the fixed qualified Venus input checker
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: b102e56fc46d967dd7c25b82e9d91f877d002723
+          path: qualified-consumer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py
+            scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py
+            scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md
+            docs/research/2026-12-09/evidence/round17-modules.tsv
+      - name: Bind the data review to this clean workflow checkout
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C qualified-consumer rev-parse HEAD)" = b102e56fc46d967dd7c25b82e9d91f877d002723
+          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = ec439fcdfd969c1f5f2572d4a1ab8c9f37428f18
+          test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
+      - name: Download the fixed public ZIP and verify its input-only contract
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/artifacts/venus_core_artifact_review.py \
+            --consumer-source "$GITHUB_WORKSPACE/qualified-consumer" \
+            --work "$RUNNER_TEMP/venus-core-input-private" \
+            --output "$RUNNER_TEMP/venus-core-input-review"
+      - name: Verify the source checkout remains unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git -C qualified-consumer rev-parse HEAD)" = b102e56fc46d967dd7c25b82e9d91f877d002723
+          test "$(git -C qualified-consumer rev-parse HEAD^{tree})" = ec439fcdfd969c1f5f2572d4a1ab8c9f37428f18
+          test -z "$(git -C qualified-consumer status --porcelain --untracked-files=no)"
+      - name: Retain only the finite input review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-venus-core-input-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/venus-core-input-review/review.json
