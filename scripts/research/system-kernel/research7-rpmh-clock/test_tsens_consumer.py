@@ -348,7 +348,7 @@ class TsensConsumerContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "marker/profile"):
             consumer.validate_profile_run(serial, consumer.ADC5_28_PROFILE)
 
-    def test_command_scopes_tsens_record_transport_and_four_explicit_globals(self):
+    def test_command_scopes_tsens_blacklist_and_four_explicit_globals(self):
         common = {"pdc_trace": Path("trace")}
         old = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.ADC5_28_PROFILE, **common)
         new = consumer.command(Path("qemu"), Path("inputs"), profile=consumer.TSENS_PROFILE,
@@ -356,7 +356,6 @@ class TsensConsumerContractTests(unittest.TestCase):
         expected = list(old)
         at = expected.index("-append") + 1
         expected[at] = expected[at].replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
-        expected[at] = expected[at].replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
         expected += ["-global", "qcom-tsens24xx.enabled-reference=on", "-global", "qcom-tsens24xx.reference-version=537067520",
                      "-global", "qcom-tsens24xx.reference-temperature-millicelsius=25000",
                      "-global", "qcom-tsens24xx.reference-boot-enable-mask=65535"]
@@ -366,8 +365,14 @@ class TsensConsumerContractTests(unittest.TestCase):
                         consumer.ADC5_28_PROFILE):
             legacy = consumer.command(Path("qemu"), Path("inputs"), profile=profile,
                                       pdc_trace=Path("trace") if profile in consumer.PDC_PROFILES else None)
-            self.assertIn(" keep_bootcon ", legacy[legacy.index("-append") + 1])
-            self.assertNotIn("printk.devkmsg", legacy[legacy.index("-append") + 1])
+            append = legacy[legacy.index("-append") + 1]
+            if profile in consumer.ADC5_MULTI_PROFILES:
+                self.assertNotIn("keep_bootcon", append)
+                self.assertEqual(append.count("printk.devkmsg=on"), 1)
+            else:
+                self.assertIn(" keep_bootcon ", append)
+                self.assertNotIn("printk.devkmsg", append)
+            self.assertIn("tsens_driver_init", append)
             with self.subTest(profile=profile), self.assertRaises(ValueError):
                 consumer.command(Path("qemu"), Path("inputs"), profile=profile, tsens_configuration=CONFIG,
                                  pdc_trace=Path("trace") if profile in consumer.PDC_PROFILES else None)

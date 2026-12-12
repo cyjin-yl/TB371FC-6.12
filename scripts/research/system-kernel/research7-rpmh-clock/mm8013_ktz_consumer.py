@@ -249,6 +249,9 @@ BOOT_BANNER = "Booting Linux on physical CPU"
 QEMU_SHA = "86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc"
 QEMU_SOURCE_COMMIT = "242faf8b00acb1c0b5e07626ce9a6f1bada28e84"
 MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+USB_MODEL_INPUT_NAME = "usb-ps5169-handoff.bin"
+USB_MODEL_INPUT_SHA = "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c"
+USB_MODEL_INPUT_GUARD_SHA = "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d"
 QEMU_BOARD_SHA = "ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c"
 QEMU_CONTRACT_SCHEMA = "tb371fc-qemu-artifact-contract-v1"
 METADATA_STEPS = {"mm-unknown-register", "ktz-request", "complete"}
@@ -291,7 +294,7 @@ def load_guard(name, raw, path):
 
 
 def validate_qemu_contract(contract):
-    """An explicit new artifact identity does not select a different guard."""
+    """An explicit contract selects only one of two reviewed, fixed guards."""
     fields = {"schema", "repository", "source_commit", "source_tree", "qemu_sha256",
               "qemu_bytes", "board_sha256", "model_only_sha256"}
     require(isinstance(contract, dict) and set(contract) == fields,
@@ -306,8 +309,8 @@ def validate_qemu_contract(contract):
                 "QEMU artifact contract digest is malformed: " + name)
     require(type(contract["qemu_bytes"]) is int and contract["qemu_bytes"] > 0,
             "QEMU artifact contract size must be a positive integer")
-    require(contract["model_only_sha256"] == MODEL_ONLY_SHA,
-            "QEMU artifact contract cannot replace the canonical guard")
+    require(contract["model_only_sha256"] in (MODEL_ONLY_SHA, USB_MODEL_INPUT_GUARD_SHA),
+            "QEMU artifact contract cannot select an unreviewed guard")
     return contract
 
 
@@ -1276,6 +1279,133 @@ def bind_usb_reference_configuration(enabled, profile, build_record):
     return expected
 
 
+def usb_model_input_configuration(enabled, profile, *, usb_reference, ufs_reference):
+    """Explicit public synthetic register/power input, not a physical capture."""
+    require(all(type(value) is bool for value in (enabled, usb_reference, ufs_reference)),
+            "USB model-input flags must be explicit booleans")
+    if not enabled:
+        return None
+    require(profile == CPUFREQ_PROFILE and usb_reference and ufs_reference,
+            "synthetic USB model inputs require the combined CPUFreq/USB/UFS profile")
+    return {"schema": "tb371fc-usb-synthetic-model-inputs-v1",
+            "filename": USB_MODEL_INPUT_NAME, "synthetic_input": True,
+            "physical_hardware_tested": False, "ps5169_reset_image_measured": False,
+            "ps5169_revision": 0xbeef, "ps5169_stock_seq": True,
+            "ps5169_firmware_powered": True, "dio4480_firmware_powered": True,
+            "public_fixture_repository": "cyjin-yl/qemu-tb371fc",
+            "public_fixture_commit": "9f7b874c41400fd62f772a722462908f7b0d4755",
+            "public_fixture_path": "tb371fc/tests/test_ps5169_reference.py",
+            "public_fixture_sha256": "e48ce44426b8a63981a170f2d6c9ce32dd59f03cc30be123505a34583c8ff315"}
+
+
+def bind_usb_model_input_configuration(enabled, profile, build_record, *,
+                                       usb_reference, ufs_reference):
+    expected = usb_model_input_configuration(
+        enabled, profile, usb_reference=usb_reference, ufs_reference=ufs_reference)
+    if expected is None:
+        require("usb_model_input_configuration" not in build_record and
+                "usb_model_input" not in build_record,
+                "synthetic USB inputs require an explicit matching run flag")
+    else:
+        actual = build_record.get("usb_model_input_configuration")
+        require(type(actual) is dict and set(actual) == set(expected) and
+                all(type(actual[key]) is type(value) and actual[key] == value
+                    for key, value in expected.items()), "USB model-input configuration differs")
+        wanted = {"bytes": 256, "sha256": USB_MODEL_INPUT_SHA}
+        actual = build_record.get("usb_model_input")
+        require(type(actual) is dict and set(actual) == set(wanted) and
+                all(type(actual[key]) is type(value) and actual[key] == value
+                    for key, value in wanted.items()), "USB model-input identity differs")
+    return expected
+
+
+def usb_model_input_bytes():
+    raw = bytearray((index * 37 + 11) & 255 for index in range(256))
+    raw[0xac:0xb0] = bytes((0x87, 0x69, 0xef, 0xbe))
+    require(sha(raw) == USB_MODEL_INPUT_SHA, "public synthetic PS5169 fixture changed")
+    return bytes(raw)
+
+
+def read_usb_model_input(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode), "USB model input must be a regular file")
+        raw = stream.read(257)
+        after = os.fstat(stream.fileno())
+        named = path.stat(follow_symlinks=False)
+        require(all(getattr(before, key) == getattr(after, key) for key in
+                    ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")) and
+                (named.st_dev, named.st_ino) == (before.st_dev, before.st_ino),
+                "USB model input changed while reading")
+    require(len(raw) == 256 and sha(raw) == USB_MODEL_INPUT_SHA,
+            "USB model input is not the fixed public synthetic fixture")
+    return {"bytes": len(raw), "sha256": sha(raw)}
+
+
+def build_usb_model_input(out):
+    path = out / USB_MODEL_INPUT_NAME
+    with path.open("xb") as stream:
+        stream.write(usb_model_input_bytes())
+    path.chmod(0o400)
+    return read_usb_model_input(path)
+
+
+def snapshot_usb_model_input(artifacts, out):
+    expected = read_usb_model_input(artifacts / USB_MODEL_INPUT_NAME)
+    directory = out / "usb-model-input"
+    directory.mkdir(mode=0o700)
+    path = directory / USB_MODEL_INPUT_NAME
+    fd = snapshot_file(artifacts / USB_MODEL_INPUT_NAME, path, 0o400)
+    snapshot = {"path": path, "fd": fd, "expected": expected}
+    try:
+        verify_snapshots({USB_MODEL_INPUT_NAME: snapshot})
+        require(snapshot["identity"] == expected, "USB model-input snapshot differs")
+        return snapshot
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def bind_usb_model_input_descriptor(argv, snapshot):
+    bound = list(argv)
+    key = "ps5169-reference.handoff-file="
+    positions = [at + 1 for at in range(len(bound) - 1)
+                 if bound[at] == "-global" and bound[at + 1].startswith(key)]
+    require(len(positions) == 1 and
+            bound[positions[0]] == key + str(snapshot["path"]),
+            "guard changed the explicit USB model-input file")
+    fd = snapshot["fd"]
+    require(type(fd) is int and fd >= 3, "USB model-input descriptor must be an owned integer")
+    bound[positions[0]] = key + descriptor_path(fd)
+    return bound
+
+
+def usb_model_input_descriptors(base_fds, input_fd):
+    """Keep the original six bindings and add exactly one distinct owned fd."""
+    require(type(base_fds) is tuple and len(base_fds) == 6 and
+            all(type(fd) is int and fd >= 3 for fd in base_fds) and
+            len(set(base_fds)) == 6, "USB model input requires the original six distinct descriptors")
+    require(type(input_fd) is int and input_fd >= 3 and input_fd not in base_fds,
+            "USB model input requires one additional distinct descriptor")
+    return (*base_fds, input_fd)
+
+
+def retain_usb_model_input(record, snapshot, artifacts):
+    """File retention only; never sets a guest or device completion flag."""
+    result = {"verified": False}
+    record["usb_model_input_retention"] = result
+    try:
+        source = read_usb_model_input(artifacts / USB_MODEL_INPUT_NAME)
+        verify_snapshots({USB_MODEL_INPUT_NAME: snapshot})
+        require(snapshot["identity"] == source == record.get("usb_model_input") ==
+                record.get("usb_model_input_snapshot"), "retained USB model-input identities differ")
+        result.update(input=source, snapshot=snapshot["identity"], same_inode=True, verified=True)
+    except (OSError, ValueError) as exc:
+        result["error"] = str(exc)[:240]
+    return result["verified"]
+
+
 def check_usb_kernel_config(raw):
     require(type(raw) is bytes and 0 < len(raw) < 1024 * 1024, "bounded USB kernel config required")
     values = {}
@@ -1791,6 +1921,9 @@ def build_cpufreq(args):
         "explicit consumer profiles are exclusive")
     ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
     usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE)
+    usb_input_config = usb_model_input_configuration(
+        getattr(args, "usb_synthetic_model_inputs", False), CPUFREQ_PROFILE,
+        usb_reference=usb_config is not None, ufs_reference=ufs_config is not None)
     usb_options = {"usb_reference": True} if usb_config is not None else {}
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
@@ -1809,6 +1942,8 @@ def build_cpufreq(args):
     if usb_config is not None:
         record["usb_reference_configuration"] = usb_config
         record["usb_module_plan"] = bundle["usb_module_plan"]
+    if usb_input_config is not None:
+        record["usb_model_input_configuration"] = usb_input_config
     def run(name, argv, env=None):
         argv = [str(value) for value in argv]
         with (out / (name + ".log")).open("x") as log:
@@ -1822,6 +1957,8 @@ def build_cpufreq(args):
             (retained / name).write_bytes(data)
             (retained / name).chmod(0o644)
         (out / "Image").write_bytes(payload["Image"])
+        if usb_input_config is not None:
+            record["usb_model_input"] = build_usb_model_input(out)
         compressed = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
         require(sha(compressed) == INITRD_SHA, "historical archive skeleton differs")
         original = gzip.decompress(compressed)
@@ -1882,6 +2019,9 @@ def build_cpufreq(args):
                 "CPUFreq DT/ICC source bytes changed during input build")
         verify_cpufreq_bundle_retained(args.icc_kernel_bundle, payload)
         verify_cpufreq_bundle_retained(retained, payload)
+        if usb_input_config is not None:
+            require(read_usb_model_input(out / USB_MODEL_INPUT_NAME) == record["usb_model_input"],
+                    "USB model input changed during build")
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -1913,6 +2053,10 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    require(not getattr(args, "usb_synthetic_model_inputs", False) or
+            (getattr(args, "cpufreq_reference", False) and getattr(args, "usb_reference", False) and
+             getattr(args, "ufs_reference", False)),
+            "--usb-synthetic-model-inputs requires the combined CPUFreq/USB/UFS build")
     require(not getattr(args, "usb_reference", False) or getattr(args, "cpufreq_reference", False),
             "--usb-reference is exclusive to --cpufreq-reference")
     require(not getattr(args, "ufs_reference", False) or getattr(args, "cpufreq_reference", False),
@@ -2038,6 +2182,27 @@ def expected_steps():
     return rows + [("mm-still-unknown", -6)] + batid + [("complete", 0)]
 
 
+def guest_marker_error(text, record_index, line, tail):
+    """Locate the first malformed marker without disclosing its text.
+
+    Line/tail identities cover the parser's UTF-8 segments without terminators.
+    The physical line is LF-based even when splitlines also sees other separators.
+    Compact bytes:digest pairs fit the existing 240-character failure summary
+    for the retained serial's 64 MiB limit.
+    """
+    physical_line, selected = 1, 0
+    for source_line in text.splitlines(keepends=True):
+        if MARKER in source_line:
+            if selected == record_index:
+                break
+            selected += 1
+        physical_line += source_line.count("\n")
+    raw_line, raw_tail = line.encode("utf-8"), tail.encode("utf-8")
+    return ("malformed or failing guest marker; "
+            f"physical_line={physical_line} record_index={record_index} "
+            f"line={len(raw_line)}:{sha(raw_line)} tail={len(raw_tail)}:{sha(raw_tail)}")
+
+
 def validate_log(text):
     rows = []
     for line in text.splitlines():
@@ -2045,7 +2210,8 @@ def validate_log(text):
             continue
         tail = line.split(MARKER, 1)[1]
         match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", tail)
-        require(match is not None, "malformed or failing guest marker")
+        if match is None:
+            raise ValueError(guest_marker_error(text, len(rows), line, tail))
         name, actual, expected = match.groups()
         require(int(actual) == int(expected), f"guest failed at {name}: {actual} != {expected}")
         rows.append((name, int(actual)))
@@ -4209,7 +4375,9 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
 
     The run path supplies bytes already read from its private executable fd and
     a single guard read, so verification and execution cannot select different
-    file versions.  The optional path reads keep this helper useful in isolation.
+    file versions. An explicit contract may select either reviewed fixed guard;
+    without one, the original guard remains mandatory. The optional path reads
+    keep this helper useful in isolation.
     """
     qemu_raw = read_verified_bytes(qemu) if qemu_raw is None else qemu_raw
     guard_raw = read_verified_bytes(guard_path) if guard_raw is None else guard_raw
@@ -4226,8 +4394,9 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
     if selected:
         require(identities["qemu"]["bytes"] == selected["qemu_bytes"],
                 "QEMU artifact size differs from selected contract")
-    require(identities["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
-            "canonical model-only guard digest differs from pinned checkpoint")
+    guard_sha = selected["model_only_sha256"] if selected else MODEL_ONLY_SHA
+    require(identities["model_only_guard"]["sha256"] == guard_sha,
+            "canonical model-only guard digest differs from selected checkpoint")
     require(identities["qemu_board_source"]["sha256"] == board_sha,
             "QEMU TB371FC board source differs from pinned checkpoint")
     commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
@@ -4306,10 +4475,12 @@ def verify_snapshots(snapshots):
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
-            tsens_configuration=None, ufs_disk=None, usb_reference=False):
+            tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
     usb_reference_configuration(usb_reference, profile)
+    usb_model_input_configuration(usb_model_input is not None, profile,
+                                  usb_reference=usb_reference, ufs_reference=ufs_disk is not None)
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
     if profile in TSENS_PROFILES:
         tsens_configuration = validate_tsens_configuration(tsens_configuration)
@@ -4331,6 +4502,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
     if profile in TSENS_PROFILES:
         append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
+    if profile in ADC5_MULTI_PROFILES:
         # Submit whole printk records and hand earlycon over to the real console.
         append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
     if ufs_disk is not None:
@@ -4379,6 +4551,10 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
                                          "filename": str(ufs_disk)}),
                  "-blockdev", "driver=raw,node-name=ufs-reference-disk,file=ufs-reference-file",
                  "-device", "ufs-lu,bus=ufs0,drive=ufs-reference-disk,lun=0"]
+    if usb_model_input is not None:
+        argv += ["-global", "ps5169-reference.handoff-file=" + str(usb_model_input),
+                 "-global", "ps5169-reference.firmware-powered=on",
+                 "-global", "dio4480-reference.firmware-powered=on"]
     return argv
 
 
@@ -4409,6 +4585,7 @@ def run_guest(args):
     ufs_fixture = None
     ufs_sources_verified = False
     usb_config = usb_plan = None
+    usb_input = None
     usb_sources_verified = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
@@ -4431,6 +4608,15 @@ def run_guest(args):
         usb_options = {"usb_reference": True} if usb_config is not None else {}
         if usb_config is not None:
             record["usb_reference_configuration"] = usb_config
+        usb_input_config = bind_usb_model_input_configuration(
+            getattr(args, "usb_synthetic_model_inputs", False), profile, build_record,
+            usb_reference=usb_config is not None, ufs_reference=ufs_config is not None)
+        if usb_input_config is not None:
+            require(artifact_contract is not None and
+                    artifact_contract["contract"]["model_only_sha256"] == USB_MODEL_INPUT_GUARD_SHA,
+                    "synthetic USB inputs require an explicit contract with the reviewed power-input guard")
+            record["usb_model_input_configuration"] = usb_input_config
+            record["usb_model_input"] = build_record["usb_model_input"]
         tsens_config = None
         if profile in TSENS_PROFILES:
             require(artifact_contract is not None, "TSENS requires an explicit new QEMU artifact contract")
@@ -4472,6 +4658,9 @@ def run_guest(args):
         snapshots = snapshot_artifacts(artifacts, out, {name: build_record["artifacts"][name]
                                                         for name in launch_names})
         verify_snapshots(snapshots)
+        if usb_input_config is not None:
+            usb_input = snapshot_usb_model_input(artifacts, out)
+            record["usb_model_input_snapshot"] = usb_input["identity"]
         artifact_paths = {name: item["path"] for name, item in snapshots.items()}
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
@@ -4506,7 +4695,8 @@ def run_guest(args):
                                  artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace,
                                  tsens_configuration=tsens_config,
                                  ufs_disk=ufs_fixture["path"] if ufs_fixture is not None else None,
-                                 **usb_options)
+                                 **usb_options,
+                                 **({"usb_model_input": usb_input["path"]} if usb_input is not None else {}))
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
         inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
@@ -4514,6 +4704,10 @@ def run_guest(args):
             argv = bind_ufs_fixture_descriptor(argv, ufs_fixture)
             inherited_fds += (ufs_fixture["fd"],)
             record["ufs_fixture_fd"] = ufs_fixture["fd"]
+        if usb_input is not None:
+            argv = bind_usb_model_input_descriptor(argv, usb_input)
+            inherited_fds = usb_model_input_descriptors(inherited_fds, usb_input["fd"])
+            record["usb_model_input_fd"] = usb_input["fd"]
         record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
                       launch_fds={name: item["fd"] for name, item in snapshots.items()},
@@ -4545,6 +4739,9 @@ def run_guest(args):
         record["qemu_binary_unchanged"] = executable["identity"] == record["qemu"]
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
+        if usb_input is not None:
+            require(retain_usb_model_input(record, usb_input, artifacts),
+                    "USB model-input retention failed; no independent child completion accepted")
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
         ufs_sources_verified = ufs_fixture is not None
         usb_sources_verified = usb_config is not None
@@ -4613,6 +4810,8 @@ def run_guest(args):
             observed_serial = observations["serial"][0].decode("utf-8", errors="replace")
             record["guest_kernel_boot_observed"] = BOOT_BANNER in observed_serial
             record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in observed_serial
+        if usb_input is not None and "usb_model_input_retention" not in record:
+            retain_usb_model_input(record, usb_input, artifacts)
         if ufs_fixture is not None:
             if "ufs_reference" not in record:
                 retain_ufs_reference(record, observations, ufs_fixture, out / "serial.log", ufs_sources_verified)
@@ -4621,6 +4820,8 @@ def run_guest(args):
             retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
                                  usb_plan, getattr(args, "icc_bundle_sha256", None),
                                  artifacts / "icc-bundle", cpufreq_bundle_raw)
+        if usb_input is not None:
+            os.close(usb_input["fd"])
         for item in snapshots.values():
             os.close(item["fd"])
         if executable is not None:
@@ -4652,6 +4853,8 @@ def main():
                    help="opt-in UFS probe and fresh synthetic LUN0; requires --cpufreq-reference and built-in QMP UFS")
     p.add_argument("--usb-reference", action="store_true",
                    help="opt-in native USB module/provider metadata; requires CPUFreq and a USB21 bundle, no peer injection")
+    p.add_argument("--usb-synthetic-model-inputs", action="store_true",
+                   help="explicit public PS5169 seed and PS/DIO reference power; requires CPUFreq+USB+UFS")
     p.add_argument("--icc-kernel-bundle", type=Path, help="qualified public icc1 bundle directory; never a private key")
     p.add_argument("--icc-bundle-sha256", help="externally verified bundle.json SHA256; no default artifact pin")
     p.add_argument("--tsens-reference-version", type=lambda value: int(value, 0),
@@ -4673,6 +4876,8 @@ def main():
                    help="must match UFS-enabled inputs; creates one new synthetic 64 MiB LUN0")
     p.add_argument("--usb-reference", action="store_true",
                    help="must match USB21-enabled inputs; native no-peer observations, no role override")
+    p.add_argument("--usb-synthetic-model-inputs", action="store_true",
+                   help="must match the explicit synthetic input build and bind one additional owned descriptor")
     p.add_argument("--artifacts", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)

@@ -192,6 +192,94 @@ continues to require the exact original 15-module bundle without a
 `module_profile` key. A USB-enabled build cannot be run without the matching
 flag, and a default build cannot acquire USB eligibility at run time.
 
+## Explicit synthetic PS5169 and DIO4480 model inputs
+
+The additional `--usb-synthetic-model-inputs` flag is disabled by default.
+Both `build` and `run` must explicitly select it, together with
+`--usb-reference` and `--ufs-reference` on the CPUFreq profile. The original
+USB-only and combined USB/UFS modes remain unchanged when this flag is absent.
+In particular, they do not silently supply PS5169 bytes or set reference power.
+
+The selected mode creates one independent input leaf,
+`usb-ps5169-handoff.bin`, outside the source checkout. It is not a kernel bundle
+member, a module, or an initramfs payload. The USB21 cohort remains exactly
+21 modules, 27 public payloads and 28 leaves; the original five `artifacts`
+entries are also unchanged.
+
+The leaf reproduces the public synthetic fixture from QEMU commit
+`9f7b874c41400fd62f772a722462908f7b0d4755`,
+`tb371fc/tests/test_ps5169_reference.py` (source SHA256
+`e48ce44426b8a63981a170f2d6c9ce32dd59f03cc30be123505a34583c8ff315`).
+For byte index `i`, it uses `(37 * i + 11) & 255`, then sets
+`0xac..0xaf` to `87 69 ef be`. The result is exactly 256 bytes with SHA256
+`076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c`.
+This is an authored register image, including synthetic revision `0xbeef`.
+It is not a measured reset image, revision or power state. The existing stock
+sequence tables do not establish all initial register bytes.
+
+The command adds only these existing model inputs:
+
+- `ps5169-reference.handoff-file=<verified private input>`
+- `ps5169-reference.firmware-powered=on`
+- `dio4480-reference.firmware-powered=on`
+
+The existing stock-sequence machine option remains explicit. DIO4480 reference
+power declares the model's settled-power condition; it does not model or prove
+the physical VCC/ENN wiring. There is no new GPIO poke, cable/partner injection,
+role override, reset-image default, NACK exception, register behavior or
+migration change. Actual native provider/class checks remain mandatory; merely
+supplying these inputs cannot make a USB child pass.
+
+The QEMU artifact contract may select only the original fixed guard
+`6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad`
+or the reviewed guard with the two exact power-property allowances,
+`3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d`.
+Without an explicit artifact contract, only the original guard is accepted.
+This new synthetic mode requires an explicit contract selecting the second
+guard. The actual bytes used by `load_guard` must match the selected digest.
+An arbitrary third digest or a new-mode launch with the old guard is refused.
+
+### Input identity, descriptors and retention
+
+`build.json`, `launch.json` and `run.json` share the immutable
+`usb_model_input_configuration` and `usb_model_input` bytes/SHA identity.
+The configuration declares the public fixture origin and synthetic scope.
+The input is privately copied into `usb-model-input/` with mode 0400, opened
+with no-follow semantics, and checked against the fixed 256-byte identity.
+Launch/run also record `usb_model_input_snapshot` and
+`usb_model_input_fd`.
+
+The original four `launch_fds` entries, QEMU executable FD and UFS disk FD
+remain six distinct owned descriptors. This additional mode requires exactly
+one further integer FD, distinct from all six, and passes exactly those seven
+to the subprocess. It does not repurpose the baseline DT FD or accept an open
+ended set. First the pinned guard validates the original regular-file argv;
+only then is the single handoff-file argument bound to its retained
+`/proc/self/fd/` descriptor. The default and previous modes retain their
+original descriptor counts and command arguments.
+
+After execution, the source leaf, retained snapshot path/inode and FD contents
+must still agree. The run-only `usb_model_input_retention` records that file
+check; its `verified` value is not a hardware or guest qualification. A failed
+check prevents independent device completion. Failure diagnostics retain this
+limited input result without overwriting an earlier consumer error. The child
+records remain available when the original strict CPU/L3 validation rejects.
+No input-file result may replace the native USB parser, UFS checks, source and
+serial retention, whole-board flags, full DT, or 600-second guest limit.
+
+An integrating orchestrator must repeat this additional input and exact seventh
+FD binding in each independent child finisher while preserving the original
+six-FD gate. It must retain the separate input and snapshot as normal small
+artifacts; adding them to the kernel bundle whitelist is incorrect.
+
+The existing ordinary USB test file covers exact public bytes, typed build/run
+opt-in binding, missing/changed/symlink inputs, snapshot inode replacement,
+precise 6+1 descriptors and actual `pass_fds` bookkeeping at a simulated guest
+boundary. Separate cases check fixed guard selection and refusal before launch.
+The existing normal and optimized source-CI commands discover these methods.
+The subprocess/source/DT fixtures do not constitute a real guest run, and the
+unchanged C observer needs no new compile variant for this host-only input path.
+
 ## Reproducible source checks and fixed sources
 
 The existing input workflow retains all earlier tests and eight original
