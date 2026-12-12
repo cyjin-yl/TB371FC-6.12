@@ -15,6 +15,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*transport*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -35,6 +36,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*transport*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -85,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu device-tree-compiler
+          sudo apt-get install -y gcc gcc-aarch64-linux-gnu device-tree-compiler
           curl -L --fail --retry 3 \
             https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz \
             -o "$RUNNER_TEMP/linux-6.12.114.tar.xz"
@@ -95,6 +97,13 @@ jobs:
             linux-6.12.114/include/dt-bindings \
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
+      - name: Check explicit L3 memory extraction with host and compile-only fixtures
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py -v
       - name: Compile the standalone native QCE probe without executing it
         run: |
           set -euo pipefail

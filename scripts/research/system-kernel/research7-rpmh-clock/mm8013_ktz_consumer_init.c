@@ -56,6 +56,15 @@ typedef unsigned long usize;
 #ifndef CONSUMER_NATIVE_MDSS
 #define CONSUMER_NATIVE_MDSS 0
 #endif
+#ifndef CONSUMER_L3_ICC_MEMORY_EXTRACT
+#define CONSUMER_L3_ICC_MEMORY_EXTRACT 0
+#endif
+#if CONSUMER_L3_ICC_MEMORY_EXTRACT != 0 && CONSUMER_L3_ICC_MEMORY_EXTRACT != 1
+#error "L3 memory extraction selection must be zero or one"
+#endif
+#if CONSUMER_L3_ICC_MEMORY_EXTRACT && (!CONSUMER_CPUFREQ_REFERENCE || !CONSUMER_NATIVE_MDSS || !CONSUMER_ADC5_MULTI_EVENTS)
+#error "L3 memory extraction requires native MDSS, CPUFreq and the record writer"
+#endif
 #if CONSUMER_NATIVE_MDSS && !CONSUMER_NATIVE_QCE_BWMON
 #error "Native MDSS requires the combined native QCE/BWMON input"
 #endif
@@ -3118,6 +3127,89 @@ static void observe_native_mdss(void)
 #endif
 
 
+/* L3 memory snapshot transport: compiled only for the explicit extraction input. */
+#if CONSUMER_L3_ICC_MEMORY_EXTRACT
+#define L3_MEMORY_FILE_BYTES (72U * 1024U + 95U)
+#define L3_MEMORY_CHUNK_BYTES 384U
+#define L3_MEMORY_MAX_CHUNKS 193U
+#define L3_MEMORY_MS_RDONLY 1
+static char l3_memory_snapshot[L3_MEMORY_FILE_BYTES + 1U];
+_Static_assert((L3_MEMORY_FILE_BYTES + L3_MEMORY_CHUNK_BYTES - 1U) /
+               L3_MEMORY_CHUNK_BYTES == L3_MEMORY_MAX_CHUNKS, "finite memory chunks");
+_Static_assert(2U * L3_MEMORY_CHUNK_BYTES + 79U <= 960U, "atomic hex record bound");
+
+static void l3_memory_begin(const char *record)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_L3_ICC_MEMORY_HEX_V1 record=");
+	adc5_append(record);
+}
+
+static int l3_memory_emit(void)
+{
+	adc5_append("\n");
+	return protocol_record_write(adc5_line, adc5_line_used);
+}
+
+static void l3_memory_error(const char *stage, long rc)
+{
+	l3_memory_begin("error");
+	adc5_field("stage", stage);
+	adc5_signed("rc", rc);
+	/* A failed record write is never retried as a tail or a new success record. */
+	(void)l3_memory_emit();
+}
+
+static void extract_l3_memory_snapshot(void)
+{
+	static const char digits[] = "0123456789abcdef";
+	long rc = S5(40, "debugfs", "/sys/kernel/debug", "debugfs", L3_MEMORY_MS_RDONLY, 0);
+	if (rc != 0) {
+		l3_memory_error("mount", rc);
+		return;
+	}
+	/* One open, bounded reads through EOF, then one close, before any envelope. */
+	long bytes = adc5_read_all("/sys/kernel/debug/interconnect/tb371fc_l3_memory_snapshot",
+				  l3_memory_snapshot, sizeof(l3_memory_snapshot));
+	if (bytes < 0) {
+		l3_memory_error("read_all", bytes);
+		return;
+	}
+	if (!bytes) {
+		l3_memory_error("empty", 0);
+		return;
+	}
+	usize total = (usize)bytes;
+	usize chunks = (total + L3_MEMORY_CHUNK_BYTES - 1U) / L3_MEMORY_CHUNK_BYTES;
+	l3_memory_begin("begin");
+	adc5_integer("bytes", total);
+	adc5_integer("chunks", chunks);
+	adc5_integer("chunk_bytes", L3_MEMORY_CHUNK_BYTES);
+	if (!l3_memory_emit()) return;
+	for (usize seq = 0, offset = 0; offset < total; seq++) {
+		usize count = total - offset;
+		if (count > L3_MEMORY_CHUNK_BYTES) count = L3_MEMORY_CHUNK_BYTES;
+		l3_memory_begin("chunk");
+		adc5_integer("seq", seq);
+		adc5_integer("offset", offset);
+		adc5_integer("bytes", count);
+		adc5_append(" data=");
+		for (usize i = 0; i < count; i++) {
+			u8 value = (u8)l3_memory_snapshot[offset + i];
+			char hex[3] = {digits[value >> 4], digits[value & 15U], 0};
+			adc5_append(hex);
+		}
+		if (!l3_memory_emit()) return;
+		offset += count;
+	}
+	l3_memory_begin("end");
+	adc5_integer("bytes", total);
+	adc5_integer("chunks", chunks);
+	(void)l3_memory_emit();
+}
+#endif
+
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -3219,6 +3311,9 @@ __attribute__((noreturn)) void _start(void)
 #if CONSUMER_CPUFREQ_REFERENCE
 	cpufreq_begin("complete"); adc5_integer("policies", 3); adc5_integer("frequencies", 12);
 	adc5_integer("transitions", 6); adc5_integer("feedback", 18); adc5_end();
+#endif
+#if CONSUMER_L3_ICC_MEMORY_EXTRACT
+	extract_l3_memory_snapshot();
 #endif
 	poweroff();
 }
