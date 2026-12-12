@@ -171,6 +171,12 @@ QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
 QCE_HASH_MODULES = USB_MODULES + ("qcrypto.ko",)
 BWMON_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
 BWMON_MODULES = QCE_HASH_MODULES + ("icc-bwmon.ko",)
+MSM_MODULE_PROFILE = "usb-qce-hash-bwmon-msm28-v1"
+MSM_EXTRA_MODULES = ("msm.ko", "mdt_loader.ko", "drm_exec.ko",
+                     "gpu-sched.ko", "drm_dp_aux_bus.ko")
+MSM_MODULES = BWMON_MODULES + MSM_EXTRA_MODULES
+MSM_CONFIG = {"CONFIG_DRM": "m", "CONFIG_DRM_MSM": "m",
+              "CONFIG_DRM_MSM_MDSS": "y", "CONFIG_DRM_MSM_DPU": "y"}
 # These fixed source/baseline identities remain producer assertions. Their
 # original files are not public bundle leaves and are not reread here.
 BWMON_BASELINE_CONFIG = {
@@ -999,7 +1005,7 @@ def cpufreq_integer(value, low, high, label):
 
 
 def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
-                          bwmon_inputs=False):
+                          bwmon_inputs=False, msm_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -1013,7 +1019,13 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
             "a qualified same-build icc1 bundle is required; no old-kernel fallback")
     require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
-    if bwmon_inputs:
+    require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
+    if msm_inputs:
+        require(usb_reference is False and qce_hash_inputs is False and bwmon_inputs is False and
+                record.get("module_profile") == MSM_MODULE_PROFILE,
+                "MSM28 input audit requires its exclusive explicit profile")
+        cohort = MSM_MODULES
+    elif bwmon_inputs:
         require(usb_reference is False and qce_hash_inputs is False and
                 record.get("module_profile") == BWMON_MODULE_PROFILE,
                 "BWMON23 input audit requires its exclusive explicit profile")
@@ -1146,7 +1158,7 @@ def cpufreq_config(raw):
 
 
 def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False,
-                        bwmon_inputs=False):
+                        bwmon_inputs=False, msm_inputs=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1157,7 +1169,7 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
     files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs,
-                                  bwmon_inputs=bwmon_inputs)
+                                  bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1227,20 +1239,27 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
-    if qce_hash_inputs or bwmon_inputs:
-        summary["module_profile"] = BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE
+    if qce_hash_inputs or bwmon_inputs or msm_inputs:
+        summary["module_profile"] = (MSM_MODULE_PROFILE if msm_inputs else
+                                     BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE)
         summary["qce_hash_inputs"], summary["producer_qce_config_dependency_sources"] = (
-            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs))
+            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs))
         summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
         summary["consumer_qce_config_builtin_reverification"] = True
         summary["consumer_qce_config_source_reverification"] = False
         summary["consumer_qce_baseline_reverification"] = False
-    if bwmon_inputs:
+    if bwmon_inputs or msm_inputs:
         summary["bwmon_inputs"], summary["producer_bwmon_config_dependency_sources"] = (
-            check_bwmon_bundle_inputs(record, raw))
+            check_bwmon_bundle_inputs(record, raw, msm_inputs=msm_inputs))
         summary["consumer_bwmon_config_builtin_reverification"] = True
         summary["consumer_bwmon_config_source_reverification"] = False
         summary["consumer_bwmon_baseline_reverification"] = False
+    if msm_inputs:
+        summary["msm_inputs"] = check_msm_bundle_inputs(record, raw)
+        summary["msm_module_plan"] = msm_module_plan(record)
+        summary["consumer_msm_config_builtin_reverification"] = True
+        summary["consumer_msm_baseline_reverification"] = False
+        summary["consumer_msm_declared_dependency_graph_checked"] = True
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)
@@ -1266,15 +1285,18 @@ def hash_bundle_config_values(config):
     return values, disabled
 
 
-def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False):
+def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False, msm_inputs=False):
     """Cross-check retained config/builtin/module bytes, not native execution.
 
     The external manifest pin authenticates the producer's source, baseline,
     CMS and depmod assertions. Only public payload bytes are reread here.
     """
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
-    profile = BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE
-    cohort = BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES
+    require(type(msm_inputs) is bool and not (bwmon_inputs and msm_inputs),
+            "MSM28 and BWMON23 input selections must be exclusive booleans")
+    profile = (MSM_MODULE_PROFILE if msm_inputs else
+               BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE)
+    cohort = MSM_MODULES if msm_inputs else BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES
     claim = record.get("qce_hash_inputs")
     require(type(claim) is dict, "hash22 producer build-input record is required")
     baseline = claim.get("derived_baseline")
@@ -1386,9 +1408,12 @@ def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False):
     return wanted, sources
 
 
-def check_bwmon_bundle_inputs(record, raw):
+def check_bwmon_bundle_inputs(record, raw, *, msm_inputs=False):
     """Bind modular BWMON declarations to public bytes, not native observations."""
-    require(record.get("module_profile") == BWMON_MODULE_PROFILE,
+    require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
+    profile = MSM_MODULE_PROFILE if msm_inputs else BWMON_MODULE_PROFILE
+    cohort = MSM_MODULES if msm_inputs else BWMON_MODULES
+    require(record.get("module_profile") == profile,
             "BWMON23 requires its explicit outer profile")
     claim = record.get("bwmon_inputs")
     require(type(claim) is dict, "BWMON23 producer build-input record is required")
@@ -1422,8 +1447,8 @@ def check_bwmon_bundle_inputs(record, raw):
         sources[name] = row
     wanted = {
         "schema": "tb371fc-bwmon-build-inputs-v1",
-        "module_profile": BWMON_MODULE_PROFILE,
-        "requested_module_count": 23, "requested_modules": list(BWMON_MODULES),
+        "module_profile": profile,
+        "requested_module_count": len(cohort), "requested_modules": list(cohort),
         "configuration": {"CONFIG_QCOM_ICC_BWMON": {
             "baseline": {"present": True, "value": "m"},
             "effective": {"present": True, "value": "m"}, "requested_change": False}},
@@ -1440,6 +1465,117 @@ def check_bwmon_bundle_inputs(record, raw):
     require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
             "BWMON23 producer build-input claim differs from retained payloads")
     return wanted, sources
+
+
+def check_msm_bundle_inputs(record, raw):
+    """Cross-link MSM producer declarations to retained public bytes only."""
+    require(record.get("module_profile") == MSM_MODULE_PROFILE,
+            "MSM28 requires its explicit outer profile")
+    claim = record.get("msm_inputs")
+    require(type(claim) is dict, "MSM28 producer build-input record is required")
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(all(values.get(key) == value and key not in record["config_delta"]
+                for key, value in MSM_CONFIG.items()),
+            "MSM28 must retain its four explicit config values without a claimed change")
+    builtin = raw["modules.builtin"]
+    path = "drivers/gpu/drm/msm/msm.ko"
+    require(not any(line in (path, "kernel/" + path)
+                    for line in builtin.decode("ascii").splitlines()),
+            "MSM28 must deliver msm as a module, not built-in")
+    selected = [row for row in record["modules"] if row["filename"] == "msm.ko"]
+    require(len(selected) == 1 and selected[0]["name"] == "msm" and
+            selected[0]["installed_path"] == "kernel/" + path,
+            "MSM28 selected msm module identity or installed path differs")
+    msm = {key: selected[0][key] for key in (
+        "filename", "name", "identity", "installed_identity", "installed_path",
+        "depends", "vermagic", "signature")}
+    wanted = {
+        "schema": "tb371fc-msm-build-inputs-v1",
+        "module_profile": MSM_MODULE_PROFILE,
+        "requested_module_count": 28, "requested_modules": list(MSM_MODULES),
+        "additional_modules": list(MSM_EXTRA_MODULES),
+        "configuration": {key: {
+            "baseline": {"present": True, "value": value},
+            "effective": {"present": True, "value": value},
+            "requested_change": False} for key, value in MSM_CONFIG.items()},
+        "baseline_config": dict(BWMON_BASELINE_CONFIG),
+        "effective_config": {"bytes": len(raw["config"]), "sha256": sha(raw["config"])},
+        "modules_builtin": {"bytes": len(builtin), "sha256": sha(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "msm_module": msm,
+        "native_binding_qualified": False, "native_pm_qualified": False,
+        "native_display_qualified": False, "native_gpu_qualified": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
+    require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+            "MSM28 producer build-input claim differs from retained payloads")
+    return wanted
+
+
+def msm_module_plan(record):
+    """Plan the manifest's declared MSM dependency closure; do not run a loader."""
+    cpufreq_bundle_record(record, msm_inputs=True)
+    rows = {row["name"]: row for row in record["modules"]}
+    graph = {}
+    for name, row in rows.items():
+        deps = tuple(dep.replace("-", "_") for dep in row["depends"])
+        require(len(deps) == len(set(deps)) and all(dep in rows for dep in deps),
+                "MSM28 module dependencies are duplicated or outside the exact cohort")
+        graph[name] = tuple(sorted(deps))
+    state = {}
+    def visit(name, order):
+        require(state.get(name) != 1, "MSM28 module dependency cycle")
+        if state.get(name) == 2:
+            return
+        state[name] = 1
+        for dep in graph[name]:
+            visit(dep, order)
+        state[name] = 2
+        order.append(name)
+    all_order = []
+    for name in rows:
+        visit(name, all_order)
+    state.clear()
+    selected = []
+    visit("msm", selected)
+    require(1 <= len(selected) <= 28 and len(selected) == len(set(selected)) and
+            selected[-1] == "msm", "MSM28 root load plan is not bounded")
+    seen = set()
+    modules = []
+    for name in selected:
+        require(set(graph[name]) <= seen, "MSM28 load plan is not topological")
+        modules.append({"name": name, "filename": rows[name]["filename"],
+                        "identity": rows[name]["identity"], "depends": list(graph[name])})
+        seen.add(name)
+    plan = {
+        "schema": "tb371fc-msm-module-load-plan-v1",
+        "module_profile": MSM_MODULE_PROFILE, "roots": ["msm.ko"],
+        "modules": modules,
+        "load_order": selected, "selected_module_count": len(selected),
+        "dependency_source": "authenticated manifest modules[].depends",
+        "all_packaged_module_dependencies_checked": True,
+        "modules_loaded": False, "native_binding_qualified": False,
+        "consumer_modinfo_or_depmod_executed": False,
+    }
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return plan
+
+
+def inspect_msm_bundle(args):
+    """Check one pinned MSM28 bundle and plan loads; do not execute that plan."""
+    summary, raw = read_cpufreq_bundle(args.icc_kernel_bundle, args.icc_bundle_sha256,
+                                       msm_inputs=True)
+    verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
+    print(json.dumps({
+        "schema": "tb371fc-msm-bundle-input-check-v1",
+        "input_bytes_verified": True, "retained_input_bytes_verified": True,
+        "bundle": summary, "guest_started": False, "modules_loaded": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "native_binding_qualified": False, "native_pm_qualified": False,
+        "native_display_qualified": False, "native_gpu_qualified": False,
+        "native_icc_request_observed": False, "self_tests_executed": False,
+        "physical_or_guest_qualification": False,
+    }, indent=2, sort_keys=True))
 
 
 def inspect_bwmon_bundle(args):
@@ -1636,19 +1772,21 @@ UFS_CONFIG_KEYS = (
 )
 
 
-def usb_reference_configuration(enabled, profile):
+def usb_reference_configuration(enabled, profile, *, native_qce_bwmon=False):
+    require(type(native_qce_bwmon) is bool, "native USB cohort selector must be boolean")
     require(type(enabled) is bool, "USB opt-in must be an explicit boolean")
     if not enabled:
         return None
     require(profile == CPUFREQ_PROFILE, "USB reference requires the qualified icc1 CPUFreq profile")
-    return {"schema": "tb371fc-usb-reference-v1", "module_profile": USB_MODULE_PROFILE,
-            "module_cohort_count": 21, "provenance": "synthetic",
+    return {"schema": "tb371fc-usb-reference-v1",
+            "module_profile": BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
+            "module_cohort_count": 23 if native_qce_bwmon else 21, "provenance": "synthetic",
             "scope": "module-load/provider-and-class-metadata/no-peer-observation",
             "external_peer_injected": False}
 
 
-def bind_usb_reference_configuration(enabled, profile, build_record):
-    expected = usb_reference_configuration(enabled, profile)
+def bind_usb_reference_configuration(enabled, profile, build_record, *, native_qce_bwmon=False):
+    expected = usb_reference_configuration(enabled, profile, native_qce_bwmon=native_qce_bwmon)
     if expected is None:
         require("usb_reference_configuration" not in build_record and
                 "usb_module_plan" not in build_record and "usb_module_header" not in build_record,
@@ -1803,9 +1941,10 @@ def check_usb_kernel_config(raw):
     return dict(USB_REQUIRED_CONFIG)
 
 
-def usb_module_plan(record):
+def usb_module_plan(record, *, native_qce_bwmon=False):
     """Sort the authenticated modinfo graph; this does not re-run depmod."""
-    cpufreq_bundle_record(record, usb_reference=True)
+    require(type(native_qce_bwmon) is bool, "native USB plan selector must be boolean")
+    cpufreq_bundle_record(record, **({"bwmon_inputs": True} if native_qce_bwmon else {"usb_reference": True}))
     rows = {row["name"]: row for row in record["modules"]}
     graph = {}
     for name, row in rows.items():
@@ -1831,7 +1970,10 @@ def usb_module_plan(record):
         visit(filename[:-3].replace("-", "_"), selected)
     require(5 <= len(selected) <= 21 and len(selected) == len(set(selected)),
             "USB module load closure is not bounded")
-    plan = {"schema": "tb371fc-usb-module-load-plan-v1", "module_profile": USB_MODULE_PROFILE,
+    require(all(rows[name]["filename"] in USB_MODULES for name in selected),
+            "USB roots cross into the separate native QCE/BWMON segment")
+    plan = {"schema": "tb371fc-usb-module-load-plan-v1",
+            "module_profile": BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
             "roots": list(USB_LOAD_ROOTS),
             "modules": [{"name": name, "filename": rows[name]["filename"],
                          "identity": rows[name]["identity"], "depends": list(graph[name])}
@@ -1840,8 +1982,9 @@ def usb_module_plan(record):
     return plan
 
 
-def usb_module_header(plan, manifest_sha):
+def usb_module_header(plan, manifest_sha, *, native_qce_bwmon=False):
     """Only fixed filenames/names and authenticated SHA strings enter C tokens."""
+    require(type(native_qce_bwmon) is bool, "native USB header selector must be boolean")
     require(type(manifest_sha) is str and re.fullmatch(r"[0-9a-f]{64}", manifest_sha),
             "USB module header requires the external manifest pin")
     require(type(plan) is dict and set(plan) == {"schema", "module_profile", "roots", "modules", "sha256"},
@@ -1849,7 +1992,8 @@ def usb_module_header(plan, manifest_sha):
     unsigned = {key: value for key, value in plan.items() if key != "sha256"}
     require(plan["sha256"] == sha(json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode("ascii")) and
             plan["schema"] == "tb371fc-usb-module-load-plan-v1" and
-            plan["module_profile"] == USB_MODULE_PROFILE and plan["roots"] == list(USB_LOAD_ROOTS) and
+            plan["module_profile"] == (BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE) and
+            plan["roots"] == list(USB_LOAD_ROOTS) and
             type(plan["modules"]) is list and 5 <= len(plan["modules"]) <= 21,
             "USB module header plan identity differs")
     lines, seen = [], set()
@@ -1871,8 +2015,12 @@ def usb_module_header(plan, manifest_sha):
         seen.add(row["name"])
     require({name[:-3].replace("-", "_") for name in USB_LOAD_ROOTS} <= seen,
             "USB module header omits a required root")
-    return ("/* Generated from the externally pinned same-build USB21 manifest. */\n"
-            "#define CONSUMER_USB_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
+    prefix = ("#define CONSUMER_USB_MODULE_PROFILE " + json.dumps(BWMON_MODULE_PROFILE) + "\n"
+              if native_qce_bwmon else "")
+    comment = ("/* Generated USB segment of the externally pinned same-build BWMON23 manifest. */\n"
+               if native_qce_bwmon else
+               "/* Generated from the externally pinned same-build USB21 manifest. */\n")
+    return (prefix + comment + "#define CONSUMER_USB_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
             "#define CONSUMER_USB_PLAN_SHA " + json.dumps(plan["sha256"]) + "\n"
             "#define CONSUMER_USB_MODULE_COUNT " + str(len(lines)) + "\n"
             "#define CONSUMER_USB_MODULE_ROWS \\\n" + " \\\n".join(lines) + "\n").encode("ascii")
@@ -1939,10 +2087,10 @@ def check_usb_reference_dtb(path):
             "class_device_of_node_assumed": False}
 
 
-def validate_usb_reference_log(raw, plan, manifest_sha):
+def validate_usb_reference_log(raw, plan, manifest_sha, *, native_qce_bwmon=False):
     """Qualify only the finite native module/link/class observations."""
     require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES, "bounded USB serial snapshot required")
-    usb_module_header(plan, manifest_sha)
+    usb_module_header(plan, manifest_sha, native_qce_bwmon=native_qce_bwmon)
     selected = []
     for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
         if USB_MARKER not in line:
@@ -1979,7 +2127,8 @@ def validate_usb_reference_log(raw, plan, manifest_sha):
                 is not None and not {".", ".."}.intersection(value.split("/")))
     _, config = take("configuration", ("module_profile", "manifest_sha256", "plan_sha256",
                                         "module_count", "provider_count"))
-    require(config == {"record": "configuration", "module_profile": USB_MODULE_PROFILE,
+    require(config == {"record": "configuration",
+                       "module_profile": BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
                        "manifest_sha256": manifest_sha, "plan_sha256": plan["sha256"],
                        "module_count": str(len(plan["modules"])), "provider_count": "8"},
             "USB native load-plan/manifest binding differs")
@@ -2086,7 +2235,7 @@ def validate_usb_reference_log(raw, plan, manifest_sha):
 
 
 def retain_usb_reference(record, observations, serial_path, sources_verified, plan, manifest_sha,
-                         bundle_directory, bundle_raw):
+                         bundle_directory, bundle_raw, *, native_qce_bwmon=False):
     """Retain the independent child without changing any whole-profile flag."""
     child = {"passed": False, "launch_inputs_verified": bool(sources_verified),
              "retained_serial_verified": False, "retained_bundle_verified": False,
@@ -2096,7 +2245,8 @@ def retain_usb_reference(record, observations, serial_path, sources_verified, pl
         require(snapshot is not None and plan is not None and bundle_raw is not None,
                 "USB result lacks qualified inputs or a serial snapshot")
         child["serial"] = snapshot[1]
-        child.update(validate_usb_reference_log(snapshot[0], plan, manifest_sha))
+        child.update(validate_usb_reference_log(snapshot[0], plan, manifest_sha,
+                                                 native_qce_bwmon=native_qce_bwmon))
         text = snapshot[0].decode("utf-8", errors="strict")
         child["boot_and_pid1_observed"] = (
             BOOT_BANNER in text and "Linux version " + CPUFREQ_RELEASE + " " in text and
@@ -2295,6 +2445,501 @@ def retain_ufs_reference(record, observations, fixture, serial_path, sources_ver
     record["ufs_reference"] = child
 
 
+
+# Explicit native control/data consumer; existing input-only profiles stay closed.
+NATIVE_QBW_MARKER = "TB371FC_NATIVE_QCE_BWMON_V1 "
+NATIVE_QBW_PROBE = "qce-native-hash-probe"
+NATIVE_QBW_ROOTS = ("icc-bwmon.ko", "qcrypto.ko")
+NATIVE_QBW_SOURCES = ("mm8013_ktz_consumer.py", "mm8013_ktz_consumer_init.c",
+                      "qce_native_hash_probe.c", "qce_native_hash_probe.py")
+NATIVE_QBW_SIDS = ((0x592, 0), (0x598, 0), (0x599, 0), (0x59f, 0),
+                   (0x586, 0x11), (0x596, 0x11))
+NATIVE_QBW_PROVIDERS = (
+    ("bam", "/soc@0/dma-controller@1dc4000", "bam-dma-engine", None,
+     ("qcom,bam-v1.7.4", "qcom,bam-v1.7.0"), (0x1dc4000, 0x24000)),
+    ("qce", "/soc@0/crypto@1dfa000", "qcrypto", "qcrypto",
+     ("qcom,sm8250-qce", "qcom,sm8150-qce", "qcom,qce"), (0x1dfa000, 0x6000)),
+    ("llcc_bwmon", "/soc@0/pmu@9091000", "qcom-bwmon", "icc_bwmon",
+     ("qcom,sm8250-llcc-bwmon", "qcom,sc7280-llcc-bwmon"), (0x9091000, 0x1000)),
+    ("cpu_bwmon", "/soc@0/pmu@90b6400", "qcom-bwmon", "icc_bwmon",
+     ("qcom,sm8250-cpu-bwmon", "qcom,sdm845-bwmon"), (0x90b6400, 0x600)),
+)
+
+
+def native_qbw_configuration(enabled, profile, *, usb, ufs, model_inputs, sid=None):
+    require(all(type(x) is bool for x in (enabled, usb, ufs, model_inputs)),
+            "native QCE/BWMON selectors must be explicit booleans")
+    if not enabled:
+        require(sid is None, "native QCE SID requires the explicit native selector")
+        return None
+    require(profile == CPUFREQ_PROFILE and usb and ufs and model_inputs,
+            "native QCE/BWMON requires CPUFreq, USB, UFS and explicit synthetic USB inputs")
+    require(type(sid) is int and 0 <= sid < 0x8000 and
+            any((sid & ~mask) == (value & ~mask) for value, mask in NATIVE_QBW_SIDS),
+            "native QCE requires an explicit SID matching the retained DT stream rules")
+    return {"schema": "tb371fc-native-qce-bwmon-v1", "module_profile": BWMON_MODULE_PROFILE,
+            "module_count": 23, "probe": NATIVE_QBW_PROBE, "qce_smmu_sid": sid,
+            "sid_provenance": "explicit software model input, not a measured physical route",
+            "outer_qemu_timeout_seconds": 600, "software_fallback": False,
+            "traffic_injection": False, "force_sync": False, "physical_hardware_tested": False}
+
+
+def bind_native_qbw(enabled, profile, build_record, *, usb, ufs, model_inputs, sid=None):
+    expected = native_qbw_configuration(enabled, profile, usb=usb, ufs=ufs,
+                                        model_inputs=model_inputs, sid=sid)
+    fields = ("native_qce_bwmon_configuration", "native_qce_bwmon_plan", "native_qce_bwmon_header",
+              "native_qce_bwmon_probe", "native_qce_bwmon_sources", "native_qce_bwmon_dt")
+    if expected is None:
+        require(not any(key in build_record for key in fields),
+                "native QCE/BWMON inputs require an explicit matching runtime selector")
+    else:
+        require(json.dumps(build_record.get(fields[0]), sort_keys=True) ==
+                json.dumps(expected, sort_keys=True), "native QCE/BWMON build/run configuration differs")
+        require(all(key in build_record for key in fields), "native QCE/BWMON build fields are incomplete")
+    return expected
+
+
+def native_qbw_plan(record, usb_plan):
+    """Actual same-build dependencies, segmented after the existing five USB roots."""
+    cpufreq_bundle_record(record, bwmon_inputs=True)
+    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True),
+            "native QCE/BWMON requires the actual same-cohort USB plan")
+    rows = {row["name"]: row for row in record["modules"]}
+    graph = {name: tuple(sorted(dep.replace("-", "_") for dep in row["depends"]))
+             for name, row in rows.items()}
+    require(all(len(deps) == len(set(deps)) and set(deps) <= rows.keys()
+                for deps in graph.values()), "native module dependency inventory differs")
+    state, ordered = {}, []
+    def visit(name, output):
+        require(state.get(name) != 1, "native module dependency cycle")
+        if state.get(name) == 2:
+            return
+        state[name] = 1
+        for dep in graph[name]:
+            visit(dep, output)
+        state[name] = 2
+        output.append(name)
+    for name in rows:
+        visit(name, ordered)
+    previous = [row["name"] for row in usb_plan["modules"]]
+    state, ordered = {name: 2 for name in previous}, []
+    for filename in NATIVE_QBW_ROOTS:
+        visit(filename[:-3].replace("-", "_"), ordered)
+    require(2 <= len(ordered) and len(previous) + len(ordered) <= 23 and
+            "tb371fc_ktz8866" not in previous + ordered,
+            "native closure exceeds its cohort or preloads the original KTZ check")
+    sequence = previous[:]
+    selected = []
+    for name in ordered:
+        require(set(graph[name]) <= set(sequence), "native dependency order differs")
+        mask = sum(1 << sequence.index(dep) for dep in graph[name])
+        selected.append({"name": name, "filename": rows[name]["filename"],
+                         "identity": rows[name]["identity"], "depends": list(graph[name]),
+                         "dependency_mask": mask})
+        sequence.append(name)
+    def root_mask(name, seen):
+        if name in seen:
+            return 0
+        seen.add(name)
+        return (1 << sequence.index(name)) | sum_masks(graph[name], seen)
+    def sum_masks(names, seen):
+        value = 0
+        for name in names:
+            value |= root_mask(name, seen)
+        return value
+    plan = {"schema": "tb371fc-native-qce-bwmon-plan-v1", "module_profile": BWMON_MODULE_PROFILE,
+            "usb_plan_sha256": usb_plan["sha256"], "usb_module_count": len(previous),
+            "roots": list(NATIVE_QBW_ROOTS), "modules": selected,
+            "qce_required_mask": root_mask("qcrypto", set()),
+            "bwmon_required_mask": root_mask("icc_bwmon", set())}
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return plan
+
+
+def native_qbw_header(plan, usb_plan, manifest_sha, probe):
+    usb_module_header(usb_plan, manifest_sha, native_qce_bwmon=True)
+    require(type(plan) is dict and set(plan) == {
+        "schema", "module_profile", "usb_plan_sha256", "usb_module_count", "roots", "modules",
+        "qce_required_mask", "bwmon_required_mask", "sha256"}, "native load-plan fields differ")
+    unsigned = {k: v for k, v in plan.items() if k != "sha256"}
+    require(plan["sha256"] == sha(json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode("ascii")) and
+            plan["schema"] == "tb371fc-native-qce-bwmon-plan-v1" and
+            plan["module_profile"] == BWMON_MODULE_PROFILE and plan["roots"] == list(NATIVE_QBW_ROOTS) and
+            type(plan["usb_module_count"]) is int and plan["usb_module_count"] == len(usb_plan["modules"]) and
+            plan["usb_plan_sha256"] == usb_plan["sha256"] and type(plan["modules"]) is list and
+            2 <= len(plan["modules"]) <= 23 - plan["usb_module_count"], "native load-plan identity differs")
+    require(type(probe) is dict and set(probe) == {"bytes", "sha256"} and
+            type(probe["bytes"]) is int and 64 <= probe["bytes"] <= 1024 * 1024 and
+            type(probe["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", probe["sha256"]),
+            "native probe ELF identity differs")
+    seen = [r["name"] for r in usb_plan["modules"]]
+    graph = {r["name"]: r["depends"] for r in usb_plan["modules"]}
+    lines = []
+    for row in plan["modules"]:
+        require(type(row) is dict and set(row) == {"name", "filename", "identity", "depends", "dependency_mask"} and
+                row["filename"] in BWMON_MODULES and row["name"] == row["filename"][:-3].replace("-", "_") and
+                row["name"] not in seen and type(row["depends"]) is list and
+                all(type(dep) is str for dep in row["depends"]) and
+                len(row["depends"]) == len(set(row["depends"])) and set(row["depends"]) <= set(seen) and
+                type(row["dependency_mask"]) is int and row["dependency_mask"] ==
+                sum(1 << seen.index(dep) for dep in row["depends"]), "native module row/topology differs")
+        ident = row["identity"]
+        require(type(ident) is dict and set(ident) == {"bytes", "sha256", "mode"} and
+                type(ident["bytes"]) is int and 0 < ident["bytes"] < CPUFREQ_BUNDLE_MAX_BYTES and
+                ident["mode"] == "0644" and type(ident["sha256"]) is str and
+                re.fullmatch(r"[0-9a-f]{64}", ident["sha256"]), "native module identity differs")
+        lines.append("    {" + ", ".join(json.dumps(x) for x in
+                      (row["name"], row["filename"], ident["sha256"])) + ", " +
+                      str(row["dependency_mask"]) + "UL},")
+        seen.append(row["name"])
+        graph[row["name"]] = row["depends"]
+    require("qcrypto" in seen and "icc_bwmon" in seen and "tb371fc_ktz8866" not in seen,
+            "native root inventory differs")
+    def required(name, visiting):
+        require(name not in visiting, "native header dependency cycle")
+        mask = 1 << seen.index(name)
+        for dep in graph[name]:
+            mask |= required(dep, visiting | {name})
+        return mask
+    for key, name in (("qce_required_mask", "qcrypto"), ("bwmon_required_mask", "icc_bwmon")):
+        require(type(plan[key]) is int and plan[key] == required(name, set()),
+                "native root dependency mask differs")
+    return ("/* Actual same-build BWMON23 DAG; this header is not a runtime observation. */\n"
+            "#define CONSUMER_NATIVE_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
+            "#define CONSUMER_NATIVE_PLAN_SHA " + json.dumps(plan["sha256"]) + "\n"
+            "#define CONSUMER_NATIVE_PROBE_SHA " + json.dumps(probe["sha256"]) + "\n"
+            "#define CONSUMER_NATIVE_MODULE_COUNT " + str(len(lines)) + "\n"
+            "#define CONSUMER_NATIVE_QCE_MASK " + str(plan["qce_required_mask"]) + "UL\n"
+            "#define CONSUMER_NATIVE_BWMON_MASK " + str(plan["bwmon_required_mask"]) + "UL\n"
+            "#define CONSUMER_NATIVE_MODULE_ROWS \\\n" + " \\\n".join(lines) + "\n").encode("ascii")
+
+
+def native_qbw_elf(raw):
+    require(type(raw) is bytes and 64 <= len(raw) <= 1024 * 1024 and
+            raw[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<HH", raw, 16) == (2, 183) and
+            struct.unpack_from("<Q", raw, 24)[0] != 0, "native standalone must be a bounded AArch64 executable")
+    return {"bytes": len(raw), "sha256": sha(raw)}
+
+
+def replace_native_qbw_payloads(original, init, modules, probe):
+    require(set(modules) == set(BWMON_MODULES), "native archive requires the exact 23 module cohort")
+    native_qbw_elf(probe)
+    entries = parse_newc(replace_usb_cpufreq_payloads(
+        original, init, {name: modules[name] for name in USB_MODULES}))
+    additions = [("lib/modules/" + name, modules[name], 0o100644)
+                 for name in BWMON_MODULES if name not in USB_MODULES]
+    additions.append((NATIVE_QBW_PROBE, probe, 0o100755))
+    require(not set(n for n, _, _ in entries).intersection(n for n, _, _ in additions),
+            "native archive duplicates an existing leaf")
+    inode = max(f[0] for _, f, _ in entries) + 1
+    require(inode + len(additions) <= 0xffffffff, "native archive inode space exhausted")
+    extra = [(n, [inode+i, mode, 0, 0, 1, 0, len(d), 0, 0, 0, 0, len(n)+1, 0], d)
+             for i, (n, d, mode) in enumerate(additions)]
+    output = bytearray()
+    for name, fields, data in [*entries[:-1], *extra, entries[-1]]:
+        output += b"070701" + b"".join(f"{value:08x}".encode() for value in fields)
+        output += name.encode("ascii") + b"\0"
+        output += b"\0" * (-len(output) % 4)
+        output += data
+        output += b"\0" * (-len(output) % 4)
+    after = parse_newc(bytes(output))
+    names = {n for n, _, _ in extra}
+    require([(n, f, d) for n, f, d in after if n not in names] == entries,
+            "native archive append changed the old USB skeleton")
+    return bytes(output)
+
+
+def check_native_qbw_dtb(path, sid):
+    native_qbw_configuration(True, CPUFREQ_PROFILE, usb=True, ufs=True, model_inputs=True, sid=sid)
+    nodes, strings = read_dtb(path)
+    for role, node, driver, module, compatible, registers in NATIVE_QBW_PROVIDERS:
+        require(node in nodes and effective_status(nodes, node) == "enabled" and
+                strings(nodes[node].get("compatible", b"")) == list(compatible) and
+                nodes[node].get("reg") == struct.pack(">4I", 0, registers[0], 0, registers[1]),
+                "native provider DT binding differs: " + role)
+    bam, qce = (r[1] for r in NATIVE_QBW_PROVIDERS[:2])
+    smmu = "/soc@0/iommu@15000000"
+    require(smmu in nodes and nodes[smmu].get("#iommu-cells") == struct.pack(">I", 2),
+            "native QCE requires the retained SMMUv2 provider")
+    ph = nodes[smmu].get("phandle", b"")
+    require(len(ph) == 4 and ph not in (b"\0"*4, b"\xff"*4), "native SMMU phandle differs")
+    expected = b"".join(ph + struct.pack(">II", value, mask) for value, mask in NATIVE_QBW_SIDS)
+    require(nodes[qce].get("iommus") == expected and nodes[bam].get("iommus") == expected,
+            "native QCE/BAM stream declarations differ")
+    bam_ph = nodes[bam].get("phandle", b"")
+    require(len(bam_ph) == 4 and bam_ph not in (b"\0"*4, b"\xff"*4) and
+            nodes[qce].get("dmas") == bam_ph + struct.pack(">I", 4) + bam_ph + struct.pack(">I", 5) and
+            nodes[qce].get("dma-names") == b"rx\0tx\0" and
+            nodes[bam].get("qcom,controlled-remotely") == b"", "native BAM DMA routing differs")
+    return {"providers": [{"role": r[0], "node": USB_NODE_PREFIX + r[1],
+                            "driver": "/sys/bus/platform/drivers/" + r[2], "module": r[3]}
+                           for r in NATIVE_QBW_PROVIDERS],
+            "sid": sid, "physical_route_measured": False, "hardware_properties_modified": False}
+
+
+def native_qbw_sources():
+    return {name: identity(HERE / name) for name in NATIVE_QBW_SOURCES}
+
+
+def native_qbw_snapshot(path, wanted):
+    raw, actual = read_observation_snapshot(path, 1024 * 1024, "native source/input")
+    require({"bytes": len(raw), "sha256": sha(raw)} == wanted, "native source/input identity differs")
+    # Capture current named-file identity, not a claim about a closed runtime fd.
+    before = path.stat(follow_symlinks=False)
+    require(stat.S_ISREG(before.st_mode), "native input is not a regular file")
+    again, _ = read_observation_snapshot(path, 1024 * 1024, "native source/input")
+    after = path.stat(follow_symlinks=False)
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(raw == again and all(getattr(before, k) == getattr(after, k) for k in fields),
+            "native named input changed during capture")
+    return {"identity": wanted, "stat": {k: getattr(after, k) for k in fields}}
+
+
+def native_qbw_capture(artifacts, build_record):
+    expected = {HERE / name: ident for name, ident in build_record["native_qce_bwmon_sources"].items()}
+    require(set(build_record["native_qce_bwmon_sources"]) == set(NATIVE_QBW_SOURCES),
+            "native source inventory differs")
+    expected.update({artifacts / NATIVE_QBW_PROBE: build_record["native_qce_bwmon_probe"],
+                     artifacts / "native-qce-bwmon-plan.h": build_record["native_qce_bwmon_header"],
+                     artifacts / "usb-module-plan.h": build_record["usb_module_header"],
+                     artifacts / "build.json": identity(artifacts / "build.json")})
+    require(json.loads(read_verified_bytes(artifacts / "build.json")) == build_record,
+            "native retained build record differs")
+    return {str(path): native_qbw_snapshot(path, ident) for path, ident in expected.items()}
+
+
+def verify_native_qbw_capture(capture):
+    require(type(capture) is dict and len(capture) == 8, "native source/input capture is incomplete")
+    for path, captured in capture.items():
+        require(native_qbw_snapshot(Path(path), captured["identity"]) == captured,
+                "native current named input inode/content changed")
+
+
+
+def check_native_qbw_kernel(raw):
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(values.get("CONFIG_QCOM_BAM_DMA") == "y", "native QCE requires the actual built-in BAM driver")
+    require(sum(line in ("drivers/dma/qcom/bam_dma.ko", "kernel/drivers/dma/qcom/bam_dma.ko")
+                for line in raw["modules.builtin"].decode("ascii").splitlines()) == 1,
+            "native BAM built-in inventory differs")
+
+
+def check_native_qbw_payloads(artifacts, build_record, expected_sha):
+    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, bwmon_inputs=True)
+    check_native_qbw_kernel(raw)
+    record = json.loads(raw["bundle.json"])
+    usb_plan = usb_module_plan(record, native_qce_bwmon=True)
+    plan = native_qbw_plan(record, usb_plan)
+    bundle.update(usb_module_plan=usb_plan, native_qce_bwmon_plan=plan)
+    probe = read_verified_bytes(artifacts / NATIVE_QBW_PROBE)
+    require(native_qbw_elf(probe) == build_record.get("native_qce_bwmon_probe") and
+            build_record.get("native_qce_bwmon_plan") == plan and
+            build_record.get("icc_kernel_bundle") == bundle and
+            build_record.get("usb_module_plan") == usb_plan, "native build/bundle/plan/probe differs")
+    for name, expected, key in (
+        ("usb-module-plan.h", usb_module_header(usb_plan, expected_sha, native_qce_bwmon=True), "usb_module_header"),
+        ("native-qce-bwmon-plan.h", native_qbw_header(plan, usb_plan, expected_sha, native_qbw_elf(probe)),
+         "native_qce_bwmon_header")):
+        require(read_verified_bytes(artifacts / name) == expected and
+                build_record.get(key) == {"bytes": len(expected), "sha256": sha(expected)},
+                "native compiled header changed")
+    require(read_verified_bytes(artifacts / "Image") == raw["Image"], "native Image differs")
+    entries = parse_newc(cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
+                                       CPUFREQ_BUNDLE_MAX_BYTES, "native initramfs"))
+    require({n: d for n, _, d in entries if n.endswith(".ko")} ==
+            {"lib/modules/" + name: raw["modules/" + name] for name in BWMON_MODULES},
+            "native archive module cohort differs")
+    program = [(f, d) for n, f, d in entries if n == NATIVE_QBW_PROBE]
+    require(len(program) == 1 and program[0][0][1] == 0o100755 and program[0][1] == probe,
+            "native standalone executable archive binding differs")
+    init = [d for n, _, d in entries if n == "init"]
+    require(len(init) == 1 and {"bytes": len(init[0]), "sha256": sha(init[0])} ==
+            build_record["artifacts"]["init"], "native PID1 differs")
+    return bundle, raw
+
+
+def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_parser_identity=None):
+    """Observe binding plus exact-driver userspace vectors; never infer DMA or traffic."""
+    native_qbw_header(plan, usb_plan, manifest_sha, probe)
+    usb = validate_usb_reference_log(raw, usb_plan, manifest_sha, native_qce_bwmon=True)
+    require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES and raw.endswith(b"\n"),
+            "bounded complete native serial required")
+    selected = []
+    for number, line in enumerate(raw.decode("utf-8", errors="strict").split("\n"), 1):
+        if NATIVE_QBW_MARKER not in line:
+            continue
+        require(len(selected) < 128 and line.count(NATIVE_QBW_MARKER) == 1,
+                "duplicate or excessive native records")
+        if line.endswith("\r"):
+            line = line[:-1]
+        prefix, payload = line.split(NATIVE_QBW_MARKER)
+        require(prefix == "" or re.fullmatch(r"\[\s*[0-9]+\.[0-9]{6}\]\s*", prefix) is not None,
+                "native marker prefix differs")
+        require(0 < len(payload) <= 960 and re.fullmatch(r"[!-~]+(?: [!-~]+)*", payload),
+                "malformed native record")
+        pairs = [token.split("=") for token in payload.split(" ")]
+        require(all(len(p) == 2 and p[0] and p[1] for p in pairs) and
+                len({p[0] for p in pairs}) == len(pairs), "ambiguous native fields")
+        selected.append((number, dict(pairs)))
+    # exec_failure is asynchronous relative to the parent's spawn record only.
+    exec_failures = [row for row in selected if row[1].get("record") == "exec_failure"]
+    selected = [row for row in selected if row[1].get("record") != "exec_failure"]
+    require(len(exec_failures) <= 1 and len(selected) == 25 + len(plan["modules"]),
+            "incomplete or duplicated native observations")
+    at = 0
+    def take(kind, keys):
+        nonlocal at
+        number, row = selected[at]
+        at += 1
+        require(row.get("record") == kind and set(row) == {"record", *keys},
+                "native record ordering or field set differs")
+        return number, row
+    def integer(text, low=-4095, high=0):
+        require(type(text) is str and re.fullmatch(r"-?(?:0|[1-9][0-9]{0,19})", text),
+                "native integer format differs")
+        value = int(text)
+        require(low <= value <= high, "native integer outside range")
+        return value
+    _, config = take("configuration", ("manifest_sha256", "plan_sha256", "probe_sha256", "module_count"))
+    require(config == {"record": "configuration", "manifest_sha256": manifest_sha,
+                       "plan_sha256": plan["sha256"], "probe_sha256": probe["sha256"],
+                       "module_count": str(len(plan["modules"]))}, "native configuration identity differs")
+    ready = sum(1 << i for i, row in enumerate(usb["modules"]) if row["passed"])
+    modules = []
+    for index, expected in enumerate(plan["modules"]):
+        number, row = take("module", ("index", "name", "filename", "sha256", "open_rc", "load_rc", "close_rc"))
+        require(row["index"] == str(index) and row["name"] == expected["name"] and
+                row["filename"] == expected["filename"] and row["sha256"] == expected["identity"]["sha256"],
+                "native module load inventory differs")
+        codes = {k: integer(row[k]) for k in ("open_rc", "load_rc", "close_rc")}
+        dependencies = (ready & expected["dependency_mask"]) == expected["dependency_mask"]
+        if not dependencies:
+            require(set(codes.values()) == {-125}, "native load occurred without its actual dependencies")
+        if codes["open_rc"] < 0:
+            require(codes["load_rc"] == codes["close_rc"] == -125, "native closed/loaded an unopened module")
+        passed = all(value == 0 for value in codes.values())
+        if passed:
+            ready |= 1 << (len(usb["modules"]) + index)
+        modules.append({"line": number, "name": row["name"], **codes, "passed": passed})
+    providers = {}
+    for index, (role, node, driver, module, _, _) in enumerate(NATIVE_QBW_PROVIDERS):
+        number, row = take("provider", ("index", "role", "rc", "owner_rc"))
+        require(row["index"] == str(index) and row["role"] == role, "native provider order differs")
+        rc, owner = integer(row["rc"], high=1), integer(row["owner_rc"], high=1)
+        values = {}
+        for key in ("path", "node", "driver", "module"):
+            _, identity_row = take("identity", ("role", "key", "value"))
+            require(identity_row["role"] == role and identity_row["key"] == key,
+                    "native provider identity order differs")
+            values[key] = identity_row["value"]
+        passed = rc == 1 and owner == (1 if module else -2)
+        if passed:
+            require(re.fullmatch(r"/sys/devices/platform/(?:[A-Za-z0-9_@,.:+-]+/)*[A-Za-z0-9_@,.:+-]+",
+                                 values["path"]) is not None and
+                    not {".", ".."}.intersection(values["path"].split("/")) and
+                    values["node"] == USB_NODE_PREFIX + node and
+                    values["driver"] == "/sys/bus/platform/drivers/" + driver and
+                    values["module"] == ("/sys/module/" + module if module else "builtin"),
+                    "native driver/OF/module join differs")
+        providers[role] = {"line": number, "rc": rc, "owner_rc": owner, **values, "passed": passed}
+    require(len({v["path"] for v in providers.values() if v["passed"]}) ==
+            sum(v["passed"] for v in providers.values()), "native providers share a device identity")
+    window_line, row = take("window", ("started_ns", "completed_ns", "attempts"))
+    started, completed = (integer(row[k], 0, 2**64-1) for k in ("started_ns", "completed_ns"))
+    attempts = integer(row["attempts"], 1, 3000)
+    window_ok = started > 0 and completed >= started
+    spawn_line, spawn = take("spawn", ("pid",))
+    pid = integer(spawn["pid"], -4095, 2**31-1)
+    require(pid < 0 or pid > 1, "native standalone cannot be PID1 or a child-side clone result")
+    process_line, row = take("process", ("pid", "wait_rc", "status", "exited", "exit_code", "signal", "attempts"))
+    values = {k: integer(row[k], -4095 if k == "wait_rc" else 0,
+                         2**31-1 if k in ("pid", "wait_rc") else 65535) for k in row if k != "record"}
+    require(values["pid"] == max(pid, 0) and 0 <= values["attempts"] <= 128,
+            "native outer wait identity/attempts differ")
+    status = values["status"]
+    if values["wait_rc"] > 0:
+        require(values["wait_rc"] == pid and values["exited"] == int((status & 127) == 0) and
+                values["exit_code"] == ((status >> 8) & 255) and values["signal"] == (status & 127),
+                "native outer wait status is inconsistent")
+    else:
+        require(status == values["exited"] == values["exit_code"] == values["signal"] == 0,
+                "native unsuccessful wait contains invented exit status")
+    ready_qce = (ready & plan["qce_required_mask"]) == plan["qce_required_mask"]
+    ready_bw = (ready & plan["bwmon_required_mask"]) == plan["bwmon_required_mask"]
+    eligible = ready_qce and providers["bam"]["passed"] and providers["qce"]["passed"]
+    if not eligible:
+        require(pid == -125 and values["wait_rc"] == -125 and values["attempts"] == 0,
+                "native standalone started without its own providers/dependencies")
+    parent_ok = eligible and pid > 1 and values["wait_rc"] == pid and status == 0 and values["exited"] == 1
+    if exec_failures:
+        line, failure = exec_failures[0]
+        require(set(failure) == {"record", "pid", "rc"} and integer(failure["pid"], 2, 2**31-1) == pid and
+                integer(failure["rc"]) < 0 and window_line < line < process_line and
+                values["exit_code"] == 127 and not parent_ok, "native exec failure identity differs")
+    _, result = take("result", ("module_count", "providers"))
+    require(result == {"record": "result", "module_count": str(len(modules)), "providers": "4"} and
+            at == len(selected), "native final record differs")
+    parser_path = HERE / "qce_native_hash_probe.py"
+    parser_raw = read_verified_bytes(parser_path)
+    if probe_parser_identity is not None:
+        require({"bytes": len(parser_raw), "sha256": sha(parser_raw)} == probe_parser_identity,
+                "native probe parser changed before its bytes were loaded")
+    parser = load_guard("consumer_native_qce_probe", parser_raw, parser_path)
+    probe_result = parser.inspect_probe(raw)
+    if probe_result.get("verification_completed") is True:
+        starts = [x["fields"] for x in probe_result["records"] if x["fields"].get("record") == "start"]
+        require(len(starts) == 1 and starts[0]["parent_pid"] == str(pid),
+                "AF_ALG worker belongs to a different probe parent")
+    qce_ok = parent_ok and window_ok and probe_result.get("verification_completed") is True
+    bw_ok = ready_bw and window_ok and providers["llcc_bwmon"]["passed"] and providers["cpu_bwmon"]["passed"]
+    return {"record_count": len(selected) + len(exec_failures), "modules": modules, "providers": providers,
+            "window": {"started_ns": started, "completed_ns": completed, "attempts": attempts},
+            "parent": {"spawn_line": spawn_line, "process_line": process_line, **values,
+                       "actual_wait4_success": parent_ok},
+            "probe": probe_result, "qce_checks_passed": qce_ok, "bwmon_checks_passed": bw_ok,
+            "dma_trace_observed": False, "irq_delivery_observed": False,
+            "bwmon_traffic_accounted": False, "bwmon_governor_loop_qualified": False}
+
+
+def retain_native_qbw(record, observations, serial_path, sources_verified, plan, usb_plan, manifest_sha,
+                      probe, bundle_directory, bundle_raw, capture):
+    children = {
+        "qce_native_hash": {"passed": False, "scope": "binding and three exact-driver userspace digest vectors"},
+        "bwmon_native": {"passed": False, "scope": "two native driver/OF/module bindings; no traffic qualification"}}
+    for child in children.values():
+        child.update(launch_inputs_verified=bool(sources_verified), retained_inputs_verified=False,
+                     retained_serial_verified=False, retained_bundle_verified=False,
+                     physical_hardware_tested=False, full_dt_qualified=False,
+                     dma_trace_observed=False, irq_delivery_observed=False,
+                     traffic_accounted=False, governor_loop_qualified=False,
+                     consumer_cryptographic_reverification=False)
+    try:
+        snapshot = observations.get("serial")
+        require(snapshot is not None and bundle_raw is not None and capture is not None,
+                "native child lacks original inputs/serial snapshot")
+        parser_capture = capture.get(str(HERE / "qce_native_hash_probe.py"))
+        require(type(parser_capture) is dict and "identity" in parser_capture,
+                "native child lacks its captured probe parser")
+        actual = validate_native_qbw_log(snapshot[0], plan, usb_plan, manifest_sha, probe,
+                                         probe_parser_identity=parser_capture["identity"])
+        for child in children.values():
+            child.update(serial=snapshot[1], observation=actual)
+        text = snapshot[0].decode("utf-8", errors="strict")
+        boot = (BOOT_BANNER in text and "Linux version " + CPUFREQ_RELEASE + " " in text and
+                MARKER + "step=pid1 actual=1 expected=1" in text)
+        verify_retained_observation(serial_path, snapshot[0], PDC_TRACE_MAX_BYTES, "native serial")
+        verify_cpufreq_bundle_retained(bundle_directory, bundle_raw)
+        verify_native_qbw_capture(capture)
+        for key, predicate in (("qce_native_hash", "qce_checks_passed"), ("bwmon_native", "bwmon_checks_passed")):
+            children[key].update(boot_and_pid1_observed=boot, retained_serial_verified=True,
+                                 retained_bundle_verified=True, retained_inputs_verified=True,
+                                 passed=bool(sources_verified and boot and actual[predicate]))
+    except (OSError, UnicodeError, ValueError) as exc:
+        for child in children.values():
+            child["error"] = str(exc)[:240]
+    record.update(children)
+
+
 def build_cpufreq(args):
     """The ninth input set requires a separately qualified, externally pinned bundle."""
     require(not any(getattr(args, key, False) for key in (
@@ -2302,14 +2947,27 @@ def build_cpufreq(args):
         "adc5_multi_events", "adc5_28_multi_events", "tsens_reference")),
         "explicit consumer profiles are exclusive")
     ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
-    usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE)
+    native_config = native_qbw_configuration(
+        getattr(args, "native_qce_bwmon", False), CPUFREQ_PROFILE,
+        usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
+        model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
+        sid=getattr(args, "native_qce_smmu_sid", None))
+    native = native_config is not None
+    usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE,
+                                              native_qce_bwmon=native)
     usb_input_config = usb_model_input_configuration(
         getattr(args, "usb_synthetic_model_inputs", False), CPUFREQ_PROFILE,
         usb_reference=usb_config is not None, ufs_reference=ufs_config is not None)
-    usb_options = {"usb_reference": True} if usb_config is not None else {}
+    usb_options = ({"bwmon_inputs": True} if native else
+                   {"usb_reference": True} if usb_config is not None else {})
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
                                          getattr(args, "icc_bundle_sha256", None), **usb_options)
+    if native:
+        manifest = json.loads(payload["bundle.json"])
+        bundle["usb_module_plan"] = usb_module_plan(manifest, native_qce_bwmon=True)
+        bundle["native_qce_bwmon_plan"] = native_qbw_plan(manifest, bundle["usb_module_plan"])
+        check_native_qbw_kernel(payload)
     if ufs_config is not None:
         check_ufs_kernel_config(payload["config"])
     dt_sources = cpufreq_dt_sources(args.linux_source.resolve())
@@ -2318,6 +2976,10 @@ def build_cpufreq(args):
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": [],
               "tsens_reference_configuration": config, "icc_kernel_bundle": bundle,
               "cpufreq_dt_sources": dt_sources}
+    if native:
+        record["native_qce_bwmon_configuration"] = native_config
+        record["native_qce_bwmon_plan"] = bundle["native_qce_bwmon_plan"]
+        record["native_qce_bwmon_sources"] = native_qbw_sources()
     if ufs_config is not None:
         record["ufs_reference_configuration"] = ufs_config
         record["ufs_kernel_config"] = check_ufs_kernel_config(payload["config"])
@@ -2344,10 +3006,26 @@ def build_cpufreq(args):
         compressed = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
         require(sha(compressed) == INITRD_SHA, "historical archive skeleton differs")
         original = gzip.decompress(compressed)
+        native_compile = []
+        probe = None
+        if native:
+            run("compile-native-probe", [args.cc, *args.cc_arg,
+                "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
+                "-fno-stack-protector", "-fno-pie", "-nostdlib", "-static", "-no-pie",
+                "-Wl,--build-id=none", "-Wl,-e,_start", HERE / "qce_native_hash_probe.c",
+                "-o", out / NATIVE_QBW_PROBE])
+            probe = read_verified_bytes(out / NATIVE_QBW_PROBE)
+            record["native_qce_bwmon_probe"] = native_qbw_elf(probe)
+            header = out / "native-qce-bwmon-plan.h"
+            header.write_bytes(native_qbw_header(bundle["native_qce_bwmon_plan"], bundle["usb_module_plan"],
+                                                args.icc_bundle_sha256, record["native_qce_bwmon_probe"]))
+            record["native_qce_bwmon_header"] = identity(header)
+            native_compile = ["-DCONSUMER_NATIVE_QCE_BWMON=1", "-include", str(header)]
         usb_compile = []
         if usb_config is not None:
             header = out / "usb-module-plan.h"
-            header.write_bytes(usb_module_header(bundle["usb_module_plan"], args.icc_bundle_sha256))
+            header.write_bytes(usb_module_header(bundle["usb_module_plan"], args.icc_bundle_sha256,
+                                                 native_qce_bwmon=native))
             record["usb_module_header"] = identity(header)
             usb_compile = ["-DCONSUMER_USB_REFERENCE=1", "-include", str(header)]
         run("compile-init", [args.cc, *args.cc_arg,
@@ -2355,7 +3033,7 @@ def build_cpufreq(args):
             "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
             "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
             *(["-DCONSUMER_UFS_REFERENCE=1"] if ufs_config is not None else []),
-            *usb_compile,
+            *usb_compile, *native_compile,
             *tsens_compile_definitions(config),
             f'-DCONSUMER_PROFILE="{CPUFREQ_PROFILE}"', f'-DCONSUMER_MODEL="{CPUFREQ_MODEL}"',
             "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
@@ -2364,9 +3042,10 @@ def build_cpufreq(args):
         init = read_verified_bytes(out / "init")
         require(init[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", init, 18)[0] == 183,
                 "CPUFreq PID1 is not an AArch64 ELF")
-        cohort = USB_MODULES if usb_config is not None else CPUFREQ_MODULES
+        cohort = BWMON_MODULES if native else USB_MODULES if usb_config is not None else CPUFREQ_MODULES
         modules = {name: payload["modules/" + name] for name in cohort}
-        archive = (replace_usb_cpufreq_payloads(original, init, modules) if usb_config is not None else
+        archive = (replace_native_qbw_payloads(original, init, modules, probe) if native else
+                   replace_usb_cpufreq_payloads(original, init, modules) if usb_config is not None else
                    replace_cpufreq_payloads(original, init, modules))
         (out / "initramfs.cpio.gz").write_bytes(gzip.compress(archive, mtime=0))
         env = dict(os.environ, LINUX_SRC=str(args.linux_source.resolve()), DTC=str(args.dtc.resolve()),
@@ -2391,6 +3070,8 @@ def build_cpufreq(args):
                 "CPUFreq input changed its explicit TSENS configuration")
         if usb_config is not None:
             record["usb_dt_contract"] = check_usb_reference_dtb(out / "consumer.dtb")
+        if native:
+            record["native_qce_bwmon_dt"] = check_native_qbw_dtb(out / "consumer.dtb", native_config["qce_smmu_sid"])
         record["inputs"] = {"round17_archive_skeleton": INITRD_SHA, "old_modules_reused": 0,
                             "new_signed_modules": len(cohort), "new_kernel": bundle["public_files"]["Image"],
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
@@ -2404,6 +3085,10 @@ def build_cpufreq(args):
         if usb_input_config is not None:
             require(read_usb_model_input(out / USB_MODEL_INPUT_NAME) == record["usb_model_input"],
                     "USB model input changed during build")
+        if native:
+            require(native_qbw_sources() == record["native_qce_bwmon_sources"],
+                    "native sources changed during compilation")
+            check_native_qbw_payloads(out, record, args.icc_bundle_sha256)
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -2411,7 +3096,12 @@ def build_cpufreq(args):
                       "output": str(out), "guest_started": False}))
 
 
-def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False):
+def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False,
+                                   native_qce_bwmon=False):
+    require(type(native_qce_bwmon) is bool, "native runtime selector must be boolean")
+    if native_qce_bwmon:
+        require(usb_reference is True, "native runtime requires USB")
+        return check_native_qbw_payloads(artifacts, build_record, expected_sha)
     options = {"usb_reference": True} if usb_reference else {}
     bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **options)
     cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
@@ -2435,6 +3125,11 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    native_qbw_configuration(getattr(args, "native_qce_bwmon", False),
+        CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
+        usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
+        model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
+        sid=getattr(args, "native_qce_smmu_sid", None))
     require(not getattr(args, "usb_synthetic_model_inputs", False) or
             (getattr(args, "cpufreq_reference", False) and getattr(args, "usb_reference", False) and
              getattr(args, "ufs_reference", False)),
@@ -4669,8 +5364,42 @@ def validate_cpufreq_trace(path, serial, file_limit=None, *, snapshot=None):
         requested_hz = peak * 1000 // 32
         expected_l3 = next((i for i, hz in enumerate((307200000, 614400000, 1228800000, 1843200000))
                             if hz >= requested_hz), 3)
-        require(votes and all(row["index"] == expected_l3 for row in votes),
-                "selected CPU transition lacks the derived L3 request; unresolved ICC sync floor is not a pass")
+        if not (votes and all(row["index"] == expected_l3 for row in votes)):
+            # Reuse the already qualified snapshot and parsed request window.
+            # These writes precede callback return; their values do not prove
+            # a sync-floor cause or an effective hardware clock.
+            counts = [0, 0, 0, 0]
+            for row in votes:
+                counts[row["index"]] += 1
+            sample = votes if len(votes) <= 16 else votes[:8] + votes[-8:]
+            diagnostic = {
+                "schema": "tb371fc-cpufreq-l3-failed-window-v1",
+                "reason": "no_l3_write" if not votes else "unexpected_l3_index",
+                "seq": seq, "cpu_request": request, "end_exclusive": end,
+                "aggregate_peak_kBps": peak, "derived_request_hz": requested_hz,
+                "expected_l3_index": expected_l3,
+                "l3_write_count": len(votes), "l3_index_counts": counts,
+                "l3_mismatching_write_count": len(votes) - counts[expected_l3],
+                "l3_sample_limit": 16, "l3_writes_sample": sample,
+                "l3_samples_complete": len(votes) <= 16,
+                "l3_omitted_write_count": len(votes) - len(sample),
+                "l3_first_unexpected": next(
+                    (row for row in votes if row["index"] != expected_l3), None),
+                "trace": trace_identity, "trace_file_limit_bytes": limit,
+                "target_events": target_events,
+                "line_numbering": "one-based validator splitlines ordinal",
+                "diagnostic_message_max_bytes": 4096,
+                "generic_writes_precede_callback_return": True,
+                "sync_floor_cause_proven": False, "effective_l3_clock_verified": False,
+                "qualified": False,
+            }
+            failure = ("selected CPU transition lacks the derived L3 request; "
+                       "unresolved ICC sync floor is not a pass")
+            message = failure + "; diagnostic=" + json.dumps(
+                diagnostic, sort_keys=True, separators=(",", ":"))
+            require(len(message.encode("ascii")) <= 4096,
+                    failure + "; diagnostic exceeds 4096-byte limit")
+            raise ValueError(message)
         feedback = []
         for domain, index in enumerate(request["after"]):
             observed = [row for row in states[domain]["feedback"]
@@ -4857,10 +5586,14 @@ def verify_snapshots(snapshots):
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
-            tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None):
+            tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None,
+            native_qce_bwmon=False, native_qce_smmu_sid=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
-    usb_reference_configuration(usb_reference, profile)
+    native = native_qbw_configuration(native_qce_bwmon, profile, usb=usb_reference,
+                                       ufs=ufs_disk is not None, model_inputs=usb_model_input is not None,
+                                       sid=native_qce_smmu_sid)
+    usb_reference_configuration(usb_reference, profile, native_qce_bwmon=native is not None)
     usb_model_input_configuration(usb_model_input is not None, profile,
                                   usb_reference=usb_reference, ufs_reference=ufs_disk is not None)
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
@@ -4875,6 +5608,9 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
                "nb7vpq904m-reference=on,ps5169-reference=on,ps5169-stock-seq=on,dio4480-reference=on,"
                "spmi-profile=reference,pmic-io-reference=on,pon-pshold-reference=on,adc5-reference=on,"
                "usb-reference=on,sdcc2-reference=on,psci-cpuidle-reference=on,rpmh-profile=reference")
+    if native is not None:
+        machine += (",qce-native-hash-reference=on,qce-sha256-reference-sid=" +
+                    str(native["qce_smmu_sid"]) + ",bwmon-control-plane=on")
     append = ("console=ttyMSM0,115200 earlycon=qcom_geni,0xa90000 keep_bootcon rdinit=/init loglevel=7 "
               "initcall_blacklist=qcom_llcc_driver_init,tsens_driver_init,disp_cc_sm8250_driver_init,"
               "gpu_cc_sm8250_driver_init,video_cc_sm8250_driver_init,ufs_qcom_pltform_init,"
@@ -4969,6 +5705,8 @@ def run_guest(args):
     usb_config = usb_plan = None
     usb_input = None
     usb_sources_verified = False
+    native_config = native_plan = native_capture = native_probe = None
+    native_sources_verified = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -4985,9 +5723,21 @@ def run_guest(args):
             getattr(args, "ufs_reference", False), profile, build_record)
         if ufs_config is not None:
             record["ufs_reference_configuration"] = ufs_config
+        native_config = bind_native_qbw(
+            getattr(args, "native_qce_bwmon", False), profile, build_record,
+            usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
+            model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
+            sid=getattr(args, "native_qce_smmu_sid", None))
+        if native_config is not None:
+            require(type(args.timeout) is int and args.timeout == 600,
+                    "native QCE/BWMON retains the required outer 600-second deadline")
+            record["native_qce_bwmon_configuration"] = native_config
         usb_config = bind_usb_reference_configuration(
-            getattr(args, "usb_reference", False), profile, build_record)
+            getattr(args, "usb_reference", False), profile, build_record,
+            native_qce_bwmon=native_config is not None)
         usb_options = {"usb_reference": True} if usb_config is not None else {}
+        if native_config is not None:
+            usb_options["native_qce_bwmon"] = True
         if usb_config is not None:
             record["usb_reference_configuration"] = usb_config
         usb_input_config = bind_usb_model_input_configuration(
@@ -5014,6 +5764,14 @@ def run_guest(args):
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
                 artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options)
             record["icc_kernel_bundle"] = bundle
+            if native_config is not None:
+                native_plan = bundle["native_qce_bwmon_plan"]
+                native_probe = build_record["native_qce_bwmon_probe"]
+                native_capture = native_qbw_capture(artifacts, build_record)
+                for key in ("native_qce_bwmon_plan", "native_qce_bwmon_probe",
+                            "native_qce_bwmon_header", "native_qce_bwmon_sources"):
+                    record[key] = build_record[key]
+                record["native_qce_bwmon_input_capture"] = native_capture
             if usb_config is not None:
                 usb_plan = bundle["usb_module_plan"]
                 record["usb_module_plan"] = usb_plan
@@ -5051,6 +5809,15 @@ def run_guest(args):
             record["usb_dt_contract"] = check_usb_reference_dtb(checked_paths["consumer.dtb"])
             require(record["usb_dt_contract"] == build_record.get("usb_dt_contract"),
                     "USB build/run DT observation contract differs")
+        if native_config is not None:
+            record["native_qce_bwmon_dt"] = check_native_qbw_dtb(
+                checked_paths["consumer.dtb"], native_config["qce_smmu_sid"])
+            require(record["native_qce_bwmon_dt"] == build_record["native_qce_bwmon_dt"],
+                    "native build/launch DT joins differ")
+            record["native_qce_bwmon_model_sources"] = {name: identity(qemu_source / name) for name in (
+                "hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/qcom-sm8250-bwmon.c")}
+            record["native_qce_bwmon_probe_transport"] = (
+                "standalone ELF is a retained executable leaf in the original initramfs descriptor; no extra fd")
         if profile in TSENS_PROFILES:
             require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
                     "retained DT configuration differs from the TSENS build contract")
@@ -5078,6 +5845,8 @@ def run_guest(args):
                                  tsens_configuration=tsens_config,
                                  ufs_disk=ufs_fixture["path"] if ufs_fixture is not None else None,
                                  **usb_options,
+                                 **({"native_qce_smmu_sid": native_config["qce_smmu_sid"]}
+                                    if native_config is not None else {}),
                                  **({"usb_model_input": usb_input["path"]} if usb_input is not None else {}))
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
@@ -5127,6 +5896,9 @@ def run_guest(args):
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
         ufs_sources_verified = ufs_fixture is not None
         usb_sources_verified = usb_config is not None
+        if native_config is not None:
+            verify_native_qbw_capture(native_capture)
+            native_sources_verified = True
         observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
         if pdc_trace is not None:
             observations["trace"] = read_pdc_trace(pdc_trace)
@@ -5134,6 +5906,8 @@ def run_guest(args):
         trace_raw = observations["trace"][0] if "trace" in observations else None
         require((USB_MARKER.encode("ascii") in serial_raw) == (usb_config is not None),
                 "USB native records/opt-in association differs")
+        require((NATIVE_QBW_MARKER.encode("ascii") in serial_raw) == (native_config is not None),
+                "native QCE/BWMON records/opt-in association differs")
         # Keep every domain's result local until all evidence-retention checks
         # pass. The same immutable bytes supply parsing and qualified hashes.
         qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
@@ -5151,8 +5925,15 @@ def run_guest(args):
             require(record["ufs_reference"]["passed"], "UFS reference did not pass its independent checks")
         if usb_config is not None:
             retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
-                                 usb_plan, args.icc_bundle_sha256, artifacts / "icc-bundle", cpufreq_bundle_raw)
+                                 usb_plan, args.icc_bundle_sha256, artifacts / "icc-bundle", cpufreq_bundle_raw,
+                                 native_qce_bwmon=native_config is not None)
             require(record["usb_reference"]["passed"], "USB reference did not pass its independent checks")
+        if native_config is not None:
+            retain_native_qbw(record, observations, out / "serial.log", native_sources_verified,
+                              native_plan, usb_plan, args.icc_bundle_sha256, native_probe,
+                              artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture)
+            require(record["qce_native_hash"]["passed"] and record["bwmon_native"]["passed"],
+                    "native QCE/BWMON independent checks did not pass")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -5201,7 +5982,12 @@ def run_guest(args):
         if usb_config is not None and "usb_reference" not in record:
             retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
                                  usb_plan, getattr(args, "icc_bundle_sha256", None),
-                                 artifacts / "icc-bundle", cpufreq_bundle_raw)
+                                 artifacts / "icc-bundle", cpufreq_bundle_raw,
+                                 native_qce_bwmon=native_config is not None)
+        if native_config is not None and "qce_native_hash" not in record:
+            retain_native_qbw(record, observations, out / "serial.log", native_sources_verified,
+                              native_plan, usb_plan, getattr(args, "icc_bundle_sha256", None), native_probe,
+                              artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture)
         if usb_input is not None:
             os.close(usb_input["fd"])
         for item in snapshots.values():
@@ -5235,6 +6021,10 @@ def main():
                    help="opt-in UFS probe and fresh synthetic LUN0; requires --cpufreq-reference and built-in QMP UFS")
     p.add_argument("--usb-reference", action="store_true",
                    help="opt-in native USB module/provider metadata; requires CPUFreq and a USB21 bundle, no peer injection")
+    p.add_argument("--native-qce-bwmon", action="store_true",
+                   help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
+    p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
+                   help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
                    help="explicit public PS5169 seed and PS/DIO reference power; requires CPUFreq+USB+UFS")
     p.add_argument("--icc-kernel-bundle", type=Path, help="qualified public icc1 bundle directory; never a private key")
@@ -5258,6 +6048,10 @@ def main():
                    help="must match UFS-enabled inputs; creates one new synthetic 64 MiB LUN0")
     p.add_argument("--usb-reference", action="store_true",
                    help="must match USB21-enabled inputs; native no-peer observations, no role override")
+    p.add_argument("--native-qce-bwmon", action="store_true",
+                   help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
+    p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
+                   help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
                    help="must match the explicit synthetic input build and bind one additional owned descriptor")
     p.add_argument("--artifacts", type=Path, required=True)
@@ -5271,6 +6065,12 @@ def main():
     p.add_argument("--icc-bundle-sha256", required=True,
                    help="external same-run bundle.json SHA256; no default artifact pin")
     p.set_defaults(func=inspect_qce_hash_bundle)
+    p = sub.add_parser("check-msm-bundle",
+                        help="explicit MSM28 public-input audit and declared dependency plan; no module load or guest")
+    p.add_argument("--icc-kernel-bundle", type=Path, required=True)
+    p.add_argument("--icc-bundle-sha256", required=True,
+                   help="external same-run bundle.json SHA256; no default artifact pin")
+    p.set_defaults(func=inspect_msm_bundle)
     p = sub.add_parser("check-bwmon-bundle",
                        help="explicit BWMON23 public-input audit only; no module load, build or guest")
     p.add_argument("--icc-kernel-bundle", type=Path, required=True)

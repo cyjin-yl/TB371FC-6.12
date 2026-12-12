@@ -50,6 +50,15 @@ typedef unsigned long usize;
 #ifndef CONSUMER_USB_REFERENCE
 #define CONSUMER_USB_REFERENCE 0
 #endif
+#ifndef CONSUMER_NATIVE_QCE_BWMON
+#define CONSUMER_NATIVE_QCE_BWMON 0
+#endif
+#ifndef CONSUMER_USB_MODULE_PROFILE
+#define CONSUMER_USB_MODULE_PROFILE "usb21-v1"
+#endif
+#if CONSUMER_NATIVE_QCE_BWMON && (!CONSUMER_USB_REFERENCE || !CONSUMER_UFS_REFERENCE || !CONSUMER_CPUFREQ_REFERENCE)
+#error "Native QCE/BWMON requires the combined USB/UFS/CPUFreq input"
+#endif
 #if CONSUMER_USB_REFERENCE && !CONSUMER_CPUFREQ_REFERENCE
 #error "USB reference requires the retained icc1 CPUFreq profile"
 #endif
@@ -2577,7 +2586,7 @@ static void observe_usb_reference(void)
 	unsigned failures = 0, attempts = 0, partners = 0, cables = 0;
 	unsigned long started = usb_now();
 	int loads_ok = 1;
-	usb_begin("configuration"); adc5_field("module_profile", "usb21-v1");
+	usb_begin("configuration"); adc5_field("module_profile", CONSUMER_USB_MODULE_PROFILE);
 	adc5_field("manifest_sha256", CONSUMER_USB_MANIFEST_SHA);
 	adc5_field("plan_sha256", CONSUMER_USB_PLAN_SHA);
 	adc5_integer("module_count", CONSUMER_USB_MODULE_COUNT); adc5_integer("provider_count", 8); adc5_end();
@@ -2669,6 +2678,195 @@ static void observe_usb_reference(void)
 #endif
 
 
+
+#if CONSUMER_NATIVE_QCE_BWMON
+#ifndef CONSUMER_NATIVE_MODULE_ROWS
+#error "Native QCE/BWMON requires an authenticated segmented load-plan header"
+#endif
+_Static_assert(CONSUMER_NATIVE_MODULE_COUNT >= 2 &&
+	       CONSUMER_NATIVE_MODULE_COUNT + CONSUMER_USB_MODULE_COUNT <= 23,
+	       "bounded same-cohort native closure");
+struct native_module_definition { const char *name, *filename, *sha256; unsigned long dependencies; };
+static const struct native_module_definition native_modules[] = {CONSUMER_NATIVE_MODULE_ROWS};
+_Static_assert(sizeof(native_modules) / sizeof(native_modules[0]) == CONSUMER_NATIVE_MODULE_COUNT,
+	       "native header count");
+struct native_provider_definition { const char *role, *driver, *node, *module; };
+static const struct native_provider_definition native_providers[] = {
+	{"bam", "/sys/bus/platform/drivers/bam-dma-engine",
+	 "/sys/firmware/devicetree/base/soc@0/dma-controller@1dc4000", 0},
+	{"qce", "/sys/bus/platform/drivers/qcrypto",
+	 "/sys/firmware/devicetree/base/soc@0/crypto@1dfa000", "/sys/module/qcrypto"},
+	{"llcc_bwmon", "/sys/bus/platform/drivers/qcom-bwmon",
+	 "/sys/firmware/devicetree/base/soc@0/pmu@9091000", "/sys/module/icc_bwmon"},
+	{"cpu_bwmon", "/sys/bus/platform/drivers/qcom-bwmon",
+	 "/sys/firmware/devicetree/base/soc@0/pmu@90b6400", "/sys/module/icc_bwmon"},
+};
+struct native_observed_provider {
+	long rc, owner_rc;
+	char path[ADC5_PATH_CAP], node[ADC5_PATH_CAP], driver[ADC5_PATH_CAP], module[ADC5_PATH_CAP];
+};
+static struct native_observed_provider native_observed[4];
+static long native_module_results[23][3];
+
+static void native_begin(const char *kind)
+{
+	adc5_line_used = 0;
+	adc5_append("TB371FC_NATIVE_QCE_BWMON_V1 record="); adc5_append(kind);
+}
+
+static void native_identity(const char *role, const char *key, const char *value)
+{
+	native_begin("identity"); adc5_field("role", role); adc5_field("key", key);
+	adc5_field("value", value); adc5_end();
+}
+
+static long native_find_provider(unsigned index)
+{
+	const struct native_provider_definition *def = &native_providers[index];
+	struct native_observed_provider *id = &native_observed[index];
+	struct adc5_directory dir;
+	char entry[128], raw[ADC5_PATH_CAP], path[ADC5_PATH_CAP], node[ADC5_PATH_CAP];
+	char driver[ADC5_PATH_CAP], module[ADC5_PATH_CAP], state_path[ADC5_PATH_CAP], state[32];
+	unsigned found = 0;
+	id->owner_rc = -125;
+	adc5_copy(id->path, sizeof(id->path), "unavailable");
+	adc5_copy(id->node, sizeof(id->node), "unavailable");
+	adc5_copy(id->driver, sizeof(id->driver), "unavailable");
+	adc5_copy(id->module, sizeof(id->module), "unavailable");
+	long rc = adc5_dir_open(&dir, def->driver);
+	if (rc < 0) return rc == -2 ? 0 : rc;
+	while ((rc = adc5_dir_next(&dir, entry, sizeof(entry))) > 0) {
+		if (usb_control_entry(entry)) continue;
+		rc = adc5_target(def->driver, entry, raw, path);
+		if (rc < 0) break;
+		rc = adc5_target(path, "of_node", raw, node);
+		if (rc < 0) break;
+		if (!equal(node, def->node)) continue;
+		rc = adc5_target(path, "driver", raw, driver);
+		if (rc < 0) break;
+		if (!equal(driver, def->driver) || !adc5_prefix(path, "/sys/devices/platform/") || ++found != 1) {
+			rc = -22; break;
+		}
+		adc5_copy(module, sizeof(module), "unavailable");
+		id->owner_rc = adc5_target(driver, "module", raw, module);
+		if (def->module) {
+			if (id->owner_rc != 1 || !equal(module, def->module)) { rc = -22; break; }
+			if (!adc5_path(state_path, module, "initstate") ||
+			    adc5_read_all(state_path, state, sizeof(state)) != 5 || !equal(state, "live\n")) {
+				id->owner_rc = -22; rc = -22; break;
+			}
+		} else {
+			/* The retained config/modules.builtin independently require BAM built-in. */
+			if (id->owner_rc != -2) { rc = -22; break; }
+			adc5_copy(module, sizeof(module), "builtin");
+		}
+		if (!adc5_copy(id->path, sizeof(id->path), path) ||
+		    !adc5_copy(id->node, sizeof(id->node), node) ||
+		    !adc5_copy(id->driver, sizeof(id->driver), driver) ||
+		    !adc5_copy(id->module, sizeof(id->module), module)) { rc = -7; break; }
+	}
+	long closed = S1(57, dir.fd);
+	if (rc < 0) return rc;
+	if (closed < 0) return closed;
+	return found == 1 ? 1 : 0;
+}
+
+static void observe_native_qce_bwmon(void)
+{
+	unsigned long ready = 0, started = usb_now();
+	unsigned attempts = 0;
+	native_begin("configuration");
+	adc5_field("manifest_sha256", CONSUMER_NATIVE_MANIFEST_SHA);
+	adc5_field("plan_sha256", CONSUMER_NATIVE_PLAN_SHA);
+	adc5_field("probe_sha256", CONSUMER_NATIVE_PROBE_SHA);
+	adc5_integer("module_count", CONSUMER_NATIVE_MODULE_COUNT); adc5_end();
+	for (unsigned i = 0; i < CONSUMER_USB_MODULE_COUNT; i++)
+		if (!usb_module_results[i][0] && !usb_module_results[i][1] && !usb_module_results[i][2])
+			ready |= 1UL << i;
+	for (unsigned i = 0; i < CONSUMER_NATIVE_MODULE_COUNT; i++) {
+		const struct native_module_definition *module = &native_modules[i];
+		long *result = native_module_results[i];
+		result[0] = result[1] = result[2] = -125;
+		if ((ready & module->dependencies) == module->dependencies) {
+			char path[ADC5_PATH_CAP];
+			if (!adc5_path(path, "/lib/modules", module->filename)) result[0] = -7;
+			else {
+				long fd = open_path(path, O_RDONLY | ADC5_ARM64_O_CLOEXEC);
+				result[0] = fd < 0 ? fd : 0;
+				if (fd >= 0) {
+					result[1] = S3(273, fd, "", 0);
+					result[2] = S1(57, fd);
+				}
+			}
+		}
+		if (!result[0] && !result[1] && !result[2])
+			ready |= 1UL << (CONSUMER_USB_MODULE_COUNT + i);
+		native_begin("module"); adc5_integer("index", i); adc5_field("name", module->name);
+		adc5_field("filename", module->filename); adc5_field("sha256", module->sha256);
+		adc5_signed("open_rc", result[0]); adc5_signed("load_rc", result[1]);
+		adc5_signed("close_rc", result[2]); adc5_end();
+	}
+	/* This poll observes complete joins each round. It injects no counters/IRQ/sync_state. */
+	for (unsigned round = 0; round < 3000; round++) {
+		int all = 1;
+		attempts++;
+		for (unsigned i = 0; i < 4; i++) {
+			native_observed[i].rc = native_find_provider(i);
+			if (native_observed[i].rc != 1) all = 0;
+		}
+		if (all) break;
+		delay();
+	}
+	for (unsigned i = 0; i < 4; i++) {
+		const struct native_provider_definition *def = &native_providers[i];
+		struct native_observed_provider *id = &native_observed[i];
+		native_begin("provider"); adc5_integer("index", i); adc5_field("role", def->role);
+		adc5_signed("rc", id->rc); adc5_signed("owner_rc", id->owner_rc); adc5_end();
+		native_identity(def->role, "path", id->path);
+		native_identity(def->role, "node", id->node);
+		native_identity(def->role, "driver", id->driver);
+		native_identity(def->role, "module", id->module);
+	}
+	native_begin("window"); adc5_integer("started_ns", started);
+	adc5_integer("completed_ns", usb_now()); adc5_integer("attempts", attempts); adc5_end();
+	long pid = -125, waited = -125;
+	u32 status = 0;
+	unsigned waits = 0;
+	if ((ready & CONSUMER_NATIVE_QCE_MASK) == CONSUMER_NATIVE_QCE_MASK &&
+	    native_observed[0].rc == 1 && native_observed[1].rc == 1) {
+		/* Independent executable in the original initramfs, no shell or host fallback. */
+		pid = S5(220, 17, 0, 0, 0, 0);
+		if (pid == 0) {
+			char *args[] = {"/qce-native-hash-probe", 0};
+			char *env[] = {0};
+			long rc = S3(221, args[0], args, env);
+			native_begin("exec_failure"); adc5_signed("pid", S1(172, 0));
+			adc5_signed("rc", rc); adc5_end();
+			S1(94, 127);
+			for (;;) { }
+		}
+	}
+	native_begin("spawn"); adc5_signed("pid", pid); adc5_end();
+	if (pid > 1) {
+		do {
+			waits++;
+			waited = S4(260, pid, &status, 0, 0);
+		} while (waited == -4 && waits < 128);
+	}
+	if (waited <= 0) status = 0;
+	native_begin("process"); adc5_integer("pid", pid > 1 ? (unsigned long)pid : 0);
+	adc5_signed("wait_rc", waited); adc5_integer("status", status);
+	adc5_integer("exited", waited > 0 && !(status & 127));
+	adc5_integer("exit_code", waited > 0 ? (status >> 8) & 255 : 0);
+	adc5_integer("signal", waited > 0 ? status & 127 : 0);
+	adc5_integer("attempts", waits); adc5_end();
+	native_begin("result"); adc5_integer("module_count", CONSUMER_NATIVE_MODULE_COUNT);
+	adc5_integer("providers", 4); adc5_end();
+	/* No failure here promotes or suppresses the original CPU/L3 and other domains. */
+}
+#endif
+
+
 __attribute__((noreturn)) void _start(void)
 {
 	S5(40, "devtmpfs", "/dev", "devtmpfs", 0, 0);
@@ -2709,6 +2907,9 @@ __attribute__((noreturn)) void _start(void)
 #endif
 #if CONSUMER_UFS_REFERENCE
 	observe_ufs_reference();
+#endif
+#if CONSUMER_NATIVE_QCE_BWMON
+	observe_native_qce_bwmon();
 #endif
 #if CONSUMER_PDC_LEGACY
 	observe_pdc_legacy();
