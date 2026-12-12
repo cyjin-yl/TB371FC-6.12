@@ -1143,5 +1143,34 @@
         "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/confdata.c"
       }
     }
+  },
+  "bwmon_profile": {
+    "schema": "tb371fc-bwmon-module-profile-v1",
+    "name": "usb-qce-hash-bwmon23-v1",
+    "additional_modules": [
+      "icc-bwmon.ko"
+    ],
+    "configuration_invariants": {
+      "CONFIG_QCOM_ICC_BWMON": "m"
+    },
+    "module_builtin_path": "drivers/soc/qcom/icc-bwmon.ko",
+    "driver_name": "qcom-bwmon",
+    "dependency_sources": {
+      "drivers/soc/qcom/Kconfig": {
+        "bytes": 9776,
+        "sha256": "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Kconfig"
+      },
+      "drivers/soc/qcom/Makefile": {
+        "bytes": 1714,
+        "sha256": "9968a6dc2f44fc62eb14432f7a4ef262c70fa784522c09bb8e8430c6fd7a5244",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Makefile"
+      },
+      "drivers/soc/qcom/icc-bwmon.c": {
+        "bytes": 29794,
+        "sha256": "407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/icc-bwmon.c"
+      }
+    }
   }
 }
