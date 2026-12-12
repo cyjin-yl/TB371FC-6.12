@@ -165,6 +165,117 @@ USB_EXTRA_MODULES = (
     "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "tcpm.ko",
 )
 USB_MODULES = CPUFREQ_MODULES + USB_EXTRA_MODULES
+
+# Explicit input audit only. This cohort is not admitted by USB build/run.
+QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
+QCE_HASH_MODULES = USB_MODULES + ("qcrypto.ko",)
+QCE_HASH_CONFIG = {
+    "CONFIG_ARCH_QCOM": "y",
+    "CONFIG_HAS_IOMEM": "y",
+    "CONFIG_NET": "y",
+    "CONFIG_CRYPTO": "y",
+    "CONFIG_CRYPTO_DEV_QCE": "m",
+    "CONFIG_CRYPTO_DEV_QCE_SHA": "y",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_SKCIPHER": "n",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_AEAD": "n",
+    "CONFIG_CRYPTO_ALGAPI": "y",
+    "CONFIG_CRYPTO_ALGAPI2": "y",
+    "CONFIG_CRYPTO_HASH": "y",
+    "CONFIG_CRYPTO_HASH2": "y",
+    "CONFIG_CRYPTO_SHA1": "y",
+    "CONFIG_CRYPTO_SHA256": "y",
+    "CONFIG_CRYPTO_LIB_SHA1": "y",
+    "CONFIG_CRYPTO_LIB_SHA256": "y",
+    "CONFIG_CRYPTO_HMAC": "y",
+    "CONFIG_CRYPTO_MANAGER2": "y",
+    "CONFIG_CRYPTO_MANAGER_DISABLE_TESTS": "y",
+    "CONFIG_QCOM_BAM_DMA": "y",
+    "CONFIG_DMA_ENGINE": "y",
+    "CONFIG_DMA_VIRTUAL_CHANNELS": "y",
+    "CONFIG_ARM_SMMU": "y",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": "n",
+    "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": "y",
+    "CONFIG_CRYPTO_USER_API_HASH": "y",
+    "CONFIG_CRYPTO_USER_API": "y"
+}
+QCE_HASH_ABSENT = ("CONFIG_CRYPTO_DEV_QCE_SKCIPHER", "CONFIG_CRYPTO_DEV_QCE_AEAD",
+                   "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN")
+QCE_HASH_VISIBILITY = (
+    "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
+    "CONFIG_CRYPTO_ANUBIS",
+    "CONFIG_CRYPTO_KHAZAD",
+    "CONFIG_CRYPTO_SEED",
+    "CONFIG_CRYPTO_TEA",
+    "CONFIG_CRYPTO_ARC4",
+)
+QCE_HASH_BUILTINS = (
+    "crypto/crypto.ko",
+    "crypto/crypto_algapi.ko",
+    "crypto/crypto_hash.ko",
+    "crypto/cryptomgr.ko",
+    "crypto/sha1_generic.ko",
+    "crypto/sha256_generic.ko",
+    "crypto/hmac.ko",
+    "crypto/af_alg.ko",
+    "crypto/algif_hash.ko",
+    "drivers/dma/qcom/bam_dma.ko",
+)
+# Producer source identity claims, pinned to Linux v6.12.114. This reader does
+# not reread the producer's assembled source or its non-public old config.
+QCE_HASH_DEPENDENCY_SOURCES = {
+    "drivers/crypto/Kconfig": [
+        26406,
+        "8f4f0677c2fae7bd42ae33e3369970f459e3b248bd6881a83b89a47c72dd2a77"
+    ],
+    "drivers/crypto/qce/Makefile": [
+        274,
+        "eb9b7bbe2c0721cf04c1baa378ea1e45863a1745fa4a20dec1c0e118c6b913fe"
+    ],
+    "drivers/crypto/qce/core.c": [
+        7033,
+        "52c8e2822fc43945894009ff68ae65455cf8f9933d9bfe673bc8c929c056b7b2"
+    ],
+    "drivers/crypto/qce/sha.c": [
+        13995,
+        "79eb37d0a9ceccbf3a2a8a91158409a82975a6b6ce72dad1e6bc5460c9ebd7ae"
+    ],
+    "crypto/Kconfig": [
+        39838,
+        "ddca23794465dc41fabecfc64b08b79bf69207f4d76d31f86c65282a1d738242"
+    ],
+    "crypto/Makefile": [
+        8399,
+        "d624d082cab3daa8410a7d3744b8dc073e10b20156b9d29ba0fbed322b5a054f"
+    ],
+    "crypto/af_alg.c": [
+        28378,
+        "fd2e8ea29c00070d159a02e16bfc81053c374123b709b8041d0facb2f57032b0"
+    ],
+    "crypto/algif_hash.c": [
+        9847,
+        "23b1d14a7ab6d012769c2fe547c9e8289db49298fcad3ffa957fdd6e03c3360d"
+    ],
+    "crypto/testmgr.c": [
+        156360,
+        "5350005dd349fa922cfd3b6637895a5b2d8377763035a4bfdfef66ec59dad15f"
+    ],
+    "drivers/dma/qcom/Kconfig": [
+        2159,
+        "33ea68584e4d55162372828d1dd9421eca851b4c882bfb07ab11ef9f0303ab40"
+    ],
+    "drivers/dma/qcom/Makefile": [
+        329,
+        "51979a3fb844ef742ffd12c1c8948726dd33666941680b07b3a3be1c14520f60"
+    ],
+    "scripts/kconfig/symbol.c": [
+        28879,
+        "69628ef36cd38dddf6f80c9be78c2d50d09b18f2d54f975c19355b1be46fcfa0"
+    ],
+    "scripts/kconfig/confdata.c": [
+        22316,
+        "4f3fbcb2a4e3e21bbd9bf89dd549eb82f1fee4199366fa7e27eb66fdfa1d01f7"
+    ]
+}
 USB_LOAD_ROOTS = ("phy-qcom-qmp-combo.ko", "phy-qcom-snps-femto-v2.ko",
                   "qcom_pmic_tcpm.ko", "qcom_usb_vbus-regulator.ko", "ps5169.ko")
 USB_MARKER = "TB371FC_USB_REFERENCE_V1 "
@@ -249,6 +360,9 @@ BOOT_BANNER = "Booting Linux on physical CPU"
 QEMU_SHA = "86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc"
 QEMU_SOURCE_COMMIT = "242faf8b00acb1c0b5e07626ce9a6f1bada28e84"
 MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+USB_MODEL_INPUT_NAME = "usb-ps5169-handoff.bin"
+USB_MODEL_INPUT_SHA = "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c"
+USB_MODEL_INPUT_GUARD_SHA = "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d"
 QEMU_BOARD_SHA = "ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c"
 QEMU_CONTRACT_SCHEMA = "tb371fc-qemu-artifact-contract-v1"
 METADATA_STEPS = {"mm-unknown-register", "ktz-request", "complete"}
@@ -291,7 +405,7 @@ def load_guard(name, raw, path):
 
 
 def validate_qemu_contract(contract):
-    """An explicit new artifact identity does not select a different guard."""
+    """An explicit contract selects only one of two reviewed, fixed guards."""
     fields = {"schema", "repository", "source_commit", "source_tree", "qemu_sha256",
               "qemu_bytes", "board_sha256", "model_only_sha256"}
     require(isinstance(contract, dict) and set(contract) == fields,
@@ -306,8 +420,8 @@ def validate_qemu_contract(contract):
                 "QEMU artifact contract digest is malformed: " + name)
     require(type(contract["qemu_bytes"]) is int and contract["qemu_bytes"] > 0,
             "QEMU artifact contract size must be a positive integer")
-    require(contract["model_only_sha256"] == MODEL_ONLY_SHA,
-            "QEMU artifact contract cannot replace the canonical guard")
+    require(contract["model_only_sha256"] in (MODEL_ONLY_SHA, USB_MODEL_INPUT_GUARD_SHA),
+            "QEMU artifact contract cannot select an unreviewed guard")
     return contract
 
 
@@ -868,7 +982,7 @@ def cpufreq_integer(value, low, high, label):
     return value
 
 
-def cpufreq_bundle_record(record, *, usb_reference=False):
+def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -880,10 +994,17 @@ def cpufreq_bundle_record(record, *, usb_reference=False):
             record.get("kernel_release") == CPUFREQ_RELEASE and
             record.get("source_commit") == CPUFREQ_BUNDLE_SOURCE,
             "a qualified same-build icc1 bundle is required; no old-kernel fallback")
-    require(type(usb_reference) is bool and
-            (record.get("module_profile") == USB_MODULE_PROFILE if usb_reference else
-             "module_profile" not in record), "bundle module profile requires matching USB opt-in")
-    cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
+    require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
+    if qce_hash_inputs:
+        require(usb_reference is False and
+                record.get("module_profile") == QCE_HASH_MODULE_PROFILE,
+                "hash22 input audit requires its exclusive explicit profile")
+        cohort = QCE_HASH_MODULES
+    else:
+        require(type(usb_reference) is bool and
+                (record.get("module_profile") == USB_MODULE_PROFILE if usb_reference else
+                 "module_profile" not in record), "bundle module profile requires matching USB opt-in")
+        cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
     producer = record.get("producer")
     require(type(producer) is dict and producer.get("tracked_status") == "" and
             all(type(producer.get(k)) is str and re.fullmatch(r"[0-9a-f]{40}", producer[k])
@@ -1001,7 +1122,7 @@ def cpufreq_config(raw):
     return required
 
 
-def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
+def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1011,7 +1132,7 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
     manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
-    files = cpufreq_bundle_record(record, usb_reference=usb_reference)
+    files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1081,11 +1202,163 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False):
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
+    if qce_hash_inputs:
+        summary["module_profile"] = QCE_HASH_MODULE_PROFILE
+        summary["qce_hash_inputs"], summary["producer_qce_config_dependency_sources"] = (
+            check_qce_hash_bundle_inputs(record, raw))
+        summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
+        summary["consumer_qce_config_builtin_reverification"] = True
+        summary["consumer_qce_config_source_reverification"] = False
+        summary["consumer_qce_baseline_reverification"] = False
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)
         summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
     return summary, raw
+
+
+
+def check_qce_hash_bundle_inputs(record, raw):
+    """Cross-check retained config/builtin/module bytes, not native execution.
+
+    The external manifest pin authenticates the producer's source, baseline,
+    CMS and depmod assertions. Only public payload bytes are reread here.
+    """
+    claim = record.get("qce_hash_inputs")
+    require(type(claim) is dict, "hash22 producer build-input record is required")
+    baseline = claim.get("derived_baseline")
+    baseline_keys = {"CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
+                     *QCE_HASH_VISIBILITY}
+    require(type(baseline) is dict and set(baseline) == baseline_keys,
+            "hash22 producer baseline field inventory differs")
+    for key, row in baseline.items():
+        require(type(row) is dict and set(row) == {"present", "value"} and
+                type(row["present"]) is bool and
+                row["present"] == (row["value"] is not None),
+                "hash22 producer baseline presence/value differs")
+        if key == "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN":
+            require(type(row["value"]) is str and
+                    re.fullmatch(r"-?(?:0|[1-9][0-9]{0,9})", row["value"]) is not None and
+                    -(1 << 31) <= int(row["value"]) < (1 << 31),
+                    "hash22 producer baseline software threshold is not a bounded integer")
+        else:
+            allowed = (None, "n", "y") if key == QCE_HASH_VISIBILITY[0] else (None, "n", "m", "y")
+            require(row["value"] in allowed and
+                    (row["value"] is None or type(row["value"]) is str),
+                    "hash22 producer baseline symbol is not a finite config value")
+
+    config = raw["config"]
+    require(type(config) is bytes and 0 < len(config) < 1024 * 1024 and config.endswith(b"\n"),
+            "hash22 requires a complete bounded config")
+    values, disabled = {}, set()
+    for line in config.decode("ascii").splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
+        unset = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if match or unset:
+            key, value = match.groups() if match else (unset.group(1), "n")
+            require(key not in values, "duplicate hash22 kernel configuration symbol")
+            values[key] = value
+            if unset:
+                disabled.add(key)
+    require(all(values.get(key) == value and (value != "n" or key in disabled)
+                for key, value in QCE_HASH_CONFIG.items()),
+            "hash22 effective configuration differs")
+    require(all(key not in values for key in QCE_HASH_ABSENT),
+            "hash22 hidden cipher/AEAD/software-threshold symbols must be absent")
+
+    obsolete_key, *algorithm_keys = QCE_HASH_VISIBILITY
+    obsolete_before = baseline[obsolete_key]["value"]
+    visibility = {obsolete_key: "y" if obsolete_before is None else obsolete_before}
+    for key in algorithm_keys:
+        old = baseline[key]["value"]
+        visibility[key] = "n" if visibility[obsolete_key] == "y" and old is None else old
+    require(all((key not in values if value is None else
+                 values.get(key) == value and (value != "n" or key in disabled))
+                for key, value in visibility.items()),
+            "hash22 effective AF_ALG visibility differs from the producer baseline")
+
+    required_delta = {
+        "CONFIG_CRYPTO_DEV_QCE_ENABLE_ALL": {"from": "y", "to": "n"},
+        "CONFIG_CRYPTO_DEV_QCE_ENABLE_SHA": {"from": "n", "to": "y"},
+        "CONFIG_CRYPTO_USER_API_HASH": {"from": "n", "to": "y"},
+        "CONFIG_CRYPTO_DEV_QCE_SKCIPHER": {"from": "y", "to": None},
+        "CONFIG_CRYPTO_DEV_QCE_AEAD": {"from": "y", "to": None},
+        "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN": {
+            "from": baseline["CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN"]["value"], "to": None},
+    }
+    dynamic = {"CONFIG_CRYPTO_USER_API": "y", **visibility}
+    delta = record["config_delta"]
+    for key, after in dynamic.items():
+        old = baseline[key]["value"]
+        if old != after:
+            required_delta[key] = {"from": old, "to": after}
+        else:
+            require(key not in delta, "unchanged hash22 baseline symbol has a claimed delta")
+    require(all(json.dumps(delta.get(key), sort_keys=True) ==
+                json.dumps(value, sort_keys=True) for key, value in required_delta.items()),
+            "hash22 producer config delta differs from its baseline/effective values")
+
+    builtin = raw["modules.builtin"]
+    lines = builtin.decode("ascii").splitlines()
+    retained = {}
+    for name in QCE_HASH_BUILTINS:
+        matches = [line for line in lines if line in (name, "kernel/" + name)]
+        require(len(matches) == 1, "hash22 dependency is not exactly once built-in: " + name)
+        retained[name] = matches[0]
+    require(not any(line in ("drivers/crypto/qce/qcrypto.ko",
+                              "kernel/drivers/crypto/qce/qcrypto.ko") for line in lines),
+            "hash22 qcrypto must be the selected signed module, not built-in")
+    selected = [row for row in record["modules"] if row["filename"] == "qcrypto.ko"]
+    require(len(selected) == 1 and selected[0]["name"] == "qcrypto",
+            "hash22 selected qcrypto row differs")
+    qcrypto = {key: selected[0][key] for key in
+               ("filename", "name", "identity", "depends", "vermagic", "signature")}
+    wanted = {
+        "schema": "tb371fc-qce-hash-build-inputs-v1",
+        "module_profile": QCE_HASH_MODULE_PROFILE,
+        "requested_module_count": 22, "requested_modules": list(QCE_HASH_MODULES),
+        "configuration": {key: values.get(key) for key in
+                          sorted(set(QCE_HASH_CONFIG) | set(QCE_HASH_ABSENT))},
+        "builtin_entries": retained,
+        "modules_builtin": {"bytes": len(builtin), "sha256": sha(builtin)},
+        "source_driver_names": ["sha256-qce", "hmac-sha256-qce"],
+        "af_alg_visibility_configuration": visibility,
+        "runtime_self_tests_enabled": False, "self_tests_executed": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "physical_or_guest_qualification": False,
+        "derived_baseline": baseline, "qcrypto_module": qcrypto,
+    }
+    require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+            "hash22 producer build-input claim differs from retained payloads")
+
+    dependency_record = record.get("config_dependency_sources")
+    require(type(dependency_record) is dict and
+            type(dependency_record.get("fixed_sources")) is dict,
+            "hash22 producer config dependency identities are required")
+    sources = {}
+    for path, (size, digest) in QCE_HASH_DEPENDENCY_SOURCES.items():
+        row = dependency_record["fixed_sources"].get(path)
+        require(type(row) is dict and set(row) == {"bytes", "sha256", "mode"} and
+                type(row["bytes"]) is int and row["bytes"] == size and
+                row["sha256"] == digest and type(row["mode"]) is str and
+                re.fullmatch(r"[0-7]{4}", row["mode"]) is not None,
+                "hash22 producer config source identity differs: " + path)
+        sources[path] = row
+    return wanted, sources
+
+
+def inspect_qce_hash_bundle(args):
+    """Read one externally pinned hash22 bundle; never build or launch a guest."""
+    summary, raw = read_cpufreq_bundle(args.icc_kernel_bundle, args.icc_bundle_sha256,
+                                       qce_hash_inputs=True)
+    verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
+    print(json.dumps({
+        "schema": "tb371fc-qce-hash-bundle-input-check-v1",
+        "input_bytes_verified": True, "retained_input_bytes_verified": True,
+        "bundle": summary, "guest_started": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "self_tests_executed": False, "physical_or_guest_qualification": False,
+    }, indent=2, sort_keys=True))
 
 
 def verify_cpufreq_bundle_retained(directory, raw):
@@ -1274,6 +1547,133 @@ def bind_usb_reference_configuration(enabled, profile, build_record):
                 all(type(actual[key]) is type(value) and actual[key] == value
                     for key, value in expected.items()), "USB build/run configuration differs")
     return expected
+
+
+def usb_model_input_configuration(enabled, profile, *, usb_reference, ufs_reference):
+    """Explicit public synthetic register/power input, not a physical capture."""
+    require(all(type(value) is bool for value in (enabled, usb_reference, ufs_reference)),
+            "USB model-input flags must be explicit booleans")
+    if not enabled:
+        return None
+    require(profile == CPUFREQ_PROFILE and usb_reference and ufs_reference,
+            "synthetic USB model inputs require the combined CPUFreq/USB/UFS profile")
+    return {"schema": "tb371fc-usb-synthetic-model-inputs-v1",
+            "filename": USB_MODEL_INPUT_NAME, "synthetic_input": True,
+            "physical_hardware_tested": False, "ps5169_reset_image_measured": False,
+            "ps5169_revision": 0xbeef, "ps5169_stock_seq": True,
+            "ps5169_firmware_powered": True, "dio4480_firmware_powered": True,
+            "public_fixture_repository": "cyjin-yl/qemu-tb371fc",
+            "public_fixture_commit": "9f7b874c41400fd62f772a722462908f7b0d4755",
+            "public_fixture_path": "tb371fc/tests/test_ps5169_reference.py",
+            "public_fixture_sha256": "e48ce44426b8a63981a170f2d6c9ce32dd59f03cc30be123505a34583c8ff315"}
+
+
+def bind_usb_model_input_configuration(enabled, profile, build_record, *,
+                                       usb_reference, ufs_reference):
+    expected = usb_model_input_configuration(
+        enabled, profile, usb_reference=usb_reference, ufs_reference=ufs_reference)
+    if expected is None:
+        require("usb_model_input_configuration" not in build_record and
+                "usb_model_input" not in build_record,
+                "synthetic USB inputs require an explicit matching run flag")
+    else:
+        actual = build_record.get("usb_model_input_configuration")
+        require(type(actual) is dict and set(actual) == set(expected) and
+                all(type(actual[key]) is type(value) and actual[key] == value
+                    for key, value in expected.items()), "USB model-input configuration differs")
+        wanted = {"bytes": 256, "sha256": USB_MODEL_INPUT_SHA}
+        actual = build_record.get("usb_model_input")
+        require(type(actual) is dict and set(actual) == set(wanted) and
+                all(type(actual[key]) is type(value) and actual[key] == value
+                    for key, value in wanted.items()), "USB model-input identity differs")
+    return expected
+
+
+def usb_model_input_bytes():
+    raw = bytearray((index * 37 + 11) & 255 for index in range(256))
+    raw[0xac:0xb0] = bytes((0x87, 0x69, 0xef, 0xbe))
+    require(sha(raw) == USB_MODEL_INPUT_SHA, "public synthetic PS5169 fixture changed")
+    return bytes(raw)
+
+
+def read_usb_model_input(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode), "USB model input must be a regular file")
+        raw = stream.read(257)
+        after = os.fstat(stream.fileno())
+        named = path.stat(follow_symlinks=False)
+        require(all(getattr(before, key) == getattr(after, key) for key in
+                    ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")) and
+                (named.st_dev, named.st_ino) == (before.st_dev, before.st_ino),
+                "USB model input changed while reading")
+    require(len(raw) == 256 and sha(raw) == USB_MODEL_INPUT_SHA,
+            "USB model input is not the fixed public synthetic fixture")
+    return {"bytes": len(raw), "sha256": sha(raw)}
+
+
+def build_usb_model_input(out):
+    path = out / USB_MODEL_INPUT_NAME
+    with path.open("xb") as stream:
+        stream.write(usb_model_input_bytes())
+    path.chmod(0o400)
+    return read_usb_model_input(path)
+
+
+def snapshot_usb_model_input(artifacts, out):
+    expected = read_usb_model_input(artifacts / USB_MODEL_INPUT_NAME)
+    directory = out / "usb-model-input"
+    directory.mkdir(mode=0o700)
+    path = directory / USB_MODEL_INPUT_NAME
+    fd = snapshot_file(artifacts / USB_MODEL_INPUT_NAME, path, 0o400)
+    snapshot = {"path": path, "fd": fd, "expected": expected}
+    try:
+        verify_snapshots({USB_MODEL_INPUT_NAME: snapshot})
+        require(snapshot["identity"] == expected, "USB model-input snapshot differs")
+        return snapshot
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def bind_usb_model_input_descriptor(argv, snapshot):
+    bound = list(argv)
+    key = "ps5169-reference.handoff-file="
+    positions = [at + 1 for at in range(len(bound) - 1)
+                 if bound[at] == "-global" and bound[at + 1].startswith(key)]
+    require(len(positions) == 1 and
+            bound[positions[0]] == key + str(snapshot["path"]),
+            "guard changed the explicit USB model-input file")
+    fd = snapshot["fd"]
+    require(type(fd) is int and fd >= 3, "USB model-input descriptor must be an owned integer")
+    bound[positions[0]] = key + descriptor_path(fd)
+    return bound
+
+
+def usb_model_input_descriptors(base_fds, input_fd):
+    """Keep the original six bindings and add exactly one distinct owned fd."""
+    require(type(base_fds) is tuple and len(base_fds) == 6 and
+            all(type(fd) is int and fd >= 3 for fd in base_fds) and
+            len(set(base_fds)) == 6, "USB model input requires the original six distinct descriptors")
+    require(type(input_fd) is int and input_fd >= 3 and input_fd not in base_fds,
+            "USB model input requires one additional distinct descriptor")
+    return (*base_fds, input_fd)
+
+
+def retain_usb_model_input(record, snapshot, artifacts):
+    """File retention only; never sets a guest or device completion flag."""
+    result = {"verified": False}
+    record["usb_model_input_retention"] = result
+    try:
+        source = read_usb_model_input(artifacts / USB_MODEL_INPUT_NAME)
+        verify_snapshots({USB_MODEL_INPUT_NAME: snapshot})
+        require(snapshot["identity"] == source == record.get("usb_model_input") ==
+                record.get("usb_model_input_snapshot"), "retained USB model-input identities differ")
+        result.update(input=source, snapshot=snapshot["identity"], same_inode=True, verified=True)
+    except (OSError, ValueError) as exc:
+        result["error"] = str(exc)[:240]
+    return result["verified"]
 
 
 def check_usb_kernel_config(raw):
@@ -1791,6 +2191,9 @@ def build_cpufreq(args):
         "explicit consumer profiles are exclusive")
     ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
     usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE)
+    usb_input_config = usb_model_input_configuration(
+        getattr(args, "usb_synthetic_model_inputs", False), CPUFREQ_PROFILE,
+        usb_reference=usb_config is not None, ufs_reference=ufs_config is not None)
     usb_options = {"usb_reference": True} if usb_config is not None else {}
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
@@ -1809,6 +2212,8 @@ def build_cpufreq(args):
     if usb_config is not None:
         record["usb_reference_configuration"] = usb_config
         record["usb_module_plan"] = bundle["usb_module_plan"]
+    if usb_input_config is not None:
+        record["usb_model_input_configuration"] = usb_input_config
     def run(name, argv, env=None):
         argv = [str(value) for value in argv]
         with (out / (name + ".log")).open("x") as log:
@@ -1822,6 +2227,8 @@ def build_cpufreq(args):
             (retained / name).write_bytes(data)
             (retained / name).chmod(0o644)
         (out / "Image").write_bytes(payload["Image"])
+        if usb_input_config is not None:
+            record["usb_model_input"] = build_usb_model_input(out)
         compressed = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
         require(sha(compressed) == INITRD_SHA, "historical archive skeleton differs")
         original = gzip.decompress(compressed)
@@ -1882,6 +2289,9 @@ def build_cpufreq(args):
                 "CPUFreq DT/ICC source bytes changed during input build")
         verify_cpufreq_bundle_retained(args.icc_kernel_bundle, payload)
         verify_cpufreq_bundle_retained(retained, payload)
+        if usb_input_config is not None:
+            require(read_usb_model_input(out / USB_MODEL_INPUT_NAME) == record["usb_model_input"],
+                    "USB model input changed during build")
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -1913,6 +2323,10 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    require(not getattr(args, "usb_synthetic_model_inputs", False) or
+            (getattr(args, "cpufreq_reference", False) and getattr(args, "usb_reference", False) and
+             getattr(args, "ufs_reference", False)),
+            "--usb-synthetic-model-inputs requires the combined CPUFreq/USB/UFS build")
     require(not getattr(args, "usb_reference", False) or getattr(args, "cpufreq_reference", False),
             "--usb-reference is exclusive to --cpufreq-reference")
     require(not getattr(args, "ufs_reference", False) or getattr(args, "cpufreq_reference", False),
@@ -2038,6 +2452,27 @@ def expected_steps():
     return rows + [("mm-still-unknown", -6)] + batid + [("complete", 0)]
 
 
+def guest_marker_error(text, record_index, line, tail):
+    """Locate the first malformed marker without disclosing its text.
+
+    Line/tail identities cover the parser's UTF-8 segments without terminators.
+    The physical line is LF-based even when splitlines also sees other separators.
+    Compact bytes:digest pairs fit the existing 240-character failure summary
+    for the retained serial's 64 MiB limit.
+    """
+    physical_line, selected = 1, 0
+    for source_line in text.splitlines(keepends=True):
+        if MARKER in source_line:
+            if selected == record_index:
+                break
+            selected += 1
+        physical_line += source_line.count("\n")
+    raw_line, raw_tail = line.encode("utf-8"), tail.encode("utf-8")
+    return ("malformed or failing guest marker; "
+            f"physical_line={physical_line} record_index={record_index} "
+            f"line={len(raw_line)}:{sha(raw_line)} tail={len(raw_tail)}:{sha(raw_tail)}")
+
+
 def validate_log(text):
     rows = []
     for line in text.splitlines():
@@ -2045,7 +2480,8 @@ def validate_log(text):
             continue
         tail = line.split(MARKER, 1)[1]
         match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", tail)
-        require(match is not None, "malformed or failing guest marker")
+        if match is None:
+            raise ValueError(guest_marker_error(text, len(rows), line, tail))
         name, actual, expected = match.groups()
         require(int(actual) == int(expected), f"guest failed at {name}: {actual} != {expected}")
         rows.append((name, int(actual)))
@@ -2826,12 +3262,13 @@ def adc5_multi_expected_steps():
     return steps + [("final-quiet", 1), ("complete", 0)]
 
 
-def adc5_multi_record_error(text, record_index, payload):
+def adc5_multi_record_error(text, record_index, payload, *, stage="top-level"):
     """Describe one rejected tail without publishing any of its text.
 
     LF-based physical line numbers refer to the same immutable serial text;
     other splitlines separators must not advance the physical line number.
     """
+    require(stage in ("top-level", "child-irq", "child-cpu"), "unknown ADC5 diagnostic stage")
     physical_line, selected = 1, 0
     for source_line in text.splitlines(keepends=True):
         if "TB371FC_ADC5_MULTI_EVENTS_V1" in source_line:
@@ -2853,9 +3290,24 @@ def adc5_multi_record_error(text, record_index, payload):
     raw = payload.encode("utf-8")
     # Existing snapshot/line budgets bound this fixed-field message below 240
     # characters. The digest covers the complete tail, excluding its terminator.
-    return ("malformed or failing multi ADC5 record; stage=top-level "
+    return (f"malformed or failing multi ADC5 record; stage={stage} "
             f"physical_line={physical_line} record_index={record_index} "
             f"bytes={len(raw)} sha256={sha(raw)} kind={kind}")
+
+
+def adc5_serial_records(raw_lines, marker):
+    """Keep source positions for raw TTY or timestamped printk ADC5 records."""
+    records = []
+    name = marker.rstrip(" ")
+    for position, line in enumerate(raw_lines):
+        if name not in line:
+            continue
+        prefix, separator, payload = line.partition(marker)
+        require(separator and line.count(name) == 1, "malformed ADC5 serial marker")
+        require(re.fullmatch(r"(?:\[ *[0-9]+\.[0-9]+\] +)?", prefix) is not None,
+                "ADC5 serial marker has an unexpected console prefix")
+        records.append((position, payload))
+    return records
 
 
 def validate_adc5_multi_log(text):
@@ -2865,9 +3317,7 @@ def validate_adc5_multi_log(text):
     snapshot. Six individual target deltas and unchanged peers are required.
     """
     require(ADC5_MARKER not in text, "multi ADC5 must not run the old two-conversion consumer")
-    named = [line for line in text.splitlines() if "TB371FC_ADC5_MULTI_EVENTS_V1" in line]
-    require(all(ADC5_MULTI_MARKER in line for line in named), "malformed multi ADC5 marker")
-    lines = [line.split(ADC5_MULTI_MARKER, 1)[1] for line in named]
+    lines = [line for _, line in adc5_serial_records(text.splitlines(), ADC5_MULTI_MARKER)]
     require(len(lines) <= 1024 and all(len(line) <= 1024 for line in lines),
             "multi ADC5 serial observation/line budget exceeded")
     metadata = {sid: {} for sid, _, _ in ADC5_MULTI_ENDPOINTS}
@@ -2921,7 +3371,8 @@ def validate_adc5_multi_log(text):
             require(cursor < len(lines), "multi ADC5 snapshot lacks a child row")
             match = re.fullmatch(r"record=irq snapshot=(\d+) sid=(\d+) virq=(\d+) hwirq=(\d+) "
                                  r"periph=(\d+) irq=(\d+) apid=(\d+) total=(\d+)", lines[cursor])
-            require(match is not None, "multi ADC5 child IRQ row has a different record type")
+            if match is None:
+                raise ValueError(adc5_multi_record_error(text, cursor, lines[cursor], stage="child-irq"))
             got_id, got_sid, virq, got_hwirq, peripheral, irq, got_apid, total = map(int, match.groups())
             require((got_id, got_sid, got_hwirq, peripheral, irq, got_apid) ==
                     (snapshot_id, sid, hwirq, 0x31, 0, apid) and
@@ -2933,7 +3384,8 @@ def validate_adc5_multi_log(text):
                 require(cursor < len(lines), "multi ADC5 CPU vector is incomplete")
                 match = re.fullmatch(r"record=irq-cpu snapshot=(\d+) sid=(\d+) cpu=(\d+) count=(\d+)",
                                      lines[cursor])
-                require(match is not None, "multi ADC5 CPU vector contains another record type")
+                if match is None:
+                    raise ValueError(adc5_multi_record_error(text, cursor, lines[cursor], stage="child-cpu"))
                 got_id, got_sid, cpu, count = map(int, match.groups())
                 require((got_id, got_sid) == (snapshot_id, sid) and 0 <= cpu < 8 and
                         cpu not in counts and 0 <= count <= 0xffffffff,
@@ -3069,13 +3521,12 @@ def validate_adc5_multi_log(text):
 def validate_adc5_28_inventory(text, multi):
     """Qualify metadata separately from the same run's six processed getters."""
     raw_lines = text.splitlines()
-    named = [(position, line) for position, line in enumerate(raw_lines)
-             if "TB371FC_ADC5_28_INVENTORY_V1" in line]
-    require(len(named) == 32 and all(ADC5_28_MARKER in line and len(line) <= 1024
-                                    for _, line in named), "28-channel metadata record/line inventory differs")
-    lines = [(position, line.split(ADC5_28_MARKER, 1)[1]) for position, line in named]
-    baseline = [position for position, line in enumerate(raw_lines)
-                if ADC5_MULTI_MARKER + "record=snapshot id=0 phase=baseline " in line]
+    lines = adc5_serial_records(raw_lines, ADC5_28_MARKER)
+    require(len(lines) == 32 and all(len(raw_lines[position]) <= 1024 for position, _ in lines),
+            "28-channel metadata record/line inventory differs")
+    multi_lines = adc5_serial_records(raw_lines, ADC5_MULTI_MARKER)
+    baseline = [position for position, line in multi_lines
+                if line.startswith("record=snapshot id=0 phase=baseline ")]
     require(len(baseline) == 1 and lines[-1][0] < baseline[0],
             "28-channel inventory must complete before the six-reference IRQ baseline")
     identities = {item["sid"]: item for item in multi["endpoints"]}
@@ -3083,8 +3534,8 @@ def validate_adc5_28_inventory(text, multi):
     for sid, count in ((0, 8), (2, 13), (4, 7)):
         endpoint = identities[sid]
         device = endpoint["metadata"]["iio-device"]
-        identity_positions = [position for position, line in enumerate(raw_lines)
-                              if ADC5_MULTI_MARKER + f"record=metadata sid={sid} key=parent-of-node " in line]
+        identity_positions = [position for position, line in multi_lines
+                              if line.startswith(f"record=metadata sid={sid} key=parent-of-node ")]
         require(len(identity_positions) == 1 and identity_positions[0] < lines[cursor][0],
                 "28-channel inventory precedes its dynamic IIO identity")
         for expected_sid, selector, kind, label in ADC5_28_CHANNELS:
@@ -4194,7 +4645,9 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
 
     The run path supplies bytes already read from its private executable fd and
     a single guard read, so verification and execution cannot select different
-    file versions.  The optional path reads keep this helper useful in isolation.
+    file versions. An explicit contract may select either reviewed fixed guard;
+    without one, the original guard remains mandatory. The optional path reads
+    keep this helper useful in isolation.
     """
     qemu_raw = read_verified_bytes(qemu) if qemu_raw is None else qemu_raw
     guard_raw = read_verified_bytes(guard_path) if guard_raw is None else guard_raw
@@ -4211,8 +4664,9 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
     if selected:
         require(identities["qemu"]["bytes"] == selected["qemu_bytes"],
                 "QEMU artifact size differs from selected contract")
-    require(identities["model_only_guard"]["sha256"] == MODEL_ONLY_SHA,
-            "canonical model-only guard digest differs from pinned checkpoint")
+    guard_sha = selected["model_only_sha256"] if selected else MODEL_ONLY_SHA
+    require(identities["model_only_guard"]["sha256"] == guard_sha,
+            "canonical model-only guard digest differs from selected checkpoint")
     require(identities["qemu_board_source"]["sha256"] == board_sha,
             "QEMU TB371FC board source differs from pinned checkpoint")
     commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
@@ -4291,10 +4745,12 @@ def verify_snapshots(snapshots):
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
-            tsens_configuration=None, ufs_disk=None, usb_reference=False):
+            tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
     usb_reference_configuration(usb_reference, profile)
+    usb_model_input_configuration(usb_model_input is not None, profile,
+                                  usb_reference=usb_reference, ufs_reference=ufs_disk is not None)
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
     if profile in TSENS_PROFILES:
         tsens_configuration = validate_tsens_configuration(tsens_configuration)
@@ -4316,6 +4772,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
         append = append.replace("initcall_blacklist=qcom_llcc_driver_init,", "initcall_blacklist=", 1)
     if profile in TSENS_PROFILES:
         append = append.replace("initcall_blacklist=tsens_driver_init,", "initcall_blacklist=", 1)
+    if profile in ADC5_MULTI_PROFILES:
         # Submit whole printk records and hand earlycon over to the real console.
         append = append.replace(" keep_bootcon ", " ", 1) + " printk.devkmsg=on"
     if ufs_disk is not None:
@@ -4364,6 +4821,10 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
                                          "filename": str(ufs_disk)}),
                  "-blockdev", "driver=raw,node-name=ufs-reference-disk,file=ufs-reference-file",
                  "-device", "ufs-lu,bus=ufs0,drive=ufs-reference-disk,lun=0"]
+    if usb_model_input is not None:
+        argv += ["-global", "ps5169-reference.handoff-file=" + str(usb_model_input),
+                 "-global", "ps5169-reference.firmware-powered=on",
+                 "-global", "dio4480-reference.firmware-powered=on"]
     return argv
 
 
@@ -4394,6 +4855,7 @@ def run_guest(args):
     ufs_fixture = None
     ufs_sources_verified = False
     usb_config = usb_plan = None
+    usb_input = None
     usb_sources_verified = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
@@ -4416,6 +4878,15 @@ def run_guest(args):
         usb_options = {"usb_reference": True} if usb_config is not None else {}
         if usb_config is not None:
             record["usb_reference_configuration"] = usb_config
+        usb_input_config = bind_usb_model_input_configuration(
+            getattr(args, "usb_synthetic_model_inputs", False), profile, build_record,
+            usb_reference=usb_config is not None, ufs_reference=ufs_config is not None)
+        if usb_input_config is not None:
+            require(artifact_contract is not None and
+                    artifact_contract["contract"]["model_only_sha256"] == USB_MODEL_INPUT_GUARD_SHA,
+                    "synthetic USB inputs require an explicit contract with the reviewed power-input guard")
+            record["usb_model_input_configuration"] = usb_input_config
+            record["usb_model_input"] = build_record["usb_model_input"]
         tsens_config = None
         if profile in TSENS_PROFILES:
             require(artifact_contract is not None, "TSENS requires an explicit new QEMU artifact contract")
@@ -4457,6 +4928,9 @@ def run_guest(args):
         snapshots = snapshot_artifacts(artifacts, out, {name: build_record["artifacts"][name]
                                                         for name in launch_names})
         verify_snapshots(snapshots)
+        if usb_input_config is not None:
+            usb_input = snapshot_usb_model_input(artifacts, out)
+            record["usb_model_input_snapshot"] = usb_input["identity"]
         artifact_paths = {name: item["path"] for name, item in snapshots.items()}
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
@@ -4491,7 +4965,8 @@ def run_guest(args):
                                  artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace,
                                  tsens_configuration=tsens_config,
                                  ufs_disk=ufs_fixture["path"] if ufs_fixture is not None else None,
-                                 **usb_options)
+                                 **usb_options,
+                                 **({"usb_model_input": usb_input["path"]} if usb_input is not None else {}))
         guard.validate_command(validated_argv)
         argv = bind_command_descriptors(validated_argv, executable, snapshots)
         inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
@@ -4499,6 +4974,10 @@ def run_guest(args):
             argv = bind_ufs_fixture_descriptor(argv, ufs_fixture)
             inherited_fds += (ufs_fixture["fd"],)
             record["ufs_fixture_fd"] = ufs_fixture["fd"]
+        if usb_input is not None:
+            argv = bind_usb_model_input_descriptor(argv, usb_input)
+            inherited_fds = usb_model_input_descriptors(inherited_fds, usb_input["fd"])
+            record["usb_model_input_fd"] = usb_input["fd"]
         record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
                       launch_fds={name: item["fd"] for name, item in snapshots.items()},
@@ -4530,6 +5009,9 @@ def run_guest(args):
         record["qemu_binary_unchanged"] = executable["identity"] == record["qemu"]
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
+        if usb_input is not None:
+            require(retain_usb_model_input(record, usb_input, artifacts),
+                    "USB model-input retention failed; no independent child completion accepted")
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
         ufs_sources_verified = ufs_fixture is not None
         usb_sources_verified = usb_config is not None
@@ -4598,6 +5080,8 @@ def run_guest(args):
             observed_serial = observations["serial"][0].decode("utf-8", errors="replace")
             record["guest_kernel_boot_observed"] = BOOT_BANNER in observed_serial
             record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in observed_serial
+        if usb_input is not None and "usb_model_input_retention" not in record:
+            retain_usb_model_input(record, usb_input, artifacts)
         if ufs_fixture is not None:
             if "ufs_reference" not in record:
                 retain_ufs_reference(record, observations, ufs_fixture, out / "serial.log", ufs_sources_verified)
@@ -4606,6 +5090,8 @@ def run_guest(args):
             retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
                                  usb_plan, getattr(args, "icc_bundle_sha256", None),
                                  artifacts / "icc-bundle", cpufreq_bundle_raw)
+        if usb_input is not None:
+            os.close(usb_input["fd"])
         for item in snapshots.values():
             os.close(item["fd"])
         if executable is not None:
@@ -4637,6 +5123,8 @@ def main():
                    help="opt-in UFS probe and fresh synthetic LUN0; requires --cpufreq-reference and built-in QMP UFS")
     p.add_argument("--usb-reference", action="store_true",
                    help="opt-in native USB module/provider metadata; requires CPUFreq and a USB21 bundle, no peer injection")
+    p.add_argument("--usb-synthetic-model-inputs", action="store_true",
+                   help="explicit public PS5169 seed and PS/DIO reference power; requires CPUFreq+USB+UFS")
     p.add_argument("--icc-kernel-bundle", type=Path, help="qualified public icc1 bundle directory; never a private key")
     p.add_argument("--icc-bundle-sha256", help="externally verified bundle.json SHA256; no default artifact pin")
     p.add_argument("--tsens-reference-version", type=lambda value: int(value, 0),
@@ -4658,11 +5146,19 @@ def main():
                    help="must match UFS-enabled inputs; creates one new synthetic 64 MiB LUN0")
     p.add_argument("--usb-reference", action="store_true",
                    help="must match USB21-enabled inputs; native no-peer observations, no role override")
+    p.add_argument("--usb-synthetic-model-inputs", action="store_true",
+                   help="must match the explicit synthetic input build and bind one additional owned descriptor")
     p.add_argument("--artifacts", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--diagnostics", action="store_true", help="record initcall_debug and model MMIO errors")
     p.set_defaults(func=run_guest)
+    p = sub.add_parser("check-qce-hash-bundle",
+                       help="explicit hash22 public-input audit only; no module load, build or guest")
+    p.add_argument("--icc-kernel-bundle", type=Path, required=True)
+    p.add_argument("--icc-bundle-sha256", required=True,
+                   help="external same-run bundle.json SHA256; no default artifact pin")
+    p.set_defaults(func=inspect_qce_hash_bundle)
     p = sub.add_parser("validate-log")
     p.add_argument("serial", type=Path)
     p.set_defaults(func=lambda a: print(json.dumps(validate_log(a.serial.read_text()), indent=2)))

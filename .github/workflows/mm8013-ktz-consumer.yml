@@ -47,6 +47,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
@@ -137,6 +139,17 @@ jobs:
                             "runnable_inputs_built": False, "guest_started": False,
                             "dt_contract": result, "dt_sources": source_identity}, sort_keys=True))
           PY
+      - name: Compile and compare the independent ADC5 declaration DT
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
+            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --output "$RUNNER_TEMP/adc5-declarations-build"
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py check \
+            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --dtb "$RUNNER_TEMP/adc5-declarations-build/declarations.dtb" \
+            --output "$RUNNER_TEMP/adc5-declarations-check.json"
 
       - name: Compile opt-in UFS PID1 only; no probe or runnable kernel inputs
         run: |

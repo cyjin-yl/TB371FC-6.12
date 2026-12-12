@@ -150,6 +150,8 @@ def read_fdt(path):
                 raise ValueError("FDT property outside block")
             end = data.index(b"\0", strings + nameoff, string_limit)
             name = data[strings + nameoff:end].decode("ascii")
+            if name in nodes[stack[-1]]:
+                raise ValueError("duplicate FDT property: " + name)
             nodes[stack[-1]][name] = data[off:off + length]
             off = (off + length + 3) & ~3
         elif token == 4:
