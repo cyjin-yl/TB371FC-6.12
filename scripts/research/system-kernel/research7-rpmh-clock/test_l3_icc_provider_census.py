@@ -19,6 +19,7 @@ import tempfile
 import unittest
 
 import test_l3_icc_memory_transport as existing_transport
+from test_native_venus_consumer import strip_native_venus_source
 
 HERE = Path(__file__).resolve().parent
 INIT = HERE / "mm8013_ktz_consumer_init.c"
@@ -56,6 +57,7 @@ def digest(raw):
 
 
 def source_parts(text):
+    text = strip_native_venus_source(text)
     if text.count(CENSUS_START) != 1 or text.count(CENSUS_CALL) != 1 or text.count(CENSUS_END) != 1:
         raise ValueError("census source boundary missing or duplicated")
     first, end = text.index(CENSUS_START), text.index(CENSUS_END)

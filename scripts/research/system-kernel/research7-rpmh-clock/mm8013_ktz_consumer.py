@@ -247,7 +247,7 @@ L3_ICC_MEMORY_EXTRACT_TRANSPORT = "l3_icc_memory_transport.py"
 L3_ICC_MEMORY_EXTRACT_SNAPSHOT = "l3-icc-memory-snapshot.bin"
 L3_ICC_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 155703, "sha256": "a63732ac2caee0b8bbbebc6d8022cc08bb199246badc6d442eb32ceda900361d"},
+        "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
     "l3_icc_memory_transport.py": {
         "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
 }
@@ -1679,6 +1679,333 @@ def check_venus_core_bundle_inputs(record, raw, manifest_sha256):
         "external_firmware_input_added": False, **{key: False for key in VENUS_CORE_SCOPE_FALSE},
     }
     return summary, plan
+
+
+
+# Native Venus observation primitives only. No build/run selector admits this
+# plan yet; the input-only command and all old native plans retain their guards.
+NATIVE_VENUS_MARKER = "TB371FC_NATIVE_VENUS_V1 "
+NATIVE_VENUS_REPORT_MAX = 128 * 1024
+NATIVE_VENUS_MODULE_MAX = 64
+NATIVE_VENUS_OF = "/sys/firmware/devicetree/base/soc@0/video-codec@aa00000"
+NATIVE_VENUS_DRIVER = "/sys/bus/platform/drivers/qcom-venus"
+NATIVE_VENUS_MODULE = "/sys/module/venus_core"
+
+
+def native_venus_root_plan(record, manifest_sha256):
+    """Derive a bounded future native segment from the real, unmodified manifest."""
+    require(type(manifest_sha256) is str and re.fullmatch(r"[0-9a-f]{64}", manifest_sha256),
+            "native Venus plan requires a manifest identity")
+    cpufreq_bundle_record(record, venus_core_inputs=True, l3_icc_memory_snapshot_inputs=True)
+    selection = venus_core_bundle_selection(record)
+    rows = {r["installed_path"]: r for r in record["modules"]}
+    graph = {p: sorted(set(selection["modinfo_graph"][p]) | set(selection["depmod_graph"][p]))
+             for p in selection["selected_paths"]}
+    order = selection["load_order"]
+    by_filename = {r["filename"]: p for p, r in rows.items()}
+    def reachable(roots):
+        found, todo = set(), list(roots)
+        while todo:
+            path = todo.pop()
+            if path not in found:
+                found.add(path)
+                todo.extend(graph[path])
+        return found
+    previous, segments, seen = [], {}, []
+    for segment, roots, allowed in (
+            ("usb", USB_LOAD_ROOTS, USB_MODULES),
+            ("qbw", NATIVE_QBW_ROOTS, BWMON_MODULES),
+            ("mdss", ("msm.ko",), MSM_MODULES)):
+        selected = reachable(by_filename[name] for name in roots)
+        require(all(rows[p]["filename"] in allowed for p in selected),
+                "native Venus base segment crosses its original module scope")
+        selected_order = [p for p in order if p in selected and p not in seen]
+        require(selected_order, "native Venus base segment is empty")
+        segment_rows = []
+        for local, path in enumerate(selected_order):
+            row = rows[path]
+            require(set(graph[path]) <= set(seen), "native Venus base segment is not topological")
+            item = {"name": row["name"], "filename": row["filename"], "identity": row["identity"],
+                    "installed_path": path, "depends": graph[path], "segment": segment,
+                    "segment_index": local, "slot": len(seen),
+                    "dependency_mask": sum(1 << seen.index(p) for p in graph[path])}
+            previous.append(item)
+            segment_rows.append(item)
+            seen.append(path)
+        segments[segment] = segment_rows
+    require(5 <= len(segments["usb"]) <= 21 and len(segments["qbw"]) >= 2 and
+            len(segments["usb"]) + len(segments["qbw"]) <= 23 and len(previous) <= 28 and
+            all(r["filename"] != "tb371fc-ktz8866.ko" for r in previous),
+            "native Venus base segments exceed their bounds or preload the old KTZ check")
+    root_set = set(selection["root_modinfo_reachable"])
+    require(root_set == set(selection["root_depmod_reachable"]) == reachable([VENUS_CORE_ROOT]),
+            "native Venus root closures differ")
+    root_rows = []
+    for path in order:
+        if path not in root_set:
+            continue
+        row = rows[path]
+        prior = next((i for i, r in enumerate(previous) if r["installed_path"] == path), -1)
+        require(set(graph[path]) <= set(seen), "native Venus root append is not topological")
+        slot = prior if prior >= 0 else len(seen)
+        root_rows.append({"name": row["name"], "filename": row["filename"], "identity": row["identity"],
+                          "installed_path": path, "depends": graph[path], "slot": slot,
+                          "previous_index": prior,
+                          "dependency_mask": sum(1 << seen.index(p) for p in graph[path])})
+        if prior < 0:
+            seen.append(path)
+    require(1 <= len(root_rows) <= NATIVE_VENUS_MODULE_MAX and len(seen) <= NATIVE_VENUS_MODULE_MAX and
+            root_rows[-1]["installed_path"] == VENUS_CORE_ROOT and
+            root_rows[-1]["previous_index"] == -1 and
+            all(r["filename"] != "tb371fc-ktz8866.ko" for r in root_rows),
+            "native Venus root order, budget or preloading differs")
+    for row in previous + root_rows:
+        require(len(row["name"]) <= 96 and len(row["filename"]) <= 96,
+                "native Venus C record token exceeds its bound")
+    plan = {
+        "schema": "tb371fc-native-venus-root-plan-v1", "module_profile": VENUS_CORE_MODULE_PROFILE,
+        "manifest_sha256": manifest_sha256, "selected_module_count": len(rows),
+        "selection_sha256": sha(json.dumps(selection, sort_keys=True, separators=(",", ":")).encode("ascii")),
+        "dependency_scope": "same manifest; union of modinfo and modules.dep declarations",
+        "requested_root": VENUS_CORE_ROOT, "base_segments": segments, "previous_modules": previous,
+        "root_modules": root_rows, "root_module_count": len(root_rows),
+        "new_module_count": sum(r["previous_index"] < 0 for r in root_rows),
+        "required_mask": sum(1 << r["slot"] for r in root_rows),
+        "runtime_wired": False, "modules_loaded": False, "probe_result_available": False,
+        "native_probe_qualified": False, "firmware_loading_qualified": False,
+        "pas9_qualified": False, "hfi_initialization_qualified": False,
+        "physical_or_guest_qualification": False,
+    }
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return plan
+
+
+def native_venus_root_header(record, plan, manifest_sha256):
+    """Rebuild every row before emitting C; never relabel the N-module manifest."""
+    expected = native_venus_root_plan(record, manifest_sha256)
+    require(same_json(plan, expected), "native Venus root plan changed")
+    def definition(row):
+        return "{" + ", ".join(json.dumps(x) for x in
+            (row["name"], row["filename"], row["identity"]["sha256"])) + ", " + str(row["dependency_mask"]) + "UL}"
+    previous = ["    " + definition(r) + "," for r in plan["previous_modules"]]
+    roots = ["    {" + definition(r) + ", " + str(r["slot"]) + "U, " +
+             str(r["previous_index"]) + "L}," for r in plan["root_modules"]]
+    lines = [
+        "/* Unwired native Venus observation plan; no probe or firmware success. */",
+        "#define CONSUMER_VENUS_MODULE_PROFILE " + json.dumps(VENUS_CORE_MODULE_PROFILE),
+        "#define CONSUMER_VENUS_MANIFEST_SHA " + json.dumps(manifest_sha256),
+        "#define CONSUMER_VENUS_PLAN_SHA " + json.dumps(plan["sha256"]),
+        "#define CONSUMER_VENUS_PREVIOUS_COUNT " + str(len(previous)),
+        "#define CONSUMER_VENUS_ROOT_COUNT " + str(len(roots)),
+        "#define CONSUMER_VENUS_REQUIRED_MASK " + str(plan["required_mask"]) + "UL",
+    ]
+    for segment in ("usb", "qbw", "mdss"):
+        lines.append("#define CONSUMER_VENUS_" + segment.upper() + "_COUNT " +
+                     str(len(plan["base_segments"][segment])))
+    lines += ["#define CONSUMER_VENUS_PREVIOUS_ROWS \\\n" + " \\\n".join(previous),
+              "#define CONSUMER_VENUS_ROOT_ROWS \\\n" + " \\\n".join(roots), ""]
+    return "\n".join(lines).encode("ascii")
+
+
+def validate_native_venus_log(raw, record, plan, manifest_sha256):
+    """Parse a finite observation prefix. A returned report is never probe success."""
+    require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES, "native Venus serial exceeds 64 MiB")
+    native_venus_root_header(record, plan, manifest_sha256)
+    marker = NATIVE_VENUS_MARKER.encode("ascii")
+    previous_markers = {"usb": USB_MARKER.encode("ascii"),
+                        "qbw": NATIVE_QBW_MARKER.encode("ascii"),
+                        "mdss": NATIVE_MDSS_MARKER.encode("ascii")}
+    rows, old, protocol_bytes = [], {}, 0
+    def fields(payload):
+        require(re.fullmatch(rb"[a-z][a-z0-9_]*=[!-<>-~]+(?: [a-z][a-z0-9_]*=[!-<>-~]+)*", payload) is not None,
+                "native Venus record tokens differ")
+        result = {}
+        for token in payload.decode("ascii").split(" "):
+            key, value = token.split("=", 1)
+            require(key not in result, "native Venus duplicate field")
+            result[key] = value
+        return result
+    def number(value, low=-(1 << 63), high=(1 << 64) - 1):
+        require(type(value) is str and re.fullmatch(r"0|-?[1-9][0-9]*", value) and len(value) <= 20,
+                "native Venus noncanonical integer")
+        value = int(value)
+        require(low <= value <= high, "native Venus integer outside its bound")
+        return value
+    physical_lf_count = raw.count(b"\n")
+    for ordinal, line in enumerate(raw.split(b"\n"), 1):
+        require(ordinal <= 1000001, "native Venus physical line budget exceeded")
+        terminated = ordinal <= physical_lf_count if marker in line else True
+        body = line[:-1] if line.endswith(b"\r") else line
+        if marker in body:
+            require(terminated and len(line) <= 4096 and body.count(marker) == 1,
+                    "native Venus truncated or duplicated marker")
+            payload = body.split(marker, 1)[1]
+            require(len(payload) + len(marker) + 1 <= 960, "native Venus record exceeds 960 bytes")
+            row = fields(payload)
+            protocol_bytes += len(payload) + len(marker) + 1
+            require(len(rows) < 192 and protocol_bytes <= NATIVE_VENUS_REPORT_MAX,
+                    "native Venus protocol budget exceeded")
+            rows.append((ordinal, row))
+        for segment, prefix in previous_markers.items():
+            at = body.find(prefix + b"record=module ")
+            if at < 0:
+                continue
+            require(len(line) <= 4096, "native Venus predecessor record exceeds its bound")
+            f = fields(body[at + len(prefix):])
+            require(set(f) == {"record", "index", "name", "filename", "sha256", "open_rc", "load_rc", "close_rc"},
+                    "native Venus predecessor fields differ")
+            index = number(f["index"], 0, 27)
+            require((segment, index) not in old, "native Venus duplicate predecessor")
+            old[segment, index] = (ordinal, f)
+    require(rows, "native Venus observations are absent")
+    at, ready, pending = 0, 0, None
+    result = {
+        "schema": "tb371fc-native-venus-observation-v1", "protocol_complete": False,
+        "manifest_sha256": manifest_sha256, "plan_sha256": plan["sha256"],
+        "serial": {"bytes": len(raw), "sha256": sha(raw)}, "records": len(rows),
+        "protocol_bytes": protocol_bytes, "previous_modules": [], "root_modules": [], "identity_observations": {},
+        "probe_result_available": False, "probe_errno": None, "driver_probe_succeeded_inferred": False,
+        "native_probe_qualified": False, "firmware_loading_qualified": False, "pas9_qualified": False,
+        "hfi_initialization_qualified": False, "video_session_qualified": False,
+        "physical_or_guest_qualification": False, "runtime_wired": False,
+        "sysfs_observations_atomic": False, "managed_flags_observed": False, "seq0_associated": False,
+    }
+    class Incomplete(Exception):
+        pass
+    def take(kind, keys, expected=None):
+        nonlocal at
+        if at == len(rows):
+            raise Incomplete()
+        ordinal, f = rows[at]
+        require(set(f) == {"record", *keys} and f["record"] == kind,
+                "native Venus record order or fields differ")
+        require(all(f.get(k) == str(v) for k, v in (expected or {}).items()),
+                "native Venus record binding differs")
+        at += 1
+        return ordinal, f
+    def triple(f):
+        values = [number(f[k], -4095, 0) for k in ("open_rc", "load_rc", "close_rc")]
+        require(values[0] == 0 or values[1:] == [-125, -125],
+                "native Venus syscall return sequence differs")
+        return values
+    def observe(phase):
+        _, f = take("observation", ("phase", "open_rc", "read_rc", "close_rc", "entries", "errors",
+                    "matches", "eof", "init_rc", "init_state"), {"phase": phase})
+        values = {k: number(v) for k, v in f.items() if k not in ("record", "phase")}
+        require(-4095 <= values["open_rc"] <= 0 and -4095 <= values["read_rc"] <= 0 and
+                -4095 <= values["close_rc"] <= 0 and 0 <= values["errors"] <= values["entries"] <= 4096 and
+                0 <= values["matches"] <= values["entries"] and values["eof"] in (0, 1) and
+                (values["eof"] == 1) == (values["read_rc"] == 0) and
+                (values["open_rc"] == 0 or
+                 (values["entries"] == 0 and values["read_rc"] == values["close_rc"] == -125)),
+                "native Venus directory observation is inconsistent")
+        require(-4095 <= values["init_rc"] <= 31 and -1 <= values["init_state"] <= 2 and
+                (values["init_state"] < 0 or values["init_rc"] == (5, 7, 6)[values["init_state"]]),
+                "native Venus module initstate observation differs")
+        paths = {}
+        unique = (values["matches"] == 1 and values["eof"] == 1 and
+                  values["close_rc"] == 0 and values["errors"] == 0)
+        for kind in ("device", "of", "driver", "owner"):
+            _, f = take("identity", ("phase", "kind", "rc", "path"), {"phase": phase, "kind": kind})
+            rc = number(f["rc"], -4095, 1)
+            require(rc != 0 and ((rc == 1 and len(f["path"]) < 512 and
+                    re.fullmatch(r"/sys/[A-Za-z0-9_+.,@:/-]+", f["path"]) and
+                    all(p not in (".", "..") for p in f["path"].split("/"))) or
+                    (rc < 0 and f["path"] == "unavailable")), "native Venus identity token differs")
+            if kind in ("of", "driver") and not unique:
+                require(rc == -125, "native Venus ambiguous device was observed")
+            if kind == "device":
+                require((rc == 1) == (values["matches"] > 0), "native Venus first match differs")
+            paths[kind] = {"rc": rc, "path": f["path"]}
+        result["identity_observations"][phase] = {
+            **values, "paths": paths, "unique_complete_of_scan": unique,
+            "expected_of_observed": paths["of"] == {"rc": 1, "path": NATIVE_VENUS_OF},
+            "expected_driver_observed": paths["driver"] == {"rc": 1, "path": NATIVE_VENUS_DRIVER},
+            "driver_module_link_observed": paths["owner"] == {"rc": 1, "path": NATIVE_VENUS_MODULE},
+        }
+    try:
+        begin, _ = take("begin", ("manifest_sha256", "plan_sha256", "previous_count", "root_count"),
+                        {"manifest_sha256": manifest_sha256, "plan_sha256": plan["sha256"],
+                         "previous_count": len(plan["previous_modules"]), "root_count": len(plan["root_modules"])})
+        for index, r in enumerate(plan["previous_modules"]):
+            _, f = take("previous", ("index", "same_definition", "open_rc", "load_rc", "close_rc"), {"index": index})
+            match = number(f["same_definition"], 0, 1)
+            values = triple(f)
+            key = r["segment"], r["segment_index"]
+            require(key in old and old[key][0] < begin, "native Venus predecessor is not earlier in the same serial")
+            source = old[key][1]
+            require(all(source[k] == r[k] for k in ("name", "filename")) and
+                    source["sha256"] == r["identity"]["sha256"] and
+                    all(number(source[k], -4095, 0) == values[i]
+                        for i, k in enumerate(("open_rc", "load_rc", "close_rc"))),
+                    "native Venus predecessor identity or actual return differs")
+            if match and values == [0, 0, 0] and ready & r["dependency_mask"] == r["dependency_mask"]:
+                ready |= 1 << r["slot"]
+            result["previous_modules"].append({"index": index, "same_definition": bool(match),
+                                               "open_rc": values[0], "load_rc": values[1], "close_rc": values[2]})
+        observe("before")
+        for index, r in enumerate(plan["root_modules"]):
+            reuse = r["previous_index"] >= 0
+            eligible = ready & r["dependency_mask"] == r["dependency_mask"]
+            action = "reuse" if reuse else "load" if eligible else "skip"
+            _, f = take("module_begin", ("index", "action", "slot", "previous_index"),
+                        {"index": index, "action": action, "slot": r["slot"], "previous_index": r["previous_index"]})
+            pending = {"index": index, "filename": r["filename"], "action": action,
+                       "returned": False, "open_rc": None, "load_rc": None, "close_rc": None}
+            result["root_modules"].append(pending)
+            _, f = take("module_end", ("index", "open_rc", "load_rc", "close_rc"), {"index": index})
+            values = triple(f)
+            if reuse:
+                prior = result["previous_modules"][r["previous_index"]]
+                require(values == [prior[k] for k in ("open_rc", "load_rc", "close_rc")],
+                        "native Venus reuse does not match the actual predecessor")
+            elif action == "skip":
+                require(values == [-125, -125, -125], "native Venus skipped syscall was reported as called")
+            elif values == [0, 0, 0]:
+                ready |= 1 << r["slot"]
+            pending.update(returned=True, open_rc=values[0], load_rc=values[1], close_rc=values[2])
+            pending = None
+        observe("after")
+        _, end = take("end", ("ready_mask", "required_mask", "probe_result_available", "probe_errno_available",
+                      "native_probe_qualified", "firmware_loading_qualified", "pas9_qualified",
+                      "hfi_initialization_qualified", "physical_or_guest_qualification"),
+                      {"ready_mask": ready, "required_mask": plan["required_mask"],
+                       "probe_result_available": 0, "probe_errno_available": 0, "native_probe_qualified": 0,
+                       "firmware_loading_qualified": 0, "pas9_qualified": 0, "hfi_initialization_qualified": 0,
+                       "physical_or_guest_qualification": 0})
+        result["protocol_complete"] = True
+    except Incomplete:
+        result["incomplete_after_record"] = at
+    require(at == len(rows), "native Venus has records after its terminal state")
+    result["ready_mask"] = ready
+    result["required_module_receipts_zero"] = (result["protocol_complete"] and
+        ready & plan["required_mask"] == plan["required_mask"])
+    result["pending_module"] = pending
+    result["all_module_records_returned"] = (len(result["root_modules"]) == len(plan["root_modules"]) and
+                                             all(r["returned"] for r in result["root_modules"]))
+    encoded = json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    require(len(encoded) <= NATIVE_VENUS_REPORT_MAX, "native Venus report exceeds 128 KiB")
+    return result
+
+
+def native_venus_observation_capture(path, snapshot):
+    """Capture a named serial artifact, not an attestation of a closed runtime FD."""
+    require(type(snapshot) is bytes and len(snapshot) <= PDC_TRACE_MAX_BYTES, "native Venus snapshot differs")
+    path = Path(path)
+    before = path.stat(follow_symlinks=False)
+    require(stat.S_ISREG(before.st_mode), "native Venus retained serial is not a regular file")
+    verify_retained_observation(path, snapshot, PDC_TRACE_MAX_BYTES, "native Venus serial")
+    after = path.stat(follow_symlinks=False)
+    keys = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, k) == getattr(after, k) for k in keys),
+            "native Venus serial changed while its named identity was captured")
+    return {"identity": {"bytes": len(snapshot), "sha256": sha(snapshot)},
+            "stat": {k: getattr(after, k) for k in keys}}
+
+
+def verify_native_venus_observation_capture(path, snapshot, capture):
+    require(same_json(native_venus_observation_capture(path, snapshot), capture),
+            "native Venus retained serial inode/content changed")
 
 
 def inspect_venus_core_bundle(args):
