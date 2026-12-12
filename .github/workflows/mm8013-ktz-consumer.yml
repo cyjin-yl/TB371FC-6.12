@@ -8,6 +8,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*tsens*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*cpufreq*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*usb*consumer*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -21,6 +22,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*tsens*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*cpufreq*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*usb*consumer*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -49,6 +51,10 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_usb_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_qce_hash_bundle.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
@@ -63,6 +69,86 @@ jobs:
             linux-6.12.114/include/dt-bindings \
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
+      - name: Compile the standalone native QCE probe without executing it
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import struct
+          import subprocess
+          source = Path("scripts/research/system-kernel/research7-rpmh-clock/qce_native_hash_probe.c")
+          original = source.read_bytes()
+          source_id = {"bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()}
+          if source_id != {"bytes": 22315, "sha256": "65f0e844cfbb1b81b7c483b2c735415858065c86d0f0c333e1ee6d11b377caaf"}:
+              raise SystemExit("native QCE source differs from the reviewed candidate")
+          output = Path(os.environ["RUNNER_TEMP"]) / "qce-native-probe-compile"
+          output.mkdir(mode=0o700)
+          elf = output / "qce-native-hash-probe"
+          command = [
+              "aarch64-linux-gnu-gcc", "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
+              "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-pie",
+              "-nostdlib", "-static", "-no-pie", "-Wl,--build-id=none", "-Wl,-e,_start",
+              str(source), "-o", str(elf),
+          ]
+          child = subprocess.run(command, check=True, timeout=120)
+          raw = elf.read_bytes()
+          if not 64 <= len(raw) <= 1024 * 1024 or raw[:7] != b"\x7fELF\x02\x01\x01":
+              raise SystemExit("native QCE output is not a bounded ELF64 little-endian executable")
+          kind, machine, version = struct.unpack_from("<HHI", raw, 16)
+          entry, phoff = struct.unpack_from("<QQ", raw, 24)
+          ehsize, phsize, phnum = struct.unpack_from("<HHH", raw, 52)
+          if (kind, machine, version, ehsize, phsize) != (2, 183, 1, 64, 56):
+              raise SystemExit("native QCE ELF header differs from the static AArch64 contract")
+          if not 0 < phnum <= 16 or phoff + phsize * phnum > len(raw):
+              raise SystemExit("native QCE ELF program headers are incomplete")
+          executable_entry = False
+          load_segments = 0
+          for index in range(phnum):
+              ptype, flags, offset, vaddr, _paddr, filesz, memsz, _align = struct.unpack_from(
+                  "<IIQQQQQQ", raw, phoff + index * phsize)
+              if ptype in (2, 3):
+                  raise SystemExit("native QCE ELF unexpectedly requires a dynamic loader")
+              if ptype == 1:
+                  load_segments += 1
+                  if offset + filesz > len(raw) or filesz > memsz:
+                      raise SystemExit("native QCE ELF load segment is incomplete")
+                  if flags & 1 and vaddr <= entry < vaddr + filesz:
+                      executable_entry = True
+          if not load_segments or not executable_entry:
+              raise SystemExit("native QCE entry point is outside executable file bytes")
+          if source.read_bytes() != original or elf.read_bytes() != raw:
+              raise SystemExit("native QCE source or ELF changed before qualification")
+          report = {
+              "schema": "tb371fc-native-qce-probe-compile-v1",
+              "source_only_compiled": True, "compiler_exit": child.returncode,
+              "checkout_commit": subprocess.check_output(
+                  ["git", "rev-parse", "HEAD"], text=True, timeout=10).strip(),
+              "compiler": subprocess.check_output(
+                  ["aarch64-linux-gnu-gcc", "--version"], text=True, timeout=10).splitlines()[0],
+              "source": source_id, "elf": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()},
+              "elf_type": kind, "machine": machine, "entry": entry,
+              "load_segments": load_segments, "program_header_count": phnum,
+              "static_executable_entry_verified": True,
+              "source_and_binary_retained": True,
+              "program_executed": False, "guest_started": False,
+              "native_requests_executed": False, "signed_bundle_consumed": False,
+              "qemu_dma_trace_verified": False, "qemu_irq_delivery_verified": False,
+          }
+          (output / "compile-only.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          PY
+      - name: Retain only the native QCE compile artifact and identity
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tb371fc-native-qce-source-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/qce-native-probe-compile/qce-native-hash-probe
+            ${{ runner.temp }}/qce-native-probe-compile/compile-only.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Compile eight explicit guest profiles without running QEMU
         run: |
           set -euo pipefail
