@@ -5036,7 +5036,6 @@ class VenusCoreDeliveryTests(unittest.TestCase):
                             group[name] = ident
                         else:
                             destination[name] = ident
-                (source / "scripts").mkdir()
                 (source / "scripts/tools-support-relr.sh").write_bytes(b"AUTHORED_NOT_EXECUTED\n")
                 baseline, configured = self.msm.configs()
                 before, after = bundle.parse_config(baseline), bundle.parse_config(configured)
