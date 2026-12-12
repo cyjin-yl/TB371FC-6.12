@@ -169,6 +169,22 @@ USB_MODULES = CPUFREQ_MODULES + USB_EXTRA_MODULES
 # Explicit input audit only. This cohort is not admitted by USB build/run.
 QCE_HASH_MODULE_PROFILE = "usb-qce-hash22-v1"
 QCE_HASH_MODULES = USB_MODULES + ("qcrypto.ko",)
+BWMON_MODULE_PROFILE = "usb-qce-hash-bwmon23-v1"
+BWMON_MODULES = QCE_HASH_MODULES + ("icc-bwmon.ko",)
+# These fixed source/baseline identities remain producer assertions. Their
+# original files are not public bundle leaves and are not reread here.
+BWMON_BASELINE_CONFIG = {
+    "bytes": 297075,
+    "sha256": "fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30",
+}
+BWMON_DEPENDENCY_SOURCES = {
+    "drivers/soc/qcom/Kconfig": (
+        9776, "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936"),
+    "drivers/soc/qcom/Makefile": (
+        1714, "9968a6dc2f44fc62eb14432f7a4ef262c70fa784522c09bb8e8430c6fd7a5244"),
+    "drivers/soc/qcom/icc-bwmon.c": (
+        29794, "407095c3eec735375e273c4f42cadab23cf5026a609a3efb86e66bd20e610488"),
+}
 QCE_HASH_CONFIG = {
     "CONFIG_ARCH_QCOM": "y",
     "CONFIG_HAS_IOMEM": "y",
@@ -982,7 +998,8 @@ def cpufreq_integer(value, low, high, label):
     return value
 
 
-def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False):
+def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
+                          bwmon_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -995,7 +1012,13 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False)
             record.get("source_commit") == CPUFREQ_BUNDLE_SOURCE,
             "a qualified same-build icc1 bundle is required; no old-kernel fallback")
     require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
-    if qce_hash_inputs:
+    require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
+    if bwmon_inputs:
+        require(usb_reference is False and qce_hash_inputs is False and
+                record.get("module_profile") == BWMON_MODULE_PROFILE,
+                "BWMON23 input audit requires its exclusive explicit profile")
+        cohort = BWMON_MODULES
+    elif qce_hash_inputs:
         require(usb_reference is False and
                 record.get("module_profile") == QCE_HASH_MODULE_PROFILE,
                 "hash22 input audit requires its exclusive explicit profile")
@@ -1122,7 +1145,8 @@ def cpufreq_config(raw):
     return required
 
 
-def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False):
+def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False,
+                        bwmon_inputs=False):
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1132,7 +1156,8 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
     manifest, _ = read_observation_snapshot(directory / "bundle.json", 1024 * 1024, "icc1 manifest")
     require(sha(manifest) == expected_sha, "icc1 manifest differs from the external artifact pin")
     record = json.loads(manifest)
-    files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs)
+    files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs,
+                                  bwmon_inputs=bwmon_inputs)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1202,14 +1227,20 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
-    if qce_hash_inputs:
-        summary["module_profile"] = QCE_HASH_MODULE_PROFILE
+    if qce_hash_inputs or bwmon_inputs:
+        summary["module_profile"] = BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE
         summary["qce_hash_inputs"], summary["producer_qce_config_dependency_sources"] = (
-            check_qce_hash_bundle_inputs(record, raw))
+            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs))
         summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
         summary["consumer_qce_config_builtin_reverification"] = True
         summary["consumer_qce_config_source_reverification"] = False
         summary["consumer_qce_baseline_reverification"] = False
+    if bwmon_inputs:
+        summary["bwmon_inputs"], summary["producer_bwmon_config_dependency_sources"] = (
+            check_bwmon_bundle_inputs(record, raw))
+        summary["consumer_bwmon_config_builtin_reverification"] = True
+        summary["consumer_bwmon_config_source_reverification"] = False
+        summary["consumer_bwmon_baseline_reverification"] = False
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)
@@ -1218,12 +1249,32 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
 
 
 
-def check_qce_hash_bundle_inputs(record, raw):
+def hash_bundle_config_values(config):
+    """Parse public hash-cohort config bytes, without running Kconfig."""
+    require(type(config) is bytes and 0 < len(config) < 1024 * 1024 and config.endswith(b"\n"),
+            "hash22 requires a complete bounded config")
+    values, disabled = {}, set()
+    for line in config.decode("ascii").splitlines():
+        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
+        unset = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
+        if match or unset:
+            key, value = match.groups() if match else (unset.group(1), "n")
+            require(key not in values, "duplicate hash22 kernel configuration symbol")
+            values[key] = value
+            if unset:
+                disabled.add(key)
+    return values, disabled
+
+
+def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False):
     """Cross-check retained config/builtin/module bytes, not native execution.
 
     The external manifest pin authenticates the producer's source, baseline,
     CMS and depmod assertions. Only public payload bytes are reread here.
     """
+    require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
+    profile = BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE
+    cohort = BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES
     claim = record.get("qce_hash_inputs")
     require(type(claim) is dict, "hash22 producer build-input record is required")
     baseline = claim.get("derived_baseline")
@@ -1247,19 +1298,7 @@ def check_qce_hash_bundle_inputs(record, raw):
                     (row["value"] is None or type(row["value"]) is str),
                     "hash22 producer baseline symbol is not a finite config value")
 
-    config = raw["config"]
-    require(type(config) is bytes and 0 < len(config) < 1024 * 1024 and config.endswith(b"\n"),
-            "hash22 requires a complete bounded config")
-    values, disabled = {}, set()
-    for line in config.decode("ascii").splitlines():
-        match = re.fullmatch(r"(CONFIG_[A-Z0-9_]+)=(.+)", line)
-        unset = re.fullmatch(r"# (CONFIG_[A-Z0-9_]+) is not set", line)
-        if match or unset:
-            key, value = match.groups() if match else (unset.group(1), "n")
-            require(key not in values, "duplicate hash22 kernel configuration symbol")
-            values[key] = value
-            if unset:
-                disabled.add(key)
+    values, disabled = hash_bundle_config_values(raw["config"])
     require(all(values.get(key) == value and (value != "n" or key in disabled)
                 for key, value in QCE_HASH_CONFIG.items()),
             "hash22 effective configuration differs")
@@ -1315,8 +1354,8 @@ def check_qce_hash_bundle_inputs(record, raw):
                ("filename", "name", "identity", "depends", "vermagic", "signature")}
     wanted = {
         "schema": "tb371fc-qce-hash-build-inputs-v1",
-        "module_profile": QCE_HASH_MODULE_PROFILE,
-        "requested_module_count": 22, "requested_modules": list(QCE_HASH_MODULES),
+        "module_profile": profile,
+        "requested_module_count": len(cohort), "requested_modules": list(cohort),
         "configuration": {key: values.get(key) for key in
                           sorted(set(QCE_HASH_CONFIG) | set(QCE_HASH_ABSENT))},
         "builtin_entries": retained,
@@ -1345,6 +1384,79 @@ def check_qce_hash_bundle_inputs(record, raw):
                 "hash22 producer config source identity differs: " + path)
         sources[path] = row
     return wanted, sources
+
+
+def check_bwmon_bundle_inputs(record, raw):
+    """Bind modular BWMON declarations to public bytes, not native observations."""
+    require(record.get("module_profile") == BWMON_MODULE_PROFILE,
+            "BWMON23 requires its explicit outer profile")
+    claim = record.get("bwmon_inputs")
+    require(type(claim) is dict, "BWMON23 producer build-input record is required")
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(values.get("CONFIG_QCOM_ICC_BWMON") == "m" and
+            "CONFIG_QCOM_ICC_BWMON" not in record["config_delta"],
+            "BWMON23 must retain explicit m without a claimed configuration change")
+    builtin = raw["modules.builtin"]
+    path = "drivers/soc/qcom/icc-bwmon.ko"
+    require(not any(line in (path, "kernel/" + path)
+                    for line in builtin.decode("ascii").splitlines()),
+            "BWMON23 must deliver icc-bwmon as a module, not built-in")
+    selected = [row for row in record["modules"] if row["filename"] == "icc-bwmon.ko"]
+    require(len(selected) == 1 and selected[0]["name"] == "icc_bwmon",
+            "BWMON23 selected icc-bwmon row differs")
+    bwmon = {key: selected[0][key] for key in (
+        "filename", "name", "identity", "installed_identity", "installed_path",
+        "depends", "vermagic", "signature")}
+    dependency_record = record.get("config_dependency_sources")
+    require(type(dependency_record) is dict and
+            type(dependency_record.get("fixed_sources")) is dict,
+            "BWMON23 producer config dependency identities are required")
+    sources = {}
+    for name, (size, digest) in BWMON_DEPENDENCY_SOURCES.items():
+        row = dependency_record["fixed_sources"].get(name)
+        require(type(row) is dict and set(row) == {"bytes", "sha256", "mode"} and
+                type(row["bytes"]) is int and row["bytes"] == size and
+                row["sha256"] == digest and type(row["mode"]) is str and
+                re.fullmatch(r"[0-7]{4}", row["mode"]) is not None,
+                "BWMON23 producer config source identity differs: " + name)
+        sources[name] = row
+    wanted = {
+        "schema": "tb371fc-bwmon-build-inputs-v1",
+        "module_profile": BWMON_MODULE_PROFILE,
+        "requested_module_count": 23, "requested_modules": list(BWMON_MODULES),
+        "configuration": {"CONFIG_QCOM_ICC_BWMON": {
+            "baseline": {"present": True, "value": "m"},
+            "effective": {"present": True, "value": "m"}, "requested_change": False}},
+        "baseline_config": dict(BWMON_BASELINE_CONFIG),
+        "effective_config": {"bytes": len(raw["config"]), "sha256": sha(raw["config"])},
+        "modules_builtin": {"bytes": len(builtin), "sha256": sha(builtin)},
+        "module_builtin_path": path, "module_builtin_present": False,
+        "source_driver_name": "qcom-bwmon", "source_dependencies": sources,
+        "bwmon_module": bwmon,
+        "native_binding_qualified": False, "native_mmio_observed": False,
+        "native_traffic_accounted": False, "native_irq_observed": False,
+        "native_icc_request_observed": False, "physical_or_guest_qualification": False,
+    }
+    require(json.dumps(claim, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+            "BWMON23 producer build-input claim differs from retained payloads")
+    return wanted, sources
+
+
+def inspect_bwmon_bundle(args):
+    """Read one externally pinned BWMON23 bundle; never load, build or launch."""
+    summary, raw = read_cpufreq_bundle(args.icc_kernel_bundle, args.icc_bundle_sha256,
+                                       bwmon_inputs=True)
+    verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
+    print(json.dumps({
+        "schema": "tb371fc-bwmon-bundle-input-check-v1",
+        "input_bytes_verified": True, "retained_input_bytes_verified": True,
+        "bundle": summary, "guest_started": False,
+        "native_probe_qualified": False, "native_requests_executed": False,
+        "native_binding_qualified": False, "native_mmio_observed": False,
+        "native_traffic_accounted": False, "native_irq_observed": False,
+        "native_icc_request_observed": False, "self_tests_executed": False,
+        "physical_or_guest_qualification": False,
+    }, indent=2, sort_keys=True))
 
 
 def inspect_qce_hash_bundle(args):
@@ -5159,6 +5271,12 @@ def main():
     p.add_argument("--icc-bundle-sha256", required=True,
                    help="external same-run bundle.json SHA256; no default artifact pin")
     p.set_defaults(func=inspect_qce_hash_bundle)
+    p = sub.add_parser("check-bwmon-bundle",
+                       help="explicit BWMON23 public-input audit only; no module load, build or guest")
+    p.add_argument("--icc-kernel-bundle", type=Path, required=True)
+    p.add_argument("--icc-bundle-sha256", required=True,
+                   help="external same-run bundle.json SHA256; no default artifact pin")
+    p.set_defaults(func=inspect_bwmon_bundle)
     p = sub.add_parser("validate-log")
     p.add_argument("serial", type=Path)
     p.set_defaults(func=lambda a: print(json.dumps(validate_log(a.serial.read_text()), indent=2)))
