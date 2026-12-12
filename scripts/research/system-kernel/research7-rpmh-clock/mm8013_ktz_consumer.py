@@ -223,7 +223,7 @@ L3_ICC_MEMORY_EXTRACT_TRANSPORT = "l3_icc_memory_transport.py"
 L3_ICC_MEMORY_EXTRACT_SNAPSHOT = "l3-icc-memory-snapshot.bin"
 L3_ICC_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 154686, "sha256": "d5e8ff4633837b499376ecd179ccba22c8b18d20646742884b7c1ca8244b7342"},
+        "bytes": 155703, "sha256": "a63732ac2caee0b8bbbebc6d8022cc08bb199246badc6d442eb32ceda900361d"},
     "l3_icc_memory_transport.py": {
         "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
 }

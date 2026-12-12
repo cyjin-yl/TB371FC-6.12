@@ -66,6 +66,7 @@ def source_parts(text):
         raise ValueError("census must remain within the existing extraction selection")
     baseline = text[:first] + text[end:]
     baseline = baseline.replace(CENSUS_CALL, "", 1)
+    baseline = existing_transport.source_without_open_retry(baseline)
     raw = baseline.encode("utf-8")
     if len(raw) != BASE_BYTES or digest(raw) != BASE_SHA:
         raise ValueError("census removals do not exactly restore ff50 C")
