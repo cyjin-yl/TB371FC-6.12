@@ -207,6 +207,30 @@ L3_ICC_MEMORY_SNAPSHOT_SOURCES = {
         "bytes": 7754, "sha256":
         "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973", "mode": "0644"},
 }
+# Explicit input-only Venus extension of MSM28. No runtime/header path admits it.
+VENUS_CORE_MODULE_PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
+VENUS_CORE_ROOT = "kernel/drivers/media/platform/qcom/venus/venus-core.ko"
+VENUS_CORE_PRODUCER_SOURCES = {
+    **L3_ICC_MEMORY_SNAPSHOT_SOURCES,
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 146426, "sha256":
+        "aa89476eec5363d8a407660199550e979f56e583e5273b12c6d24cf805704ed5", "mode": "0644"},
+}
+VENUS_CORE_DEPENDENCY_SOURCES = {
+    "drivers/media/platform/qcom/venus/Kconfig": (
+        518, "5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b"),
+    "drivers/media/platform/qcom/venus/Makefile": (
+        511, "819838fb7a556484f31ae00a60abe922d9eabca0edbc62b7d647c9875c142b66"),
+    "drivers/media/platform/qcom/venus/core.c": (
+        25461, "cf0dfba57615501ffd43e51367a6bc203402263b370fbc0ef9411b9701c69699"),
+}
+VENUS_CORE_SCOPE_FALSE = (
+    "module_load_executed", "native_probe_qualified", "firmware_loading_qualified",
+    "pas9_qualified", "hfi_initialization_qualified", "video_session_qualified",
+    "physical_or_guest_qualification",
+)
+VENUS_CORE_INPUT_REPORT_MAX_BYTES = 128 * 1024
+
 L3_ICC_MEMORY_CONFIG = {
     "CONFIG_DEBUG_FS": "y", "CONFIG_DEBUG_FS_ALLOW_ALL": "y",
     "CONFIG_DEBUG_FS_DISALLOW_MOUNT": "n", "CONFIG_DEBUG_FS_ALLOW_NONE": "n",
@@ -1287,17 +1311,26 @@ def retain_l3_icc_memory_extract(record, observation, out, artifacts, bundle_raw
         return False
 
 
-def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False):
+def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False, venus_core_inputs=False):
     """Check the effective public inputs; do not open a kernel snapshot endpoint."""
-    require(type(record) is dict and msm_inputs is True and
-            record.get("module_profile") == MSM_MODULE_PROFILE and
-            record.get("diagnostic_profile") == L3_ICC_MEMORY_SNAPSHOT_PROFILE,
-            "L3 ICC memory inputs require the exact MSM28 memory snapshot profile")
+    require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
+    if venus_core_inputs:
+        require(msm_inputs is False and type(record) is dict and
+                record.get("module_profile") == VENUS_CORE_MODULE_PROFILE and
+                record.get("diagnostic_profile") == L3_ICC_MEMORY_SNAPSHOT_PROFILE,
+                "Venus memory inputs require their exclusive explicit profile")
+    else:
+        require(type(record) is dict and msm_inputs is True and
+                record.get("module_profile") == MSM_MODULE_PROFILE and
+                record.get("diagnostic_profile") == L3_ICC_MEMORY_SNAPSHOT_PROFILE,
+                "L3 ICC memory inputs require the exact MSM28 memory snapshot profile")
+    profile = VENUS_CORE_MODULE_PROFILE if venus_core_inputs else MSM_MODULE_PROFILE
     producer = record.get("producer")
     require(type(producer) is dict and type(producer.get("files")) is dict,
             "L3 ICC memory producer source declarations are missing")
     sources = {}
-    for path, wanted in L3_ICC_MEMORY_SNAPSHOT_SOURCES.items():
+    expected_sources = VENUS_CORE_PRODUCER_SOURCES if venus_core_inputs else L3_ICC_MEMORY_SNAPSHOT_SOURCES
+    for path, wanted in expected_sources.items():
         actual = producer["files"].get(path)
         require(type(actual) is dict and set(actual) == {"bytes", "sha256", "mode"} and
                 type(actual["bytes"]) is int and actual == wanted,
@@ -1377,7 +1410,7 @@ def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False):
                 "L3 ICC memory requires four explicit public debugfs capability values")
     return {
         "schema": "tb371fc-l3-icc-memory-snapshot-inputs-v1",
-        "diagnostic_profile": L3_ICC_MEMORY_SNAPSHOT_PROFILE, "module_profile": MSM_MODULE_PROFILE,
+        "diagnostic_profile": L3_ICC_MEMORY_SNAPSHOT_PROFILE, "module_profile": profile,
         "producer_memory_snapshot": wanted, "producer_source_declarations": sources,
         "producer_source_only_preflight": dict(preflight),
         "producer_source_only_inventory_sha256": inventory,
@@ -1395,9 +1428,282 @@ def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False):
     }
 
 
+def venus_core_bundle_selection(record):
+    """Check bounded declared installed graphs, not the producer's private tree/tools."""
+    require(type(record) is dict and record.get("module_profile") == VENUS_CORE_MODULE_PROFILE and
+            record.get("diagnostic_profile") == L3_ICC_MEMORY_SNAPSHOT_PROFILE,
+            "Venus input audit requires its exact memory-snapshot module profile")
+    receipt = record.get("venus_core_inputs")
+    require(type(receipt) is dict, "Venus producer build-input receipt is missing")
+    selected = receipt.get("selection")
+    keys = {
+        "schema", "module_profile", "base_module_profile", "base_modules", "requested_root",
+        "resolved_module_count", "resolved_modules", "selected_paths", "installed_dep_rows",
+        "modules_dep", "modinfo_tool", "discovery_modules", "modinfo_graph", "depmod_graph",
+        "root_modinfo_reachable", "root_depmod_reachable", "load_order", "load_order_scope",
+        "direct_edges_required_equal", "metadata_command_count", "module_read_bytes",
+        "discovery_inputs_retained",
+    }
+    require(type(selected) is dict and set(selected) == keys and
+            selected["schema"] == "tb371fc-venus-core-module-selection-v1" and
+            selected["module_profile"] == VENUS_CORE_MODULE_PROFILE and
+            selected["base_module_profile"] == MSM_MODULE_PROFILE and
+            same_json(selected["base_modules"], list(MSM_MODULES)) and
+            selected["requested_root"] == VENUS_CORE_ROOT and
+            selected["direct_edges_required_equal"] is False and
+            selected["discovery_inputs_retained"] is True and
+            selected["load_order_scope"] == "all selected modules; union of modinfo and modules.dep",
+            "Venus installed selection schema or scope differs")
+    require(len((json.dumps(selected, indent=2, sort_keys=True) + "\n").encode("ascii")) <= 256 * 1024,
+            "Venus installed selection exceeds its producer report budget")
+    names, paths = selected["resolved_modules"], selected["selected_paths"]
+    require(type(names) is list and 28 < len(names) <= 64 and
+            all(type(name) is str and re.fullmatch(r"[A-Za-z0-9_+-]+\.ko", name) for name in names) and
+            names[:28] == list(MSM_MODULES) and len(set(names)) == len(names) and
+            len({name[:-3].replace("-", "_") for name in names}) == len(names),
+            "Venus resolved module names or original ordered MSM28 prefix differ")
+    count = len(names)
+    cpufreq_integer(selected["resolved_module_count"], count, count, "Venus resolved module count")
+    cpufreq_integer(selected["installed_dep_rows"], count, 32768, "Venus installed dep row count")
+    require(type(paths) is list and len(paths) == count and
+            all(type(path) is str and 0 < len(path) <= 512 and
+                re.fullmatch(r"kernel/(?:[A-Za-z0-9_.+-]+/)*[A-Za-z0-9_+-]+\.ko", path) and
+                all(part not in ("", ".", "..") for part in path.split("/")) for path in paths) and
+            len(set(paths)) == count and
+            all(Path(path).name == name for path, name in zip(paths, names)) and
+            VENUS_CORE_ROOT in paths and
+            paths[names.index("msm.ko")] == "kernel/drivers/gpu/drm/msm/msm.ko",
+            "Venus installed paths, canonical names or fixed roots differ")
+
+    def declared_identity(value, maximum, *, empty=False):
+        require(type(value) is dict and set(value) == {"bytes", "sha256", "mode"} and
+                type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) and
+                type(value["mode"]) is str and re.fullmatch(r"0[0-7]{3}", value["mode"]),
+                "Venus declared identity fields differ")
+        cpufreq_integer(value["bytes"], 0 if empty else 1, maximum, "Venus declared byte count")
+
+    declared_identity(selected["modules_dep"], 16 * 1024 * 1024)
+    declared_identity(selected["modinfo_tool"], 32 * 1024 * 1024)
+    nodes = selected["discovery_modules"]
+    require(type(nodes) is dict and set(nodes) == set(paths), "Venus discovery node inventory differs")
+    graphs = (selected["modinfo_graph"], selected["depmod_graph"])
+    for graph in graphs:
+        require(type(graph) is dict and set(graph) == set(paths), "Venus declared graph node inventory differs")
+        for edges in graph.values():
+            require(type(edges) is list and all(type(edge) is str and edge in nodes for edge in edges) and
+                    len(edges) == len(set(edges)), "Venus graph has duplicate or unknown dependencies")
+    require(sum(len(edges) for graph in graphs for edges in graph.values()) <= 512,
+            "Venus combined declared graph edge budget exceeded")
+    by_name = {name[:-3].replace("-", "_"): path for name, path in zip(names, paths)}
+    modules = record.get("modules")
+    require(type(modules) is list and len(modules) == count and all(type(row) is dict for row in modules) and
+            [row.get("filename") for row in modules] == names and
+            [row.get("installed_path") for row in modules] == paths, "Venus signed module order differs")
+    files = record.get("public_files")
+    require(type(files) is dict, "Venus public file identities are missing")
+    consumed = 0
+    row_keys = {"filename", "name", "identity", "installed_identity", "installed_path",
+                "depends", "vermagic", "signature"}
+    signature_keys = {"sig_id", "hash", "signer", "key_id", "detached_bytes",
+                      "detached_sha256", "verified_with_exact_generated_certificate"}
+    for filename, path, row in zip(names, paths, modules):
+        node = nodes[path]
+        require(type(node) is dict and set(node) == {"identity", "name", "depends", "metadata_fields"} and
+                node["name"] == filename[:-3].replace("-", "_"), "Venus discovery node fields differ")
+        declared_identity(node["identity"], 64 * 1024 * 1024)
+        consumed += node["identity"]["bytes"]
+        deps = node["depends"]
+        require(type(deps) is list and
+                all(type(dep) is str and re.fullmatch(r"[A-Za-z0-9_+-]{1,128}", dep) and
+                    dep.replace("-", "_") in by_name for dep in deps) and
+                len({dep.replace("-", "_") for dep in deps}) == len(deps) and
+                graphs[0][path] == [by_name[dep.replace("-", "_")] for dep in deps],
+                "Venus modinfo graph does not match normalized depends")
+        metadata = node["metadata_fields"]
+        require(type(metadata) is dict and set(metadata) == {"name", "depends"},
+                "Venus discovery metadata field inventory differs")
+        for value in metadata.values():
+            require(type(value) is dict and set(value) == {"bytes", "sha256"} and
+                    type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]),
+                    "Venus discovery metadata identity differs")
+            cpufreq_integer(value["bytes"], 0, 4096, "Venus discovery metadata byte count")
+        require(set(row) == row_keys and type(row["signature"]) is dict and
+                set(row["signature"]) == signature_keys and
+                same_json(row["installed_identity"], node["identity"]) and
+                same_json(row["identity"], {**node["identity"], "mode": "0644"}) and
+                same_json(files.get("modules/" + filename), row["identity"]) and
+                row["name"] == node["name"] and same_json(row["depends"], deps),
+                "Venus discovery, signed row and public identity crosslink differs")
+    cpufreq_integer(selected["module_read_bytes"], consumed, consumed, "Venus discovered module bytes")
+    require(consumed <= 256 * 1024 * 1024, "Venus discovered module byte budget exceeded")
+    cpufreq_integer(selected["metadata_command_count"], 2 * count, 2 * count,
+                    "Venus name/depends discovery command count")
+
+    def graph_order(graph, roots):
+        # Each root has an independent depth check, matching the producer's
+        # declared all-root union order without treating its tool outputs as read.
+        order, emitted = [], set()
+        for root in roots:
+            visiting, finished = set(), set()
+            def visit(path, depth):
+                require(depth <= 32 and path not in visiting,
+                        "Venus declared dependency depth or cycle differs")
+                if path in finished:
+                    return
+                visiting.add(path)
+                for dependency in graph[path]:
+                    visit(dependency, depth + 1)
+                visiting.remove(path)
+                finished.add(path)
+                if path not in emitted:
+                    emitted.add(path)
+                    order.append(path)
+            visit(root, 1)
+        return order
+
+    info_reachable = graph_order(graphs[0], [VENUS_CORE_ROOT])
+    dep_reachable = graph_order(graphs[1], [VENUS_CORE_ROOT])
+    require(set(info_reachable) == set(dep_reachable) and
+            same_json(selected["root_modinfo_reachable"], sorted(info_reachable)) and
+            same_json(selected["root_depmod_reachable"], sorted(dep_reachable)),
+            "Venus two root reachable sets differ")
+    require(paths == paths[:28] + sorted(set(info_reachable) - set(paths[:28])),
+            "Venus inventory contains modules outside the requested root extension")
+    union = {path: sorted(set(graphs[0][path]) | set(graphs[1][path])) for path in paths}
+    require(same_json(selected["load_order"], graph_order(union, paths)),
+            "Venus declared union dependency order differs")
+    closure = record.get("dependency_closure")
+    require(type(closure) is dict and set(closure) ==
+            {"installed_count", "modules_dep", "selected_count", "modinfo_and_depmod_closure"} and
+            closure["modinfo_and_depmod_closure"] is True and
+            same_json(closure["modules_dep"], selected["modules_dep"]),
+            "Venus installed graph and common closure identity differ")
+    cpufreq_integer(closure["selected_count"], count, count, "Venus common closure module count")
+    require(type(closure["installed_count"]) is int and closure["installed_count"] >= count,
+            "Venus common installed module count differs")
+    for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs"):
+        claim = record.get(key)
+        require(type(claim) is dict and claim.get("module_profile") == VENUS_CORE_MODULE_PROFILE and
+                type(claim.get("requested_module_count")) is int and
+                claim["requested_module_count"] == count and same_json(claim.get("requested_modules"), names),
+                "Venus rebased subreceipt outer inventory differs: " + key)
+
+    dependency_record = record.get("config_dependency_sources")
+    require(type(dependency_record) is dict and type(dependency_record.get("fixed_sources")) is dict and
+            type(receipt.get("dependency_sources")) is dict and
+            set(receipt["dependency_sources"]) == set(VENUS_CORE_DEPENDENCY_SOURCES),
+            "Venus fixed dependency source declarations differ")
+    sources = {}
+    for path, (size, digest) in VENUS_CORE_DEPENDENCY_SOURCES.items():
+        value = receipt["dependency_sources"][path]
+        declared_identity(value, size)
+        require(value["bytes"] == size and value["sha256"] == digest and
+                same_json(value, dependency_record["fixed_sources"].get(path)),
+                "Venus source declaration identities are not crosslinked")
+        sources[path] = dict(value)
+    for leaf in ("config", "modules.builtin"):
+        declared_identity(files.get(leaf), CPUFREQ_BUNDLE_MAX_BYTES)
+        require(files[leaf]["mode"] == "0644", "Venus public configuration mode differs")
+    delta = record.get("config_delta")
+    require(type(delta) is dict and "CONFIG_VIDEO_QCOM_VENUS" not in delta,
+            "Venus must retain its existing modular configuration")
+    retention = {"files": count + 1, "module_bytes_read": consumed,
+                 "installed_inputs_retained": True, "modinfo_executable_retained": True}
+    wanted = {
+        "schema": "tb371fc-venus-core-build-inputs-v1", "module_profile": VENUS_CORE_MODULE_PROFILE,
+        "requested_root": VENUS_CORE_ROOT, "requested_module_count": count, "requested_modules": names,
+        "additional_modules": names[28:],
+        "configuration": {"CONFIG_VIDEO_QCOM_VENUS": {
+            "baseline": {"present": True, "value": "m"},
+            "effective": {"present": True, "value": "m"}, "requested_change": False}},
+        "baseline_config": dict(BWMON_BASELINE_CONFIG),
+        "effective_config": {key: files["config"][key] for key in ("bytes", "sha256")},
+        "modules_builtin": {key: files["modules.builtin"][key] for key in ("bytes", "sha256")},
+        "module_builtin_path": VENUS_CORE_ROOT.removeprefix("kernel/"), "module_builtin_present": False,
+        "dependency_sources": sources, "venus_core_module": modules[paths.index(VENUS_CORE_ROOT)],
+        "selection": selected, "external_firmware_input_added": False,
+        "final_installed_retention": retention, **{key: False for key in VENUS_CORE_SCOPE_FALSE},
+    }
+    require(same_json(receipt, wanted), "Venus build-input fields, scope or final retention differ")
+    return selected
+
+
+def check_venus_core_bundle_inputs(record, raw, manifest_sha256):
+    """Check public Venus bytes and expose a declaration plan, without a loader."""
+    selection = venus_core_bundle_selection(record)
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(values.get("CONFIG_VIDEO_QCOM_VENUS") == "m",
+            "Venus public config must explicitly retain CONFIG_VIDEO_QCOM_VENUS=m")
+    builtin = VENUS_CORE_ROOT.removeprefix("kernel/")
+    require(not any(line in (builtin, VENUS_CORE_ROOT)
+                    for line in raw["modules.builtin"].decode("ascii").splitlines()),
+            "Venus-core must remain a selected module, not built-in")
+    by_path = {row["installed_path"]: row for row in record["modules"]}
+    union = {path: sorted(set(selection["modinfo_graph"][path]) | set(selection["depmod_graph"][path]))
+             for path in selection["selected_paths"]}
+    rows = []
+    for path in selection["load_order"]:
+        row = by_path[path]
+        rows.append({"filename": row["filename"], "name": row["name"], "identity": row["identity"],
+                     "depends": [by_path[dependency]["filename"] for dependency in union[path]]})
+    plan = {
+        "schema": "tb371fc-venus-core-declared-module-plan-v1",
+        "module_profile": VENUS_CORE_MODULE_PROFILE, "manifest_sha256": manifest_sha256,
+        "requested_root": VENUS_CORE_ROOT, "base_modules": list(MSM_MODULES),
+        "selected_module_count": len(rows), "modules": rows,
+        "load_order": [row["filename"] for row in rows],
+        "dependency_source": "authenticated producer selection; union of two declared graphs",
+        "scope": "all selected modules, not a generated guest loading header",
+        "consumer_modinfo_or_depmod_executed": False, "modules_loaded": False,
+        "native_probe_qualified": False, "physical_or_guest_qualification": False,
+    }
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    selection_json = (json.dumps(selection, indent=2, sort_keys=True) + "\n").encode("ascii")
+    receipt = record["venus_core_inputs"]
+    summary = {
+        "schema": "tb371fc-venus-core-bundle-inputs-v1", "module_profile": VENUS_CORE_MODULE_PROFILE,
+        "requested_root": VENUS_CORE_ROOT, "requested_module_count": len(rows),
+        "additional_modules": receipt["additional_modules"],
+        "producer_selection_canonical_json": {"bytes": len(selection_json), "sha256": sha(selection_json)},
+        "producer_selection_canonical_json_scope": "reconstructed sorted indented JSON, not a separately read file",
+        "producer_graph_edge_counts": {key: sum(map(len, selection[key].values()))
+                                      for key in ("modinfo_graph", "depmod_graph")},
+        "producer_root_reachable_count": len(selection["root_modinfo_reachable"]),
+        "producer_final_installed_retention": receipt["final_installed_retention"],
+        "producer_source_declarations": receipt["dependency_sources"],
+        "producer_baseline_config": receipt["baseline_config"],
+        "consumer_config_builtin_reverified": True, "consumer_declared_graph_consistency_checked": True,
+        "consumer_private_baseline_read": False, "consumer_kernel_source_reverified": False,
+        "consumer_installed_tree_retention_reperformed": False,
+        "consumer_cryptographic_reverification": False, "consumer_modinfo_or_depmod_executed": False,
+        "external_firmware_input_added": False, **{key: False for key in VENUS_CORE_SCOPE_FALSE},
+    }
+    return summary, plan
+
+
+def inspect_venus_core_bundle(args):
+    """One explicit pinned input audit; no build, guest, module load or probe."""
+    require(getattr(args, "l3_icc_memory_snapshot_inputs", False) is True,
+            "Venus input audit requires explicit memory-snapshot input selection")
+    summary, raw = read_cpufreq_bundle(
+        args.icc_kernel_bundle, args.icc_bundle_sha256, venus_core_inputs=True,
+        l3_icc_memory_snapshot_inputs=True)
+    verify_cpufreq_bundle_retained(args.icc_kernel_bundle, raw)
+    report = {
+        "schema": "tb371fc-venus-core-bundle-input-check-v1",
+        "input_bytes_verified": True, "retained_input_bytes_verified": True,
+        "bundle": summary, "guest_started": False, "modules_loaded": False,
+        "consumer_modinfo_or_depmod_executed": False, "consumer_cryptographic_reverification": False,
+        **{key: False for key in VENUS_CORE_SCOPE_FALSE},
+    }
+    encoded = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+    require(len(encoded) <= VENUS_CORE_INPUT_REPORT_MAX_BYTES, "Venus input report exceeds 128 KiB")
+    print(encoded.decode("ascii"), end="")
+
+
 def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
                           bwmon_inputs=False, msm_inputs=False, l3_icc_diagnostic_inputs=False,
-                          l3_icc_memory_snapshot_inputs=False):
+                          l3_icc_memory_snapshot_inputs=False, venus_core_inputs=False):
     """Validate the producer contract before reading any caller-named payload.
 
     The external manifest SHA is the caller's authenticated artifact pin. A
@@ -1412,14 +1718,26 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
     require(type(qce_hash_inputs) is bool, "hash22 input selection must be a bool")
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
     require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
+    require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
+    if venus_core_inputs:
+        require(usb_reference is False and qce_hash_inputs is False and bwmon_inputs is False and
+                msm_inputs is False and l3_icc_memory_snapshot_inputs is True and
+                l3_icc_diagnostic_inputs is False,
+                "Venus input audit requires exclusive explicit memory-snapshot selection")
+    else:
+        require("venus_core_inputs" not in record,
+                "Venus declarations require the separate input-only selector")
     l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs)
     if l3_icc_memory_snapshot_inputs:
-        check_l3_icc_memory_snapshot_inputs(record, msm_inputs=msm_inputs)
+        check_l3_icc_memory_snapshot_inputs(
+            record, msm_inputs=msm_inputs, **({"venus_core_inputs": True} if venus_core_inputs else {}))
     else:
         require("l3_memory_snapshot" not in record,
                 "memory snapshot declarations require explicit memory input selection")
         check_l3_icc_diagnostic_inputs(record, l3_icc_diagnostic_inputs, msm_inputs=msm_inputs)
-    if msm_inputs:
+    if venus_core_inputs:
+        cohort = tuple(venus_core_bundle_selection(record)["resolved_modules"])
+    elif msm_inputs:
         require(usb_reference is False and qce_hash_inputs is False and bwmon_inputs is False and
                 record.get("module_profile") == MSM_MODULE_PROFILE,
                 "MSM28 input audit requires its exclusive explicit profile")
@@ -1482,7 +1800,8 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
                 row.get("vermagic") == CPUFREQ_RELEASE + " SMP preempt mod_unload aarch64",
                 "module identity, installed bytes or ABI differs")
         path = row.get("installed_path")
-        require(type(path) is str and 0 < len(path) < 512 and not path.startswith("/") and
+        require(type(path) is str and 0 < len(path) <= (512 if venus_core_inputs else 511) and
+                not path.startswith("/") and
                 ".." not in Path(path).parts and path.endswith("/" + name) and
                 path not in installed_paths, "module installed path differs")
         installed_paths.add(path)
@@ -1558,7 +1877,9 @@ def cpufreq_config(raw):
 
 def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_hash_inputs=False,
                         bwmon_inputs=False, msm_inputs=False, l3_icc_diagnostic_inputs=False,
-                        l3_icc_memory_snapshot_inputs=False):
+                        l3_icc_memory_snapshot_inputs=False, venus_core_inputs=False):
+    require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
+    venus_options = {"venus_core_inputs": True} if venus_core_inputs else {}
     require(type(expected_sha) is str and re.fullmatch(r"[0-9a-f]{64}", expected_sha),
             "CPUFreq requires an explicit externally pinned --icc-bundle-sha256")
     require(directory is not None, "CPUFreq requires --icc-kernel-bundle; no qualified bundle is bundled here")
@@ -1571,7 +1892,8 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
     files = cpufreq_bundle_record(record, usb_reference=usb_reference, qce_hash_inputs=qce_hash_inputs,
                                   bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs,
                                   l3_icc_diagnostic_inputs=l3_icc_diagnostic_inputs,
-                                  l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs)
+                                  l3_icc_memory_snapshot_inputs=l3_icc_memory_snapshot_inputs,
+                                  **venus_options)
     present = set()
     for path in directory.rglob("*"):
         require(not path.is_symlink(), "icc1 bundle contains a symbolic link")
@@ -1641,34 +1963,40 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
                "producer_dependency_closure_verification": True,
                "consumer_dependency_graph_reverification": False,
                "physical_or_guest_qualification": False}
-    if qce_hash_inputs or bwmon_inputs or msm_inputs:
-        summary["module_profile"] = (MSM_MODULE_PROFILE if msm_inputs else
+    if qce_hash_inputs or bwmon_inputs or msm_inputs or venus_core_inputs:
+        summary["module_profile"] = (VENUS_CORE_MODULE_PROFILE if venus_core_inputs else
+                                     MSM_MODULE_PROFILE if msm_inputs else
                                      BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE)
         summary["qce_hash_inputs"], summary["producer_qce_config_dependency_sources"] = (
-            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs))
+            check_qce_hash_bundle_inputs(record, raw, bwmon_inputs=bwmon_inputs, msm_inputs=msm_inputs,
+                                        **venus_options))
         summary["usb_required_config"] = check_usb_kernel_config(raw["config"])
         summary["consumer_qce_config_builtin_reverification"] = True
         summary["consumer_qce_config_source_reverification"] = False
         summary["consumer_qce_baseline_reverification"] = False
-    if bwmon_inputs or msm_inputs:
+    if bwmon_inputs or msm_inputs or venus_core_inputs:
         summary["bwmon_inputs"], summary["producer_bwmon_config_dependency_sources"] = (
-            check_bwmon_bundle_inputs(record, raw, msm_inputs=msm_inputs))
+            check_bwmon_bundle_inputs(record, raw, msm_inputs=msm_inputs, **venus_options))
         summary["consumer_bwmon_config_builtin_reverification"] = True
         summary["consumer_bwmon_config_source_reverification"] = False
         summary["consumer_bwmon_baseline_reverification"] = False
-    if msm_inputs:
-        summary["msm_inputs"] = check_msm_bundle_inputs(record, raw)
-        summary["msm_module_plan"] = msm_module_plan(
-            record, **l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs))
+    if msm_inputs or venus_core_inputs:
+        summary["msm_inputs"] = check_msm_bundle_inputs(record, raw, **venus_options)
+        if msm_inputs:
+            summary["msm_module_plan"] = msm_module_plan(
+                record, **l3_icc_input_options(l3_icc_diagnostic_inputs, l3_icc_memory_snapshot_inputs))
         summary["consumer_msm_config_builtin_reverification"] = True
         summary["consumer_msm_baseline_reverification"] = False
         summary["consumer_msm_declared_dependency_graph_checked"] = True
+    if venus_core_inputs:
+        summary["venus_core_inputs"], summary["venus_core_declared_module_plan"] = (
+            check_venus_core_bundle_inputs(record, raw, expected_sha))
     if l3_icc_diagnostic_inputs:
         summary["l3_icc_diagnostic_inputs"] = check_l3_icc_diagnostic_inputs(
             record, True, msm_inputs=msm_inputs)
     if l3_icc_memory_snapshot_inputs:
         summary["l3_icc_memory_snapshot_inputs"] = check_l3_icc_memory_snapshot_inputs(
-            record, raw, msm_inputs=msm_inputs)
+            record, raw, msm_inputs=msm_inputs, **venus_options)
         # The existing Image/config equality gate above was actually evaluated.
         summary["l3_icc_memory_snapshot_inputs"]["consumer_image_ikconfig_reverified"] = True
     if usb_reference:
@@ -1696,7 +2024,7 @@ def hash_bundle_config_values(config):
     return values, disabled
 
 
-def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False, msm_inputs=False):
+def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False, msm_inputs=False, venus_core_inputs=False):
     """Cross-check retained config/builtin/module bytes, not native execution.
 
     The external manifest pin authenticates the producer's source, baseline,
@@ -1705,9 +2033,12 @@ def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False, msm_inputs=
     require(type(bwmon_inputs) is bool, "BWMON23 input selection must be a bool")
     require(type(msm_inputs) is bool and not (bwmon_inputs and msm_inputs),
             "MSM28 and BWMON23 input selections must be exclusive booleans")
-    profile = (MSM_MODULE_PROFILE if msm_inputs else
+    require(type(venus_core_inputs) is bool and not (venus_core_inputs and (msm_inputs or bwmon_inputs)),
+            "Venus and older QCE input selections must be exclusive booleans")
+    profile = (VENUS_CORE_MODULE_PROFILE if venus_core_inputs else MSM_MODULE_PROFILE if msm_inputs else
                BWMON_MODULE_PROFILE if bwmon_inputs else QCE_HASH_MODULE_PROFILE)
-    cohort = MSM_MODULES if msm_inputs else BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES
+    cohort = (venus_core_bundle_selection(record)["resolved_modules"] if venus_core_inputs else
+              MSM_MODULES if msm_inputs else BWMON_MODULES if bwmon_inputs else QCE_HASH_MODULES)
     claim = record.get("qce_hash_inputs")
     require(type(claim) is dict, "hash22 producer build-input record is required")
     baseline = claim.get("derived_baseline")
@@ -1819,11 +2150,14 @@ def check_qce_hash_bundle_inputs(record, raw, *, bwmon_inputs=False, msm_inputs=
     return wanted, sources
 
 
-def check_bwmon_bundle_inputs(record, raw, *, msm_inputs=False):
+def check_bwmon_bundle_inputs(record, raw, *, msm_inputs=False, venus_core_inputs=False):
     """Bind modular BWMON declarations to public bytes, not native observations."""
     require(type(msm_inputs) is bool, "MSM28 input selection must be a bool")
-    profile = MSM_MODULE_PROFILE if msm_inputs else BWMON_MODULE_PROFILE
-    cohort = MSM_MODULES if msm_inputs else BWMON_MODULES
+    require(type(venus_core_inputs) is bool and not (venus_core_inputs and msm_inputs),
+            "Venus and MSM28 BWMON input selections must be exclusive booleans")
+    profile = VENUS_CORE_MODULE_PROFILE if venus_core_inputs else MSM_MODULE_PROFILE if msm_inputs else BWMON_MODULE_PROFILE
+    cohort = (venus_core_bundle_selection(record)["resolved_modules"] if venus_core_inputs else
+              MSM_MODULES if msm_inputs else BWMON_MODULES)
     require(record.get("module_profile") == profile,
             "BWMON23 requires its explicit outer profile")
     claim = record.get("bwmon_inputs")
@@ -1878,9 +2212,12 @@ def check_bwmon_bundle_inputs(record, raw, *, msm_inputs=False):
     return wanted, sources
 
 
-def check_msm_bundle_inputs(record, raw):
+def check_msm_bundle_inputs(record, raw, *, venus_core_inputs=False):
     """Cross-link MSM producer declarations to retained public bytes only."""
-    require(record.get("module_profile") == MSM_MODULE_PROFILE,
+    require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
+    profile = VENUS_CORE_MODULE_PROFILE if venus_core_inputs else MSM_MODULE_PROFILE
+    cohort = venus_core_bundle_selection(record)["resolved_modules"] if venus_core_inputs else MSM_MODULES
+    require(record.get("module_profile") == profile,
             "MSM28 requires its explicit outer profile")
     claim = record.get("msm_inputs")
     require(type(claim) is dict, "MSM28 producer build-input record is required")
@@ -1902,8 +2239,8 @@ def check_msm_bundle_inputs(record, raw):
         "depends", "vermagic", "signature")}
     wanted = {
         "schema": "tb371fc-msm-build-inputs-v1",
-        "module_profile": MSM_MODULE_PROFILE,
-        "requested_module_count": 28, "requested_modules": list(MSM_MODULES),
+        "module_profile": profile,
+        "requested_module_count": len(cohort), "requested_modules": list(cohort),
         "additional_modules": list(MSM_EXTRA_MODULES),
         "configuration": {key: {
             "baseline": {"present": True, "value": value},
@@ -4178,6 +4515,8 @@ def retain_native_mdss(record, observations, serial_path, sources_verified, plan
 
 def build_cpufreq(args):
     """The ninth input set requires a separately qualified, externally pinned bundle."""
+    require(getattr(args, "venus_core_inputs", False) is False,
+            "Venus input-only mode has no consumer build or loading header")
     require(not any(getattr(args, key, False) for key in (
         "component_only", "pdc_legacy", "llcc_reference", "adc5_events",
         "adc5_multi_events", "adc5_28_multi_events", "tsens_reference")),
@@ -4435,6 +4774,8 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    require(getattr(args, "venus_core_inputs", False) is False,
+            "Venus input-only mode has no consumer build or loading header")
     native_videocc_configuration(getattr(args, "native_videocc", False),
         CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
         native_mdss=getattr(args, "native_mdss", False))
@@ -7041,6 +7382,8 @@ def bind_command_descriptors(argv, executable, snapshots):
 
 
 def run_guest(args):
+    require(getattr(args, "venus_core_inputs", False) is False,
+            "Venus input-only mode has no guest runtime or native qualification")
     out, artifacts = output_dir(args.output), args.artifacts.resolve()
     record = {"guest_checks_completed": False, "guest_kernel_boot_observed": False,
               "guest_pid1_observed": False,
@@ -7580,6 +7923,14 @@ def main():
     p.add_argument("--icc-bundle-sha256", required=True,
                    help="external same-run bundle.json SHA256; no default artifact pin")
     p.set_defaults(func=inspect_msm_bundle)
+    p = sub.add_parser("check-venus-core-bundle",
+                       help="explicit dynamic Venus input audit and declared graph plan; no build or guest")
+    p.add_argument("--l3-icc-memory-snapshot-inputs", action="store_true", required=True,
+                   help="require the reviewed memory-snapshot producer declarations and public config")
+    p.add_argument("--icc-kernel-bundle", type=Path, required=True)
+    p.add_argument("--icc-bundle-sha256", required=True,
+                   help="external same-run bundle.json SHA256; no default artifact pin")
+    p.set_defaults(func=inspect_venus_core_bundle)
     p = sub.add_parser("check-bwmon-bundle",
                        help="explicit BWMON23 public-input audit only; no module load, build or guest")
     p.add_argument("--icc-kernel-bundle", type=Path, required=True)
