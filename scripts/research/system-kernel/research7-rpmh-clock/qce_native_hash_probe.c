@@ -19,7 +19,6 @@ _Static_assert(sizeof(long) == 8 && sizeof(void *) == 8, "AArch64 LP64 required"
 #define ALG_SET_KEY 1
 #define DRIVER_ONLY 0x1000
 #define EINTR 4
-#define EOVERFLOW 75
 #define MARKER "TB371FC_QCE_NATIVE_HASH_V1 "
 #define PROC_LIMIT (256 * 1024)
 
@@ -192,6 +191,7 @@ static int read_all(const char *path, char *out, usize capacity, usize *size,
     long fd = syscall6(NR_OPENAT, AT_FDCWD, (long)path, O_CLOEXEC, 0, 0, 0);
     usize n = 0;
     long error = 0;
+    int over_budget = 0;
     if (fd < 0) {
         return failed(stage, fd);
     }
@@ -210,7 +210,7 @@ static int read_all(const char *path, char *out, usize capacity, usize *size,
         }
         n += (usize)rc;
         if (n > capacity) {
-            error = -EOVERFLOW;
+            over_budget = 1;
             break;
         }
     }
@@ -220,6 +220,9 @@ static int read_all(const char *path, char *out, usize capacity, usize *size,
     }
     if (closed) {
         return failed("identity_close", closed);
+    }
+    if (over_budget) {
+        return failed("identity_budget", 0);
     }
     out[n] = 0;
     *size = n;
