@@ -1772,21 +1772,24 @@ UFS_CONFIG_KEYS = (
 )
 
 
-def usb_reference_configuration(enabled, profile, *, native_qce_bwmon=False):
-    require(type(native_qce_bwmon) is bool, "native USB cohort selector must be boolean")
+def usb_reference_configuration(enabled, profile, *, native_qce_bwmon=False, native_mdss=False):
+    require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
+            (not native_mdss or native_qce_bwmon), "native USB cohort selectors differ")
     require(type(enabled) is bool, "USB opt-in must be an explicit boolean")
     if not enabled:
         return None
     require(profile == CPUFREQ_PROFILE, "USB reference requires the qualified icc1 CPUFreq profile")
     return {"schema": "tb371fc-usb-reference-v1",
-            "module_profile": BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
-            "module_cohort_count": 23 if native_qce_bwmon else 21, "provenance": "synthetic",
+            "module_profile": MSM_MODULE_PROFILE if native_mdss else
+                              BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
+            "module_cohort_count": 28 if native_mdss else 23 if native_qce_bwmon else 21, "provenance": "synthetic",
             "scope": "module-load/provider-and-class-metadata/no-peer-observation",
             "external_peer_injected": False}
 
 
-def bind_usb_reference_configuration(enabled, profile, build_record, *, native_qce_bwmon=False):
-    expected = usb_reference_configuration(enabled, profile, native_qce_bwmon=native_qce_bwmon)
+def bind_usb_reference_configuration(enabled, profile, build_record, *, native_qce_bwmon=False, native_mdss=False):
+    expected = usb_reference_configuration(enabled, profile, native_qce_bwmon=native_qce_bwmon,
+                                               native_mdss=native_mdss)
     if expected is None:
         require("usb_reference_configuration" not in build_record and
                 "usb_module_plan" not in build_record and "usb_module_header" not in build_record,
@@ -1941,10 +1944,12 @@ def check_usb_kernel_config(raw):
     return dict(USB_REQUIRED_CONFIG)
 
 
-def usb_module_plan(record, *, native_qce_bwmon=False):
+def usb_module_plan(record, *, native_qce_bwmon=False, native_mdss=False):
     """Sort the authenticated modinfo graph; this does not re-run depmod."""
-    require(type(native_qce_bwmon) is bool, "native USB plan selector must be boolean")
-    cpufreq_bundle_record(record, **({"bwmon_inputs": True} if native_qce_bwmon else {"usb_reference": True}))
+    require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
+            (not native_mdss or native_qce_bwmon), "native USB plan selectors differ")
+    cpufreq_bundle_record(record, **({"msm_inputs": True} if native_mdss else
+                                      {"bwmon_inputs": True} if native_qce_bwmon else {"usb_reference": True}))
     rows = {row["name"]: row for row in record["modules"]}
     graph = {}
     for name, row in rows.items():
@@ -1973,7 +1978,8 @@ def usb_module_plan(record, *, native_qce_bwmon=False):
     require(all(rows[name]["filename"] in USB_MODULES for name in selected),
             "USB roots cross into the separate native QCE/BWMON segment")
     plan = {"schema": "tb371fc-usb-module-load-plan-v1",
-            "module_profile": BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
+            "module_profile": MSM_MODULE_PROFILE if native_mdss else
+                              BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
             "roots": list(USB_LOAD_ROOTS),
             "modules": [{"name": name, "filename": rows[name]["filename"],
                          "identity": rows[name]["identity"], "depends": list(graph[name])}
@@ -1982,9 +1988,10 @@ def usb_module_plan(record, *, native_qce_bwmon=False):
     return plan
 
 
-def usb_module_header(plan, manifest_sha, *, native_qce_bwmon=False):
+def usb_module_header(plan, manifest_sha, *, native_qce_bwmon=False, native_mdss=False):
     """Only fixed filenames/names and authenticated SHA strings enter C tokens."""
-    require(type(native_qce_bwmon) is bool, "native USB header selector must be boolean")
+    require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
+            (not native_mdss or native_qce_bwmon), "native USB header selectors differ")
     require(type(manifest_sha) is str and re.fullmatch(r"[0-9a-f]{64}", manifest_sha),
             "USB module header requires the external manifest pin")
     require(type(plan) is dict and set(plan) == {"schema", "module_profile", "roots", "modules", "sha256"},
@@ -1992,7 +1999,8 @@ def usb_module_header(plan, manifest_sha, *, native_qce_bwmon=False):
     unsigned = {key: value for key, value in plan.items() if key != "sha256"}
     require(plan["sha256"] == sha(json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode("ascii")) and
             plan["schema"] == "tb371fc-usb-module-load-plan-v1" and
-            plan["module_profile"] == (BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE) and
+            plan["module_profile"] == (MSM_MODULE_PROFILE if native_mdss else
+                                       BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE) and
             plan["roots"] == list(USB_LOAD_ROOTS) and
             type(plan["modules"]) is list and 5 <= len(plan["modules"]) <= 21,
             "USB module header plan identity differs")
@@ -2015,9 +2023,11 @@ def usb_module_header(plan, manifest_sha, *, native_qce_bwmon=False):
         seen.add(row["name"])
     require({name[:-3].replace("-", "_") for name in USB_LOAD_ROOTS} <= seen,
             "USB module header omits a required root")
-    prefix = ("#define CONSUMER_USB_MODULE_PROFILE " + json.dumps(BWMON_MODULE_PROFILE) + "\n"
+    prefix = ("#define CONSUMER_USB_MODULE_PROFILE " + json.dumps(MSM_MODULE_PROFILE if native_mdss else BWMON_MODULE_PROFILE) + "\n"
               if native_qce_bwmon else "")
-    comment = ("/* Generated USB segment of the externally pinned same-build BWMON23 manifest. */\n"
+    comment = ("/* Generated USB segment of the externally pinned same-build MSM28 manifest. */\n"
+               if native_mdss else
+               "/* Generated USB segment of the externally pinned same-build BWMON23 manifest. */\n"
                if native_qce_bwmon else
                "/* Generated from the externally pinned same-build USB21 manifest. */\n")
     return (prefix + comment + "#define CONSUMER_USB_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
@@ -2087,10 +2097,10 @@ def check_usb_reference_dtb(path):
             "class_device_of_node_assumed": False}
 
 
-def validate_usb_reference_log(raw, plan, manifest_sha, *, native_qce_bwmon=False):
+def validate_usb_reference_log(raw, plan, manifest_sha, *, native_qce_bwmon=False, native_mdss=False):
     """Qualify only the finite native module/link/class observations."""
     require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES, "bounded USB serial snapshot required")
-    usb_module_header(plan, manifest_sha, native_qce_bwmon=native_qce_bwmon)
+    usb_module_header(plan, manifest_sha, native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss)
     selected = []
     for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
         if USB_MARKER not in line:
@@ -2128,7 +2138,8 @@ def validate_usb_reference_log(raw, plan, manifest_sha, *, native_qce_bwmon=Fals
     _, config = take("configuration", ("module_profile", "manifest_sha256", "plan_sha256",
                                         "module_count", "provider_count"))
     require(config == {"record": "configuration",
-                       "module_profile": BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
+                       "module_profile": MSM_MODULE_PROFILE if native_mdss else
+                                         BWMON_MODULE_PROFILE if native_qce_bwmon else USB_MODULE_PROFILE,
                        "manifest_sha256": manifest_sha, "plan_sha256": plan["sha256"],
                        "module_count": str(len(plan["modules"])), "provider_count": "8"},
             "USB native load-plan/manifest binding differs")
@@ -2235,7 +2246,7 @@ def validate_usb_reference_log(raw, plan, manifest_sha, *, native_qce_bwmon=Fals
 
 
 def retain_usb_reference(record, observations, serial_path, sources_verified, plan, manifest_sha,
-                         bundle_directory, bundle_raw, *, native_qce_bwmon=False):
+                         bundle_directory, bundle_raw, *, native_qce_bwmon=False, native_mdss=False):
     """Retain the independent child without changing any whole-profile flag."""
     child = {"passed": False, "launch_inputs_verified": bool(sources_verified),
              "retained_serial_verified": False, "retained_bundle_verified": False,
@@ -2246,7 +2257,7 @@ def retain_usb_reference(record, observations, serial_path, sources_verified, pl
                 "USB result lacks qualified inputs or a serial snapshot")
         child["serial"] = snapshot[1]
         child.update(validate_usb_reference_log(snapshot[0], plan, manifest_sha,
-                                                 native_qce_bwmon=native_qce_bwmon))
+                                                 native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss))
         text = snapshot[0].decode("utf-8", errors="strict")
         child["boot_and_pid1_observed"] = (
             BOOT_BANNER in text and "Linux version " + CPUFREQ_RELEASE + " " in text and
@@ -2466,27 +2477,28 @@ NATIVE_QBW_PROVIDERS = (
 )
 
 
-def native_qbw_configuration(enabled, profile, *, usb, ufs, model_inputs, sid=None):
-    require(all(type(x) is bool for x in (enabled, usb, ufs, model_inputs)),
+def native_qbw_configuration(enabled, profile, *, usb, ufs, model_inputs, sid=None, native_mdss=False):
+    require(all(type(x) is bool for x in (enabled, usb, ufs, model_inputs, native_mdss)),
             "native QCE/BWMON selectors must be explicit booleans")
     if not enabled:
         require(sid is None, "native QCE SID requires the explicit native selector")
+        require(not native_mdss, "native MDSS requires the explicit native selector")
         return None
     require(profile == CPUFREQ_PROFILE and usb and ufs and model_inputs,
             "native QCE/BWMON requires CPUFreq, USB, UFS and explicit synthetic USB inputs")
     require(type(sid) is int and 0 <= sid < 0x8000 and
             any((sid & ~mask) == (value & ~mask) for value, mask in NATIVE_QBW_SIDS),
             "native QCE requires an explicit SID matching the retained DT stream rules")
-    return {"schema": "tb371fc-native-qce-bwmon-v1", "module_profile": BWMON_MODULE_PROFILE,
-            "module_count": 23, "probe": NATIVE_QBW_PROBE, "qce_smmu_sid": sid,
+    return {"schema": "tb371fc-native-qce-bwmon-v1", "module_profile": MSM_MODULE_PROFILE if native_mdss else BWMON_MODULE_PROFILE,
+            "module_count": 28 if native_mdss else 23, "probe": NATIVE_QBW_PROBE, "qce_smmu_sid": sid,
             "sid_provenance": "explicit software model input, not a measured physical route",
             "outer_qemu_timeout_seconds": 600, "software_fallback": False,
             "traffic_injection": False, "force_sync": False, "physical_hardware_tested": False}
 
 
-def bind_native_qbw(enabled, profile, build_record, *, usb, ufs, model_inputs, sid=None):
+def bind_native_qbw(enabled, profile, build_record, *, usb, ufs, model_inputs, sid=None, native_mdss=False):
     expected = native_qbw_configuration(enabled, profile, usb=usb, ufs=ufs,
-                                        model_inputs=model_inputs, sid=sid)
+                                        model_inputs=model_inputs, sid=sid, native_mdss=native_mdss)
     fields = ("native_qce_bwmon_configuration", "native_qce_bwmon_plan", "native_qce_bwmon_header",
               "native_qce_bwmon_probe", "native_qce_bwmon_sources", "native_qce_bwmon_dt")
     if expected is None:
@@ -2499,10 +2511,11 @@ def bind_native_qbw(enabled, profile, build_record, *, usb, ufs, model_inputs, s
     return expected
 
 
-def native_qbw_plan(record, usb_plan):
+def native_qbw_plan(record, usb_plan, *, native_mdss=False):
     """Actual same-build dependencies, segmented after the existing five USB roots."""
-    cpufreq_bundle_record(record, bwmon_inputs=True)
-    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True),
+    require(type(native_mdss) is bool, "native MDSS plan selector must be boolean")
+    cpufreq_bundle_record(record, **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
+    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss),
             "native QCE/BWMON requires the actual same-cohort USB plan")
     rows = {row["name"]: row for row in record["modules"]}
     graph = {name: tuple(sorted(dep.replace("-", "_") for dep in row["depends"]))
@@ -2547,7 +2560,7 @@ def native_qbw_plan(record, usb_plan):
         for name in names:
             value |= root_mask(name, seen)
         return value
-    plan = {"schema": "tb371fc-native-qce-bwmon-plan-v1", "module_profile": BWMON_MODULE_PROFILE,
+    plan = {"schema": "tb371fc-native-qce-bwmon-plan-v1", "module_profile": MSM_MODULE_PROFILE if native_mdss else BWMON_MODULE_PROFILE,
             "usb_plan_sha256": usb_plan["sha256"], "usb_module_count": len(previous),
             "roots": list(NATIVE_QBW_ROOTS), "modules": selected,
             "qce_required_mask": root_mask("qcrypto", set()),
@@ -2556,15 +2569,15 @@ def native_qbw_plan(record, usb_plan):
     return plan
 
 
-def native_qbw_header(plan, usb_plan, manifest_sha, probe):
-    usb_module_header(usb_plan, manifest_sha, native_qce_bwmon=True)
+def native_qbw_header(plan, usb_plan, manifest_sha, probe, *, native_mdss=False):
+    usb_module_header(usb_plan, manifest_sha, native_qce_bwmon=True, native_mdss=native_mdss)
     require(type(plan) is dict and set(plan) == {
         "schema", "module_profile", "usb_plan_sha256", "usb_module_count", "roots", "modules",
         "qce_required_mask", "bwmon_required_mask", "sha256"}, "native load-plan fields differ")
     unsigned = {k: v for k, v in plan.items() if k != "sha256"}
     require(plan["sha256"] == sha(json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode("ascii")) and
             plan["schema"] == "tb371fc-native-qce-bwmon-plan-v1" and
-            plan["module_profile"] == BWMON_MODULE_PROFILE and plan["roots"] == list(NATIVE_QBW_ROOTS) and
+            plan["module_profile"] == (MSM_MODULE_PROFILE if native_mdss else BWMON_MODULE_PROFILE) and plan["roots"] == list(NATIVE_QBW_ROOTS) and
             type(plan["usb_module_count"]) is int and plan["usb_module_count"] == len(usb_plan["modules"]) and
             plan["usb_plan_sha256"] == usb_plan["sha256"] and type(plan["modules"]) is list and
             2 <= len(plan["modules"]) <= 23 - plan["usb_module_count"], "native load-plan identity differs")
@@ -2604,7 +2617,9 @@ def native_qbw_header(plan, usb_plan, manifest_sha, probe):
     for key, name in (("qce_required_mask", "qcrypto"), ("bwmon_required_mask", "icc_bwmon")):
         require(type(plan[key]) is int and plan[key] == required(name, set()),
                 "native root dependency mask differs")
-    return ("/* Actual same-build BWMON23 DAG; this header is not a runtime observation. */\n"
+    comment = ("/* Actual same-build MSM28 QCE/BWMON segment; not a runtime observation. */\n"
+               if native_mdss else "/* Actual same-build BWMON23 DAG; this header is not a runtime observation. */\n")
+    return (comment +
             "#define CONSUMER_NATIVE_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
             "#define CONSUMER_NATIVE_PLAN_SHA " + json.dumps(plan["sha256"]) + "\n"
             "#define CONSUMER_NATIVE_PROBE_SHA " + json.dumps(probe["sha256"]) + "\n"
@@ -2621,13 +2636,15 @@ def native_qbw_elf(raw):
     return {"bytes": len(raw), "sha256": sha(raw)}
 
 
-def replace_native_qbw_payloads(original, init, modules, probe):
-    require(set(modules) == set(BWMON_MODULES), "native archive requires the exact 23 module cohort")
+def replace_native_qbw_payloads(original, init, modules, probe, *, native_mdss=False):
+    require(type(native_mdss) is bool, "native MDSS archive selector must be boolean")
+    cohort = MSM_MODULES if native_mdss else BWMON_MODULES
+    require(set(modules) == set(cohort), "native archive requires its exact selected module cohort")
     native_qbw_elf(probe)
     entries = parse_newc(replace_usb_cpufreq_payloads(
         original, init, {name: modules[name] for name in USB_MODULES}))
     additions = [("lib/modules/" + name, modules[name], 0o100644)
-                 for name in BWMON_MODULES if name not in USB_MODULES]
+                 for name in cohort if name not in USB_MODULES]
     additions.append((NATIVE_QBW_PROBE, probe, 0o100755))
     require(not set(n for n, _, _ in entries).intersection(n for n, _, _ in additions),
             "native archive duplicates an existing leaf")
@@ -2724,30 +2741,43 @@ def check_native_qbw_kernel(raw):
             "native BAM built-in inventory differs")
 
 
-def check_native_qbw_payloads(artifacts, build_record, expected_sha):
-    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, bwmon_inputs=True)
+def check_native_qbw_payloads(artifacts, build_record, expected_sha, *, native_mdss=False):
+    require(type(native_mdss) is bool, "native MDSS payload selector must be boolean")
+    bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha,
+                                     **({"msm_inputs": True} if native_mdss else {"bwmon_inputs": True}))
     check_native_qbw_kernel(raw)
     record = json.loads(raw["bundle.json"])
-    usb_plan = usb_module_plan(record, native_qce_bwmon=True)
-    plan = native_qbw_plan(record, usb_plan)
+    usb_plan = usb_module_plan(record, native_qce_bwmon=True, native_mdss=native_mdss)
+    plan = native_qbw_plan(record, usb_plan, native_mdss=native_mdss)
     bundle.update(usb_module_plan=usb_plan, native_qce_bwmon_plan=plan)
+    if native_mdss:
+        bundle["native_mdss_plan"] = native_mdss_plan(record, usb_plan, plan)
+        require(build_record.get("native_mdss_plan") == bundle["native_mdss_plan"] and
+                build_record.get("native_mdss_kernel") == check_native_mdss_kernel(raw),
+                "native MDSS compiled plan/kernel differs")
     probe = read_verified_bytes(artifacts / NATIVE_QBW_PROBE)
     require(native_qbw_elf(probe) == build_record.get("native_qce_bwmon_probe") and
             build_record.get("native_qce_bwmon_plan") == plan and
             build_record.get("icc_kernel_bundle") == bundle and
             build_record.get("usb_module_plan") == usb_plan, "native build/bundle/plan/probe differs")
     for name, expected, key in (
-        ("usb-module-plan.h", usb_module_header(usb_plan, expected_sha, native_qce_bwmon=True), "usb_module_header"),
-        ("native-qce-bwmon-plan.h", native_qbw_header(plan, usb_plan, expected_sha, native_qbw_elf(probe)),
+        ("usb-module-plan.h", usb_module_header(usb_plan, expected_sha, native_qce_bwmon=True, native_mdss=native_mdss), "usb_module_header"),
+        ("native-qce-bwmon-plan.h", native_qbw_header(plan, usb_plan, expected_sha, native_qbw_elf(probe), native_mdss=native_mdss),
          "native_qce_bwmon_header")):
         require(read_verified_bytes(artifacts / name) == expected and
                 build_record.get(key) == {"bytes": len(expected), "sha256": sha(expected)},
                 "native compiled header changed")
+    if native_mdss:
+        expected = native_mdss_header(bundle["native_mdss_plan"], bundle["msm_module_plan"], usb_plan, plan,
+                                      expected_sha, native_qbw_elf(probe))
+        require(read_verified_bytes(artifacts / "native-mdss-plan.h") == expected and
+                build_record.get("native_mdss_header") == {"bytes": len(expected), "sha256": sha(expected)},
+                "native MDSS compiled header changed")
     require(read_verified_bytes(artifacts / "Image") == raw["Image"], "native Image differs")
     entries = parse_newc(cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
                                        CPUFREQ_BUNDLE_MAX_BYTES, "native initramfs"))
     require({n: d for n, _, d in entries if n.endswith(".ko")} ==
-            {"lib/modules/" + name: raw["modules/" + name] for name in BWMON_MODULES},
+            {"lib/modules/" + name: raw["modules/" + name] for name in (MSM_MODULES if native_mdss else BWMON_MODULES)},
             "native archive module cohort differs")
     program = [(f, d) for n, f, d in entries if n == NATIVE_QBW_PROBE]
     require(len(program) == 1 and program[0][0][1] == 0o100755 and program[0][1] == probe,
@@ -2758,10 +2788,11 @@ def check_native_qbw_payloads(artifacts, build_record, expected_sha):
     return bundle, raw
 
 
-def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_parser_identity=None):
+def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_parser_identity=None, native_mdss=False):
     """Observe binding plus exact-driver userspace vectors; never infer DMA or traffic."""
-    native_qbw_header(plan, usb_plan, manifest_sha, probe)
-    usb = validate_usb_reference_log(raw, usb_plan, manifest_sha, native_qce_bwmon=True)
+    native_qbw_header(plan, usb_plan, manifest_sha, probe, native_mdss=native_mdss)
+    usb = validate_usb_reference_log(raw, usb_plan, manifest_sha, native_qce_bwmon=True,
+                                      native_mdss=native_mdss)
     require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES and raw.endswith(b"\n"),
             "bounded complete native serial required")
     selected = []
@@ -2902,7 +2933,7 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
 
 
 def retain_native_qbw(record, observations, serial_path, sources_verified, plan, usb_plan, manifest_sha,
-                      probe, bundle_directory, bundle_raw, capture):
+                      probe, bundle_directory, bundle_raw, capture, *, native_mdss=False):
     children = {
         "qce_native_hash": {"passed": False, "scope": "binding and three exact-driver userspace digest vectors"},
         "bwmon_native": {"passed": False, "scope": "two native driver/OF/module bindings; no traffic qualification"}}
@@ -2921,7 +2952,7 @@ def retain_native_qbw(record, observations, serial_path, sources_verified, plan,
         require(type(parser_capture) is dict and "identity" in parser_capture,
                 "native child lacks its captured probe parser")
         actual = validate_native_qbw_log(snapshot[0], plan, usb_plan, manifest_sha, probe,
-                                         probe_parser_identity=parser_capture["identity"])
+                                         probe_parser_identity=parser_capture["identity"], native_mdss=native_mdss)
         for child in children.values():
             child.update(serial=snapshot[1], observation=actual)
         text = snapshot[0].decode("utf-8", errors="strict")
@@ -2940,6 +2971,456 @@ def retain_native_qbw(record, observations, serial_path, sources_verified, plan,
     record.update(children)
 
 
+NATIVE_MDSS_MARKER = "TB371FC_NATIVE_MDSS_V1 "
+NATIVE_MDSS_GLOBALS = (
+    "qcom-sm8250-dispcc.enabled-reference=on",
+    "qcom-sm8250-dispcc.lucid-status-reference=on",
+    "qcom-mdss-gdsc.enabled-reference=on",
+    "qcom-sm8250-mdss-ubwc.enabled-reference=on",
+    "qcom-sm8250-mdss-rsc.enabled-reference=on",
+    "qcom-sm8250-mdss-rsc.boot-handoff-awake=on",
+)
+NATIVE_MDSS_PROVIDERS = (
+    ("rpmhpd", "/soc@0/rsc@18200000/power-controller", "qcom-rpmhpd", None,
+     "qcom,sm8250-rpmhpd", None),
+    ("dispcc", "/soc@0/clock-controller@af00000", "disp_cc-sm8250", None,
+     "qcom,sm8250-dispcc", (0xaf00000, 0x10000)),
+    ("mdss", "/soc@0/display-subsystem@ae00000", "msm-mdss", "msm",
+     "qcom,sm8250-mdss", (0xae00000, 0x1000)),
+)
+NATIVE_MDSS_KERNEL = {
+    "CONFIG_SM_DISPCC_8250": "y", "CONFIG_QCOM_RPMHPD": "y",
+    "CONFIG_DRM_MSM": "m", "CONFIG_DRM_MSM_MDSS": "y",
+    "CONFIG_PM": "y", "CONFIG_PM_GENERIC_DOMAINS": "y",
+}
+NATIVE_MDSS_BUILTIN = (
+    "drivers/clk/qcom/dispcc-sm8250.ko",
+    "drivers/pmdomain/qcom/rpmhpd.ko",
+)
+
+
+def native_mdss_configuration(enabled, profile, *, native_qce_bwmon):
+    require(type(enabled) is bool and type(native_qce_bwmon) is bool,
+            "native MDSS selectors must be explicit booleans")
+    if not enabled:
+        return None
+    require(profile == CPUFREQ_PROFILE and native_qce_bwmon,
+            "native MDSS requires the explicit combined native QCE/BWMON profile")
+    return {"schema": "tb371fc-native-mdss-v1", "module_profile": MSM_MODULE_PROFILE,
+            "module_count": 28, "software_globals": list(NATIVE_MDSS_GLOBALS),
+            "authored_boot_handoff_awake": True, "physical_handoff_measured": False,
+            "scope": "MSM module loads, parent bindings and standard runtime-PM observations",
+            "outer_qemu_timeout_seconds": 600, "force_sync": False,
+            "mmcx_hardware_state_observed": False, "ubwc_configuration_observed": False,
+            "icc_convergence_observed": False, "native_display_qualified": False,
+            "native_gpu_qualified": False, "physical_hardware_tested": False}
+
+
+def bind_native_mdss(enabled, profile, build_record, *, native_qce_bwmon):
+    expected = native_mdss_configuration(enabled, profile, native_qce_bwmon=native_qce_bwmon)
+    keys = ("native_mdss_configuration", "native_mdss_plan", "native_mdss_header",
+            "native_mdss_kernel", "native_mdss_dt")
+    if expected is None:
+        require(not any(key in build_record for key in keys),
+                "MDSS-enabled inputs require the matching explicit runtime selector")
+    else:
+        require(all(key in build_record for key in keys) and
+                json.dumps(build_record.get(keys[0]), sort_keys=True) == json.dumps(expected, sort_keys=True),
+                "native MDSS build/run configuration differs")
+    return expected
+
+
+def native_mdss_plan(record, usb_plan, native_plan):
+    """Append the actual MSM closure after already attempted USB/QCE/BWMON loads."""
+    cpufreq_bundle_record(record, msm_inputs=True)
+    require(usb_plan == usb_module_plan(record, native_qce_bwmon=True, native_mdss=True) and
+            native_plan == native_qbw_plan(record, usb_plan, native_mdss=True),
+            "MDSS requires both actual same-cohort preceding load plans")
+    whole = msm_module_plan(record)
+    previous = [row["name"] for row in usb_plan["modules"] + native_plan["modules"]]
+    require(len(previous) == len(set(previous)) and "msm" not in previous,
+            "MSM root cannot be preloaded by a preceding segment")
+    seen = previous[:]
+    selected = []
+    for row in whole["modules"]:
+        if row["name"] in seen:
+            continue
+        require(set(row["depends"]) <= set(seen),
+                "MDSS module dependency order differs from the actual plan")
+        selected.append({**row, "dependency_mask": sum(1 << seen.index(dep) for dep in row["depends"])})
+        seen.append(row["name"])
+    require(1 <= len(selected) and len(seen) <= 28 and "tb371fc_ktz8866" not in seen,
+            "MDSS closure exceeds its cohort or preloads the original KTZ check")
+    plan = {"schema": "tb371fc-native-mdss-plan-v1", "module_profile": MSM_MODULE_PROFILE,
+            "msm_plan_sha256": whole["sha256"], "usb_plan_sha256": usb_plan["sha256"],
+            "native_plan_sha256": native_plan["sha256"], "previous_modules": previous,
+            "roots": ["msm.ko"], "modules": selected,
+            "required_mask": sum(1 << seen.index(row["name"]) for row in whole["modules"])}
+    plan["sha256"] = sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    return plan
+
+
+def native_mdss_header(plan, whole, usb_plan, native_plan, manifest_sha, probe):
+    native_qbw_header(native_plan, usb_plan, manifest_sha, probe, native_mdss=True)
+    require(type(whole) is dict and set(whole) == {
+        "schema", "module_profile", "roots", "modules", "load_order", "selected_module_count",
+        "dependency_source", "all_packaged_module_dependencies_checked", "modules_loaded",
+        "native_binding_qualified", "consumer_modinfo_or_depmod_executed", "sha256"},
+        "MDSS authenticated root-plan shape differs")
+    require(whole["schema"] == "tb371fc-msm-module-load-plan-v1" and
+            whole["module_profile"] == MSM_MODULE_PROFILE and whole["roots"] == ["msm.ko"] and
+            whole["dependency_source"] == "authenticated manifest modules[].depends" and
+            whole["all_packaged_module_dependencies_checked"] is True and
+            whole["modules_loaded"] is False and whole["native_binding_qualified"] is False and
+            whole["consumer_modinfo_or_depmod_executed"] is False and
+            whole["sha256"] == sha(json.dumps({k: v for k, v in whole.items() if k != "sha256"},
+                                              sort_keys=True, separators=(",", ":")).encode("ascii")),
+            "MDSS root-plan identity or claims differ")
+    require(type(whole["modules"]) is list and 1 <= len(whole["modules"]) <= 28 and
+            type(whole["selected_module_count"]) is int and
+            whole["selected_module_count"] == len(whole["modules"]),
+            "MDSS root-plan count differs")
+    known, root_names = {}, []
+    for row in whole["modules"]:
+        require(type(row) is dict and set(row) == {"name", "filename", "identity", "depends"} and
+                row["filename"] in MSM_MODULES and row["filename"] != "tb371fc-ktz8866.ko" and
+                row["name"] == row["filename"][:-3].replace("-", "_") and row["name"] not in known and
+                type(row["depends"]) is list and all(type(dep) is str for dep in row["depends"]) and
+                len(row["depends"]) == len(set(row["depends"])) and set(row["depends"]) <= known.keys(),
+                "MDSS root-plan rows are not a bounded exact-name DAG")
+        ident = row["identity"]
+        require(type(ident) is dict and set(ident) == {"bytes", "sha256", "mode"} and
+                type(ident["bytes"]) is int and 0 < ident["bytes"] < CPUFREQ_BUNDLE_MAX_BYTES and
+                ident["mode"] == "0644" and type(ident["sha256"]) is str and
+                re.fullmatch(r"[0-9a-f]{64}", ident["sha256"]), "MDSS module identity differs")
+        known[row["name"]] = row
+        root_names.append(row["name"])
+    require(root_names[-1] == "msm" and whole["load_order"] == root_names,
+            "MDSS root-plan order differs")
+    reachable = set()
+    def visit(name):
+        if name in reachable:
+            return
+        reachable.add(name)
+        for dep in known[name]["depends"]:
+            visit(dep)
+    visit("msm")
+    require(reachable == set(root_names), "MDSS root plan has an unrelated module")
+    previous_rows = usb_plan["modules"] + native_plan["modules"]
+    previous = [row["name"] for row in previous_rows]
+    require(len(previous) == len(set(previous)) and "msm" not in previous,
+            "MDSS preceding load segments overlap")
+    for row in previous_rows:
+        if row["name"] in known:
+            require({k: row[k] for k in ("name", "filename", "identity", "depends")} == known[row["name"]],
+                    "MDSS shared-module identity or dependencies differ")
+    require(type(plan) is dict and set(plan) == {
+        "schema", "module_profile", "msm_plan_sha256", "usb_plan_sha256", "native_plan_sha256",
+        "previous_modules", "roots", "modules", "required_mask", "sha256"},
+        "MDSS segmented-plan shape differs")
+    seen, expected_rows = previous[:], []
+    for row in whole["modules"]:
+        if row["name"] not in seen:
+            require(set(row["depends"]) <= set(seen), "MDSS append is not topological")
+            expected_rows.append({**row, "dependency_mask":
+                                  sum(1 << seen.index(dep) for dep in row["depends"])})
+            seen.append(row["name"])
+    wanted = {"schema": "tb371fc-native-mdss-plan-v1", "module_profile": MSM_MODULE_PROFILE,
+              "msm_plan_sha256": whole["sha256"], "usb_plan_sha256": usb_plan["sha256"],
+              "native_plan_sha256": native_plan["sha256"], "previous_modules": previous,
+              "roots": ["msm.ko"], "modules": expected_rows,
+              "required_mask": sum(1 << seen.index(name) for name in root_names)}
+    wanted["sha256"] = sha(json.dumps(wanted, sort_keys=True, separators=(",", ":")).encode("ascii"))
+    require(1 <= len(expected_rows) and len(seen) <= 28 and
+            json.dumps(plan, sort_keys=True) == json.dumps(wanted, sort_keys=True),
+            "MDSS segmented-plan identity differs")
+    lines = ["    {" + ", ".join(json.dumps(x) for x in
+             (r["name"], r["filename"], r["identity"]["sha256"])) + ", " +
+             str(r["dependency_mask"]) + "UL}," for r in expected_rows]
+    return ("/* Same-build MSM28 append; no physical handoff or runtime success is encoded. */\n"
+            "#define CONSUMER_MDSS_MANIFEST_SHA " + json.dumps(manifest_sha) + "\n"
+            "#define CONSUMER_MDSS_PLAN_SHA " + json.dumps(plan["sha256"]) + "\n"
+            "#define CONSUMER_MDSS_ROOT_PLAN_SHA " + json.dumps(whole["sha256"]) + "\n"
+            "#define CONSUMER_MDSS_MODULE_COUNT " + str(len(lines)) + "\n"
+            "#define CONSUMER_MDSS_REQUIRED_MASK " + str(plan["required_mask"]) + "UL\n"
+            "#define CONSUMER_MDSS_MODULE_ROWS \\\n" + " \\\n".join(lines) + "\n").encode("ascii")
+
+
+def check_native_mdss_kernel(raw):
+    values, _ = hash_bundle_config_values(raw["config"])
+    require(all(values.get(key) == value for key, value in NATIVE_MDSS_KERNEL.items()),
+            "native MDSS requires retained modular MSM and built-in DISPCC/RPMh power providers")
+    rows = raw["modules.builtin"].decode("ascii").splitlines()
+    for path in NATIVE_MDSS_BUILTIN:
+        require(sum(row in (path, "kernel/" + path) for row in rows) == 1,
+                "native MDSS built-in provider inventory differs: " + path)
+    return {"required": dict(NATIVE_MDSS_KERNEL), "builtin_paths": list(NATIVE_MDSS_BUILTIN),
+            "config": {"bytes": len(raw["config"]), "sha256": sha(raw["config"])},
+            "modules_builtin": {"bytes": len(raw["modules.builtin"]), "sha256": sha(raw["modules.builtin"])},
+            "native_binding_qualified": False, "mmcx_hardware_state_observed": False}
+
+
+def check_native_mdss_dtb(path):
+    nodes, strings = read_dtb(path)
+    for role, node, _, _, compatible, registers in NATIVE_MDSS_PROVIDERS:
+        require(node in nodes and effective_status(nodes, node) == "enabled" and
+                strings(nodes[node].get("compatible", b"")) == [compatible],
+                "MDSS provider declaration differs: " + role)
+        if registers is not None:
+            require(nodes[node].get("reg") == struct.pack(">4I", 0, registers[0], 0, registers[1]),
+                    "MDSS provider register declaration differs: " + role)
+    rpmhpd, dispcc, mdss = (row[1] for row in NATIVE_MDSS_PROVIDERS)
+    def phandle(node):
+        raw = nodes[node].get("phandle", b"")
+        require(len(raw) == 4 and raw not in (b"\0"*4, b"\xff"*4), "MDSS provider phandle differs")
+        return raw
+    # Fixed v6.12.114 dt-bindings: RPMHPD_MMCX = 6, MDSS_GDSC = 0.
+    require(nodes[rpmhpd].get("#power-domain-cells") == struct.pack(">I", 1) and
+            nodes[dispcc].get("#power-domain-cells") == struct.pack(">I", 1) and
+            nodes[dispcc].get("power-domains") == phandle(rpmhpd) + struct.pack(">I", 6) and
+            nodes[mdss].get("power-domains") == phandle(dispcc) + struct.pack(">I", 0),
+            "MDSS must retain the real RPMh MMCX to DISPCC GDSC parent chain")
+    opp = rpmhpd + "/opp-table/opp3"
+    require(opp in nodes and nodes[dispcc].get("required-opps") == phandle(opp) and
+            nodes[mdss].get("clock-names") == b"iface\0bus\0nrt_bus\0core\0" and
+            nodes[mdss].get("interconnect-names") == b"mdp0-mem\0mdp1-mem\0" and
+            nodes[mdss].get("interrupts") == struct.pack(">3I", 0, 83, 4) and
+            nodes[mdss].get("reg-names") == b"mdss\0",
+            "MDSS resource names, IRQ or MMCX required OPP differ")
+    # The original full-tree comparison binds every clock/reset/ICC/IOMMU property.
+    return {"providers": [{"role": r[0], "node": USB_NODE_PREFIX + r[1],
+                           "driver": "/sys/bus/platform/drivers/" + r[2], "module": r[3]}
+                          for r in NATIVE_MDSS_PROVIDERS],
+            "power_domain_chain": [
+                {"consumer": dispcc, "provider": rpmhpd, "id": 6},
+                {"consumer": mdss, "provider": dispcc, "id": 0}],
+            "mmcx_required_opp": opp, "hardware_properties_modified": False,
+            "mmcx_hardware_state_observed": False, "physical_handoff_measured": False}
+
+
+def native_mdss_capture(artifacts, build_record):
+    path = artifacts / "native-mdss-plan.h"
+    return {str(path): native_qbw_snapshot(path, build_record["native_mdss_header"])}
+
+
+def verify_native_mdss_capture(capture):
+    require(type(capture) is dict and len(capture) == 1, "MDSS compiled-header capture is incomplete")
+    for path, item in capture.items():
+        require(Path(path).name == "native-mdss-plan.h" and
+                native_qbw_snapshot(Path(path), item["identity"]) == item,
+                "MDSS compiled-header inode or content changed")
+
+
+def validate_native_mdss_log(raw, plan, whole, usb_plan, native_plan, manifest_sha, probe,
+                             *, probe_parser_identity=None):
+    """Only qualify the observations actually emitted by the MDSS parent segment."""
+    native_mdss_header(plan, whole, usb_plan, native_plan, manifest_sha, probe)
+    usb = validate_usb_reference_log(raw, usb_plan, manifest_sha,
+                                     native_qce_bwmon=True, native_mdss=True)
+    native = validate_native_qbw_log(raw, native_plan, usb_plan, manifest_sha, probe,
+                                     probe_parser_identity=probe_parser_identity, native_mdss=True)
+    require(type(raw) is bytes and len(raw) <= PDC_TRACE_MAX_BYTES and raw.endswith(b"\n"),
+            "MDSS requires a bounded complete serial snapshot")
+    selected = []
+    for number, line in enumerate(raw.decode("utf-8", errors="strict").split("\n"), 1):
+        if NATIVE_MDSS_MARKER not in line:
+            continue
+        require(len(selected) < 64 and line.count(NATIVE_MDSS_MARKER) == 1,
+                "duplicate or excessive MDSS records")
+        if line.endswith("\r"):
+            line = line[:-1]
+        prefix, payload = line.split(NATIVE_MDSS_MARKER)
+        require(prefix == "" or re.fullmatch(r"\[\s*[0-9]+\.[0-9]{6}\]\s*", prefix) is not None,
+                "MDSS marker prefix differs")
+        require(0 < len(payload) <= 960 and re.fullmatch(r"[!-~]+(?: [!-~]+)*", payload),
+                "malformed MDSS record")
+        pairs = [token.split("=") for token in payload.split(" ")]
+        require(all(len(pair) == 2 and pair[0] and pair[1] for pair in pairs) and
+                len({pair[0] for pair in pairs}) == len(pairs), "ambiguous MDSS fields")
+        selected.append((number, dict(pairs)))
+    require(len(selected) == 23 + len(plan["modules"]), "incomplete or duplicated MDSS observations")
+    at = 0
+    def take(kind, keys):
+        nonlocal at
+        number, row = selected[at]
+        at += 1
+        require(row.get("record") == kind and set(row) == {"record", *keys},
+                "MDSS record ordering or field set differs")
+        return number, row
+    def integer(text, low=-4095, high=0):
+        require(type(text) is str and re.fullmatch(r"-?(?:0|[1-9][0-9]{0,19})", text),
+                "MDSS integer format differs")
+        value = int(text)
+        require(str(value) == text and low <= value <= high, "MDSS integer outside canonical range")
+        return value
+    configuration_line, configuration = take("configuration", (
+        "manifest_sha256", "plan_sha256", "root_plan_sha256", "module_count", "authored_boot_handoff"))
+    require(configuration == {
+        "record": "configuration", "manifest_sha256": manifest_sha, "plan_sha256": plan["sha256"],
+        "root_plan_sha256": whole["sha256"], "module_count": str(len(plan["modules"])),
+        "authored_boot_handoff": "1"}, "MDSS configuration identity differs")
+    require(configuration_line > native["parent"]["process_line"],
+            "MDSS observations precede their actual native module/probe segment")
+    previous = usb["modules"] + native["modules"]
+    require([row["name"] for row in previous] == plan["previous_modules"],
+            "MDSS preceding observed module order differs")
+    ready = sum(1 << i for i, row in enumerate(previous) if row["passed"])
+    modules = []
+    for index, expected in enumerate(plan["modules"]):
+        number, row = take("module", ("index", "name", "filename", "sha256", "open_rc", "load_rc", "close_rc"))
+        require(row["index"] == str(index) and row["name"] == expected["name"] and
+                row["filename"] == expected["filename"] and row["sha256"] == expected["identity"]["sha256"],
+                "MDSS module load inventory differs")
+        codes = {key: integer(row[key]) for key in ("open_rc", "load_rc", "close_rc")}
+        dependencies = (ready & expected["dependency_mask"]) == expected["dependency_mask"]
+        if not dependencies:
+            require(set(codes.values()) == {-125}, "MDSS load occurred without its real dependencies")
+        if codes["open_rc"] < 0:
+            require(codes["load_rc"] == codes["close_rc"] == -125, "MDSS used an unopened module")
+        passed = all(value == 0 for value in codes.values())
+        if passed:
+            ready |= 1 << (len(previous) + index)
+        modules.append({"line": number, "name": row["name"], **codes, "passed": passed})
+    providers = {}
+    for index, (role, node, driver, module, _, _) in enumerate(NATIVE_MDSS_PROVIDERS):
+        number, row = take("provider", ("index", "role", "rc", "owner_rc"))
+        require(row["index"] == str(index) and row["role"] == role, "MDSS provider order differs")
+        rc, owner = integer(row["rc"], high=1), integer(row["owner_rc"], high=1)
+        values = {}
+        for key in ("path", "node", "driver", "module"):
+            _, observed = take("identity", ("role", "key", "value"))
+            require(observed["role"] == role and observed["key"] == key, "MDSS identity order differs")
+            values[key] = observed["value"]
+        passed = rc == 1 and owner == (1 if module else -2)
+        if passed:
+            require(re.fullmatch(r"/sys/devices/platform/(?:[A-Za-z0-9_@,.:+-]+/)*[A-Za-z0-9_@,.:+-]+",
+                                 values["path"]) is not None and
+                    not {".", ".."}.intersection(values["path"].split("/")) and
+                    values["node"] == USB_NODE_PREFIX + node and
+                    values["driver"] == "/sys/bus/platform/drivers/" + driver and
+                    values["module"] == ("/sys/module/" + module if module else "builtin"),
+                    "MDSS driver/OF/module join differs")
+        providers[role] = {"line": number, "rc": rc, "owner_rc": owner, **values, "passed": passed}
+    require(len({row["path"] for row in providers.values() if row["passed"]}) ==
+            sum(row["passed"] for row in providers.values()), "MDSS provider paths overlap")
+    _, window = take("window", ("started_ns", "completed_ns", "attempts"))
+    started, completed = (integer(window[key], 0, 2**64-1) for key in ("started_ns", "completed_ns"))
+    attempts = integer(window["attempts"], 1, 3000)
+    require(started >= native["window"]["completed_ns"], "MDSS observation window precedes its native segment")
+    window_ok = started > 0 and completed >= started
+    controls = {"auto", "on"}
+    statuses = {"active", "suspended", "suspending", "resuming", "error", "unsupported"}
+    def read_power(phase):
+        number, row = take("power_read", ("phase", "control_rc", "status_rc", "control", "status"))
+        require(row["phase"] == phase, "MDSS power-read phase differs")
+        result = {"line": number, "phase": phase}
+        for key, choices in (("control", controls), ("status", statuses)):
+            rc = integer(row[key + "_rc"], high=63)
+            value = row[key]
+            require(value in choices | {"unavailable", "invalid"}, "MDSS power value outside finite vocabulary")
+            if rc < 0:
+                require(value == "unavailable", "failed MDSS read has an invented value")
+            elif value in choices:
+                require(rc == len(value) + 1, "MDSS sysfs read length differs")
+            else:
+                require(value == "invalid", "MDSS successful read has no observation")
+            result[key + "_rc"], result[key] = rc, value
+        return result
+    def write_power(phase, target):
+        number, row = take("power_write", ("phase", "attempted", "target", "open_rc", "write_rc", "close_rc"))
+        require(row["phase"] == phase and row["target"] == target, "MDSS power-write target or phase differs")
+        result = {"line": number, "phase": phase, "target": target,
+                  "attempted": integer(row["attempted"], 0, 1)}
+        result.update({key: integer(row[key], high=8 if key == "write_rc" else 0)
+                       for key in ("open_rc", "write_rc", "close_rc")})
+        if not result["attempted"]:
+            require({result[key] for key in ("open_rc", "write_rc", "close_rc")} == {-125},
+                    "unattempted MDSS power write has invented syscall results")
+        elif result["open_rc"] < 0:
+            require(result["write_rc"] == result["close_rc"] == -125, "MDSS wrote or closed an unopened control")
+        return result
+    before = read_power("before")
+    request = write_power("request", "on")
+    requested = read_power("requested")
+    restore_target = before["control"] if before["control"] in controls else "unavailable"
+    restore = write_power("restore", restore_target)
+    restored = read_power("restored")
+    ready_msm = (ready & plan["required_mask"]) == plan["required_mask"]
+    eligible = ready_msm and all(row["passed"] for row in providers.values())
+    readable = before["control"] in controls
+    if not eligible:
+        require(all(row[key] == -125 for row in (before, requested, restored)
+                    for key in ("control_rc", "status_rc")),
+                "MDSS power access occurred without its providers or module closure")
+    if not eligible or not readable:
+        require(request["attempted"] == restore["attempted"] == 0 and
+                all(row[key] == -125 for row in (requested, restored)
+                    for key in ("control_rc", "status_rc")),
+                "MDSS power changed without an observed original control value")
+    else:
+        require(request["attempted"] == restore["attempted"] == 1,
+                "MDSS request must always attempt to restore the observed original control")
+    def wrote(row, expected_bytes):
+        return row["attempted"] == 1 and row["open_rc"] == row["close_rc"] == 0 and row["write_rc"] == expected_bytes
+    requested_on = (eligible and readable and wrote(request, 3) and
+                    requested["control"] == "on" and requested["status"] == "active")
+    restore_ok = (eligible and readable and wrote(restore, len(before["control"]) + 1) and
+                  restored["control"] == before["control"] and
+                  restored["status"] in {"active", "suspended", "suspending", "resuming"})
+    _, result = take("result", ("module_count", "providers"))
+    require(result == {"record": "result", "module_count": str(len(modules)), "providers": "3"} and
+            at == len(selected), "MDSS final observation record differs")
+    return {"record_count": len(selected), "modules": modules, "providers": providers,
+            "window": {"started_ns": started, "completed_ns": completed, "attempts": attempts},
+            "power": {"before": before, "request": request, "requested": requested,
+                      "restore": restore, "restored": restored,
+                      "requested_on_and_active_observed": bool(requested_on),
+                      "original_control_restored": bool(restore_ok),
+                      "already_active_before_request": before["status"] == "active",
+                      "runtime_resume_callback_observed": False,
+                      "suspension_after_restore_inferred": False},
+            "checks_passed": bool(window_ok and requested_on and restore_ok),
+            "rpmh_provider_binding_observed": providers["rpmhpd"]["passed"],
+            "mmcx_hardware_state_observed": False, "ubwc_configuration_observed": False,
+            "icc_convergence_observed": False, "irq_delivery_observed": False,
+            "child_driver_success_inferred": False, "native_display_qualified": False,
+            "native_gpu_qualified": False, "physical_handoff_measured": False,
+            "physical_hardware_tested": False}
+
+
+def retain_native_mdss(record, observations, serial_path, sources_verified, plan, whole, usb_plan,
+                        native_plan, manifest_sha, probe, bundle_directory, bundle_raw, native_capture, capture):
+    child = {"passed": False, "scope": "actual module loads, parent bindings and runtime-PM sysfs observations",
+             "launch_inputs_verified": bool(sources_verified), "retained_serial_verified": False,
+             "retained_bundle_verified": False, "retained_inputs_verified": False,
+             "mmcx_hardware_state_observed": False, "ubwc_configuration_observed": False,
+             "icc_convergence_observed": False, "irq_delivery_observed": False,
+             "native_display_qualified": False, "native_gpu_qualified": False,
+             "physical_handoff_measured": False, "physical_hardware_tested": False,
+             "full_dt_qualified": False, "consumer_cryptographic_reverification": False}
+    try:
+        snapshot = observations.get("serial")
+        require(snapshot is not None and bundle_raw is not None and native_capture is not None and capture is not None,
+                "MDSS child lacks original source/input/serial snapshots")
+        parser = native_capture.get(str(HERE / "qce_native_hash_probe.py"))
+        require(type(parser) is dict and "identity" in parser, "MDSS shared module observations lack their parser capture")
+        actual = validate_native_mdss_log(snapshot[0], plan, whole, usb_plan, native_plan, manifest_sha, probe,
+                                           probe_parser_identity=parser["identity"])
+        child.update(serial=snapshot[1], observation=actual)
+        text = snapshot[0].decode("utf-8", errors="strict")
+        boot = (BOOT_BANNER in text and "Linux version " + CPUFREQ_RELEASE + " " in text and
+                MARKER + "step=pid1 actual=1 expected=1" in text)
+        verify_retained_observation(serial_path, snapshot[0], PDC_TRACE_MAX_BYTES, "MDSS serial")
+        verify_cpufreq_bundle_retained(bundle_directory, bundle_raw)
+        verify_native_qbw_capture(native_capture)
+        verify_native_mdss_capture(capture)
+        child.update(boot_and_pid1_observed=boot, retained_serial_verified=True, retained_bundle_verified=True,
+                     retained_inputs_verified=True, passed=bool(sources_verified and boot and actual["checks_passed"]))
+    except (OSError, UnicodeError, ValueError) as exc:
+        child["error"] = str(exc)[:240]
+    record["mdss_native"] = child
+
+
 def build_cpufreq(args):
     """The ninth input set requires a separately qualified, externally pinned bundle."""
     require(not any(getattr(args, key, False) for key in (
@@ -2947,26 +3428,32 @@ def build_cpufreq(args):
         "adc5_multi_events", "adc5_28_multi_events", "tsens_reference")),
         "explicit consumer profiles are exclusive")
     ufs_config = ufs_reference_configuration(getattr(args, "ufs_reference", False), CPUFREQ_PROFILE)
+    mdss = getattr(args, "native_mdss", False)
     native_config = native_qbw_configuration(
         getattr(args, "native_qce_bwmon", False), CPUFREQ_PROFILE,
         usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
         model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
-        sid=getattr(args, "native_qce_smmu_sid", None))
+        sid=getattr(args, "native_qce_smmu_sid", None), native_mdss=mdss)
     native = native_config is not None
+    mdss_config = native_mdss_configuration(mdss, CPUFREQ_PROFILE, native_qce_bwmon=native)
     usb_config = usb_reference_configuration(getattr(args, "usb_reference", False), CPUFREQ_PROFILE,
-                                              native_qce_bwmon=native)
+                                              native_qce_bwmon=native, native_mdss=mdss)
     usb_input_config = usb_model_input_configuration(
         getattr(args, "usb_synthetic_model_inputs", False), CPUFREQ_PROFILE,
         usb_reference=usb_config is not None, ufs_reference=ufs_config is not None)
-    usb_options = ({"bwmon_inputs": True} if native else
+    usb_options = ({"msm_inputs": True} if mdss else {"bwmon_inputs": True} if native else
                    {"usb_reference": True} if usb_config is not None else {})
     config = tsens_build_configuration(args, True)
     bundle, payload = read_cpufreq_bundle(getattr(args, "icc_kernel_bundle", None),
                                          getattr(args, "icc_bundle_sha256", None), **usb_options)
     if native:
         manifest = json.loads(payload["bundle.json"])
-        bundle["usb_module_plan"] = usb_module_plan(manifest, native_qce_bwmon=True)
-        bundle["native_qce_bwmon_plan"] = native_qbw_plan(manifest, bundle["usb_module_plan"])
+        bundle["usb_module_plan"] = usb_module_plan(manifest, native_qce_bwmon=True, native_mdss=mdss)
+        bundle["native_qce_bwmon_plan"] = native_qbw_plan(manifest, bundle["usb_module_plan"], native_mdss=mdss)
+        if mdss:
+            bundle["native_mdss_plan"] = native_mdss_plan(
+                manifest, bundle["usb_module_plan"], bundle["native_qce_bwmon_plan"])
+            check_native_mdss_kernel(payload)
         check_native_qbw_kernel(payload)
     if ufs_config is not None:
         check_ufs_kernel_config(payload["config"])
@@ -2980,6 +3467,10 @@ def build_cpufreq(args):
         record["native_qce_bwmon_configuration"] = native_config
         record["native_qce_bwmon_plan"] = bundle["native_qce_bwmon_plan"]
         record["native_qce_bwmon_sources"] = native_qbw_sources()
+    if mdss:
+        record["native_mdss_configuration"] = mdss_config
+        record["native_mdss_plan"] = bundle["native_mdss_plan"]
+        record["native_mdss_kernel"] = check_native_mdss_kernel(payload)
     if ufs_config is not None:
         record["ufs_reference_configuration"] = ufs_config
         record["ufs_kernel_config"] = check_ufs_kernel_config(payload["config"])
@@ -3018,22 +3509,31 @@ def build_cpufreq(args):
             record["native_qce_bwmon_probe"] = native_qbw_elf(probe)
             header = out / "native-qce-bwmon-plan.h"
             header.write_bytes(native_qbw_header(bundle["native_qce_bwmon_plan"], bundle["usb_module_plan"],
-                                                args.icc_bundle_sha256, record["native_qce_bwmon_probe"]))
+                                                args.icc_bundle_sha256, record["native_qce_bwmon_probe"],
+                                                native_mdss=mdss))
             record["native_qce_bwmon_header"] = identity(header)
             native_compile = ["-DCONSUMER_NATIVE_QCE_BWMON=1", "-include", str(header)]
         usb_compile = []
         if usb_config is not None:
             header = out / "usb-module-plan.h"
             header.write_bytes(usb_module_header(bundle["usb_module_plan"], args.icc_bundle_sha256,
-                                                 native_qce_bwmon=native))
+                                                 native_qce_bwmon=native, native_mdss=mdss))
             record["usb_module_header"] = identity(header)
             usb_compile = ["-DCONSUMER_USB_REFERENCE=1", "-include", str(header)]
+        mdss_compile = []
+        if mdss:
+            header = out / "native-mdss-plan.h"
+            header.write_bytes(native_mdss_header(
+                bundle["native_mdss_plan"], bundle["msm_module_plan"], bundle["usb_module_plan"],
+                bundle["native_qce_bwmon_plan"], args.icc_bundle_sha256, record["native_qce_bwmon_probe"]))
+            record["native_mdss_header"] = identity(header)
+            mdss_compile = ["-DCONSUMER_NATIVE_MDSS=1", "-include", str(header)]
         run("compile-init", [args.cc, *args.cc_arg,
             "-DCONSUMER_PDC_LEGACY=1", "-DCONSUMER_LLCC_REFERENCE=1",
             "-DCONSUMER_ADC5_MULTI_EVENTS=1", "-DCONSUMER_ADC5_28_INVENTORY=1",
             "-DCONSUMER_TSENS_REFERENCE=1", "-DCONSUMER_CPUFREQ_REFERENCE=1",
             *(["-DCONSUMER_UFS_REFERENCE=1"] if ufs_config is not None else []),
-            *usb_compile, *native_compile,
+            *usb_compile, *native_compile, *mdss_compile,
             *tsens_compile_definitions(config),
             f'-DCONSUMER_PROFILE="{CPUFREQ_PROFILE}"', f'-DCONSUMER_MODEL="{CPUFREQ_MODEL}"',
             "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
@@ -3042,9 +3542,9 @@ def build_cpufreq(args):
         init = read_verified_bytes(out / "init")
         require(init[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", init, 18)[0] == 183,
                 "CPUFreq PID1 is not an AArch64 ELF")
-        cohort = BWMON_MODULES if native else USB_MODULES if usb_config is not None else CPUFREQ_MODULES
+        cohort = MSM_MODULES if mdss else BWMON_MODULES if native else USB_MODULES if usb_config is not None else CPUFREQ_MODULES
         modules = {name: payload["modules/" + name] for name in cohort}
-        archive = (replace_native_qbw_payloads(original, init, modules, probe) if native else
+        archive = (replace_native_qbw_payloads(original, init, modules, probe, native_mdss=mdss) if native else
                    replace_usb_cpufreq_payloads(original, init, modules) if usb_config is not None else
                    replace_cpufreq_payloads(original, init, modules))
         (out / "initramfs.cpio.gz").write_bytes(gzip.compress(archive, mtime=0))
@@ -3072,6 +3572,8 @@ def build_cpufreq(args):
             record["usb_dt_contract"] = check_usb_reference_dtb(out / "consumer.dtb")
         if native:
             record["native_qce_bwmon_dt"] = check_native_qbw_dtb(out / "consumer.dtb", native_config["qce_smmu_sid"])
+        if mdss:
+            record["native_mdss_dt"] = check_native_mdss_dtb(out / "consumer.dtb")
         record["inputs"] = {"round17_archive_skeleton": INITRD_SHA, "old_modules_reused": 0,
                             "new_signed_modules": len(cohort), "new_kernel": bundle["public_files"]["Image"],
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
@@ -3088,7 +3590,7 @@ def build_cpufreq(args):
         if native:
             require(native_qbw_sources() == record["native_qce_bwmon_sources"],
                     "native sources changed during compilation")
-            check_native_qbw_payloads(out, record, args.icc_bundle_sha256)
+            check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss)
         record["build_completed"] = True
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -3097,11 +3599,12 @@ def build_cpufreq(args):
 
 
 def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False,
-                                   native_qce_bwmon=False):
-    require(type(native_qce_bwmon) is bool, "native runtime selector must be boolean")
+                                   native_qce_bwmon=False, native_mdss=False):
+    require(type(native_qce_bwmon) is bool and type(native_mdss) is bool and
+            (not native_mdss or native_qce_bwmon), "native runtime selectors differ")
     if native_qce_bwmon:
         require(usb_reference is True, "native runtime requires USB")
-        return check_native_qbw_payloads(artifacts, build_record, expected_sha)
+        return check_native_qbw_payloads(artifacts, build_record, expected_sha, native_mdss=native_mdss)
     options = {"usb_reference": True} if usb_reference else {}
     bundle, raw = read_cpufreq_bundle(artifacts / "icc-bundle", expected_sha, **options)
     cohort = USB_MODULES if usb_reference else CPUFREQ_MODULES
@@ -3129,7 +3632,10 @@ def build(args):
         CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
         usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
         model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
-        sid=getattr(args, "native_qce_smmu_sid", None))
+        sid=getattr(args, "native_qce_smmu_sid", None), native_mdss=getattr(args, "native_mdss", False))
+    native_mdss_configuration(getattr(args, "native_mdss", False),
+        CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
+        native_qce_bwmon=getattr(args, "native_qce_bwmon", False))
     require(not getattr(args, "usb_synthetic_model_inputs", False) or
             (getattr(args, "cpufreq_reference", False) and getattr(args, "usb_reference", False) and
              getattr(args, "ufs_reference", False)),
@@ -5587,13 +6093,15 @@ def verify_snapshots(snapshots):
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
             tsens_configuration=None, ufs_disk=None, usb_reference=False, usb_model_input=None,
-            native_qce_bwmon=False, native_qce_smmu_sid=None):
+            native_qce_bwmon=False, native_qce_smmu_sid=None, native_mdss=False):
     require(profile in PROFILE_MODELS, "unsupported command profile")
     ufs_reference_configuration(ufs_disk is not None, profile)
     native = native_qbw_configuration(native_qce_bwmon, profile, usb=usb_reference,
                                        ufs=ufs_disk is not None, model_inputs=usb_model_input is not None,
-                                       sid=native_qce_smmu_sid)
-    usb_reference_configuration(usb_reference, profile, native_qce_bwmon=native is not None)
+                                       sid=native_qce_smmu_sid, native_mdss=native_mdss)
+    mdss = native_mdss_configuration(native_mdss, profile, native_qce_bwmon=native is not None)
+    usb_reference_configuration(usb_reference, profile, native_qce_bwmon=native is not None,
+                                native_mdss=native_mdss)
     usb_model_input_configuration(usb_model_input is not None, profile,
                                   usb_reference=usb_reference, ufs_reference=ufs_disk is not None)
     require((pdc_trace is not None) == (profile in PDC_PROFILES), "PDC profile requires its own trace output")
@@ -5628,6 +6136,9 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
     if usb_reference:
         require(append.count("dwc3_qcom_driver_init,") == 1, "USB blacklist item differs")
         append = append.replace("dwc3_qcom_driver_init,", "", 1)
+    if mdss is not None:
+        require(append.count("disp_cc_sm8250_driver_init,") == 1, "DISPCC blacklist item differs")
+        append = append.replace("disp_cc_sm8250_driver_init,", "", 1)
     if diagnostic_log:
         append += " initcall_debug ignore_loglevel"
     paths = artifact_paths or {name: artifacts / name for name in ("Image", "consumer.dtb", "initramfs.cpio.gz")}
@@ -5638,6 +6149,9 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
             "-global", "qcom-sm8250-geni-hs.enabled-reference=on",
             "-global", "mm8013-reference.raw-samples=", "-display", "none", "-serial", "stdio",
             "-monitor", "none", "-no-reboot"]
+    if mdss is not None:
+        for value in NATIVE_MDSS_GLOBALS:
+            argv += ["-global", value]
     if profile in PDC_PROFILES:
         trace_flags = ("unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
                        "trace:qemu_system_shutdown_request")
@@ -5707,6 +6221,8 @@ def run_guest(args):
     usb_sources_verified = False
     native_config = native_plan = native_capture = native_probe = None
     native_sources_verified = False
+    mdss_config = mdss_plan = mdss_whole = mdss_capture = None
+    mdss_sources_verified = False
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -5727,17 +6243,25 @@ def run_guest(args):
             getattr(args, "native_qce_bwmon", False), profile, build_record,
             usb=getattr(args, "usb_reference", False), ufs=getattr(args, "ufs_reference", False),
             model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
-            sid=getattr(args, "native_qce_smmu_sid", None))
+            sid=getattr(args, "native_qce_smmu_sid", None),
+            native_mdss=getattr(args, "native_mdss", False))
         if native_config is not None:
             require(type(args.timeout) is int and args.timeout == 600,
                     "native QCE/BWMON retains the required outer 600-second deadline")
             record["native_qce_bwmon_configuration"] = native_config
+        mdss_config = bind_native_mdss(
+            getattr(args, "native_mdss", False), profile, build_record,
+            native_qce_bwmon=native_config is not None)
+        if mdss_config is not None:
+            record["native_mdss_configuration"] = mdss_config
         usb_config = bind_usb_reference_configuration(
             getattr(args, "usb_reference", False), profile, build_record,
-            native_qce_bwmon=native_config is not None)
+            native_qce_bwmon=native_config is not None, native_mdss=mdss_config is not None)
         usb_options = {"usb_reference": True} if usb_config is not None else {}
         if native_config is not None:
             usb_options["native_qce_bwmon"] = True
+        if mdss_config is not None:
+            usb_options["native_mdss"] = True
         if usb_config is not None:
             record["usb_reference_configuration"] = usb_config
         usb_input_config = bind_usb_model_input_configuration(
@@ -5772,6 +6296,12 @@ def run_guest(args):
                             "native_qce_bwmon_header", "native_qce_bwmon_sources"):
                     record[key] = build_record[key]
                 record["native_qce_bwmon_input_capture"] = native_capture
+            if mdss_config is not None:
+                mdss_plan, mdss_whole = bundle["native_mdss_plan"], bundle["msm_module_plan"]
+                mdss_capture = native_mdss_capture(artifacts, build_record)
+                for key in ("native_mdss_plan", "native_mdss_header", "native_mdss_kernel"):
+                    record[key] = build_record[key]
+                record["native_mdss_input_capture"] = mdss_capture
             if usb_config is not None:
                 usb_plan = bundle["usb_module_plan"]
                 record["usb_module_plan"] = usb_plan
@@ -5818,6 +6348,13 @@ def run_guest(args):
                 "hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/qcom-sm8250-bwmon.c")}
             record["native_qce_bwmon_probe_transport"] = (
                 "standalone ELF is a retained executable leaf in the original initramfs descriptor; no extra fd")
+        if mdss_config is not None:
+            record["native_mdss_dt"] = check_native_mdss_dtb(checked_paths["consumer.dtb"])
+            require(record["native_mdss_dt"] == build_record["native_mdss_dt"],
+                    "native MDSS build/launch DT joins differ")
+            record["native_mdss_model_sources"] = {name: identity(qemu_source / name) for name in (
+                "hw/misc/qcom-sm8250-dispcc.c", "hw/misc/qcom-mdss-gdsc.c",
+                "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c")}
         if profile in TSENS_PROFILES:
             require(record["dt_contract"]["tsens_reference"]["configuration"] == tsens_config,
                     "retained DT configuration differs from the TSENS build contract")
@@ -5899,6 +6436,9 @@ def run_guest(args):
         if native_config is not None:
             verify_native_qbw_capture(native_capture)
             native_sources_verified = True
+        if mdss_config is not None:
+            verify_native_mdss_capture(mdss_capture)
+            mdss_sources_verified = True
         observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
         if pdc_trace is not None:
             observations["trace"] = read_pdc_trace(pdc_trace)
@@ -5908,6 +6448,8 @@ def run_guest(args):
                 "USB native records/opt-in association differs")
         require((NATIVE_QBW_MARKER.encode("ascii") in serial_raw) == (native_config is not None),
                 "native QCE/BWMON records/opt-in association differs")
+        require((NATIVE_MDSS_MARKER.encode("ascii") in serial_raw) == (mdss_config is not None),
+                "native MDSS records/opt-in association differs")
         # Keep every domain's result local until all evidence-retention checks
         # pass. The same immutable bytes supply parsing and qualified hashes.
         qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
@@ -5926,14 +6468,22 @@ def run_guest(args):
         if usb_config is not None:
             retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
                                  usb_plan, args.icc_bundle_sha256, artifacts / "icc-bundle", cpufreq_bundle_raw,
-                                 native_qce_bwmon=native_config is not None)
+                                 native_qce_bwmon=native_config is not None,
+                                 native_mdss=mdss_config is not None)
             require(record["usb_reference"]["passed"], "USB reference did not pass its independent checks")
         if native_config is not None:
             retain_native_qbw(record, observations, out / "serial.log", native_sources_verified,
                               native_plan, usb_plan, args.icc_bundle_sha256, native_probe,
-                              artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture)
+                              artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture,
+                              native_mdss=mdss_config is not None)
             require(record["qce_native_hash"]["passed"] and record["bwmon_native"]["passed"],
                     "native QCE/BWMON independent checks did not pass")
+        if mdss_config is not None:
+            retain_native_mdss(record, observations, out / "serial.log", mdss_sources_verified,
+                               mdss_plan, mdss_whole, usb_plan, native_plan, args.icc_bundle_sha256,
+                               native_probe, artifacts / "icc-bundle", cpufreq_bundle_raw,
+                               native_capture, mdss_capture)
+            require(record["mdss_native"]["passed"], "native MDSS observations did not pass")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
         if pdc_trace is not None:
@@ -5983,11 +6533,18 @@ def run_guest(args):
             retain_usb_reference(record, observations, out / "serial.log", usb_sources_verified,
                                  usb_plan, getattr(args, "icc_bundle_sha256", None),
                                  artifacts / "icc-bundle", cpufreq_bundle_raw,
-                                 native_qce_bwmon=native_config is not None)
+                                 native_qce_bwmon=native_config is not None,
+                                 native_mdss=mdss_config is not None)
         if native_config is not None and "qce_native_hash" not in record:
             retain_native_qbw(record, observations, out / "serial.log", native_sources_verified,
                               native_plan, usb_plan, getattr(args, "icc_bundle_sha256", None), native_probe,
-                              artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture)
+                              artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture,
+                              native_mdss=mdss_config is not None)
+        if mdss_config is not None and "mdss_native" not in record:
+            retain_native_mdss(record, observations, out / "serial.log", mdss_sources_verified,
+                               mdss_plan, mdss_whole, usb_plan, native_plan,
+                               getattr(args, "icc_bundle_sha256", None), native_probe,
+                               artifacts / "icc-bundle", cpufreq_bundle_raw, native_capture, mdss_capture)
         if usb_input is not None:
             os.close(usb_input["fd"])
         for item in snapshots.values():
@@ -6023,6 +6580,8 @@ def main():
                    help="opt-in native USB module/provider metadata; requires CPUFreq and a USB21 bundle, no peer injection")
     p.add_argument("--native-qce-bwmon", action="store_true",
                    help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
+    p.add_argument("--native-mdss", action="store_true",
+                   help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
                    help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
@@ -6050,6 +6609,8 @@ def main():
                    help="must match USB21-enabled inputs; native no-peer observations, no role override")
     p.add_argument("--native-qce-bwmon", action="store_true",
                    help="explicit 23-module native binding and exact-driver AF_ALG probe; requires CPUFreq+USB+UFS+seed")
+    p.add_argument("--native-mdss", action="store_true",
+                   help="explicit MSM28 parent bindings and standard PM request; requires native QCE/BWMON and authored handoff")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
                    help="required explicit software-model SID matching the retained DT; no physical-route default")
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
