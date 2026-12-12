@@ -832,6 +832,127 @@ signature results are still required from that normal workflow. At source
 review time, the new tests and build have not been executed.
 
 
+## Optional post-build inspection of the installed MSM closure
+
+The separate command below consumes a successful build's existing installed
+tree. It does not build, sign, load, copy into the public cohort, or run a guest:
+
+```sh
+python3 -B scripts/research/build/icc_kernel_bundle.py inspect-msm-installed \
+  --build-output /absolute/path/to/the-existing-build-output
+
+```
+
+Its only root is
+`kernel/drivers/gpu/drm/msm/msm.ko` under the receipt's exact
+installed release. The source profile's 15, USB21, hash22 or hash+BWMON23 public
+module set remains unchanged. No actual MSM dependency count is assumed. This inspection
+is useful only while the same job still has its installed tree; the public
+bundle's modules.order and Module.symvers are not substitutes for module
+metadata or permission to reconstruct a dependency list.
+
+The workflow runs this step only after the original qualified public bundle
+upload succeeds. It has a five-minute step limit and an internal 240-second
+deadline. A diagnostic error returns nonzero, so the diagnostic step and job
+can fail after an already qualified bundle was uploaded. That does not rewrite
+the sealed build receipt or bundle.json, and it does not upgrade an unsuccessful
+build. The existing always-on diagnostics upload retains only the new finite
+JSON alongside the previous diagnostics. If the build/upload did not succeed,
+this step is skipped; there is no implied completed inspection.
+
+### Actual inputs and two dependency graphs
+
+The inspector binds the identical public bundle/build-receipt bytes to the
+current producer identity, actual release, Image, config and generated public
+certificate. It requires the original private-key cleanup result and checks
+that the private key is still absent without opening it. The installed
+modules.dep identity must equal the one recorded by the successful producer.
+It is read once for indexing and again for retention, not regenerated. All
+directory components and module leaves are opened without following symlinks.
+Only the fixed root and its recursively reachable dependency modules are read;
+unrelated installed modules are not opened or sent to modinfo.
+
+For every visited module, the actual name, vermagic, depends, sig_id,
+sig_hashalgo, signer and sig_key are obtained from the same recorded modinfo
+tool. Dependency names must resolve unambiguously to installed paths and the
+actual module name must agree. An unresolved dependency is not silently
+classified as built-in. The fixed Linux 6.12.114 add_depends() excludes vmlinux
+when emitting MODULE_INFO(depends):
+[modpost.c](https://github.com/gregkh/linux/blob/v6.12.114/scripts/mod/modpost.c).
+
+The modinfo and modules.dep graphs are preserved separately. Their reachable
+sets must agree; their individual direct edges are not required to be identical.
+Both graphs reject cycles and missing targets. The reported load_order is
+derived metadata for a possible later profile, not evidence of module loading.
+Rows also identify whether a module already belongs to the original public
+cohort. There is no automatic addition to that cohort.
+
+### Same-build signature verification, without a signing key
+
+Linux 6.12.114 installs, strips and then signs installed modules when
+CONFIG_MODULE_SIG_ALL=y, before running depmod:
+[Makefile.modinst](https://github.com/gregkh/linux/blob/v6.12.114/scripts/Makefile.modinst).
+This is a source explanation, not a replacement for checking installed bytes.
+
+The inspector parses each actual signature envelope, requires an AArch64
+ET_REL module and the exact release/vermagic, checks PKCS#7/SHA512 metadata,
+and runs real OpenSSL CMS verification with only the same build's exact public
+certificate (`-nointern -noverify`). The original producer's
+certificate/Image binding is checked again. The original certificate's mode
+may differ from the public copy; their bytes must agree. Neither a prior
+cohort's certificate nor a reconstructed or newly generated private key is used.
+
+Signed module copies for modinfo, detached payload/signature files and the PEM
+conversion exist only in per-run private temporary directories outside the
+artifact upload paths. Those directories are removed on success or failure.
+Tool output is read with bounded stdout/stderr pipes; raw command output,
+module bytes and the complete modules.dep file are not added to diagnostics.
+The finite result includes only identities, selected metadata, signature
+verification outcomes and the two reachable graphs.
+
+### Finite limits and failure meanings
+
+| Resource | Limit |
+|---|---:|
+| Fixed roots | 1 |
+| Reachable modules | 64 |
+| Dependency depth | 32 |
+| Combined graph edges | 512 |
+| Canonical relative path | 512 bytes |
+| modules.dep input / rows / individual line | 16 MiB / 32,768 / 16 KiB |
+| Individual module | 64 MiB |
+| Total module bytes read, including final retention reads | 256 MiB |
+| Each modinfo stdout field / total metadata per module | 4 KiB / 16 KiB |
+| Command stderr | 4 KiB |
+| Fixed tool commands | At most 513 |
+| Each command / whole diagnostic | 10 seconds / 240 seconds |
+| Finite JSON | 256 KiB |
+
+Limits are rejection bounds, not expected counts. Partial command-output
+identities are explicitly marked incomplete after an output/time rejection.
+No raw stderr is printed. A report that itself exceeds its byte budget is
+replaced by a bounded incomplete record with the rejected report's byte/hash
+identity, never by a successful truncated report. Existing diagnostic output
+is not overwritten.
+
+The only new output is
+`diagnostics/msm-installed-diagnostic.json`, schema
+`tb371fc-msm-installed-diagnostic-v1`. Its
+diagnostic_complete field covers this inspection alone. Image/config/certificate,
+receipt, dependency-file, visited-module, tool and source identities are checked
+again before completion. No native probe, MDSS power request, display frame or
+physical-hardware result is claimed. The command never enables DISPCC, changes
+DT, supplies an RSC/GDSC vote or changes an ICC floor.
+
+Ordinary tests use authored installed files and explicitly mocked source/tool
+gates for the complete inspection control flow. Stubbed CMS results are not
+cryptographic qualification. Separate host Python-child fixtures exercise the
+real bounded command reader. The tests cover unequal direct graphs with equal
+reachable sets, missing/ambiguous/cyclic dependencies, path and resource
+rejections, input/tool/key retention, report overflow, cleanup and unchanged
+sealed public-cohort bytes. They do not build or load modules.
+
+
 ## 默认关闭的 BWMON23 模块交付 profile
 
 显式 build 选项 `--qce-hash-bwmon-modules` 选择
