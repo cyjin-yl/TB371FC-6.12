@@ -384,6 +384,132 @@ class CpufreqConsumerContractTests(unittest.TestCase):
             consumer.validate_cpufreq_trace(Path("unused"), self.serial,
                                             snapshot=("\n".join(rows) + "\n").encode())
 
+    def failed_l3_window(self, raw, file_limit=None):
+        prefix = ("selected CPU transition lacks the derived L3 request; "
+                  "unresolved ICC sync floor is not a pass; diagnostic=")
+        with self.assertRaises(ValueError) as failure:
+            consumer.validate_cpufreq_trace(Path("PRIVATE_UNUSED_TRACE"), self.serial,
+                                            file_limit=file_limit, snapshot=raw)
+        message = str(failure.exception)
+        self.assertTrue(message.startswith(prefix))
+        self.assertLessEqual(len(message.encode("ascii")), 4096)
+        detail = json.loads(message[len(prefix):])
+        self.assertEqual(detail["schema"], "tb371fc-cpufreq-l3-failed-window-v1")
+        self.assertFalse(detail["qualified"])
+        self.assertFalse(detail["sync_floor_cause_proven"])
+        self.assertFalse(detail["effective_l3_clock_verified"])
+        self.assertTrue(detail["generic_writes_precede_callback_return"])
+        self.assertEqual(detail["trace"],
+                         consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES))
+        self.assertEqual(detail["diagnostic_message_max_bytes"], 4096)
+        self.assertEqual(detail["line_numbering"], "one-based validator splitlines ordinal")
+        self.assertNotIn("PRIVATE_UNUSED_TRACE", message)
+        return detail, message
+
+    def test_l3_window_diagnostic_distinguishes_zero_writes(self):
+        rows = trace_fixture().decode().splitlines()
+        first = next(i for i, row in enumerate(rows)
+                     if "memory_region_ops_write" in row and
+                     "qcom-cpufreq-hw-epss-performance-state" in row)
+        vote = next(i for i in range(first + 1, len(rows))
+                    if "qcom-devfreq-fw-performance" in rows[i])
+        del rows[vote]
+        request_lines = [i for i, row in enumerate(rows, 1)
+                         if "memory_region_ops_write" in row and
+                         "qcom-cpufreq-hw-epss-performance-state" in row]
+        raw = ("\n".join(rows) + "\n").encode()
+        detail, _ = self.failed_l3_window(raw)
+        self.assertEqual(detail["reason"], "no_l3_write")
+        self.assertEqual(detail["seq"], 0)
+        self.assertEqual(detail["cpu_request"],
+                         {"line": first + 1, "domain": 0, "index": 3, "cpu": 0,
+                          "before": [0, 0, 0], "after": [3, 0, 0]})
+        self.assertEqual(detail["end_exclusive"], request_lines[1])
+        self.assertEqual((detail["aggregate_peak_kBps"], detail["derived_request_hz"],
+                          detail["expected_l3_index"]), (19660800, 614400000, 1))
+        self.assertEqual(detail["l3_write_count"], 0)
+        self.assertEqual(detail["l3_index_counts"], [0, 0, 0, 0])
+        self.assertEqual(detail["l3_mismatching_write_count"], 0)
+        self.assertEqual(detail["l3_writes_sample"], [])
+        self.assertIsNone(detail["l3_first_unexpected"])
+        self.assertTrue(detail["l3_samples_complete"])
+        self.assertEqual(detail["l3_omitted_write_count"], 0)
+        self.assertEqual(detail["trace_file_limit_bytes"], consumer.PDC_TRACE_MAX_BYTES)
+
+    def test_l3_window_diagnostic_reports_first_wrong_index_only(self):
+        rows = trace_fixture().decode().splitlines()
+        for i, row in enumerate(rows):
+            if "qcom-devfreq-fw-performance" in row:
+                rows[i] = row.replace("value 0x1 ", "value 0x3 ").replace("value 0x2 ", "value 0x3 ")
+        first = next(i for i, row in enumerate(rows)
+                     if "memory_region_ops_write" in row and
+                     "qcom-cpufreq-hw-epss-performance-state" in row)
+        raw = ("\n".join(rows) + "\n").encode()
+        detail, _ = self.failed_l3_window(raw)
+        expected = {"line": first + 2, "index": 3, "cpu": 0}
+        self.assertEqual((detail["reason"], detail["seq"]), ("unexpected_l3_index", 0))
+        self.assertEqual(detail["l3_write_count"], 1)
+        self.assertEqual(detail["l3_index_counts"], [0, 0, 0, 1])
+        self.assertEqual(detail["l3_mismatching_write_count"], 1)
+        self.assertEqual(detail["l3_writes_sample"], [expected])
+        self.assertEqual(detail["l3_first_unexpected"], expected)
+        self.assertTrue(detail["l3_samples_complete"])
+        self.assertEqual(detail["l3_sample_limit"], 16)
+        self.assertEqual(detail["l3_omitted_write_count"], 0)
+
+    def test_l3_window_diagnostic_bounds_samples_but_counts_every_vote(self):
+        rows = trace_fixture().decode().splitlines()
+        first = next(i for i, row in enumerate(rows)
+                     if "memory_region_ops_write" in row and
+                     "qcom-cpufreq-hw-epss-performance-state" in row)
+        values = [1] * 512 + [0, 2, 3] + [1] * 512
+        rows[first + 1:first + 2] = [
+            mmio("write", 0x18590320, value, "qcom-devfreq-fw-performance", 7)
+            for value in values]
+        rows.insert(0, "PRIVATE_UNRELATED_NOTE ignored by the existing trace grammar")
+        raw = ("\n".join(rows) + "\n").encode()
+        detail, message = self.failed_l3_window(raw, len(raw) + 1)
+        first_vote_line = first + 3
+        vote_lines = list(range(first_vote_line, first_vote_line + len(values)))
+        self.assertEqual(detail["l3_write_count"], 1027)
+        self.assertEqual(detail["l3_index_counts"], [1, 1024, 1, 1])
+        self.assertEqual(detail["l3_mismatching_write_count"], 3)
+        self.assertEqual(detail["l3_writes_sample"],
+                         [{"line": line, "index": 1, "cpu": 7}
+                          for line in vote_lines[:8] + vote_lines[-8:]])
+        self.assertEqual(detail["l3_first_unexpected"],
+                         {"line": first_vote_line + 512, "index": 0, "cpu": 7})
+        self.assertNotIn(detail["l3_first_unexpected"], detail["l3_writes_sample"])
+        self.assertFalse(detail["l3_samples_complete"])
+        self.assertEqual(detail["l3_omitted_write_count"], 1011)
+        self.assertEqual(detail["target_events"],
+                         sum(row.startswith("memory_region_ops_") for row in rows))
+        self.assertEqual(detail["trace_file_limit_bytes"], len(raw) + 1)
+        self.assertNotIn("PRIVATE_UNRELATED_NOTE", message)
+        self.assertNotIn("mr 0x1234", message)
+
+    def test_l3_window_diagnostic_leaves_success_and_later_failure_order_intact(self):
+        raw = trace_fixture()
+        result = consumer.validate_cpufreq_trace(Path("unused"), self.serial, snapshot=raw)
+        self.assertEqual(result["trace"], consumer.observation_identity(raw, consumer.PDC_TRACE_MAX_BYTES))
+        self.assertEqual([row["l3_index"] for row in result["selected"]], [1, 1, 2, 1, 2, 1])
+        self.assertEqual(result["selected_transition_count"], 6)
+        self.assertNotIn("diagnostic", result)
+        self.assertNotIn("reason", result)
+        rows = raw.decode().splitlines()
+        first = next(i for i, row in enumerate(rows)
+                     if "memory_region_ops_write" in row and
+                     "qcom-cpufreq-hw-epss-performance-state" in row)
+        votes = [i for i in range(first + 1, len(rows))
+                 if "qcom-devfreq-fw-performance" in rows[i]]
+        rows[votes[4]] = rows[votes[4]].replace("value 0x2 ", "value 0x0 ")
+        detail, _ = self.failed_l3_window(("\n".join(rows) + "\n").encode())
+        self.assertEqual((detail["reason"], detail["seq"], detail["expected_l3_index"]),
+                         ("unexpected_l3_index", 4, 2))
+        self.assertEqual(detail["cpu_request"]["after"], [0, 0, 3])
+        self.assertEqual(detail["l3_first_unexpected"],
+                         {"line": votes[4] + 1, "index": 0, "cpu": 4})
+
     def test_wrong_domain_state_dcvs_width_and_sparse_address_fail(self):
         changes = (
             ("addr 0x18591020 value 0x15 ", "addr 0x18591020 value 0x0 "),
