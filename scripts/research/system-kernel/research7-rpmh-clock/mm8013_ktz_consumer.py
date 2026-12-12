@@ -214,7 +214,10 @@ VENUS_CORE_PRODUCER_SOURCES = {
     **L3_ICC_MEMORY_SNAPSHOT_SOURCES,
     "scripts/research/build/icc_kernel_bundle.py": {
         "bytes": 146426, "sha256":
-        "aa89476eec5363d8a407660199550e979f56e583e5273b12c6d24cf805704ed5", "mode": "0644"},
+        "ea896d251f78f63d15c5d0b9bec797e2d27ebb03cd1fe419bfb5bc58263d091f", "mode": "0644"},
+    "mainline-port/backports/linux-6.12/icc-bundle/0008-interconnect-snapshot-l3-init-floor.patch": {
+        "bytes": 7937, "sha256":
+        "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707", "mode": "0644"},
 }
 VENUS_CORE_DEPENDENCY_SOURCES = {
     "drivers/media/platform/qcom/venus/Kconfig": (
@@ -249,7 +252,7 @@ L3_ICC_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
         "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
     "l3_icc_memory_transport.py": {
-        "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
+        "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
 L3_ICC_MEMORY_EXTRACT_FIELDS = (
     "l3_icc_memory_snapshot_extract_configuration", "l3_icc_memory_snapshot_extract_init",

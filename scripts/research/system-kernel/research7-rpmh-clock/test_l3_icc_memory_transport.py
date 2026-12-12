@@ -69,6 +69,14 @@ def snapshot(payload=b"", *, failed=0, records=None):
             b" capture_failed=" + str(failed).encode("ascii") + b"\n" + payload)
 
 
+def snapshot_v2(payload=b"", *, failed=0, records=None, synced_at_open=0):
+    count = payload.count(b"\n") if records is None else records
+    return (b"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2 records=" +
+            str(count).encode("ascii") + b" bytes=" + str(len(payload)).encode("ascii") +
+            b" capture_failed=" + str(failed).encode("ascii") +
+            b" synced_at_open=" + str(synced_at_open).encode("ascii") + b"\n" + payload)
+
+
 def opaque_payload(size=900, records=4):
     """Capacity-only records; deliberately not a claim about ICC phase semantics."""
     prefix = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
@@ -614,6 +622,106 @@ class MemoryTransportTests(unittest.TestCase):
         self.assertEqual(caught.exception.details["record_identity"],
                          {"bytes": len(damaged), "sha256": digest(damaged)})
         self.assertLessEqual(len(error), 512)
+
+    def test_v1_dictionary_is_unchanged_and_v2_adds_only_the_open_flag(self):
+        # A valid committed before-prefix can predate a later global transition.
+        # The transport does not pair it or assign it to any CPU trace window.
+        prefix = (
+            b"TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=before units=kBps "
+            b"call=1 src=10000 dst=10001 request_dev=cpu0 request_tag=0 "
+            b"request_enabled=1 request_peak=0 raw_peak=0 maximum_dev=- "
+            b"maximum_tag=0 scanned=1 enabled=1 scan_complete=1 "
+            b"init_peak=2147483647 synced=0 aggregate_peak=2147483647\n")
+        for payload, failed in ((b"", 0), (prefix, 1)):
+            legacy = snapshot(payload, failed=failed)
+            with self.subTest(version=1, failed=failed):
+                _, _, original = self.decoded(legacy)
+                header = legacy.split(b"\n", 1)[0] + b"\n"
+                expected = {
+                    "header_identity": {"bytes": len(header), "sha256": digest(header)},
+                    "payload_identity": {"bytes": len(payload), "sha256": digest(payload)},
+                    "committed_records": payload.count(b"\n"), "committed_bytes": len(payload),
+                    "capture_failed": bool(failed), "record_limit": 257, "record_bytes_limit": 511,
+                    "payload_bytes_limit": 73728, "header_bytes_limit": 95,
+                    "payload_fields_interpreted": False, "request_pairing_checked": False,
+                }
+                self.assertEqual(original["snapshot"], expected)
+                self.assertNotIn("global_synced_at_open", original["snapshot"])
+            for value in (0, 1):
+                with self.subTest(version=2, failed=failed, flag=value):
+                    raw = snapshot_v2(payload, failed=failed, synced_at_open=value)
+                    _, stats, report = self.decoded(raw)
+                    header = raw.split(b"\n", 1)[0] + b"\n"
+                    self.assertEqual(report["snapshot"], {
+                        **expected,
+                        "header_identity": {"bytes": len(header), "sha256": digest(header)},
+                        "global_synced_at_open": bool(value),
+                    })
+                    self.assertIs(report["snapshot"]["global_synced_at_open"], bool(value))
+                    self.assertEqual(report["status"], original["status"])
+                    self.assertEqual((stats["open_calls"], stats["close_calls"],
+                                      stats["eof_reads"], stats["first_write_after_close"]),
+                                     (1, 1, 1, 1))
+                    self.assertFalse(report["live_seq0_associated"])
+                    self.assertFalse(report["icc_causality_proven"])
+                    self.assertFalse(report["complete_capture_proven"])
+
+    def test_v2_maximum_uses_the_existing_c_capacity_chunk_and_record_limits(self):
+        raw = snapshot_v2(opaque_payload(73728, 257), failed=1, synced_at_open=1)
+        self.assertEqual(len(raw), 73820)
+        self.assertEqual(len(raw.split(b"\n", 1)[0]) + 1, 92)
+        wire, stats, report = self.decoded(raw)
+        self.assertEqual((transport.HEADER_LIMIT, transport.FILE_LIMIT,
+                          transport.CHUNK_BYTES, transport.CHUNK_LIMIT,
+                          transport.RECORD_LIMIT), (95, 73823, 384, 193, 195))
+        self.assertEqual((report["chunks"], report["records"], stats["accepted_writes"]), (193, 195, 195))
+        self.assertLessEqual(stats["max_write"], 847)
+        self.assertTrue(all(len(line) + 1 <= 960 for line in wire.split(b"\n")[:-1]))
+        self.assertEqual((stats["open_calls"], stats["close_calls"], stats["eof_reads"],
+                          stats["first_write_after_close"]), (1, 1, 1, 1))
+        self.assertEqual(report["snapshot"]["committed_records"], 257)
+        self.assertEqual(report["snapshot"]["committed_bytes"], 73728)
+        self.assertIs(report["snapshot"]["global_synced_at_open"], True)
+        self.assertIs(report["snapshot"]["capture_failed"], True)
+        self.assertEqual(report["status"], "transport-complete-capture-failed-prefix")
+
+    def test_v2_rejects_flags_duplicate_fields_bounds_counts_and_truncation(self):
+        empty = snapshot_v2()
+        prefix = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=budget_exhausted limit=128 complete=0\n"
+        one = snapshot_v2(prefix)
+        cases = [
+            ("flag-out-of-range", empty.replace(b"synced_at_open=0", b"synced_at_open=2"),
+             "snapshot-header-format"),
+            ("flag-negative", empty.replace(b"synced_at_open=0", b"synced_at_open=-1"),
+             "snapshot-header-format"),
+            ("flag-noncanonical", empty.replace(b"synced_at_open=0", b"synced_at_open=00"),
+             "snapshot-header-format"),
+            ("flag-bool-text", empty.replace(b"synced_at_open=0", b"synced_at_open=True"),
+             "snapshot-header-format"),
+            ("missing-flag", empty.replace(b" synced_at_open=0", b""), "snapshot-header-format"),
+            ("duplicate-flag", empty.replace(b"capture_failed=0", b"synced_at_open=0"),
+             "snapshot-header-format"),
+            ("unknown-field", empty[:-1] + b" x=1\n", "snapshot-header-format"),
+            ("record-noncanonical", empty.replace(b"records=0", b"records=00"), "snapshot-header-format"),
+            ("record-bound", empty.replace(b"records=0", b"records=258"), "snapshot-header-bounds"),
+            ("byte-bound", empty.replace(b"bytes=0", b"bytes=73729"), "snapshot-header-bounds"),
+            ("byte-count", empty.replace(b"bytes=0", b"bytes=1"), "snapshot-payload-byte-count"),
+            ("record-count", one.replace(b"records=1", b"records=0"), "snapshot-payload-record-count"),
+            ("missing-header-lf", empty[:-1], "snapshot-header-budget"),
+            ("truncated-prefix", one[:-1], "snapshot-payload-byte-count"),
+            ("unsupported-version", empty.replace(b"SNAPSHOT_V2", b"SNAPSHOT_V3"),
+             "snapshot-header-format"),
+        ]
+        for name, raw, label in cases:
+            with self.subTest(case=name):
+                wire, stats = self.run_c(raw)
+                self.assertEqual((stats["open_calls"], stats["close_calls"], stats["eof_reads"]),
+                                 (1, 1, 1))
+                self.assertIn(b"record=end ", wire)
+                with self.assertRaises(transport.TransportError) as caught:
+                    transport.decode_transport(wire)
+                self.assertEqual(caught.exception.details["code"], label)
+                self.assertNotIn(raw, json.dumps(caught.exception.details).encode("ascii"))
 
     def test_source_macro_rejects_non_boolean_and_missing_prerequisites(self):
         compiler = shutil.which(HOST_CC)

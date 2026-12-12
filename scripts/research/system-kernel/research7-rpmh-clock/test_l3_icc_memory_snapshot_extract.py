@@ -36,7 +36,7 @@ SOURCES = {
     "mm8013_ktz_consumer_init.c": {
         "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
     TRANSPORT: {
-        "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
+        "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
 SCOPE_FALSE = ("qualified", "runtime_qualified", "physical_qualified", "live_seq0_associated",
                "complete_capture_proven", "icc_causality_proven", "synchronous_console_cause_proven")
