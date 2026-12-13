@@ -1172,5 +1172,386 @@
         "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/icc-bwmon.c"
       }
     }
+  },
+  "l3_icc_trace_events_profile": {
+    "schema": "tb371fc-icc-trace-events-profile-v1",
+    "name": "icc-l3-trace-events-v1",
+    "required_diagnostic_profile": "icc-l3-floor-memory-snapshot-v1",
+    "required_module_profile": "usb-qce-hash-bwmon-msm-venus-core-v1",
+    "target_module_count": 32,
+    "additional_modules": [
+      "videobuf2-common.ko",
+      "videobuf2-v4l2.ko",
+      "v4l2-mem2mem.ko",
+      "venus-core.ko"
+    ],
+    "requested_changes": {
+      "CONFIG_FTRACE": {
+        "from": "n",
+        "to": "y"
+      },
+      "CONFIG_ENABLE_DEFAULT_TRACERS": {
+        "from": null,
+        "to": "y"
+      },
+      "CONFIG_UPROBE_EVENTS": {
+        "from": null,
+        "to": "n"
+      }
+    },
+    "baseline_configuration": {
+      "CONFIG_ARCH_SUPPORTS_UPROBES": "y",
+      "CONFIG_ARM_QCOM_CPUFREQ_HW": "y",
+      "CONFIG_BINARY_PRINTF": "y",
+      "CONFIG_BPF_SYSCALL": "y",
+      "CONFIG_GLOB": "y",
+      "CONFIG_HAVE_REGS_AND_STACK_ACCESS_API": "y",
+      "CONFIG_INTERCONNECT": "y",
+      "CONFIG_INTERCONNECT_QCOM": "y",
+      "CONFIG_IRQ_WORK": "y",
+      "CONFIG_MMU": "y",
+      "CONFIG_NEED_TASKS_RCU": "y",
+      "CONFIG_PERF_EVENTS": "y",
+      "CONFIG_PREEMPTION": "y",
+      "CONFIG_STACKTRACE": "y",
+      "CONFIG_STACKTRACE_SUPPORT": "y",
+      "CONFIG_TASKS_RCU": "y",
+      "CONFIG_TASKS_RCU_GENERIC": "y",
+      "CONFIG_TRACE_CLOCK": "y",
+      "CONFIG_TRACE_IRQFLAGS_SUPPORT": "y",
+      "CONFIG_TRACING_SUPPORT": "y",
+      "CONFIG_FTRACE": "n",
+      "CONFIG_KPROBES": "n",
+      "CONFIG_INTERCONNECT_QCOM_OSM_L3": "m",
+      "CONFIG_BPF_EVENTS": null,
+      "CONFIG_CONTEXT_SWITCH_TRACER": null,
+      "CONFIG_DYNAMIC_FTRACE": null,
+      "CONFIG_ENABLE_DEFAULT_TRACERS": null,
+      "CONFIG_EVENT_TRACING": null,
+      "CONFIG_FTRACE_MCOUNT_RECORD": null,
+      "CONFIG_FTRACE_SYSCALLS": null,
+      "CONFIG_FUNCTION_GRAPH_TRACER": null,
+      "CONFIG_FUNCTION_TRACER": null,
+      "CONFIG_GENERIC_TRACER": null,
+      "CONFIG_KPROBE_EVENTS": null,
+      "CONFIG_NOP_TRACER": null,
+      "CONFIG_PREEMPT_AUTO": null,
+      "CONFIG_RING_BUFFER": null,
+      "CONFIG_STACK_TRACER": null,
+      "CONFIG_TRACEPOINTS": null,
+      "CONFIG_TRACING": null,
+      "CONFIG_UPROBES": null,
+      "CONFIG_UPROBE_EVENTS": null
+    },
+    "baseline_context": {
+      "CONFIG_ARM64": "y",
+      "CONFIG_MODULES": "y",
+      "CONFIG_HAVE_FUNCTION_TRACER": "y",
+      "CONFIG_HAVE_SYSCALL_TRACEPOINTS": "y",
+      "CONFIG_ARCH_HAVE_NMI_SAFE_CMPXCHG": "y",
+      "CONFIG_HAVE_MMIOTRACE_SUPPORT": null,
+      "CONFIG_ARCH_HAVE_TRACE_MMIO_ACCESS": "y"
+    },
+    "conditional_context": [
+      "CONFIG_SYSFS",
+      "CONFIG_BLOCK",
+      "CONFIG_FORTIFY_SOURCE",
+      "CONFIG_GCOV_KERNEL",
+      "CONFIG_NET",
+      "CONFIG_INET",
+      "CONFIG_SAMPLES",
+      "CONFIG_DEBUG_KERNEL",
+      "CONFIG_WLAN_VENDOR_ATH",
+      "CONFIG_ATH_DEBUG",
+      "CONFIG_MAC80211",
+      "CONFIG_BATMAN_ADV",
+      "CONFIG_ATH5K",
+      "CONFIG_ATH6KL",
+      "CONFIG_ATH10K",
+      "CONFIG_ATH11K",
+      "CONFIG_ATH12K",
+      "CONFIG_WIL6210",
+      "CONFIG_BRCMSMAC",
+      "CONFIG_BRCMFMAC",
+      "CONFIG_RPMSG",
+      "CONFIG_STM",
+      "CONFIG_IWLWIFI",
+      "CONFIG_KUNIT",
+      "CONFIG_KASAN",
+      "CONFIG_KCSAN",
+      "CONFIG_KFENCE",
+      "CONFIG_KMSAN"
+    ],
+    "enabled": [
+      "CONFIG_FTRACE",
+      "CONFIG_ENABLE_DEFAULT_TRACERS",
+      "CONFIG_TRACING",
+      "CONFIG_RING_BUFFER",
+      "CONFIG_TRACEPOINTS",
+      "CONFIG_NOP_TRACER",
+      "CONFIG_EVENT_TRACING",
+      "CONFIG_CONTEXT_SWITCH_TRACER",
+      "CONFIG_BRANCH_PROFILE_NONE"
+    ],
+    "disabled": [
+      "CONFIG_BOOTTIME_TRACING",
+      "CONFIG_FUNCTION_TRACER",
+      "CONFIG_STACK_TRACER",
+      "CONFIG_IRQSOFF_TRACER",
+      "CONFIG_PREEMPT_TRACER",
+      "CONFIG_SCHED_TRACER",
+      "CONFIG_HWLAT_TRACER",
+      "CONFIG_OSNOISE_TRACER",
+      "CONFIG_TIMERLAT_TRACER",
+      "CONFIG_FTRACE_SYSCALLS",
+      "CONFIG_TRACER_SNAPSHOT",
+      "CONFIG_PROFILE_ANNOTATED_BRANCHES",
+      "CONFIG_UPROBE_EVENTS",
+      "CONFIG_SYNTH_EVENTS",
+      "CONFIG_USER_EVENTS",
+      "CONFIG_HIST_TRIGGERS",
+      "CONFIG_TRACE_EVENT_INJECT",
+      "CONFIG_TRACEPOINT_BENCHMARK",
+      "CONFIG_RING_BUFFER_BENCHMARK",
+      "CONFIG_TRACE_EVAL_MAP_FILE",
+      "CONFIG_RING_BUFFER_STARTUP_TEST",
+      "CONFIG_RING_BUFFER_VALIDATE_TIME_DELTAS",
+      "CONFIG_PREEMPTIRQ_DELAY_TEST",
+      "CONFIG_RV",
+      "CONFIG_TRACE_MMIO_ACCESS"
+    ],
+    "conditional_disabled": {
+      "CONFIG_BLK_DEV_IO_TRACE": "CONFIG_BLOCK=y && CONFIG_SYSFS=y",
+      "CONFIG_PROFILE_ALL_BRANCHES": "CONFIG_FORTIFY_SOURCE!=y",
+      "CONFIG_GCOV_PROFILE_FTRACE": "CONFIG_GCOV_KERNEL=y",
+      "CONFIG_DEBUG_PAGE_REF": "CONFIG_DEBUG_KERNEL=y",
+      "CONFIG_NET_DROP_MONITOR": "CONFIG_NET=y && CONFIG_INET=y",
+      "CONFIG_SAMPLE_TRACE_EVENTS": "CONFIG_SAMPLES=y",
+      "CONFIG_SAMPLE_TRACE_CUSTOM_EVENTS": "CONFIG_SAMPLES=y",
+      "CONFIG_SAMPLE_TRACE_PRINTK": "CONFIG_SAMPLES=y",
+      "CONFIG_SAMPLE_TRACE_ARRAY": "CONFIG_SAMPLES=y",
+      "CONFIG_MAC80211_MESSAGE_TRACING": "CONFIG_MAC80211=m/y",
+      "CONFIG_BATMAN_ADV_TRACING": "CONFIG_BATMAN_ADV=m/y",
+      "CONFIG_ATH_TRACEPOINTS": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH_DEBUG=y",
+      "CONFIG_ATH5K_TRACER": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH5K=m/y",
+      "CONFIG_ATH6KL_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH6KL=m/y",
+      "CONFIG_ATH10K_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH10K=m/y",
+      "CONFIG_ATH11K_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH11K=m/y",
+      "CONFIG_ATH12K_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH12K=m/y",
+      "CONFIG_WIL6210_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_WIL6210=m/y",
+      "CONFIG_BRCM_TRACING": "CONFIG_BRCMSMAC=m/y || CONFIG_BRCMFMAC=m/y",
+      "CONFIG_QCOM_PMIC_PDCHARGER_ULOG": "CONFIG_RPMSG=m/y",
+      "CONFIG_STM_SOURCE_FTRACE": "CONFIG_STM=m/y",
+      "CONFIG_IWLWIFI_DEVICE_TRACING": "CONFIG_IWLWIFI=m/y; explicit request overrides default y"
+    },
+    "dependency_sources": {
+      "kernel/trace/Kconfig": {
+        "bytes": 39362,
+        "sha256": "03a26f45a064fb441347a69c0107cd112d789aa322f088abbe4319afbbe9a24c",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/Kconfig"
+      },
+      "kernel/trace/rv/Kconfig": {
+        "bytes": 2233,
+        "sha256": "e80a8226a6c4fe2fa5e71f997a27fcf06ab8b08feaaf8d7c43fa28bec63da62e",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/rv/Kconfig"
+      },
+      "kernel/rcu/Kconfig": {
+        "bytes": 12324,
+        "sha256": "66e609bddf0aaabdf57445ffa2708c4dc794f8bece645753c3731abfa8f589d6",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/rcu/Kconfig"
+      },
+      "arch/arm64/Kconfig": {
+        "bytes": 89201,
+        "sha256": "05ad845c5d6b5de58e3e848c7d6cd891f4bf59b8f5d3658c9b4ad7a153d122b7",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/arch/arm64/Kconfig"
+      },
+      "arch/Kconfig": {
+        "bytes": 51808,
+        "sha256": "21ba7a8c14e49173ce77a77578c133d3b160cb5040470d37546abe579ec5e5d6",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/arch/Kconfig"
+      },
+      "init/Kconfig": {
+        "bytes": 67487,
+        "sha256": "d61b85d828eb2822d923f4fe7e91057cb8c91d48518d453df996258a51ff88ba",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/init/Kconfig"
+      },
+      "lib/Kconfig.debug": {
+        "bytes": 102474,
+        "sha256": "34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.debug"
+      },
+      "fs/Makefile": {
+        "bytes": 4518,
+        "sha256": "2db1160e9bf2e34f2a75d9494626ca54371a31e3b07141362d42459f036c1864",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/Makefile"
+      },
+      "kernel/trace/Makefile": {
+        "bytes": 4012,
+        "sha256": "7153d5e4c6ad5e367f6166a4cf853037c857a568792f31a90fca24526933bf35",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/Makefile"
+      },
+      "drivers/interconnect/Makefile": {
+        "bytes": 379,
+        "sha256": "05539446b59af53f1f903ec2853084943df37bb23813c917ed8b1969a58b7da2",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/Makefile"
+      },
+      "drivers/interconnect/trace.h": {
+        "bytes": 1886,
+        "sha256": "ffb6d657eed5c2c8c5653e71cbc7c3109b37dc6cd33506eee64378678564a95f",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/trace.h"
+      },
+      "scripts/kconfig/symbol.c": {
+        "bytes": 28879,
+        "sha256": "69628ef36cd38dddf6f80c9be78c2d50d09b18f2d54f975c19355b1be46fcfa0",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/symbol.c"
+      },
+      "scripts/kconfig/confdata.c": {
+        "bytes": 22316,
+        "sha256": "4f3fbcb2a4e3e21bbd9bf89dd549eb82f1fee4199366fa7e27eb66fdfa1d01f7",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/confdata.c"
+      },
+      "net/Kconfig": {
+        "bytes": 16141,
+        "sha256": "226d2d8b85ab4cde5024a1ef1d0775a65e5461d5d5d9ed34430f4087c43d55a8",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/net/Kconfig"
+      },
+      "samples/Kconfig": {
+        "bytes": 9417,
+        "sha256": "5f6e44ebd3450bc68840b71e3031bdde8d17320d82aa886033c9042809bc5e7f",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/samples/Kconfig"
+      },
+      "lib/Kconfig": {
+        "bytes": 17646,
+        "sha256": "a8b1854837f9f7ff712fd921b311735732a1e71c6bf65e56e7942b1779034556",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig"
+      },
+      "mm/Kconfig.debug": {
+        "bytes": 11520,
+        "sha256": "1ee6866a42c5de669ea42c68b760acb8a38d183d670418d595454d017db566db",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/mm/Kconfig.debug"
+      },
+      "net/mac80211/Kconfig": {
+        "bytes": 9175,
+        "sha256": "56e441c8275a26253754b64e45fd3a8b68effef3fd55311d025ce5abcf69bc23",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/net/mac80211/Kconfig"
+      },
+      "net/batman-adv/Kconfig": {
+        "bytes": 3382,
+        "sha256": "9875d0a8d2ad6d03474f9cab3b23f1c29951067d962674d6217f9d061a438fcf",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/net/batman-adv/Kconfig"
+      },
+      "drivers/net/wireless/ath/Kconfig": {
+        "bytes": 2178,
+        "sha256": "bfb817a1a7a6b9e54989361d49a29e0410ac09deac582d8e8d451a5cbf457f1f",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/Kconfig"
+      },
+      "drivers/net/wireless/ath/ath5k/Kconfig": {
+        "bytes": 1972,
+        "sha256": "5f8c9d5bc50e3e805dfb7103eadabfb5729d2fa3e94c5070f3c9aa8af02529f2",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath5k/Kconfig"
+      },
+      "drivers/net/wireless/ath/ath6kl/Kconfig": {
+        "bytes": 2082,
+        "sha256": "2e6dabaae3139eb65be0064f0f057e8944f4091e4bcffb61909b224c1b0c2205",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath6kl/Kconfig"
+      },
+      "drivers/net/wireless/ath/ath10k/Kconfig": {
+        "bytes": 2389,
+        "sha256": "46edd67255b695fda99a47dae844dd21e1547a022193a43f6725cfed24807ae1",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath10k/Kconfig"
+      },
+      "drivers/net/wireless/ath/ath11k/Kconfig": {
+        "bytes": 1472,
+        "sha256": "5b2809c1eb2d7e7ee8ea29d367d5d642bfcbfbc7f8469a2af4b8458ef357344b",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath11k/Kconfig"
+      },
+      "drivers/net/wireless/ath/ath12k/Kconfig": {
+        "bytes": 1283,
+        "sha256": "9d6733e51ce5985d00804ef0bbdd9f1220a9b859d5f4478a91190fb52cc7d73d",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath12k/Kconfig"
+      },
+      "drivers/net/wireless/ath/wil6210/Kconfig": {
+        "bytes": 1747,
+        "sha256": "64c9c5635887156577f16b172b023a8271c3ae26bcb65d619099e6fb41cbd400",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/wil6210/Kconfig"
+      },
+      "drivers/net/wireless/broadcom/brcm80211/Kconfig": {
+        "bytes": 1441,
+        "sha256": "0bf7381b92a15ff0109fe8ce2a2638d8d4e198210a5d933ec1f74ef33d667d53",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/broadcom/brcm80211/Kconfig"
+      },
+      "drivers/net/wireless/intel/iwlwifi/Kconfig": {
+        "bytes": 5542,
+        "sha256": "619d82a91fa05e4a02e843b8894edca27d253ccab275b618179f0cbdbd9154eb",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/intel/iwlwifi/Kconfig"
+      },
+      "drivers/soc/qcom/Kconfig": {
+        "bytes": 9776,
+        "sha256": "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Kconfig"
+      },
+      "drivers/hwtracing/stm/Kconfig": {
+        "bytes": 2635,
+        "sha256": "4c4a0634347fe8a1d84fcbff01ac6f3cc7be7435e72c2def012e2a36e1471e81",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/hwtracing/stm/Kconfig"
+      },
+      "lib/Kconfig.kasan": {
+        "bytes": 7686,
+        "sha256": "ffaa59a51604c51ac063d00e4861a12fd588872b3bfe367c0d155813dad1af2e",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kasan"
+      },
+      "lib/Kconfig.kcsan": {
+        "bytes": 10238,
+        "sha256": "7ce61e5ce4f44b70cf29c3d56c82466e16c1aff91fc7e37c2f4eacad7500f9ca",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kcsan"
+      },
+      "lib/Kconfig.kfence": {
+        "bytes": 3633,
+        "sha256": "5c89b7ef6f6490bcf4c6a7c004152b681896b3d927f5c40590b23dd9ad3b11e1",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kfence"
+      },
+      "lib/Kconfig.kmsan": {
+        "bytes": 2366,
+        "sha256": "20934ae7d0cb0c2c51fbc178b6f852d85d596490d3a6e990bc58f4174ad563e3",
+        "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kmsan"
+      }
+    },
+    "function_instrumentation_requested": false,
+    "guest_execution_requested": false,
+    "module_context": [
+      "CONFIG_MAC80211",
+      "CONFIG_BATMAN_ADV",
+      "CONFIG_ATH5K",
+      "CONFIG_ATH6KL",
+      "CONFIG_ATH10K",
+      "CONFIG_ATH11K",
+      "CONFIG_ATH12K",
+      "CONFIG_WIL6210",
+      "CONFIG_BRCMSMAC",
+      "CONFIG_BRCMFMAC",
+      "CONFIG_RPMSG",
+      "CONFIG_STM",
+      "CONFIG_IWLWIFI",
+      "CONFIG_KUNIT"
+    ],
+    "conditional_requests": {
+      "CONFIG_IWLWIFI_DEVICE_TRACING": {
+        "from": null,
+        "to": "n"
+      }
+    },
+    "blocked_kunit_sanitizers": [
+      "CONFIG_KASAN",
+      "CONFIG_KCSAN",
+      "CONFIG_KFENCE",
+      "CONFIG_KMSAN"
+    ],
+    "unchanged_absent": [
+      "CONFIG_KASAN_KUNIT_TEST",
+      "CONFIG_KCSAN_KUNIT_TEST",
+      "CONFIG_KFENCE_KUNIT_TEST",
+      "CONFIG_KMSAN_KUNIT_TEST"
+    ],
+    "closure_scope": "Finite directly reviewed Kconfig conditions only; all other olddefconfig deltas remain rejected before Image/modules."
   }
 }

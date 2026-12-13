@@ -5223,5 +5223,730 @@ class VenusCoreDeliveryTests(unittest.TestCase):
                 self.assertEqual((output / "public").exists(), not late_inode_change)
 
 
+class L3TraceEventsProfileTests(unittest.TestCase):
+    """Owned bytes and tool stubs exercise admission, not Kconfig or guest events."""
+
+    ENABLED = (
+        "FTRACE", "ENABLE_DEFAULT_TRACERS", "TRACING", "RING_BUFFER", "TRACEPOINTS",
+        "NOP_TRACER", "EVENT_TRACING", "CONTEXT_SWITCH_TRACER", "BRANCH_PROFILE_NONE",
+    )
+    DISABLED = (
+        "BOOTTIME_TRACING", "FUNCTION_TRACER", "STACK_TRACER", "IRQSOFF_TRACER",
+        "PREEMPT_TRACER", "SCHED_TRACER", "HWLAT_TRACER", "OSNOISE_TRACER",
+        "TIMERLAT_TRACER", "FTRACE_SYSCALLS", "TRACER_SNAPSHOT",
+        "PROFILE_ANNOTATED_BRANCHES", "UPROBE_EVENTS", "SYNTH_EVENTS", "USER_EVENTS",
+        "HIST_TRIGGERS", "TRACE_EVENT_INJECT", "TRACEPOINT_BENCHMARK",
+        "RING_BUFFER_BENCHMARK", "TRACE_EVAL_MAP_FILE", "RING_BUFFER_STARTUP_TEST",
+        "RING_BUFFER_VALIDATE_TIME_DELTAS", "PREEMPTIRQ_DELAY_TEST", "RV", "TRACE_MMIO_ACCESS",
+    )
+    EXTRA_PATHS = {
+        "videobuf2-common.ko": "kernel/drivers/media/common/videobuf2/videobuf2-common.ko",
+        "videobuf2-v4l2.ko": "kernel/drivers/media/common/videobuf2/videobuf2-v4l2.ko",
+        "v4l2-mem2mem.ko": "kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko",
+    }
+
+    def setUp(self):
+        self.msm = MsmModuleProfileTests()
+        self.msm.setUp()
+        self.fixtures = self.msm.fixtures
+        self.venus = VenusCoreDeliveryTests()
+        self.venus.setUp()
+        self.recipe = bundle.l3_diagnostic_recipe(bundle.load_recipe(), memory_snapshot=True)
+
+    def configs(self, recipe=None, context=None):
+        # The AFTER fixture is authored independently of trace_events_expectations.
+        # No Kconfig execution or fixed production baseline read occurs here.
+        selected = copy.deepcopy(self.recipe if recipe is None else recipe)
+        before = bundle.parse_config(self.msm.configs()[0])
+        profile = selected["l3_icc_trace_events_profile"]
+        for name, value in {**profile["baseline_configuration"],
+                            **profile["baseline_context"]}.items():
+            if value is None:
+                before.pop(name, None)
+            else:
+                before[name] = value
+        before.update({"CONFIG_SYSFS": "y", "CONFIG_BLOCK": "y",
+                       "CONFIG_FORTIFY_SOURCE": "y", "CONFIG_GCOV_KERNEL": "n",
+                       "CONFIG_NET": "y", "CONFIG_INET": "y", "CONFIG_DEBUG_KERNEL": "y",
+                       "CONFIG_SAMPLES": "n", "CONFIG_VIDEO_QCOM_VENUS": "m", **bundle.L3_MEMORY_CONFIG})
+        for name, value in (context or {}).items():
+            if value is None:
+                before.pop(name, None)
+            else:
+                before[name] = value
+        baseline = self.fixtures.qce_canonical_config(before)
+        selected["baseline"]["ikconfig"] = {"bytes": len(baseline), "sha256": bundle.digest(baseline)}
+        old_request = bundle.venus_core_recipe(selected)
+        old_validation = bundle.qce_hash_validation_recipe(old_request, baseline)
+        after = dict(before)
+        for name, change in old_validation["config"]["required_changes"].items():
+            if change["to"] is None:
+                after.pop(name, None)
+            else:
+                after[name] = change["to"]
+        off_configured = self.fixtures.qce_canonical_config(after)
+        after.update({"CONFIG_" + name: "y" for name in self.ENABLED})
+        after.update({"CONFIG_" + name: "n" for name in self.DISABLED})
+        conditional = {
+            "CONFIG_BLK_DEV_IO_TRACE": before.get("CONFIG_BLOCK") == before.get("CONFIG_SYSFS") == "y",
+            "CONFIG_PROFILE_ALL_BRANCHES": before.get("CONFIG_FORTIFY_SOURCE") != "y",
+            "CONFIG_GCOV_PROFILE_FTRACE": before.get("CONFIG_GCOV_KERNEL") == "y",
+            "CONFIG_DEBUG_PAGE_REF": before.get("CONFIG_DEBUG_KERNEL") == "y",
+            "CONFIG_NET_DROP_MONITOR": before.get("CONFIG_NET") == before.get("CONFIG_INET") == "y",
+            "CONFIG_ATH_TRACEPOINTS": before.get("CONFIG_WLAN_VENDOR_ATH") == before.get("CONFIG_ATH_DEBUG") == "y",
+            "CONFIG_BRCM_TRACING": any(before.get(name) in ("m", "y") for name in
+                                       ("CONFIG_BRCMSMAC", "CONFIG_BRCMFMAC")),
+        }
+        for suffix in ("EVENTS", "CUSTOM_EVENTS", "PRINTK", "ARRAY"):
+            conditional["CONFIG_SAMPLE_TRACE_" + suffix] = before.get("CONFIG_SAMPLES") == "y"
+        for target, dependency in (
+            ("MAC80211_MESSAGE_TRACING", "MAC80211"), ("BATMAN_ADV_TRACING", "BATMAN_ADV"),
+            ("QCOM_PMIC_PDCHARGER_ULOG", "RPMSG"), ("STM_SOURCE_FTRACE", "STM"),
+            ("IWLWIFI_DEVICE_TRACING", "IWLWIFI"),
+        ):
+            conditional["CONFIG_" + target] = before.get("CONFIG_" + dependency) in ("m", "y")
+        for target, dependency in (
+            ("ATH5K_TRACER", "ATH5K"), ("ATH6KL_TRACING", "ATH6KL"), ("ATH10K_TRACING", "ATH10K"),
+            ("ATH11K_TRACING", "ATH11K"), ("ATH12K_TRACING", "ATH12K"), ("WIL6210_TRACING", "WIL6210"),
+        ):
+            conditional["CONFIG_" + target] = (before.get("CONFIG_WLAN_VENDOR_ATH") == "y" and
+                                                before.get("CONFIG_" + dependency) in ("m", "y"))
+        for name, visible in conditional.items():
+            if visible:
+                after[name] = "n"
+            else:
+                after.pop(name, None)
+        return selected, baseline, self.fixtures.qce_canonical_config(after), off_configured
+
+    def selected_configs(self, recipe=None, context=None):
+        recipe, baseline, configured, off_configured = self.configs(recipe, context)
+        recipe = bundle.trace_events_recipe(recipe)
+        requested_recipe = bundle.trace_events_configuration_recipe(bundle.venus_core_recipe(recipe), baseline)
+        validation = bundle.trace_events_validation_recipe(
+            bundle.qce_hash_validation_recipe(requested_recipe, baseline), baseline)
+        requested = bundle.requested_config(baseline, requested_recipe)
+        return recipe, baseline, requested, configured, requested_recipe, validation, off_configured
+
+    @staticmethod
+    def owned_dependencies(source, recipe):
+        # Only the expected source identities and their policy hash are replaced
+        # for owned files. The production reads, hash checks and retention execute.
+        profile = recipe["l3_icc_trace_events_profile"]
+        for name in profile["dependency_sources"]:
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if not path.exists():
+                path.write_bytes(("AUTHORED_TRACE_DEPENDENCY_" + name + "\n").encode())
+            data = path.read_bytes()
+            profile["dependency_sources"][name] = {
+                "bytes": len(data), "sha256": bundle.digest(data),
+                "url": "owned-fixture-not-upstream-qualification"}
+        return bundle.digest(bundle.json_bytes(profile))
+
+    def test_default_off_recipe_projection_requests_and_preflight_keep_old_reads(self):
+        recipe = bundle.load_recipe()
+        old = copy.deepcopy(recipe)
+        del old["l3_icc_trace_events_profile"]
+        raw = (json.dumps(old, indent=2) + "\n").encode()
+        self.assertEqual((len(raw), bundle.digest(raw)),
+                         (40118, "cd14865984358a0bd70034af02407713cf8d20ddc61244bc2457914b3865e499"))
+        baseline, _, _, _ = self.fixtures.qce_hash_config_fixture()
+        original = bundle.requested_config(baseline, bundle.qce_hash_recipe(old))
+        dormant = copy.deepcopy(recipe)
+        dormant["l3_icc_trace_events_profile"] = {"deliberately": "unread while off"}
+        with patch.object(bundle, "trace_events_profile", side_effect=AssertionError("new policy read")), \
+             patch.object(bundle, "trace_events_sources", side_effect=AssertionError("new source read")):
+            self.assertIs(bundle.trace_events_selected(dormant), False)
+            self.assertEqual(bundle.requested_config(baseline, bundle.qce_hash_recipe(dormant)), original)
+            with tempfile.TemporaryDirectory() as directory:
+                path, producer, expected = self.fixtures.preflight(Path(directory))
+                actual, _ = bundle.qualified_preflight(path, producer)
+                self.assertEqual(actual, expected)
+        self.assertEqual(len(recipe["operations"]), 43)
+        self.assertEqual(bundle.l3_diagnostic_recipe(recipe, memory_snapshot=True)["operations"],
+                         bundle.l3_diagnostic_recipe(old, memory_snapshot=True)["operations"])
+
+    def test_selector_cli_matches_both_phases_and_rejects_other_profiles_before_io(self):
+        for bad in (bundle.load_recipe(), bundle.l3_diagnostic_recipe(bundle.load_recipe())):
+            with self.assertRaises(bundle.ContractError):
+                bundle.trace_events_recipe(bad)
+        selected = bundle.trace_events_recipe(self.recipe)
+        self.assertEqual(selected["operations"], self.recipe["operations"])
+        with self.assertRaises(bundle.ContractError):
+            bundle.trace_events_recipe(selected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            inputs = {name: root / name for name in ("kernel", "toolchain", "binutils", "preflight")}
+            for path in inputs.values():
+                path.write_bytes(b"OWNED_CLI_INPUT\n")
+            for mode in ("source-check", "build"):
+                args = [mode, "--kernel-archive", str(inputs["kernel"]), "--output", str(root / "out")]
+                if mode == "build":
+                    args += ["--toolchain-archive", str(inputs["toolchain"]),
+                             "--binutils-archive", str(inputs["binutils"]),
+                             "--source-check-receipt", str(inputs["preflight"]), "--venus-core-modules"]
+                name = "source_check" if mode == "source-check" else "build"
+                with patch.object(bundle, name) as called:
+                    self.assertEqual(bundle.main(args + ["--l3-icc-memory-snapshot",
+                                                         "--l3-icc-trace-events"]), 0)
+                    chosen = called.call_args.args[0]
+                    self.assertIs(bundle.trace_events_selected(chosen), True)
+                    self.assertEqual(chosen["operations"], self.recipe["operations"])
+                    if mode == "build":
+                        self.assertEqual(called.call_args.kwargs, {"module_profile": bundle.VENUS_MODULE_PROFILE})
+                invalid = [args + ["--l3-icc-trace-events"]]
+                if mode == "build":
+                    invalid.append(args[:-1] + ["--qce-hash-bwmon-msm-modules",
+                                               "--l3-icc-memory-snapshot", "--l3-icc-trace-events"])
+                for argv in invalid:
+                    with self.subTest(mode=mode, argv=argv), patch.object(bundle, name) as called:
+                        with self.assertRaises(bundle.ContractError):
+                            bundle.main(argv)
+                        called.assert_not_called()
+        for module_profile in (None, bundle.MSM_MODULE_PROFILE):
+            with patch.object(bundle, "source_identity", side_effect=AssertionError("source read")):
+                with self.assertRaisesRegex(bundle.ContractError, "requires --venus-core"):
+                    bundle.build(selected, None, None, None, None, None, 2, module_profile=module_profile)
+
+    def test_absent_requests_are_two_exact_complete_lines_and_never_disabled_aliases(self):
+        recipe, baseline, requested, _, request, _, _ = self.selected_configs()
+        self.assertEqual(requested.count(b"CONFIG_ENABLE_DEFAULT_TRACERS=y\n"), 1)
+        self.assertEqual(requested.count(b"# CONFIG_UPROBE_EVENTS is not set\n"), 1)
+        self.assertTrue(requested.endswith(b"CONFIG_ENABLE_DEFAULT_TRACERS=y\n# CONFIG_UPROBE_EVENTS is not set\n"))
+        self.assertEqual(bundle.config_delta(baseline, requested), request["config"]["required_changes"])
+        mutations = [
+            baseline + b"# CONFIG_ENABLE_DEFAULT_TRACERS is not set\n",
+            baseline + b"CONFIG_UPROBE_EVENTS=n\n",
+            baseline + b"CONFIG_UPROBE_EVENTS=y\n",
+            baseline + b"# CONFIG_UPROBE_EVENTS is not set\nCONFIG_UPROBE_EVENTS=n\n",
+            baseline.replace(b"# CONFIG_FTRACE is not set\n", b"CONFIG_FTRACE=n\n"),
+            baseline[:-1], baseline + b"# non-ASCII \xff\n",
+        ]
+        for data in mutations:
+            with self.subTest(tail=data[-80:]), self.assertRaises((bundle.ContractError, UnicodeDecodeError)):
+                bundle.requested_config(data, request)
+        changed = copy.deepcopy(request)
+        changed["config"]["required_changes"]["CONFIG_NOT_A_TRACE_REQUEST"] = {"from": None, "to": "y"}
+        with self.assertRaises(bundle.ContractError):
+            bundle.requested_config(baseline, changed)
+        tampered = copy.deepcopy(recipe)
+        tampered["l3_icc_trace_events_profile"]["requested_changes"]["CONFIG_UPROBE_EVENTS"]["to"] = "y"
+        with self.assertRaisesRegex(bundle.ContractError, "fixed profile identity"):
+            bundle.trace_events_selected(tampered)
+
+    def test_exact_closure_rejects_extra_probes_instrumentation_missing_and_old_gate_drift(self):
+        recipe, baseline, _, configured, _, validation, _ = self.selected_configs()
+        before, expected, trace_delta = bundle.trace_events_expectations(baseline, recipe)
+        self.assertEqual(set(recipe["l3_icc_trace_events_profile"]["enabled"]),
+                         {"CONFIG_" + name for name in self.ENABLED})
+        self.assertEqual(set(recipe["l3_icc_trace_events_profile"]["disabled"]),
+                         {"CONFIG_" + name for name in self.DISABLED})
+        self.assertEqual(bundle.qualify_config(baseline, configured, validation),
+                         validation["config"]["required_changes"])
+        self.assertEqual(trace_delta["CONFIG_FTRACE"], {"from": "n", "to": "y"})
+        self.assertEqual(expected["CONFIG_UPROBE_EVENTS"], "n")
+        self.assertIsNone(expected["CONFIG_KPROBE_EVENTS"])
+        self.assertIsNone(expected["CONFIG_BPF_EVENTS"])
+        original = bundle.parse_config(configured)
+        for name, value in (
+            ("CONFIG_UNDECLARED_TRACE_SIDE_EFFECT", "y"), ("CONFIG_FTRACE", "n"),
+            ("CONFIG_TRACING", None), ("CONFIG_FUNCTION_TRACER", "y"),
+            ("CONFIG_DYNAMIC_FTRACE", "y"), ("CONFIG_KPROBES", "y"),
+            ("CONFIG_KPROBE_EVENTS", "y"), ("CONFIG_UPROBE_EVENTS", "y"),
+            ("CONFIG_BPF_EVENTS", "y"), ("CONFIG_UPROBES", "y"),
+            ("CONFIG_INTERCONNECT_QCOM_OSM_L3", "m"), ("CONFIG_MODULE_SIG_FORCE", "n"),
+            ("CONFIG_VIDEO_QCOM_VENUS", "y"),
+        ):
+            bad = dict(original)
+            if value is None:
+                bad.pop(name)
+            else:
+                bad[name] = value
+            with self.subTest(name=name), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(baseline, self.fixtures.qce_canonical_config(bad), validation)
+        for name in ("CONFIG_FTRACE", "CONFIG_KPROBES"):
+            bad = dict(before)
+            bad.pop(name)
+            changed = copy.deepcopy(recipe)
+            data = self.fixtures.qce_canonical_config(bad)
+            changed["baseline"]["ikconfig"] = {"bytes": len(data), "sha256": bundle.digest(data)}
+            with self.subTest(absent=name), self.assertRaisesRegex(bundle.ContractError, "baseline value/absence"):
+                bundle.trace_events_expectations(data, changed)
+
+    def test_conditional_visibility_uses_before_and_keeps_absence_distinct(self):
+        cases = [
+            {},
+            {"CONFIG_BLOCK": "n", "CONFIG_FORTIFY_SOURCE": "n", "CONFIG_GCOV_KERNEL": "y"},
+            {"CONFIG_SYSFS": None, "CONFIG_FORTIFY_SOURCE": None, "CONFIG_GCOV_KERNEL": None},
+            {"CONFIG_BLOCK": None, "CONFIG_SYSFS": "n", "CONFIG_FORTIFY_SOURCE": "y"},
+        ]
+        for context in cases:
+            with self.subTest(context=context):
+                recipe, baseline, _, configured, _, validation, _ = self.selected_configs(context=context)
+                actual = bundle.parse_config(configured)
+                _, expected, delta = bundle.trace_events_expectations(baseline, recipe)
+                self.assertEqual(bundle.qualify_config(baseline, configured, validation),
+                                 validation["config"]["required_changes"])
+                for name in ("CONFIG_BLK_DEV_IO_TRACE", "CONFIG_PROFILE_ALL_BRANCHES", "CONFIG_GCOV_PROFILE_FTRACE"):
+                    self.assertEqual(actual.get(name), expected[name])
+                    self.assertEqual(name in actual, expected[name] is not None)
+                    self.assertEqual(name in delta, expected[name] is not None)
+        recipe, baseline, _, _ = self.configs(context={"CONFIG_GCOV_KERNEL": "m"})
+        recipe = bundle.trace_events_recipe(recipe)
+        with self.assertRaisesRegex(bundle.ContractError, "finite baseline context"):
+            bundle.trace_events_expectations(baseline, recipe)
+
+    def test_precompile_preview_is_bounded_and_does_not_learn_unknown_after_keys(self):
+        context = {name: "m" for name in self.recipe["l3_icc_trace_events_profile"]["module_context"]}
+        context.update({"CONFIG_WLAN_VENDOR_ATH": "y", "CONFIG_ATH_DEBUG": "y",
+                        "CONFIG_SAMPLES": "y", "CONFIG_GCOV_KERNEL": "y", "CONFIG_FORTIFY_SOURCE": "n"})
+        _, baseline, _, configured, _, validation, _ = self.selected_configs(context=context)
+        original = copy.deepcopy(validation)
+        changed = bundle.parse_config(configured)
+        for index in range(100):
+            changed["CONFIG_UNDECLARED_%03d" % index] = '"' + "X" * 1000 + '"'
+        data = self.fixtures.qce_canonical_config(changed)
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            result = bundle.trace_events_delta_preview(baseline, data, validation)
+        self.assertEqual(result["unexpected_count"], 100)
+        self.assertEqual(len(result["unexpected"]), 8)
+        self.assertIs(result["unexpected_truncated"], True)
+        self.assertLessEqual(len(bundle.json_bytes(result)), 16 * 1024)
+        self.assertLess(len(stream.getvalue().encode()), 16 * 1024)
+        self.assertEqual(validation, original)
+        with self.assertRaisesRegex(bundle.ContractError, "unexpected olddefconfig"):
+            bundle.qualify_config(baseline, data, validation)
+
+    def test_receipts_read_actual_owned_sources_and_preserve_false_runtime_scope(self):
+        recipe, baseline, requested, configured, request, validation, _ = self.selected_configs()
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            policy = self.owned_dependencies(source, recipe)
+            request["l3_icc_trace_events_profile"] = recipe["l3_icc_trace_events_profile"]
+            with patch.object(bundle, "L3_TRACE_EVENTS_PROFILE_SHA256", policy):
+                self.assertEqual(bundle.qualify_config(baseline, configured, validation),
+                                 validation["config"]["required_changes"])
+                before = bundle.trace_events_source_inputs(baseline, source, recipe)
+                result = bundle.trace_events_build_inputs(baseline, requested, configured, source, request)
+                self.assertNotEqual(before["schema"], result["schema"])
+                self.assertEqual(result["baseline_config"], recipe["baseline"]["ikconfig"])
+                self.assertEqual(result["effective_config"], {"bytes": len(configured), "sha256": bundle.digest(configured)})
+                self.assertEqual(result["requested_config"], {"bytes": len(requested), "sha256": bundle.digest(requested)})
+                self.assertEqual((result["base_source_operations"], result["total_source_operations"]), (43, 44))
+                self.assertEqual(len(result["dependency_sources"]), 34)
+                for name in ("function_instrumentation_requested", "tracefs_registration_verified",
+                             "interconnect_events_available_verified", "physical_or_guest_qualification"):
+                    self.assertIs(result[name], False)
+                self.assertLessEqual(len(bundle.json_bytes({bundle.L3_TRACE_EVENTS_FIELD: result})), 128 * 1024)
+                leaf = source / "kernel/trace/Kconfig"
+                original = leaf.read_bytes()
+                leaf.write_bytes(original + b"late actual source change\n")
+                with self.assertRaisesRegex(bundle.ContractError, "dependency .*identity mismatch"):
+                    bundle.trace_events_build_inputs(baseline, requested, configured, source, request)
+                leaf.write_bytes(original)
+                target = source / "owned-replacement"
+                target.write_bytes(original)
+                leaf.unlink()
+                leaf.symlink_to(target)
+                with self.assertRaises(OSError):
+                    bundle.trace_events_source_inputs(baseline, source, recipe)
+        with self.assertRaisesRegex(bundle.ContractError, "receipt exceeds 128"):
+            bundle.trace_events_bounded({"large": "x" * (128 * 1024)})
+        bad = self.selected_configs()[0]
+        bad["baseline"]["ikconfig"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(bundle.ContractError, "baseline IKCONFIG"):
+            bundle.trace_events_expectations(baseline, bad)
+
+    def test_before_module_context_preserves_m_and_requests_iwlwifi_disable_only_when_visible(self):
+        profile = self.recipe["l3_icc_trace_events_profile"]
+        for mode in (None, "n", "m", "y"):
+            context = {name: mode for name in profile["module_context"]}
+            context.update({"CONFIG_WLAN_VENDOR_ATH": "y", "CONFIG_ATH_DEBUG": "y",
+                            "CONFIG_SAMPLES": "y"})
+            with self.subTest(mode=mode):
+                recipe, baseline, requested, configured, request, validation, _ = self.selected_configs(context=context)
+                before, expected, delta = bundle.trace_events_expectations(baseline, recipe)
+                self.assertEqual(before.get("CONFIG_RPMSG"), mode)
+                self.assertEqual(expected["CONFIG_RPMSG"], mode)
+                self.assertEqual(expected["CONFIG_QCOM_PMIC_PDCHARGER_ULOG"],
+                                 "n" if mode in ("m", "y") else None)
+                self.assertEqual(expected["CONFIG_IWLWIFI_DEVICE_TRACING"],
+                                 "n" if mode in ("m", "y") else None)
+                self.assertEqual("CONFIG_IWLWIFI_DEVICE_TRACING" in request["config"]["required_changes"],
+                                 mode in ("m", "y"))
+                self.assertEqual(bundle.parse_config(requested).get("CONFIG_IWLWIFI_DEVICE_TRACING"),
+                                 "n" if mode in ("m", "y") else None)
+                self.assertEqual(bundle.qualify_config(baseline, configured, validation),
+                                 validation["config"]["required_changes"])
+                self.assertNotIn("CONFIG_RPMSG", delta)
+                for name in ("CONFIG_SAMPLE_TRACE_EVENTS", "CONFIG_SAMPLE_TRACE_CUSTOM_EVENTS",
+                             "CONFIG_SAMPLE_TRACE_PRINTK", "CONFIG_SAMPLE_TRACE_ARRAY"):
+                    self.assertEqual(expected[name], "n")
+
+    def test_active_kunit_sanitizer_combinations_are_rejected_before_new_instrumentation(self):
+        for sanitizer in ("CONFIG_KASAN", "CONFIG_KCSAN", "CONFIG_KFENCE", "CONFIG_KMSAN"):
+            for unit in ("m", "y"):
+                context = {sanitizer: "y", "CONFIG_KUNIT": unit}
+                with self.subTest(sanitizer=sanitizer, unit=unit):
+                    recipe, baseline, _, _ = self.configs(context=context)
+                    # The off request generator is unchanged; it does not impose
+                    # the new opt-in combination gate or rewrite ALL_TESTS.
+                    self.assertNotIn(b"CONFIG_ENABLE_DEFAULT_TRACERS",
+                                     bundle.requested_config(baseline, bundle.venus_core_recipe(recipe)))
+                    selected = bundle.trace_events_recipe(recipe)
+                    with self.assertRaisesRegex(bundle.ContractError, "active KUnit/sanitizer combination"):
+                        bundle.trace_events_expectations(baseline, selected)
+        recipe, baseline, _, _, _, _, _ = self.selected_configs(
+            context={"CONFIG_KUNIT": "m", "CONFIG_KASAN": "n"})
+        _, expected, _ = bundle.trace_events_expectations(baseline, recipe)
+        for name in recipe["l3_icc_trace_events_profile"]["unchanged_absent"]:
+            self.assertIsNone(expected[name])
+
+    def test_source_preflight_binds_same_selection_actual_files_and_unmodified_receipt(self):
+        recipe, baseline, _, _, _, _, _ = self.selected_configs()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path, producer, record = self.fixtures.preflight(root)
+            source = path.parent / "linux-6.12.114"
+            memory_sources = L3MemorySnapshotTests.source_inputs(source)
+            policy = self.owned_dependencies(source, recipe)
+            target_path = source / "drivers/interconnect/core.c"
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_bytes(b"AUTHORED_MEMORY_CORE_NOT_KERNEL_QUALIFICATION\n")
+            after = bundle.identity(target_path)
+            operation = copy.deepcopy(bundle.L3_MEMORY_OPERATION)
+            operation["target_identity"]["after"] = {key: after[key] for key in ("bytes", "sha256")}
+            recipe["operations"][-1] = copy.deepcopy(operation)
+            target = operation["target_identity"]
+            baseline_path = path.parent / "baseline.config"
+            baseline_path.write_bytes(baseline)
+            record.update({
+                "diagnostic_profile": bundle.L3_MEMORY_PROFILE,
+                "trace_events_profile": bundle.L3_TRACE_EVENTS_PROFILE,
+                "baseline_config": bundle.identity(baseline_path),
+                "operations": [{"sequence": number, "completed": True} for number in range(1, 44)] + [{
+                    "sequence": 44, "op": "patch", "input": copy.deepcopy(operation["input"]),
+                    "raw_sha256": operation["input"]["sha256"],
+                    "effective_sha256": operation["input"]["sha256"], "completed": True,
+                    "target_identity": {"contract": copy.deepcopy(target),
+                                        "before": {**target["before"], "mode": after["mode"]}, "after": after},
+                    "header_map": {}, "exclude": [],
+                }],
+            })
+            record["target_inventory"] = bundle.inventory(source)
+            record["target_inventory_sha256"] = bundle.digest(bundle.json_bytes(record["target_inventory"]))
+            with patch.object(bundle, "L3_MEMORY_SOURCES", memory_sources), \
+                 patch.object(bundle, "L3_MEMORY_OPERATION", operation), \
+                 patch.object(bundle, "L3_TRACE_EVENTS_PROFILE_SHA256", policy):
+                record["l3_memory_snapshot"] = bundle.l3_memory_snapshot_inputs(baseline, source, phase="baseline")
+                record[bundle.L3_TRACE_EVENTS_FIELD] = bundle.trace_events_source_inputs(baseline, source, recipe)
+                bundle.write_json(path, record)
+                read = lambda: bundle.qualified_preflight(
+                    path, producer, l3_memory_snapshot=True, trace_events=recipe)
+                self.assertEqual(read()[0], record)
+                for field, value in (
+                    ("required_module_count", 33), ("tracefs_registration_verified", True),
+                    ("physical_or_guest_qualification", 0), ("base_source_operations", 42),
+                ):
+                    bad = copy.deepcopy(record)
+                    bad[bundle.L3_TRACE_EVENTS_FIELD][field] = value
+                    bundle.write_json(path, bad)
+                    with self.subTest(field=field), self.assertRaisesRegex(bundle.ContractError, "input facts differ"):
+                        read()
+                for key in ("trace_events_profile", bundle.L3_TRACE_EVENTS_FIELD):
+                    bad = copy.deepcopy(record)
+                    del bad[key]
+                    bundle.write_json(path, bad)
+                    with self.subTest(missing=key), self.assertRaises(bundle.ContractError):
+                        read()
+                bundle.write_json(path, record)
+                with patch.object(bundle, "trace_events_sources", side_effect=AssertionError("unselected source read")):
+                    with self.assertRaisesRegex(bundle.ContractError, "cannot enter an unselected"):
+                        bundle.qualified_preflight(path, producer, l3_memory_snapshot=True)
+                for leaf in (baseline_path, source / "kernel/trace/Kconfig"):
+                    raw = leaf.read_bytes()
+                    leaf.write_bytes(raw + b"late retained input change\n")
+                    with self.subTest(late=str(leaf)), self.assertRaises(bundle.ContractError):
+                        read()
+                    leaf.write_bytes(raw)
+                self.assertEqual(read()[0], record)
+
+    def installed_seed(self, directory, count=32):
+        seed = self.venus.fixture(directory)
+        helper = seed["paths"].pop("venus-buffer-helper.ko")
+        (seed["module_root"] / helper).unlink()
+        del seed["depends"]["venus-buffer-helper.ko"]
+        for name, relative in self.EXTRA_PATHS.items():
+            path = seed["module_root"] / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(MsmInstalledDiagnosticTests.signed_fixture(name))
+            path.chmod(0o644)
+            seed["paths"][name] = relative
+        seed["depends"].update({
+            "venus-core.ko": ["mdt_loader", "videobuf2_v4l2", "v4l2_mem2mem"],
+            "videobuf2-v4l2.ko": ["videobuf2_common"],
+            "v4l2-mem2mem.ko": ["videobuf2_common"],
+            "videobuf2-common.ko": [],
+        })
+        if count == 31:
+            relative = seed["paths"].pop("videobuf2-v4l2.ko")
+            (seed["module_root"] / relative).unlink()
+            del seed["depends"]["videobuf2-v4l2.ko"]
+            seed["depends"]["venus-core.ko"].remove("videobuf2_v4l2")
+        elif count == 33:
+            relative = "kernel/drivers/media/platform/qcom/venus/venus-extra.ko"
+            path = seed["module_root"] / relative
+            path.write_bytes(MsmInstalledDiagnosticTests.signed_fixture(path.name))
+            path.chmod(0o644)
+            seed["paths"][path.name] = relative
+            seed["depends"][path.name] = []
+            seed["depends"]["venus-core.ko"].append("venus_extra")
+        self.venus.write_dep(seed)
+        return seed
+
+    def build_fixture(self, root, case="valid"):
+        from contextlib import ExitStack
+        import shutil
+        trace_selected = not case.startswith("off-")
+        count = 31 if case.endswith("-31") else 33 if case.endswith("-33") else 32
+        seed = self.installed_seed(root / "owned-installed", count=count)
+        source = root / "owned-source"
+        source.mkdir()
+        recipe = self.fixtures.config_source_fixture(source)
+        recipe = bundle.l3_diagnostic_recipe(recipe, memory_snapshot=True)
+        venus_sources, memory_sources = {}, {}
+        for group, destination in (
+            (recipe["qce_hash_profile"]["dependency_sources"], None),
+            (recipe["bwmon_profile"]["dependency_sources"], None),
+            (bundle.VENUS_SOURCES, venus_sources), (bundle.L3_MEMORY_SOURCES, memory_sources),
+        ):
+            for name in group:
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(("AUTHORED_BUILD_DEPENDENCY_" + name + "\n").encode())
+                data = path.read_bytes()
+                ident = {"bytes": len(data), "sha256": bundle.digest(data)}
+                if destination is None:
+                    group[name] = ident
+                else:
+                    destination[name] = ident
+        (source / "scripts").mkdir(exist_ok=True)
+        (source / "scripts/tools-support-relr.sh").write_bytes(b"AUTHORED_NOT_EXECUTED\n")
+        recipe, baseline, configured, off_configured = self.configs(
+            recipe, {"CONFIG_IWLWIFI": "m"} if case == "iwlwifi-enabled" else None)
+        policy = self.owned_dependencies(source, recipe)
+        if not trace_selected:
+            configured = off_configured
+        if case == "unknown-delta":
+            configured += b"CONFIG_UNDECLARED_TRACE_SIDE_EFFECT=y\n"
+        archive, preflight = root / "kernel.tar.xz", root / "preflight.json"
+        archive.write_bytes(b"AUTHORED_ARCHIVE_NOT_EXTRACTED")
+        preflight.write_bytes(b"AUTHORED_PREFLIGHT_NOT_SOURCE_QUALIFICATION")
+        producer = {"tracked_status": "", "commit": "a" * 40, "tree": "b" * 40}
+        prior = {"target_inventory_sha256": bundle.digest(bundle.json_bytes({})),
+                 "target_inventory": {}, "operations": recipe["operations"]}
+        output, release = root / "build", recipe["config"]["new_release"]
+        certificate = b"AUTHORED_NEW_CERTIFICATE_" + b"C" * 300
+        header = bytearray(64)
+        header[56:60] = b"ARMd"
+        image = bytes(header) + certificate + b"IKCFG_ST" + gzip.compress(configured, mtime=0) + b"IKCFG_ED"
+        builtin = "".join(name + "\n" for name in (
+            "drivers/interconnect/qcom/icc-osm-l3.ko", "drivers/phy/qualcomm/phy-qcom-qmp-ufs.ko",
+            *recipe["qce_hash_profile"]["builtin_objects"])).encode()
+        tools = copy.deepcopy(seed["tools"])
+        tools["tools"]["host_gcc"] = {"path": "AUTHORED_HOST_CC"}
+        tools["tools"]["host_depmod"] = {"path": "AUTHORED_DEPMOD"}
+        binutils = {"cc_argv": ["AUTHORED_CC"],
+                    "selected_tools": {name: {"path": "AUTHORED_" + name} for name in ("ld", "nm", "objcopy")}}
+        events, stream = [], io.StringIO()
+
+        def prepared(*args):
+            (output / "prepared").mkdir()
+            baseline_path = output / "prepared/baseline.config"
+            baseline_path.write_bytes(baseline)
+            bundle.write_json(output / "prepared/full-source-inventory.json", bundle.inventory(source))
+            record = {"target_inventory": {}, "operations": recipe["operations"],
+                      "baseline_config": bundle.identity(baseline_path), "archive": bundle.identity(archive)}
+            if trace_selected:
+                record[bundle.L3_TRACE_EVENTS_FIELD] = bundle.trace_events_source_inputs(baseline, source, recipe)
+            return source, record
+
+        def command(commands, argv, **kwargs):
+            args = [str(value) for value in argv]
+            commands.records.append({"argv": args, "exit_code": 0, "authored_tool_boundary": True})
+            if args[-1] == "olddefconfig":
+                events.append("olddefconfig")
+                (output / "out/.config").write_bytes(configured)
+                return b""
+            if args[-1].endswith("scripts/tools-support-relr.sh"):
+                return b""
+            if args[-1] == "kernelrelease":
+                return (release + "\n").encode()
+            if args[-2:] == ["Image", "modules"]:
+                events.append("compile")
+                for relative, data in {
+                    "arch/arm64/boot/Image": image, "modules.builtin": builtin,
+                    "certs/signing_key.x509": certificate, "certs/x509_certificate_list": b"",
+                    "certs/signing_key.pem": b"OWNED_PRIVATE_KEY_CLEANUP",
+                    "Module.symvers": b"owned symbols\n", "modules.order": b"owned order\n",
+                }.items():
+                    path = output / "out" / relative
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+                return b""
+            if "modules_install" in args:
+                events.append("install")
+                shutil.copytree(seed["module_root"], output / "installed/lib/modules" / release)
+                return b""
+            if args[:2] == ["openssl", "x509"]:
+                if "-out" in args:
+                    Path(args[args.index("-out") + 1]).write_bytes(b"OWNED_PUBLIC_PEM\n")
+                    return b""
+                return b"Public Key Algorithm: rsaEncryption\n"
+            return seed["commands"].run(argv)
+
+        original_discovery, original_seal = bundle.discover_venus_core, bundle.venus_sealed_names
+        def discovery(*args, **kwargs):
+            self.assertIn("install", events)
+            events.append("discover")
+            result = original_discovery(*args, **kwargs)
+            self.assertEqual(result[0]["resolved_module_count"], count)
+            return result
+
+        def tool_retention(*args):
+            events.append("old-tool-retention")
+            if case == "late-source":
+                path = source / "kernel/trace/Kconfig"
+                path.write_bytes(path.read_bytes() + b"late dependency mutation\n")
+
+        def seal(*args):
+            names = original_seal(*args)
+            if "after-old-config-check" not in events:
+                events.append("after-old-config-check")
+                if case == "late-config":
+                    path = output / "out/.config"
+                    path.write_bytes(path.read_bytes() + b"# late effective config mutation\n")
+                elif case == "late-requested":
+                    path = output / "diagnostics/trace-events-requested.config"
+                    path.write_bytes(path.read_bytes() + b"# late request mutation\n")
+                elif case == "late-receipt":
+                    args[1][bundle.L3_TRACE_EVENTS_FIELD]["configuration_closure_verified"] = False
+            return names
+
+        failure = None
+        # Only source assembly, tool execution and toolchain admission are stubs.
+        # Whole config/delta admission, actual owned dependency reads, Image/config
+        # equality, installed discovery/signature predicates, sealing and retention
+        # are production functions. This is not a kernel build or crypto proof.
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(bundle, "L3_TRACE_EVENTS_PROFILE_SHA256", policy))
+            stack.enter_context(patch.object(bundle, "VENUS_SOURCES", venus_sources))
+            stack.enter_context(patch.object(bundle, "L3_MEMORY_SOURCES", memory_sources))
+            if trace_selected:
+                recipe = bundle.trace_events_recipe(recipe)
+                prior[bundle.L3_TRACE_EVENTS_FIELD] = bundle.trace_events_source_inputs(baseline, source, recipe)
+            else:
+                stack.enter_context(patch.object(bundle, "trace_events_sources",
+                                                 side_effect=AssertionError("off trace source read")))
+            for name, value in (
+                ("source_identity", producer), ("qualified_preflight", (prior, bundle.identity(preflight))),
+                ("toolchain", ("AUTHORED-", tools)), ("build_binutils", ([], binutils)),
+                ("qualify_selected_tool_config", {"authored_toolchain_boundary": True}),
+            ):
+                stack.enter_context(patch.object(bundle, name, return_value=value))
+            stack.enter_context(patch.object(bundle, "prepare", side_effect=prepared))
+            stack.enter_context(patch.object(bundle, "input_bytes", return_value=seed["history"]))
+            stack.enter_context(patch.object(bundle.Commands, "run", new=command))
+            stack.enter_context(patch.object(bundle, "msm_command", side_effect=seed["bounded"]))
+            stack.enter_context(patch.object(bundle, "discover_venus_core", side_effect=discovery))
+            stack.enter_context(patch.object(bundle, "verify_toolchain_retained", side_effect=tool_retention))
+            stack.enter_context(patch.object(bundle, "venus_sealed_names", side_effect=seal))
+            stack.enter_context(redirect_stdout(stream))
+            try:
+                bundle.build(recipe, archive, root / "tools", root / "binutils", preflight,
+                             output, 2, module_profile=bundle.VENUS_MODULE_PROFILE)
+            except bundle.ContractError as exc:
+                failure = str(exc)
+        record = json.loads((output / "diagnostics/build-receipt.json").read_bytes())
+        self.assertIs(record["qualified_bundle"], failure is None)
+        self.assertIs(record["private_key_removed"], True)
+        self.assertFalse((output / "out/certs/signing_key.pem").exists())
+        self.assertEqual((output / "public").exists(), failure is None)
+        return record, events, stream.getvalue(), failure, recipe, output
+
+    def test_actual_build_control_flow_checks_full_delta_before_image_and_seals_retained_n32(self):
+        for case in ("valid", "iwlwifi-enabled", "unknown-delta"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                record, events, stdout, failure, recipe, output = self.build_fixture(Path(directory), case)
+                self.assertIn("ICC_TRACE_EVENTS_CONFIG_DELTA_V1 ", stdout)
+                if case == "unknown-delta":
+                    self.assertIn("unexpected olddefconfig changes", failure)
+                    self.assertEqual(events, ["olddefconfig"])
+                    self.assertNotIn(bundle.L3_TRACE_EVENTS_FIELD, record)
+                    self.assertIn("CONFIG_UNDECLARED_TRACE_SIDE_EFFECT", stdout)
+                else:
+                    self.assertIsNone(failure)
+                    self.assertEqual(events[:4], ["olddefconfig", "compile", "install", "discover"])
+                    self.assertEqual(len(record["modules"]), 32)
+                    self.assertEqual(len(record["public_files"]), 38)
+                    self.assertEqual(len(bundle.inventory(output / "public")), 39)
+                    self.assertEqual((output / "public/bundle.json").read_bytes(),
+                                     (output / "diagnostics/build-receipt.json").read_bytes())
+                    inputs = record[bundle.L3_TRACE_EVENTS_FIELD]
+                    self.assertEqual("CONFIG_IWLWIFI_DEVICE_TRACING" in inputs["requested_changes"],
+                                     case == "iwlwifi-enabled")
+                    self.assertIs(inputs["configuration_closure_verified"], True)
+                    self.assertIs(inputs["tracefs_registration_verified"], False)
+                    self.assertIs(inputs["physical_or_guest_qualification"], False)
+                    self.assertEqual(inputs["effective_config"], {
+                        key: record["public_files"]["config"][key] for key in ("bytes", "sha256")})
+
+    def test_after_old_final_gates_actual_dependency_config_request_and_receipt_drift_block_public(self):
+        for case, message in (
+            ("late-source", "trace-events dependency"),
+            ("late-config", "retained effective/baseline/requested config changed"),
+            ("late-requested", "retained effective/baseline/requested config changed"),
+            ("late-receipt", "final source/config input facts changed"),
+        ):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                record, events, _, failure, _, _ = self.build_fixture(Path(directory), case)
+                self.assertIn("old-tool-retention", events)
+                self.assertIn("after-old-config-check", events)
+                self.assertIn(message, failure)
+                self.assertIs(record["qualified_bundle"], False)
+                self.assertIn(bundle.L3_TRACE_EVENTS_FIELD, record)
+
+    def test_real_installed_graph_n31_n33_are_rejected_only_for_selected_trace_cohort(self):
+        for case in ("on-31", "on-33", "off-31"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                record, events, stdout, failure, _, _ = self.build_fixture(Path(directory), case)
+                self.assertEqual(events[:4], ["olddefconfig", "compile", "install", "discover"])
+                if case.startswith("on-"):
+                    self.assertIn("actual unchanged N32", failure)
+                    self.assertIs(record["qualified_bundle"], False)
+                else:
+                    self.assertIsNone(failure)
+                    self.assertEqual(len(record["modules"]), 31)
+                    self.assertNotIn(bundle.L3_TRACE_EVENTS_FIELD, record)
+                    self.assertNotIn("trace_events_profile", record)
+                    self.assertNotIn("ICC_TRACE_EVENTS_CONFIG_DELTA_V1", stdout)
+
+    def test_workflow_uses_one_fixed_normal_push_selector_for_source_and_build(self):
+        path = bundle.REPO / ".github/workflows/icc-kernel-bundle.yml"
+        text = path.read_text()
+        branch = "codex/l3-icc-trace-events-producer-20261213-847964cc"
+        self.assertIn("branches: [main, '" + branch + "']", text)
+        self.assertIn("if: github.event_name != 'pull_request' || github.head_ref != '" + branch + "'", text)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/" + branch + "'", text)
+        self.assertEqual(text.count('case "$ICC_TRACE_EVENTS" in'), 2)
+        self.assertEqual(text.count('true) trace_options+=(--l3-icc-trace-events) ;;'), 2)
+        self.assertEqual(text.count('--l3-icc-memory-snapshot "${trace_options[@]}"'), 2)
+        self.assertIn("timeout-minutes: 240", text)
+        self.assertIn('test_icc_kernel_bundle.py', text)
+        self.assertIn('python3 -B -O scripts/research/build/test_icc_kernel_bundle.py', text)
+        self.assertIn("if: success() && steps.bundle.outcome == 'success'", text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
