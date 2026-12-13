@@ -29,9 +29,9 @@ MAX_TREE_BYTES = 4 * consumer.CPUFREQ_BUNDLE_MAX_BYTES
 ARTIFACT_NAMES = ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
 FIXED_SOURCES = {
     "mm8013_ktz_consumer.py": {
-        "bytes": 587204, "sha256": "69d6d8e417e6b4167d5af03cb50b7752fbfff05454603b17b33a52f5d68aabc2"},
+        "bytes": 608960, "sha256": "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"},
     "native_venus_firmware_inputs.py": {
-        "bytes": 19334, "sha256": "6dc1a571f3b6173cf8da13b9c39c8b3a4468746b4d0b9690034ca9048d536453"},
+        "bytes": 19334, "sha256": "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34"},
 }
 FALSE_SCOPE = (
     "old_run_accepts_extended_archive", "guest_started", "native_runtime_wired",
@@ -173,7 +173,7 @@ def _json(raw):
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError("non-finite bridge JSON")))
 
 
-def _baseline(directory, manifest_sha, qfprom):
+def _baseline(directory, manifest_sha, qfprom, *, l3_icc_trace_window=False):
     """Reuse the full N cohort, four headers, C, kernel, skeleton and DT gates."""
     captured = _tree(directory)
     raw_record, _ = _read(directory / "build.json", 1024 * 1024, "bridge baseline record")
@@ -191,7 +191,7 @@ def _baseline(directory, manifest_sha, qfprom):
         directory, record, manifest_sha, usb_reference=True, native_qce_bwmon=True,
         native_mdss=True, l3_icc_memory_snapshot_inputs=True,
         l3_icc_memory_snapshot_extract=True, native_qfprom_word_reference=qfprom,
-        native_videocc=True, native_venus=True)
+        native_videocc=True, native_venus=True, l3_icc_trace_window=l3_icc_trace_window)
     manifest = _json(payload["bundle.json"])
     plan = consumer.native_venus_root_plan(manifest, manifest_sha)
     consumer.require(type(plan.get("selected_module_count")) is int and
@@ -378,7 +378,8 @@ def build_native_venus_firmware(args, *, firmware_directory=None):
         selected.output = root / "baseline"
         consumer.build(selected)
         baseline = _baseline(selected.output, args.icc_bundle_sha256,
-                             getattr(args, "native_qfprom_word_reference", None))
+                             getattr(args, "native_qfprom_word_reference", None),
+                             l3_icc_trace_window=getattr(args, "l3_icc_trace_window", False))
         _root_layout(root, {"baseline"})
         with _retained_baseline(baseline, args.icc_kernel_bundle):
             # N32, full-DT and complete baseline reconstruction precede this read.
@@ -390,12 +391,14 @@ def build_native_venus_firmware(args, *, firmware_directory=None):
 
 
 def check_native_venus_firmware_launch_inputs(output, expected_receipt, manifest_sha, *,
-                                              firmware_directory, native_qfprom_word_reference=None):
+                                              firmware_directory, native_qfprom_word_reference=None,
+                                              l3_icc_trace_window=False):
     """Re-admit selected inputs and all build outputs, without launching a guest."""
     root, directory = _isolation(output, firmware_directory)
     with _retained_sources() as (firmware, sources):
         _root_layout(root, {"baseline", ARCHIVE, RECEIPT})
-        baseline = _baseline(root / "baseline", manifest_sha, native_qfprom_word_reference)
+        baseline = _baseline(root / "baseline", manifest_sha, native_qfprom_word_reference,
+                             l3_icc_trace_window=l3_icc_trace_window)
         with _retained_baseline(baseline):
             initial = _tree(root)
             primary = None

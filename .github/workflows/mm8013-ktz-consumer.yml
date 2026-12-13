@@ -19,6 +19,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*transport*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*provider*census*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*trace*window*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -43,6 +44,7 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*transport*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*provider*census*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*trace*window*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -109,6 +111,98 @@ jobs:
             linux-6.12.114/include/dt-bindings \
             linux-6.12.114/include/uapi/linux \
             linux-6.12.114/scripts/dtc
+      - name: Check bounded ICC trace windows with actual C and owned runtime fixtures
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import subprocess
+          import sys
+
+          root = Path("scripts/research/system-kernel/research7-rpmh-clock")
+          fixed = {
+              "mm8013_ktz_consumer_init.c": (190788, "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"),
+              "mm8013_ktz_consumer.py": (608960, "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"),
+              "l3_icc_trace_window.py": (30624, "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc"),
+              "test_l3_icc_trace_window.py": (86891, "52f771b0bc9bc3f8e7b375b5d9bddf2163c80d49ef7e3cd131819a77145f8a01"),
+              "README-l3-icc-trace-window.md": (17937, "42a241d2ed25ee99fe67bedb8922b5a5f1cee45d1568bd4accdf3d46719a834b"),
+              "native_venus_firmware_inputs.py": (19334, "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34"),
+              "native_venus_firmware_build.py": (21895, "9b9de14a967588fa863d85abf7f1f30261570b51feb3ac00c7296022164f89f9"),
+              "test_l3_icc_memory_snapshot_extract.py": (36914, "37c2927c91bb7002e796a317594c40fe58e8411329ea45d93c025fdae680cee9"),
+              "test_native_venus_consumer.py": (60413, "b502b672bf1dcf493e0c0bcbf8e21ce14ab52dda754d266eed96fb36305caa88"),
+              "test_native_venus_firmware_build.py": (21218, "ef32ccdc013fbc9e949efa5fe9ff4f10fa8a57dc65df17790f05d8957364dda9"),
+          }
+          fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+          def capture(path):
+              before = path.stat(follow_symlinks=False)
+              if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or not 0 < before.st_size <= 1024 * 1024:
+                  raise ValueError("trace fixture source must be a bounded single-link regular file")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+              with os.fdopen(fd, "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  raw = stream.read(1024 * 1024 + 1)
+                  after = os.fstat(stream.fileno())
+              named = path.stat(follow_symlinks=False)
+              stamp = lambda value: {field: getattr(value, field) for field in fields}
+              if not (stamp(before) == stamp(opened) == stamp(after) == stamp(named) and
+                      len(raw) == after.st_size and len(raw) <= 1024 * 1024):
+                  raise ValueError("trace fixture source identity changed during capture")
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "stat": stamp(opened)}
+          initial = {}
+          for name, expected in fixed.items():
+              value = capture(root / name)
+              if (value["bytes"], value["sha256"]) != expected:
+                  raise ValueError("trace-window fixed source differs: " + name)
+              initial[name] = value
+          workflow_path = Path(".github/workflows/mm8013-ktz-consumer.yml")
+          workflow = capture(workflow_path)
+          modes, primary, failures = [], None, []
+          try:
+              for flags in ([], ["-O"]):
+                  # Each test prints only bounded compiler stderr on failure.
+                  # Inherited stdout/stderr keep the one normal job log diagnostic.
+                  subprocess.run([sys.executable, "-B", *flags, str(root / "test_l3_icc_trace_window.py"), "-v"],
+                                 check=True)
+                  modes.append("optimized" if flags else "normal")
+          except BaseException as exc:
+              primary = exc
+              raise
+          finally:
+              for name, before in initial.items():
+                  try:
+                      if capture(root / name) != before:
+                          raise ValueError("source changed")
+                  except (OSError, ValueError) as exc:
+                      failures.append(name + ": " + str(exc)[:240])
+              try:
+                  if capture(workflow_path) != workflow:
+                      raise ValueError("workflow changed")
+              except (OSError, ValueError) as exc:
+                  failures.append("workflow: " + str(exc)[:240])
+              report = {
+                  "schema": "tb371fc-l3-icc-trace-window-host-fixtures-v1",
+                  "checkout_commit": os.environ["GITHUB_SHA"],
+                  "completed_python_modes": modes, "normal_and_optimized_passed": modes == ["normal", "optimized"],
+                  "changed_source_leaves_except_workflow": initial, "workflow": workflow,
+                  "workflow_identity_scope": "retention; external checkout commit binds the workflow",
+                  "sources_retained": not failures, "retention_failures": failures,
+                  "guest_started": False, "tracefs_accessed": False, "firmware_acquired": False,
+                  "icc_causality_proven": False, "strict_l3_qualified": False,
+                  "physical_or_guest_qualification": False}
+              encoded = (json.dumps(report, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode("ascii")
+              if len(encoded) > 128 * 1024:
+                  raise ValueError("trace-window host fixture report exceeds 128 KiB")
+              (Path(os.environ["RUNNER_TEMP"]) / "l3-icc-trace-window-fixtures.json").write_bytes(encoded)
+              print("TB371FC_L3_ICC_TRACE_WINDOW_HOST_FIXTURES_V1 " + json.dumps(report, sort_keys=True))
+              if failures:
+                  if primary is None:
+                      raise ValueError("trace-window host fixture final source retention failed")
+                  primary.add_note("trace-window host fixture final source retention failed")
+          PY
       - name: Check explicit native Venus build and runtime control flow with authored fixtures
         run: |
           set -euo pipefail
@@ -687,7 +781,7 @@ jobs:
           sources = {name: capture(source_root / name) for name in source_names}
           source = source_root / "mm8013_ktz_consumer_init.c"
           require(identity(sources[source.name][0]) == {
-              "bytes": 170003, "sha256": "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3"},
+              "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
               "Venus full PID1 source differs from the reviewed C")
           sys.path.insert(0, str(source_root))
           import mm8013_ktz_consumer as consumer
@@ -860,8 +954,8 @@ jobs:
           import hashlib
           from pathlib import Path
           expected = {
-              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21587, "1bb503c4e278dafd9c2741922fc180bf182fb3e16db131d01633b0de39006b42"),
-              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "48238b7b33839a4246a619a801acaaffde6790cc5319000e68649dd94f29b69b"),
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21895, "9b9de14a967588fa863d85abf7f1f30261570b51feb3ac00c7296022164f89f9"),
+              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "ef32ccdc013fbc9e949efa5fe9ff4f10fa8a57dc65df17790f05d8957364dda9"),
           }
           for name, wanted in expected.items():
               raw = Path(name).read_bytes()
@@ -880,8 +974,8 @@ jobs:
           import subprocess
           import sys
           expected = {
-              "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": (587204, "69d6d8e417e6b4167d5af03cb50b7752fbfff05454603b17b33a52f5d68aabc2"),
-              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": (19334, "6dc1a571f3b6173cf8da13b9c39c8b3a4468746b4d0b9690034ca9048d536453"),
+              "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": (608960, "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"),
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": (19334, "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34"),
               "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": (29988, "0a4f97a7c68bcafe8f0c4f03b4fac1671b052d40d9ef555f9e8b77768cf8401f"),
           }
           fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")

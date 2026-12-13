@@ -62,6 +62,17 @@ typedef unsigned long usize;
 #ifndef CONSUMER_NATIVE_VENUS
 #define CONSUMER_NATIVE_VENUS 0
 #endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_MACRO_BEGIN */
+#ifndef CONSUMER_L3_ICC_TRACE_WINDOW
+#define CONSUMER_L3_ICC_TRACE_WINDOW 0
+#endif
+#if CONSUMER_L3_ICC_TRACE_WINDOW != 0 && CONSUMER_L3_ICC_TRACE_WINDOW != 1
+#error "L3 ICC trace window selection must be zero or one"
+#endif
+#if CONSUMER_L3_ICC_TRACE_WINDOW && (!CONSUMER_CPUFREQ_REFERENCE || !CONSUMER_NATIVE_VENUS)
+#error "L3 ICC trace windows require the complete native Venus CPUFreq input"
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_MACRO_END */
 #if CONSUMER_NATIVE_VENUS != 0 && CONSUMER_NATIVE_VENUS != 1
 #error "Native Venus observation selection must be zero or one"
 #endif
@@ -2184,6 +2195,480 @@ static struct cpufreq_sample cpufreq_clamp(unsigned domain, unsigned index, unsi
 	return cpufreq_wait(domain, index, started);
 }
 
+/* TB371FC_L3_ICC_TRACE_WINDOW_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+/*
+ * Only this explicitly selected PID1 owns this instance. The sysfs QoS writes
+ * can schedule workers; a frequency getter is not an ICC completion barrier.
+ * Fixed Linux 85d82e0d: trace.c, trace_output.c, trace_events.c and ring_buffer.c.
+ * The regular trace file is read twice after stop; no pipe/snapshot is used.
+ * Every new failure remains observational and does not abort the old consumer.
+ */
+#define L3W_ROOT "/tb371fc-l3-icc-trace"
+#define L3W_INSTANCE L3W_ROOT "/instances/tb371fc-l3-icc-v1"
+#define L3W_TRACE_BYTES (16U * 1024U)
+#define L3W_FORMAT_BYTES 2048U
+#define L3W_CONTROL_BYTES 4096U
+#define L3W_STATS_BYTES 512U
+#define L3W_BLOBS 31U
+#define L3W_CHUNK_BYTES 384U
+#define L3W_WIRE_BYTES (128U * 1024U)
+#define L3W_WIRE_RECORDS 224U
+#define L3W_CLOEXEC 0x80000
+#define L3W_NOFOLLOW 0x20000
+#define L3W_TRUNC 0x200
+#define L3W_REMOVEDIR 0x200
+_Static_assert(2U * L3W_CHUNK_BYTES + 180U <= 960U, "bounded trace hex record");
+_Static_assert(L3W_TRACE_BYTES + 4U * L3W_FORMAT_BYTES +
+               2U * L3W_CONTROL_BYTES + 24U * L3W_STATS_BYTES == 44U * 1024U,
+               "fixed trace capture payload bound");
+
+struct l3w_blob {
+    const char *name;
+    char *data;
+    usize capacity;
+    long rc;
+};
+static char l3w_formats[4][L3W_FORMAT_BYTES + 1U];
+static char l3w_controls_data[2][L3W_CONTROL_BYTES + 1U];
+static char l3w_stats[3][8][L3W_STATS_BYTES + 1U];
+static char l3w_trace[L3W_TRACE_BYTES + 1U], l3w_trace_again[L3W_TRACE_BYTES + 1U];
+static struct l3w_blob l3w_blobs[L3W_BLOBS];
+static const char *const l3w_names[L3W_BLOBS] = {
+    "format_bw_before", "format_end_before", "control_before",
+    "stats_initial_cpu0", "stats_initial_cpu1", "stats_initial_cpu2", "stats_initial_cpu3",
+    "stats_initial_cpu4", "stats_initial_cpu5", "stats_initial_cpu6", "stats_initial_cpu7",
+    "stats_stop_cpu0", "stats_stop_cpu1", "stats_stop_cpu2", "stats_stop_cpu3",
+    "stats_stop_cpu4", "stats_stop_cpu5", "stats_stop_cpu6", "stats_stop_cpu7",
+    "trace", "format_bw_after", "format_end_after", "control_after",
+    "stats_final_cpu0", "stats_final_cpu1", "stats_final_cpu2", "stats_final_cpu3",
+    "stats_final_cpu4", "stats_final_cpu5", "stats_final_cpu6", "stats_final_cpu7"
+};
+static const char *const l3w_control_paths[] = {
+    "current_tracer", "trace_clock", "buffer_size_kb", "tracing_cpumask", "tracing_on",
+    "options/context-info", "options/raw", "options/hex", "options/bin", "options/verbose",
+    "options/latency-format", "options/irq-info", "options/annotate", "options/userstacktrace",
+    "options/stacktrace", "options/overwrite", "options/markers", "options/record-tgid",
+    "trace_options", "set_event_pid", "set_event_notrace_pid", "set_event",
+    "events/interconnect/icc_set_bw/filter", "events/interconnect/icc_set_bw_end/filter",
+    "events/interconnect/icc_set_bw/enable", "events/interconnect/icc_set_bw_end/enable",
+    "options/pause-on-trace"
+};
+static const struct { const char *path, *value; } l3w_setup_writes[] = {
+    {"tracing_on", "0\n"}, {"trace_clock", "global\n"},
+    {"buffer_size_kb", "16\n"}, {"tracing_cpumask", "ff\n"},
+    {"options/context-info", "1\n"}, {"options/raw", "0\n"}, {"options/hex", "0\n"},
+    {"options/bin", "0\n"}, {"options/verbose", "0\n"}, {"options/latency-format", "0\n"},
+    {"options/irq-info", "0\n"}, {"options/annotate", "0\n"},
+    {"options/userstacktrace", "0\n"}, {"options/stacktrace", "0\n"},
+    {"options/overwrite", "0\n"}, {"options/markers", "1\n"},
+    {"options/pause-on-trace", "0\n"},
+    {"events/interconnect/icc_set_bw/enable", "1\n"},
+    {"events/interconnect/icc_set_bw_end/enable", "1\n"}
+};
+static const char *l3w_error_stage = "none";
+static long l3w_error_rc, l3w_error_control = -1;
+static long l3w_marker_fd = -1, l3w_tid, l3w_second_read_rc = -125;
+static unsigned l3w_owned_dir, l3w_mounted, l3w_owned_instance;
+static unsigned l3w_setup_done, l3w_markers, l3w_trace_same, l3w_stop_done, l3w_cleanup_done;
+static unsigned l3w_wire_records, l3w_wire_bytes;
+static char l3w_line[960];
+static char *l3w_target;
+static usize l3w_used, l3w_capacity;
+static int l3w_builder_ok;
+
+static void l3w_failure(const char *stage, long rc)
+{
+    if (equal(l3w_error_stage, "none")) {
+        l3w_error_stage = stage;
+        l3w_error_rc = rc;
+    }
+}
+
+static void l3w_builder(char *buffer, usize capacity)
+{
+    l3w_target = buffer; l3w_capacity = capacity; l3w_used = 0; l3w_builder_ok = 1;
+}
+
+static void l3w_text(const char *text)
+{
+    while (*text) {
+        if (l3w_used >= l3w_capacity) { l3w_builder_ok = 0; return; }
+        l3w_target[l3w_used++] = *text++;
+    }
+}
+
+static void l3w_unsigned(unsigned long value)
+{
+    char text[24];
+    usize at = sizeof(text) - 1U;
+    text[at] = 0;
+    do { text[--at] = '0' + value % 10UL; value /= 10UL; } while (value);
+    l3w_text(text + at);
+}
+
+static void l3w_signed(long value)
+{
+    if (value < 0) l3w_text("-");
+    l3w_unsigned(value < 0 ? 0UL - (unsigned long)value : (unsigned long)value);
+}
+
+static void l3w_integer(const char *name, unsigned long value)
+{
+    l3w_text(" "); l3w_text(name); l3w_text("="); l3w_unsigned(value);
+}
+
+static void l3w_hex(const char *data, usize size)
+{
+    static const char digits[] = "0123456789abcdef";
+    for (usize i = 0; i < size; i++) {
+        u8 value = (u8)data[i];
+        char pair[3] = {digits[value >> 4], digits[value & 15U], 0};
+        l3w_text(pair);
+    }
+}
+
+static int l3w_path(char path[256], const char *leaf)
+{
+    usize used = 0;
+    const char *parts[] = {L3W_INSTANCE, "/", leaf};
+    for (unsigned part = 0; part < 3U; part++)
+        for (const char *p = parts[part]; *p; p++) {
+            if (used >= 255U) { l3w_failure("path", -7); return 0; }
+            path[used++] = *p;
+        }
+    path[used] = 0;
+    return 1;
+}
+
+static long l3w_read(const char *leaf, char *data, usize capacity)
+{
+    char path[256];
+    if (!l3w_path(path, leaf)) return -7;
+    /* Existing bounded EOF/overflow/EINTR/close primitive, without its callers. */
+    return adc5_read_all(path, data, capacity);
+}
+
+static int l3w_write_fd(long fd, const char *data, usize size, const char *stage)
+{
+    long rc = -4;
+    for (unsigned calls = 0; calls < 64U; calls++) {
+        rc = S3(64, fd, data, size);
+        if (rc != -4) break;
+    }
+    if (rc != (long)size) { l3w_failure(stage, rc); return 0; }
+    return 1;
+}
+
+static int l3w_write(const char *leaf, const char *value)
+{
+    char path[256];
+    if (!l3w_path(path, leaf)) return 0;
+    long fd = open_path(path, O_WRONLY | L3W_CLOEXEC | L3W_NOFOLLOW);
+    if (fd < 0) { l3w_failure("control-open", fd); return 0; }
+    int good = l3w_write_fd(fd, value, length(value), "control-write");
+    long closed = S1(57, fd);
+    if (closed != 0) { l3w_failure("control-close", closed); good = 0; }
+    return good;
+}
+
+static int l3w_token(const char *raw, const char *wanted)
+{
+    usize size = length(wanted);
+    while (*raw) {
+        while (*raw == ' ' || *raw == '\n' || *raw == '\t') raw++;
+        const char *first = raw;
+        while (*raw && *raw != ' ' && *raw != '\n' && *raw != '\t') raw++;
+        if ((usize)(raw - first) == size) {
+            usize i = 0;
+            while (i < size && first[i] == wanted[i]) i++;
+            if (i == size) return 1;
+        }
+    }
+    return 0;
+}
+
+static int l3w_clock(const char *raw)
+{
+    unsigned left = 0, right = 0;
+    for (const char *p = raw; *p; p++) { left += *p == '['; right += *p == ']'; }
+    return left == 1U && right == 1U && l3w_token(raw, "[global]");
+}
+
+static int l3w_mask(const char *raw)
+{
+    unsigned long value = 0;
+    unsigned digits = 0;
+    for (const char *p = raw; *p; p++) {
+        unsigned digit;
+        if (*p == ',' || *p == '\n') continue;
+        if (*p >= '0' && *p <= '9') digit = *p - '0';
+        else if (*p >= 'a' && *p <= 'f') digit = *p - 'a' + 10;
+        else if (*p >= 'A' && *p <= 'F') digit = *p - 'A' + 10;
+        else return 0;
+        if (value > 15UL) return 0;
+        value = value * 16UL + digit;
+        digits++;
+    }
+    return digits && value == 255UL;
+}
+
+static int l3w_control_value(unsigned id, unsigned after, const char *raw)
+{
+    if (id == 0U) return equal(raw, "nop\n");
+    if (id == 1U) return l3w_clock(raw);
+    if (id == 2U) return equal(raw, "16\n");
+    if (id == 3U) return l3w_mask(raw);
+    if (id == 17U) return equal(raw, "0\n") || equal(raw, "1\n");
+    if (id == 18U) return l3w_token(raw, "noprintk-msg-only");
+    if (id == 19U || id == 20U) return !*raw;
+    if (id == 21U) {
+        if (after) return !*raw;
+        return equal(raw, "interconnect:icc_set_bw\ninterconnect:icc_set_bw_end\n") ||
+               equal(raw, "interconnect:icc_set_bw_end\ninterconnect:icc_set_bw\n");
+    }
+    if (id == 22U || id == 23U) return equal(raw, "none\n");
+    if (id == 24U || id == 25U) return equal(raw, after ? "0\n" : "1\n");
+    return equal(raw, id == 5U || id == 16U ? "1\n" : "0\n");
+}
+
+static int l3w_capture_controls(unsigned after)
+{
+    struct l3w_blob *blob = &l3w_blobs[after ? 22U : 2U];
+    char raw[2049];
+    int good = 1;
+    l3w_builder(blob->data, blob->capacity - 1U);
+    for (unsigned id = 0; id < sizeof(l3w_control_paths) / sizeof(l3w_control_paths[0]); id++) {
+        long rc = l3w_read(l3w_control_paths[id], raw, sizeof(raw));
+        l3w_text("id="); l3w_unsigned(id); l3w_text(" rc="); l3w_signed(rc);
+        l3w_text(" data=");
+        if (rc > 0) l3w_hex(raw, (usize)rc); else l3w_text("-");
+        l3w_text("\n");
+        if (rc < 0 || !l3w_control_value(id, after, raw)) {
+            if (equal(l3w_error_stage, "none")) l3w_error_control = (long)id;
+            l3w_failure(rc < 0 ? "control-read" : "control-value", rc);
+            good = 0;
+        }
+    }
+    if (!l3w_builder_ok) {
+        blob->rc = -7; l3w_failure("control-packet-budget", -7); return 0;
+    }
+    blob->data[l3w_used] = 0; blob->rc = (long)l3w_used;
+    return good;
+}
+
+static int l3w_capture_blob(unsigned id, const char *path)
+{
+    struct l3w_blob *blob = &l3w_blobs[id];
+    blob->rc = l3w_read(path, blob->data, blob->capacity);
+    if (blob->rc <= 0) { l3w_failure(blob->name, blob->rc); return 0; }
+    return 1;
+}
+
+static int l3w_capture_stats(unsigned phase)
+{
+    unsigned start = phase == 0U ? 3U : phase == 1U ? 11U : 23U;
+    int good = 1;
+    for (unsigned cpu = 0; cpu < 8U; cpu++) {
+        char leaf[] = "per_cpu/cpu0/stats";
+        leaf[11] = '0' + cpu;
+        if (!l3w_capture_blob(start + cpu, leaf)) good = 0;
+    }
+    return good;
+}
+
+static int l3w_same(const char *a, long a_size, const char *b, long b_size)
+{
+    if (a_size < 0 || a_size != b_size) return 0;
+    for (long i = 0; i < a_size; i++) if (a[i] != b[i]) return 0;
+    return 1;
+}
+
+static void l3w_initialize(void)
+{
+    for (unsigned i = 0; i < L3W_BLOBS; i++) {
+        l3w_blobs[i].name = l3w_names[i]; l3w_blobs[i].rc = -125;
+    }
+    for (unsigned i = 0; i < 4U; i++) {
+        unsigned id = i < 2U ? i : i + 18U;
+        l3w_blobs[id].data = l3w_formats[i];
+        l3w_blobs[id].capacity = sizeof(l3w_formats[i]);
+    }
+    for (unsigned i = 0; i < 2U; i++) {
+        unsigned id = i ? 22U : 2U;
+        l3w_blobs[id].data = l3w_controls_data[i];
+        l3w_blobs[id].capacity = sizeof(l3w_controls_data[i]);
+    }
+    for (unsigned phase = 0; phase < 3U; phase++)
+        for (unsigned cpu = 0; cpu < 8U; cpu++) {
+            unsigned id = (phase == 0U ? 3U : phase == 1U ? 11U : 23U) + cpu;
+            l3w_blobs[id].data = l3w_stats[phase][cpu];
+            l3w_blobs[id].capacity = sizeof(l3w_stats[phase][cpu]);
+        }
+    l3w_blobs[19].data = l3w_trace;
+    l3w_blobs[19].capacity = sizeof(l3w_trace);
+}
+
+static void l3w_prepare(void)
+{
+    char path[256];
+    l3w_initialize();
+    long rc = S3(34, AT_FDCWD, L3W_ROOT, 0700);
+    if (rc != 0) { l3w_failure("mount-directory", rc); return; }
+    l3w_owned_dir = 1;
+    rc = S5(40, "tracefs", L3W_ROOT, "tracefs", 14, 0);
+    if (rc != 0) { l3w_failure("mount-tracefs", rc); return; }
+    l3w_mounted = 1;
+    rc = S3(34, AT_FDCWD, L3W_INSTANCE, 0700);
+    if (rc != 0) { l3w_failure("instance-directory", rc); return; }
+    l3w_owned_instance = 1;
+    for (unsigned i = 0; i < sizeof(l3w_setup_writes) / sizeof(l3w_setup_writes[0]); i++)
+        if (!l3w_write(l3w_setup_writes[i].path, l3w_setup_writes[i].value)) return;
+    if (!l3w_capture_blob(0U, "events/interconnect/icc_set_bw/format") ||
+        !l3w_capture_blob(1U, "events/interconnect/icc_set_bw_end/format") ||
+        !l3w_capture_controls(0U)) return;
+    if (!l3w_path(path, "trace")) return;
+    long cleared = open_path(path, O_WRONLY | L3W_TRUNC | L3W_CLOEXEC | L3W_NOFOLLOW);
+    if (cleared < 0) { l3w_failure("clear-open", cleared); return; }
+    rc = S1(57, cleared);
+    if (rc != 0) { l3w_failure("clear-close", rc); return; }
+    if (!l3w_capture_stats(0U)) return;
+    if (!l3w_path(path, "trace_marker")) return;
+    l3w_marker_fd = open_path(path, O_WRONLY | L3W_CLOEXEC | L3W_NOFOLLOW);
+    if (l3w_marker_fd < 0) { l3w_failure("marker-open", l3w_marker_fd); return; }
+    l3w_tid = S1(178, 0);
+    if (l3w_tid != 1) { l3w_failure("marker-tid", l3w_tid); return; }
+    if (!l3w_write("tracing_on", "1\n")) return;
+    char enabled[8];
+    rc = l3w_read("tracing_on", enabled, sizeof(enabled));
+    if (rc != 2 || !equal(enabled, "1\n")) { l3w_failure("tracing-on-readback", rc); return; }
+    l3w_setup_done = 1;
+}
+
+static void l3w_mark(unsigned kind, unsigned edge, unsigned seq,
+                     unsigned domain, unsigned index, unsigned long khz)
+{
+    if (!l3w_setup_done || !equal(l3w_error_stage, "none")) return;
+    if (kind > 1U || edge > 1U || domain >= 3U || index >= 4U ||
+        seq >= (kind ? 6U : 3U) || l3w_markers >= 18U) {
+        l3w_failure("marker-arguments", -22); return;
+    }
+    l3w_builder(l3w_line, sizeof(l3w_line));
+    l3w_text("TB371FC_L3_ICC_WINDOW_V1 kind=");
+    l3w_text(kind ? "transition" : "prepare");
+    l3w_text(" edge="); l3w_text(edge ? "end" : "begin");
+    l3w_integer("seq", seq); l3w_integer("domain", domain);
+    l3w_integer("index", index); l3w_integer("khz", khz);
+    l3w_integer("tid", (unsigned long)l3w_tid); l3w_text("\n");
+    if (!l3w_builder_ok) { l3w_failure("marker-budget", -7); return; }
+    if (l3w_write_fd(l3w_marker_fd, l3w_line, l3w_used, "marker-write")) l3w_markers++;
+}
+
+static void l3w_wire_begin(const char *kind)
+{
+    l3w_builder(l3w_line, sizeof(l3w_line));
+    l3w_text("TB371FC_L3_ICC_TRACE_WINDOW_V1 record="); l3w_text(kind);
+}
+
+static int l3w_wire_emit(void)
+{
+    l3w_text("\n");
+    if (!l3w_builder_ok || l3w_wire_records >= L3W_WIRE_RECORDS ||
+        l3w_used > L3W_WIRE_BYTES - l3w_wire_bytes) return 0;
+    if (!protocol_record_write(l3w_line, l3w_used)) return 0;
+    l3w_wire_records++; l3w_wire_bytes += (unsigned)l3w_used;
+    return 1;
+}
+
+static void l3w_emit_capture(void)
+{
+    usize payload = 0;
+    l3w_wire_begin("begin");
+    l3w_integer("version", 1U); l3w_integer("blobs", L3W_BLOBS);
+    l3w_integer("windows", 9U); l3w_integer("expected_markers", 18U);
+    l3w_text(" manifest_sha256="); l3w_text(CONSUMER_VENUS_MANIFEST_SHA);
+    if (!l3w_wire_emit()) return;
+    l3w_wire_begin("status");
+    l3w_integer("setup_done", l3w_setup_done); l3w_integer("marker_writes", l3w_markers);
+    l3w_integer("stop_done", l3w_stop_done); l3w_integer("trace_same", l3w_trace_same);
+    l3w_integer("cleanup_done", l3w_cleanup_done);
+    l3w_text(" second_read_rc="); l3w_signed(l3w_second_read_rc);
+    l3w_text(" stage="); l3w_text(l3w_error_stage);
+    l3w_text(" rc="); l3w_signed(l3w_error_rc);
+    l3w_text(" control_id="); l3w_signed(l3w_error_control);
+    if (!l3w_wire_emit()) return;
+    for (unsigned id = 0; id < L3W_BLOBS; id++) {
+        const struct l3w_blob *blob = &l3w_blobs[id];
+        usize size = blob->rc >= 0 ? (usize)blob->rc : 0U;
+        usize chunks = (size + L3W_CHUNK_BYTES - 1U) / L3W_CHUNK_BYTES;
+        if (size >= blob->capacity || payload > 44U * 1024U - size) return;
+        payload += size;
+        l3w_wire_begin("blob"); l3w_integer("id", id);
+        l3w_text(" role="); l3w_text(blob->name);
+        l3w_text(" rc="); l3w_signed(blob->rc);
+        l3w_integer("bytes", size); l3w_integer("chunks", chunks);
+        if (!l3w_wire_emit()) return;
+        for (usize seq = 0, offset = 0; offset < size; seq++) {
+            usize count = size - offset;
+            if (count > L3W_CHUNK_BYTES) count = L3W_CHUNK_BYTES;
+            l3w_wire_begin("chunk"); l3w_integer("id", id); l3w_integer("seq", seq);
+            l3w_integer("offset", offset); l3w_integer("bytes", count);
+            l3w_text(" data="); l3w_hex(blob->data + offset, count);
+            if (!l3w_wire_emit()) return;
+            offset += count;
+        }
+    }
+    l3w_wire_begin("end"); l3w_integer("blobs", L3W_BLOBS);
+    l3w_integer("payload_bytes", payload); l3w_integer("records_before_end", l3w_wire_records);
+    (void)l3w_wire_emit();
+}
+
+static void l3w_finish(void)
+{
+    int cleanup = 1;
+    if (l3w_owned_instance) {
+        int stopped = l3w_write("tracing_on", "0\n");
+        if (!l3w_write("events/interconnect/icc_set_bw/enable", "0\n")) stopped = 0;
+        if (!l3w_write("events/interconnect/icc_set_bw_end/enable", "0\n")) stopped = 0;
+        l3w_stop_done = (unsigned)stopped;
+        if (!stopped) cleanup = 0;
+        if (l3w_marker_fd >= 0) {
+            long rc = S1(57, l3w_marker_fd);
+            l3w_marker_fd = -1;
+            if (rc != 0) { l3w_failure("marker-close", rc); cleanup = 0; }
+        }
+        if (l3w_setup_done && stopped) {
+            (void)l3w_capture_stats(1U);
+            l3w_blobs[19].rc = l3w_read("trace", l3w_trace, sizeof(l3w_trace));
+            l3w_second_read_rc = l3w_read("trace", l3w_trace_again, sizeof(l3w_trace_again));
+            l3w_trace_same = l3w_same(l3w_trace, l3w_blobs[19].rc,
+                                     l3w_trace_again, l3w_second_read_rc);
+            if (!l3w_trace_same) l3w_failure("trace-double-read", l3w_second_read_rc);
+            (void)l3w_capture_blob(20U, "events/interconnect/icc_set_bw/format");
+            (void)l3w_capture_blob(21U, "events/interconnect/icc_set_bw_end/format");
+            if (!l3w_same(l3w_formats[0], l3w_blobs[0].rc, l3w_formats[2], l3w_blobs[20].rc) ||
+                !l3w_same(l3w_formats[1], l3w_blobs[1].rc, l3w_formats[3], l3w_blobs[21].rc))
+                l3w_failure("format-changed", -22);
+            (void)l3w_capture_controls(1U);
+            (void)l3w_capture_stats(2U);
+        }
+        long rc = S3(35, AT_FDCWD, L3W_INSTANCE, L3W_REMOVEDIR);
+        if (rc != 0) { l3w_failure("remove-instance", rc); cleanup = 0; }
+    }
+    if (l3w_mounted) {
+        long rc = S2(39, L3W_ROOT, 0);
+        if (rc != 0) { l3w_failure("unmount", rc); cleanup = 0; }
+    }
+    if (l3w_owned_dir) {
+        long rc = S3(35, AT_FDCWD, L3W_ROOT, L3W_REMOVEDIR);
+        if (rc != 0) { l3w_failure("remove-mount-directory", rc); cleanup = 0; }
+    }
+    l3w_cleanup_done = (unsigned)cleanup;
+    l3w_emit_capture();
+}
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_END */
+
 static void observe_cpufreq_reference(void)
 {
 	cpufreq_check_chosen();
@@ -2193,9 +2678,24 @@ static void observe_cpufreq_reference(void)
 				 "/sys/firmware/devicetree/base/soc@0/interconnect@18590000");
 	if (freq == l3) cpufreq_abort("provider-alias", -22);
 	cpufreq_inventory(freq, l3);
+/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+	l3w_prepare();
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_END */
 	for (unsigned domain = 0; domain < 3; domain++) {
+/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_BEGIN_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+		l3w_mark(0U, 0U, domain, domain, 0U, cpufreq_rates[domain][0]);
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_BEGIN_END */
 		unsigned long started = cpufreq_now();
 		struct cpufreq_sample s = cpufreq_clamp(domain, 0, started);
+/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_END_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+		l3w_mark(0U, 1U, domain, domain, 0U, cpufreq_rates[domain][0]);
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_END_END */
 		cpufreq_begin("prepared"); adc5_integer("domain", domain);
 		adc5_integer("minimum", s.minimum); adc5_integer("maximum", s.maximum);
 		adc5_integer("actual", s.actual); adc5_integer("started_ns", started);
@@ -2203,11 +2703,21 @@ static void observe_cpufreq_reference(void)
 	}
 	for (unsigned seq = 0; seq < 6; seq++) {
 		unsigned domain = seq / 2, index = seq % 2 ? 0 : 3;
+/* TB371FC_L3_ICC_TRACE_WINDOW_TRANSITION_BEGIN_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+		l3w_mark(1U, 0U, seq, domain, index, cpufreq_rates[domain][index]);
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_TRANSITION_BEGIN_END */
 		unsigned long started = cpufreq_now();
 		cpufreq_begin("begin"); adc5_integer("seq", seq); adc5_integer("domain", domain);
 		adc5_integer("index", index); adc5_integer("khz", cpufreq_rates[domain][index]);
 		adc5_integer("started_ns", started); adc5_end();
 		struct cpufreq_sample s = cpufreq_clamp(domain, index, started);
+/* TB371FC_L3_ICC_TRACE_WINDOW_TRANSITION_END_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+		l3w_mark(1U, 1U, seq, domain, index, cpufreq_rates[domain][index]);
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_TRANSITION_END_END */
 		cpufreq_begin("transition"); adc5_integer("seq", seq); adc5_integer("domain", domain);
 		adc5_integer("index", index); adc5_integer("minimum", s.minimum); adc5_integer("maximum", s.maximum);
 		adc5_integer("actual", s.actual); adc5_integer("completed_ns", s.completed);
@@ -2225,6 +2735,11 @@ static void observe_cpufreq_reference(void)
 			adc5_integer("actual", actual); adc5_end();
 		}
 	}
+/* TB371FC_L3_ICC_TRACE_WINDOW_FINISH_BEGIN */
+#if CONSUMER_L3_ICC_TRACE_WINDOW
+	l3w_finish();
+#endif
+/* TB371FC_L3_ICC_TRACE_WINDOW_FINISH_END */
 }
 #endif
 

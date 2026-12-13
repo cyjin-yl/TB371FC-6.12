@@ -43,6 +43,13 @@ def text_identity(text):
 def strip_native_venus_source(text, *, source_path=None, retry_history=False):
     """Exact new C -> b102 C projection before any old historical source gate."""
     raw = (C_SOURCE if source_path is None else Path(source_path)).read_bytes()
+    from test_l3_icc_trace_window import TRACE_C, project_trace_window_source
+    if (len(raw), hashlib.sha256(raw).hexdigest()) != TRACE_C:
+        raise ValueError("native Venus full source identity differs")
+    projected = project_trace_window_source(raw.decode("utf-8"))
+    if type(text) is str and text == raw.decode("utf-8"):
+        text = projected
+    raw = projected.encode("utf-8")
     if ((len(raw), hashlib.sha256(raw).hexdigest()) != NEW_C or
             type(text) is not str or type(retry_history) is not bool):
         raise ValueError("native Venus full source identity differs")

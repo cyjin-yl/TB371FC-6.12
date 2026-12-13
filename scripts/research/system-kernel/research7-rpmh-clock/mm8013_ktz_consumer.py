@@ -251,13 +251,27 @@ L3_ICC_MEMORY_EXTRACT_TRANSPORT = "l3_icc_memory_transport.py"
 L3_ICC_MEMORY_EXTRACT_SNAPSHOT = "l3-icc-memory-snapshot.bin"
 L3_ICC_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 170003, "sha256": "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3"},
+        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
     "l3_icc_memory_transport.py": {
         "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
 L3_ICC_MEMORY_EXTRACT_FIELDS = (
     "l3_icc_memory_snapshot_extract_configuration", "l3_icc_memory_snapshot_extract_init",
     "l3_icc_memory_snapshot_extract_capture", "l3_icc_memory_snapshot_extract_result",
+)
+
+L3_ICC_TRACE_WINDOW_MACRO = "CONSUMER_L3_ICC_TRACE_WINDOW"
+L3_ICC_TRACE_WINDOW_DECODER = "l3_icc_trace_window.py"
+L3_ICC_TRACE_WINDOW_WIRE = "l3-icc-trace-window.wire"
+L3_ICC_TRACE_WINDOW_TRACE = "l3-icc-trace-window.txt"
+L3_ICC_TRACE_WINDOW_SOURCES = {
+    "mm8013_ktz_consumer_init.c": dict(L3_ICC_MEMORY_EXTRACT_SOURCES["mm8013_ktz_consumer_init.c"]),
+    "l3_icc_trace_window.py": {
+        "bytes": 30624, "sha256": "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc"},
+}
+L3_ICC_TRACE_WINDOW_FIELDS = (
+    "l3_icc_trace_window_configuration", "l3_icc_trace_window_init",
+    "l3_icc_trace_window_capture", "l3_icc_trace_window_result",
 )
 
 # These fixed source/baseline identities remain producer assertions. Their
@@ -1315,6 +1329,258 @@ def retain_l3_icc_memory_extract(record, observation, out, artifacts, bundle_raw
         return False
 
 
+
+def l3_icc_trace_window_configuration(enabled, profile, *, native_venus):
+    """Select only a diagnostic; the retained kernel may not provide tracefs."""
+    require(type(enabled) is bool, "L3 ICC trace-window selection must be a bool")
+    if not enabled:
+        return None
+    require(native_venus is True and profile == CPUFREQ_PROFILE,
+            "L3 ICC trace-window observation requires the complete native Venus CPUFreq cohort")
+    return {
+        "schema": "tb371fc-l3-icc-trace-window-configuration-v1",
+        "compile_definition": L3_ICC_TRACE_WINDOW_MACRO + "=1",
+        "source_identities": {name: dict(value) for name, value in L3_ICC_TRACE_WINDOW_SOURCES.items()},
+        "module_count": 32, "prepare_windows": 3, "transition_windows": 6, "markers": 18,
+        "trace_clock": "global", "timestamp_unit": "rounded-microseconds",
+        "trace_bytes_limit": 16 * 1024, "trace_lines_limit": 512,
+        "wire_bytes_limit": 128 * 1024, "wire_records_limit": 224,
+        "raw_capture_bytes_limit": 44 * 1024, "report_bytes_limit": 128 * 1024,
+        "wire_name": L3_ICC_TRACE_WINDOW_WIRE, "trace_name": L3_ICC_TRACE_WINDOW_TRACE,
+        "original_normal_serial_only": True, "additional_launch_fds": 0,
+        "kernel_event_availability_proven": False, "qualified": False,
+        "icc_causality_proven": False, "strict_l3_qualified": False,
+        "qemu_mmio_time_associated": False, "physical_or_guest_qualification": False,
+    }
+
+
+def reject_l3_icc_trace_window_compile_override(arguments):
+    require(not any(type(value) is str and L3_ICC_TRACE_WINDOW_MACRO in value for value in arguments),
+            "L3 ICC trace-window macro cannot be defined or revoked through --cc-arg")
+
+
+def _l3_icc_trace_window_read(path, maximum, *, wanted=None, normal_serial=False):
+    """Bind a bounded read to its initial FD; extra serial lifetime errors defer."""
+    path = Path(path)
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    def stamp(value):
+        return {key: getattr(value, key) for key in fields}
+    require(type(normal_serial) is bool and type(maximum) is int,
+            "L3 ICC trace-window private capture arguments differ")
+    before = path.stat(follow_symlinks=False)
+    require(stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= maximum,
+            "L3 ICC trace-window input/output must be a bounded regular file")
+    if not normal_serial:
+        require(before.st_nlink == 1, "L3 ICC trace-window requires a single-link regular file")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        require(stat.S_ISREG(opened.st_mode) and 0 <= opened.st_size <= maximum,
+                "serial log must be a bounded regular file" if normal_serial else
+                "L3 ICC trace-window opened file is not bounded and regular")
+        if not normal_serial:
+            require(stamp(opened) == stamp(before),
+                    "L3 ICC trace-window opened file differs from its name")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    # Preserve exactly the old normal snapshot's read-stability predicates.
+    old_fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(opened, key) == getattr(after, key) for key in old_fields) and
+            len(raw) == after.st_size and len(raw) <= maximum,
+            "serial log changed while its snapshot was read" if normal_serial else
+            "L3 ICC trace-window input/output changed during its bounded read")
+    actual = {"bytes": len(raw), "sha256": sha(raw)}
+    require(wanted is None or same_json(actual, wanted),
+            "L3 ICC trace-window named input/output identity differs")
+    # This receipt always names the FD that produced raw, never a later reopen.
+    captured = {"identity": actual, "stat": stamp(opened)}
+    try:
+        named = path.stat(follow_symlinks=False)
+        require(stamp(before) == stamp(opened) == stamp(after) == stamp(named) and
+                opened.st_nlink == 1 and named.st_nlink == 1,
+                "L3 ICC trace-window named/FD content or single-link lifetime changed")
+    except (OSError, ValueError) as exc:
+        if not normal_serial:
+            raise
+        captured["capture_error"] = str(exc)[:240]
+    return raw, captured
+
+
+def l3_icc_trace_window_capture(artifacts=None, build_record=None):
+    expected = {HERE / name: (value, 1024 * 1024) for name, value in L3_ICC_TRACE_WINDOW_SOURCES.items()}
+    if artifacts is not None:
+        require(type(build_record) is dict, "L3 ICC trace-window requires the original build record")
+        expected[artifacts / "init"] = (build_record["l3_icc_trace_window_init"], 1024 * 1024)
+        expected[artifacts / "build.json"] = (None, 1024 * 1024)
+        expected[artifacts / "initramfs.cpio.gz"] = (
+            build_record["artifacts"]["initramfs.cpio.gz"], CPUFREQ_BUNDLE_MAX_BYTES)
+    result = {}
+    for path, (wanted, maximum) in expected.items():
+        raw, captured = _l3_icc_trace_window_read(path, maximum, wanted=wanted)
+        if artifacts is not None and path == artifacts / "build.json":
+            require(same_json(json.loads(raw, object_pairs_hook=unique_json_fields), build_record),
+                    "L3 ICC trace-window retained build record differs")
+        result[str(path)] = captured
+    return result
+
+
+def verify_l3_icc_trace_window_capture(capture, *, artifacts=None, build_record=None):
+    require(type(capture) is dict, "L3 ICC trace-window source/input capture is incomplete")
+    current = l3_icc_trace_window_capture(artifacts, build_record)
+    require(set(capture) == set(current) and same_json(current, capture),
+            "L3 ICC trace-window retained source/input inode, links or content changed")
+
+
+def l3_icc_trace_window_serial_capture(path, original):
+    require(type(original) is bytes and len(original) <= PDC_TRACE_MAX_BYTES,
+            "L3 ICC trace-window original serial is not bounded immutable bytes")
+    raw, captured = _l3_icc_trace_window_read(
+        path, PDC_TRACE_MAX_BYTES, wanted={"bytes": len(original), "sha256": sha(original)})
+    require(raw == original, "L3 ICC trace-window named serial differs from the original tuple")
+    return captured
+
+
+def verify_l3_icc_trace_window_serial_capture(path, original, capture):
+    require(type(capture) is dict and set(capture) == {"identity", "stat"} and
+            same_json(l3_icc_trace_window_serial_capture(path, original), capture),
+            "L3 ICC trace-window original normal serial inode, links or content changed")
+
+
+def bind_l3_icc_trace_window(enabled, profile, build_record, artifacts, *, native_venus):
+    config = l3_icc_trace_window_configuration(enabled, profile, native_venus=native_venus)
+    require(type(build_record) is dict, "L3 ICC trace-window build record is not an object")
+    if config is None:
+        require(not any(key in build_record for key in L3_ICC_TRACE_WINDOW_FIELDS),
+                "L3 ICC trace-window metadata requires explicit selection")
+        return None
+    require(same_json(build_record.get("l3_icc_trace_window_configuration"), config),
+            "L3 ICC trace-window build/run configuration differs")
+    require(not any(key in build_record for key in L3_ICC_TRACE_WINDOW_FIELDS[2:]),
+            "L3 ICC trace-window build cannot claim runtime capture or results")
+    require(type(build_record.get("native_venus_plan")) is dict and
+            type(build_record["native_venus_plan"].get("selected_module_count")) is int and
+            build_record["native_venus_plan"]["selected_module_count"] == 32,
+            "L3 ICC trace-window requires the admitted unchanged N32 cohort")
+    inputs = build_record.get("inputs")
+    require(type(inputs) is dict and same_json(inputs.get("init_source"),
+            L3_ICC_TRACE_WINDOW_SOURCES["mm8013_ktz_consumer_init.c"]),
+            "L3 ICC trace-window init source differs from fixed reviewed bytes")
+    commands = build_record.get("commands")
+    require(type(commands) is list, "L3 ICC trace-window compile command is absent")
+    compiled = [row for row in commands if type(row) is dict and row.get("name") == "compile-init"]
+    require(len(compiled) == 1 and type(compiled[0].get("exit_code")) is int and
+            compiled[0]["exit_code"] == 0 and type(compiled[0].get("argv")) is list and
+            all(type(word) is str for word in compiled[0]["argv"]),
+            "L3 ICC trace-window requires one successful declared init compile")
+    argv = compiled[0]["argv"]
+    require([word for word in argv if L3_ICC_TRACE_WINDOW_MACRO in word] ==
+            ["-D" + L3_ICC_TRACE_WINDOW_MACRO + "=1"] and
+            argv.count(str(HERE / "mm8013_ktz_consumer_init.c")) == 1 and
+            argv.count("-o") == 1 and argv[argv.index("-o") + 1:] == [str(artifacts / "init")],
+            "L3 ICC trace-window compile source, macro or output differs")
+    init, _ = read_observation_snapshot(artifacts / "init", 1024 * 1024, "L3 ICC trace-window init")
+    init_identity = native_qbw_elf(init)
+    require(same_json(build_record.get("l3_icc_trace_window_init"), init_identity) and
+            type(build_record.get("artifacts")) is dict and
+            same_json(build_record["artifacts"].get("init"), init_identity),
+            "L3 ICC trace-window compiled init identity differs")
+    l3_icc_trace_window_capture()
+    return config
+
+
+def _l3_icc_trace_window_report_bound(result):
+    raw = (json.dumps({"l3_icc_trace_window_result": result}, sort_keys=True, indent=2,
+                      ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+    require(len(raw) <= 128 * 1024, "L3 ICC trace-window pretty report exceeds 128 KiB")
+    return raw
+
+
+def retain_l3_icc_trace_window(record, observation, out, artifacts, build_record,
+                               bundle_raw, capture, serial_capture):
+    """Use the original normal serial tuple after every pre-existing retainer."""
+    result = {
+        "schema": "tb371fc-l3-icc-trace-window-retention-v1",
+        "diagnostic_available": False, "verification_completed": False,
+        "retained_inputs_verified": False, "retained_serial_verified": False,
+        "retained_outputs_verified": False, "original_normal_serial_only": True,
+        "runtime_fd_inode_independently_reverified": False,
+        "qualified": False, "icc_causality_proven": False, "strict_l3_qualified": False,
+        "qemu_mmio_time_associated": False, "physical_or_guest_qualification": False,
+    }
+    record["l3_icc_trace_window_result"] = result
+    if observation is None:
+        result["error"] = {"code": "original-normal-runtime-serial-unavailable"}
+        return False
+    try:
+        if type(serial_capture) is dict:
+            _l3_icc_trace_window_report_bound({**result, "serial_capture": serial_capture})
+            result["serial_capture"] = serial_capture
+        require(type(observation) is tuple and len(observation) == 2 and
+                type(observation[0]) is bytes and type(observation[1]) is dict and
+                type(build_record) is dict and isinstance(bundle_raw, dict),
+                "L3 ICC trace-window lacks original bounded runtime inputs")
+        serial, serial_identity = observation
+        require(type(serial_identity.get("bytes")) is int and serial_identity["bytes"] == len(serial) and
+                serial_identity.get("sha256") == sha(serial) and len(serial) <= PDC_TRACE_MAX_BYTES,
+                "L3 ICC trace-window original serial identity differs")
+        verify_l3_icc_trace_window_capture(capture, artifacts=artifacts, build_record=build_record)
+        verify_l3_icc_trace_window_serial_capture(out / "serial.log", serial, serial_capture)
+        path = HERE / L3_ICC_TRACE_WINDOW_DECODER
+        raw, current = _l3_icc_trace_window_read(path, 1024 * 1024,
+            wanted=L3_ICC_TRACE_WINDOW_SOURCES[path.name])
+        require(same_json(current, capture[str(path)]),
+                "L3 ICC trace-window decoder lifetime differs from its initial capture")
+        decoder = load_guard("consumer_l3_icc_trace_window", raw, path)
+        decoded = decoder.decode_l3_icc_trace_window(serial)
+        require(type(decoded) is dict and set(decoded) == {"wire", "trace", "report"},
+                "L3 ICC trace-window decoder return shape differs")
+        wire, trace, report = decoded["wire"], decoded["trace"], decoded["report"]
+        require(type(wire) is bytes and 0 < len(wire) <= 128 * 1024 and
+                type(trace) is bytes and len(trace) <= 16 * 1024 and type(report) is dict and
+                report.get("schema") == "tb371fc-l3-icc-trace-window-result-v1" and
+                report.get("transport_complete") is True and report.get("diagnostic_available") is True and
+                type(report.get("observation_complete")) is bool and
+                report.get("wire_identity") == {"bytes": len(wire), "sha256": sha(wire)} and
+                report.get("manifest_sha256") == build_record["icc_kernel_bundle"]["manifest"]["sha256"] and
+                all(report.get(key) is False for key in (
+                    "qualified", "runtime_qualified", "physical_qualified", "icc_causality_proven",
+                    "icc_global_synced_observed", "provider_sync_callback_proven", "qemu_mmio_time_associated",
+                    "strict_l3_qualified", "firmware_loading_qualified", "native_probe_qualified",
+                    "path_pointer_identity_observed", "atomic_snapshot")),
+                "L3 ICC trace-window decoded transport or qualification contract differs")
+        outputs = {L3_ICC_TRACE_WINDOW_WIRE: wire, L3_ICC_TRACE_WINDOW_TRACE: trace}
+        completed = {**result, "serial_identity": serial_identity, "serial_capture": serial_capture,
+                     "observation": report,
+                     "outputs": {name: {"bytes": len(value), "sha256": sha(value)}
+                                 for name, value in outputs.items()}}
+        _l3_icc_trace_window_report_bound(completed)
+        output_capture = {}
+        for name, value in outputs.items():
+            destination = out / name
+            fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "wb") as stream:
+                require(stream.write(value) == len(value), "L3 ICC trace-window output write was incomplete")
+            _, output_capture[name] = _l3_icc_trace_window_read(destination, 128 * 1024,
+                wanted=completed["outputs"][name])
+        verify_cpufreq_bundle_retained(artifacts / "icc-bundle", bundle_raw)
+        verify_l3_icc_trace_window_capture(capture, artifacts=artifacts, build_record=build_record)
+        verify_l3_icc_trace_window_serial_capture(out / "serial.log", serial, serial_capture)
+        for name, before in output_capture.items():
+            _, current = _l3_icc_trace_window_read(out / name, 128 * 1024,
+                wanted=completed["outputs"][name])
+            require(same_json(current, before),
+                    "L3 ICC trace-window output inode, links or content changed after write")
+        completed.update(diagnostic_available=True, retained_inputs_verified=True,
+                         retained_serial_verified=True, retained_outputs_verified=True,
+                         output_capture=output_capture, verification_completed=report["observation_complete"])
+        _l3_icc_trace_window_report_bound(completed)
+        result.update(completed)
+        return result["verification_completed"]
+    except (OSError, ValueError, UnicodeError, KeyError, TypeError) as exc:
+        result["error"] = {"code": "trace-window-input-or-retention-rejected", "detail": str(exc)[:240]}
+        return False
+
+
 def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False, venus_core_inputs=False):
     """Check the effective public inputs; do not open a kernel snapshot endpoint."""
     require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
@@ -2241,8 +2507,11 @@ def _check_native_venus_firmware(artifacts, build_record, base, compressed, dire
 
 def verify_native_venus_firmware_runtime_inputs(
         artifacts, build_record, expected_sha, *, native_venus_firmware_inputs=False,
-        native_venus_firmware_directory=None, native_qfprom_word_reference=None, native_videocc=False):
+        native_venus_firmware_directory=None, native_qfprom_word_reference=None, native_videocc=False,
+        l3_icc_trace_window=False):
     require(type(build_record) is dict, "native Venus firmware build record must be an object")
+    l3_icc_trace_window_configuration(l3_icc_trace_window, CPUFREQ_PROFILE,
+        native_venus=build_record.get("native_venus_configuration") is not None)
     options = native_venus_firmware_options(
         native_venus_firmware_inputs, native_venus_firmware_directory,
         native_venus=build_record.get("native_venus_configuration") is not None, record=build_record)
@@ -2251,7 +2520,7 @@ def verify_native_venus_firmware_runtime_inputs(
     capture = native_venus_firmware_input_capture(artifacts, build_record)
     check_native_venus_payloads(artifacts, build_record, expected_sha,
                                native_qfprom_word_reference=native_qfprom_word_reference,
-                               native_videocc=native_videocc, **options)
+                               native_videocc=native_videocc, l3_icc_trace_window=l3_icc_trace_window, **options)
     receipt = build_record["native_venus_firmware_inputs"]
     receipt_raw = json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
     _native_venus_firmware_report_bound({"native_venus_firmware_inputs": receipt},
@@ -2277,7 +2546,8 @@ def verify_native_venus_firmware_runtime_inputs(
 
 
 def retain_native_venus_firmware(record, artifacts, build_record, expected_sha, capture, *,
-                                  firmware_directory, native_qfprom_word_reference=None, native_videocc=False):
+                                  firmware_directory, native_qfprom_word_reference=None, native_videocc=False,
+                                   l3_icc_trace_window=False):
     result = {"schema": "tb371fc-native-venus-firmware-retention-v1",
               "verification_completed": False, "qualified": False,
               "firmware_loading_qualified": False, "pas9_qualified": False,
@@ -2289,7 +2559,8 @@ def retain_native_venus_firmware(record, artifacts, build_record, expected_sha, 
         inputs = verify_native_venus_firmware_runtime_inputs(
             artifacts, build_record, expected_sha, native_venus_firmware_inputs=True,
             native_venus_firmware_directory=firmware_directory,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc,
+            l3_icc_trace_window=l3_icc_trace_window)
         verify_native_venus_firmware_input_capture(capture, artifacts, build_record)
         completed = {**result, "inputs": inputs, "verification_completed": True}
         _native_venus_firmware_report_bound({"native_venus_firmware_retention": completed},
@@ -4477,9 +4748,11 @@ def _native_venus_payload_base(artifacts, build_record, expected_sha, *,
 
 def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
                                 native_qfprom_word_reference=None, native_videocc=False,
-                                native_venus_firmware_inputs=False, native_venus_firmware_directory=None):
+                                native_venus_firmware_inputs=False, native_venus_firmware_directory=None,
+                                l3_icc_trace_window=False):
     options = native_venus_firmware_options(
         native_venus_firmware_inputs, native_venus_firmware_directory, native_venus=True, record=build_record)
+    bind_l3_icc_trace_window(l3_icc_trace_window, CPUFREQ_PROFILE, build_record, artifacts, native_venus=True)
     firmware_capture = native_venus_firmware_input_capture(artifacts, build_record) if options else None
     base = _native_venus_payload_base(
         artifacts, build_record, expected_sha, native_qfprom_word_reference=native_qfprom_word_reference,
@@ -5624,7 +5897,8 @@ def retain_native_mdss(record, observations, serial_path, sources_verified, plan
 def retain_native_venus(record, observation, out, artifacts, build_record, bundle_raw,
                         capture, native_capture, mdss_capture, serial_capture, *,
                         native_qfprom_word_reference=None, native_videocc=False,
-                         native_venus_firmware_inputs=False, native_venus_firmware_directory=None):
+                         native_venus_firmware_inputs=False, native_venus_firmware_directory=None,
+                         l3_icc_trace_window=False):
     """Retain finite facts from the original normal serial tuple, including failures."""
     child = {"schema": "tb371fc-native-venus-runtime-observation-v1",
              "diagnostic_available": False, "verification_completed": False,
@@ -5663,7 +5937,8 @@ def retain_native_venus(record, observation, out, artifacts, build_record, bundl
             artifacts, build_record, expected_sha,
             native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc,
             native_venus_firmware_inputs=native_venus_firmware_inputs,
-            native_venus_firmware_directory=native_venus_firmware_directory)
+            native_venus_firmware_directory=native_venus_firmware_directory,
+            l3_icc_trace_window=l3_icc_trace_window)
         require(set(current) == set(bundle_raw) and
                 all(current[name] == bundle_raw[name] for name in bundle_raw) and
                 same_json(bundle, build_record["icc_kernel_bundle"]),
@@ -5714,6 +5989,11 @@ def build_cpufreq(args):
         memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False),
         firmware_inputs=getattr(args, "native_venus_firmware_inputs", False))
     venus = venus_config is not None
+    trace_window_config = l3_icc_trace_window_configuration(
+        getattr(args, "l3_icc_trace_window", False), CPUFREQ_PROFILE, native_venus=venus)
+    reject_l3_icc_trace_window_compile_override(getattr(args, "cc_arg", ()))
+    trace_window_options = {"l3_icc_trace_window": True} if trace_window_config is not None else {}
+    trace_window_capture = l3_icc_trace_window_capture() if trace_window_config is not None else None
     reject_native_venus_compile_override(getattr(args, "cc_arg", ()))
     diagnostic_options = l3_icc_input_options(
         getattr(args, "l3_icc_diagnostic_inputs", False), getattr(args, "l3_icc_memory_snapshot_inputs", False))
@@ -5767,6 +6047,9 @@ def build_cpufreq(args):
     if ufs_config is not None:
         check_ufs_kernel_config(payload["config"])
     dt_sources = cpufreq_dt_sources(args.linux_source.resolve())
+    if trace_window_config is not None:
+        require(type(venus_plan.get("selected_module_count")) is int and venus_plan["selected_module_count"] == 32,
+                "L3 ICC trace-window requires the admitted unchanged N32 module cohort")
     if firmware_options:
         require(type(venus_plan.get("selected_module_count")) is int and venus_plan["selected_module_count"] == 32,
                 "native Venus firmware requires the unchanged admitted N32 module cohort")
@@ -5779,6 +6062,8 @@ def build_cpufreq(args):
               "cpufreq_dt_sources": dt_sources}
     if extract_config is not None:
         record["l3_icc_memory_snapshot_extract_configuration"] = extract_config
+    if trace_window_config is not None:
+        record["l3_icc_trace_window_configuration"] = trace_window_config
     if native:
         if not venus:
             record["native_qce_bwmon_configuration"] = native_config
@@ -5889,6 +6174,7 @@ def build_cpufreq(args):
             *(["-DCONSUMER_UFS_REFERENCE=1"] if ufs_config is not None else []),
             *usb_compile, *native_compile, *mdss_compile, *venus_compile,
             *(["-D" + L3_ICC_MEMORY_EXTRACT_MACRO + "=1"] if extract_config is not None else []),
+            *(["-D" + L3_ICC_TRACE_WINDOW_MACRO + "=1"] if trace_window_config is not None else []),
             *tsens_compile_definitions(config),
             f'-DCONSUMER_PROFILE="{CPUFREQ_PROFILE}"', f'-DCONSUMER_MODEL="{CPUFREQ_MODEL}"',
             "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin",
@@ -5899,6 +6185,8 @@ def build_cpufreq(args):
                 "CPUFreq PID1 is not an AArch64 ELF")
         if extract_config is not None:
             record["l3_icc_memory_snapshot_extract_init"] = native_qbw_elf(init)
+        if trace_window_config is not None:
+            record["l3_icc_trace_window_init"] = native_qbw_elf(init)
         if venus:
             record["native_venus_init"] = native_qbw_elf(init)
         cohort = (manifest["venus_core_inputs"]["selection"]["resolved_modules"] if venus else
@@ -5964,12 +6252,14 @@ def build_cpufreq(args):
                     "native sources changed during compilation")
             if venus:
                 check_native_venus_payloads(out, record, args.icc_bundle_sha256,
-                                            **qfprom_options, **videocc_options, **firmware_options)
+                                            **qfprom_options, **videocc_options, **firmware_options, **trace_window_options)
             else:
                 check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss,
                                           **diagnostic_options, **extract_options, **qfprom_options, **videocc_options)
         if extract_config is not None:
             verify_l3_icc_memory_extract_capture(extract_capture)
+        if trace_window_config is not None:
+            verify_l3_icc_trace_window_capture(trace_window_capture)
         if firmware_capture is not None:
             verify_native_venus_firmware_input_capture(firmware_capture, out, record)
         record["build_completed"] = True
@@ -5977,10 +6267,15 @@ def build_cpufreq(args):
         if firmware_capture is not None:
             try:
                 check_native_venus_payloads(out, record, args.icc_bundle_sha256,
-                    **qfprom_options, **videocc_options, **firmware_options)
+                    **qfprom_options, **videocc_options, **firmware_options, **trace_window_options)
                 verify_native_venus_firmware_input_capture(firmware_capture, out, record)
             except (OSError, ValueError, KeyError, TypeError):
                 exc.add_note("native Venus firmware build final input/output retention failed")
+        if trace_window_config is not None:
+            try:
+                verify_l3_icc_trace_window_capture(trace_window_capture)
+            except (OSError, ValueError, KeyError, TypeError):
+                exc.add_note("L3 ICC trace-window build final source retention failed")
         raise
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -5995,11 +6290,15 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
                                    native_qce_bwmon=False, native_mdss=False, l3_icc_diagnostic_inputs=False,
                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False,
                                    native_qfprom_word_reference=None, native_videocc=False, native_venus=False,
-                                    native_venus_firmware_inputs=False, native_venus_firmware_directory=None):
+                                    native_venus_firmware_inputs=False, native_venus_firmware_directory=None,
+                                    l3_icc_trace_window=False):
     firmware_options = native_venus_firmware_options(
         native_venus_firmware_inputs, native_venus_firmware_directory,
         native_venus=native_venus, record=build_record)
     require(type(native_venus) is bool, "native Venus runtime selector is not boolean")
+    l3_icc_trace_window_configuration(l3_icc_trace_window, CPUFREQ_PROFILE, native_venus=native_venus)
+    if not native_venus:
+        bind_l3_icc_trace_window(l3_icc_trace_window, CPUFREQ_PROFILE, build_record, artifacts, native_venus=False)
     if not native_venus:
         require(not any(key in build_record for key in NATIVE_VENUS_RUNTIME_FIELDS),
                 "native Venus metadata requires its explicit runtime selector")
@@ -6021,7 +6320,7 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
         return check_native_venus_payloads(
             artifacts, build_record, expected_sha,
             native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc,
-            **firmware_options)
+            l3_icc_trace_window=l3_icc_trace_window, **firmware_options)
     if native_qce_bwmon:
         require(usb_reference is True, "native runtime requires USB")
         return check_native_qbw_payloads(
@@ -6071,6 +6370,11 @@ def build(args):
         memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False),
         firmware_inputs=getattr(args, "native_venus_firmware_inputs", False))
     reject_native_venus_compile_override(getattr(args, "cc_arg", ()))
+    l3_icc_trace_window_configuration(
+        getattr(args, "l3_icc_trace_window", False),
+        CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
+        native_venus=getattr(args, "native_venus", False))
+    reject_l3_icc_trace_window_compile_override(getattr(args, "cc_arg", ()))
     native_videocc_configuration(getattr(args, "native_videocc", False),
         CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
         native_mdss=getattr(args, "native_mdss", False))
@@ -8710,6 +9014,9 @@ def run_guest(args):
     videocc_retention_failed = False
     extract_config = extract_capture = extract_observation = None
     extract_retention_failed = False
+    trace_window_config = trace_window_capture = trace_window_observation = trace_window_serial_capture = None
+    trace_window_retention_failed = False
+    trace_window_options = {}
     venus_config = venus_plan = venus_capture = venus_observation = venus_serial_capture = None
     venus_retention_failed = False
     firmware_capture = None
@@ -8786,6 +9093,13 @@ def run_guest(args):
             memory_inputs=getattr(args, "l3_icc_memory_snapshot_inputs", False),
             native_mdss=mdss_config is not None)
         extract_options = {"l3_icc_memory_snapshot_extract": True} if extract_config is not None else {}
+        trace_window_config = bind_l3_icc_trace_window(
+            getattr(args, "l3_icc_trace_window", False), profile, build_record, artifacts,
+            native_venus=venus_config is not None)
+        trace_window_options = {"l3_icc_trace_window": True} if trace_window_config is not None else {}
+        if trace_window_config is not None:
+            record["l3_icc_trace_window_configuration"] = trace_window_config
+            record["l3_icc_trace_window_init"] = build_record["l3_icc_trace_window_init"]
         if extract_config is not None:
             record["l3_icc_memory_snapshot_extract_configuration"] = extract_config
             record["l3_icc_memory_snapshot_extract_init"] = build_record["l3_icc_memory_snapshot_extract_init"]
@@ -8825,7 +9139,7 @@ def run_guest(args):
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
                 artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options,
                 **diagnostic_options, **extract_options, **qfprom_options, **videocc_options, **venus_options,
-                **firmware_options)
+                **firmware_options, **trace_window_options)
             record["icc_kernel_bundle"] = bundle
             if venus_config is not None:
                 venus_plan = build_record["native_venus_plan"]
@@ -8838,6 +9152,9 @@ def run_guest(args):
                     for key in NATIVE_VENUS_FIRMWARE_BUILD_FIELDS:
                         record[key] = build_record[key]
                     record["native_venus_firmware_input_capture"] = firmware_capture
+            if trace_window_config is not None:
+                trace_window_capture = l3_icc_trace_window_capture(artifacts, build_record)
+                record["l3_icc_trace_window_capture"] = trace_window_capture
             if extract_config is not None:
                 extract_capture = l3_icc_memory_extract_capture(artifacts, build_record)
                 record["l3_icc_memory_snapshot_extract_capture"] = extract_capture
@@ -9004,7 +9321,7 @@ def run_guest(args):
             verify_native_venus_input_capture(venus_capture, artifacts)
         if firmware_options:
             check_native_venus_payloads(artifacts, build_record, args.icc_bundle_sha256,
-                **qfprom_options, **videocc_options, **firmware_options)
+                **qfprom_options, **videocc_options, **firmware_options, **trace_window_options)
             verify_native_venus_firmware_input_capture(firmware_capture, artifacts, build_record)
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
@@ -9031,15 +9348,22 @@ def run_guest(args):
         if venus_config is not None:
             verify_native_venus_input_capture(venus_capture, artifacts)
             check_native_venus_payloads(artifacts, build_record, args.icc_bundle_sha256,
-                                        **qfprom_options, **videocc_options, **firmware_options)
+                                        **qfprom_options, **videocc_options, **firmware_options, **trace_window_options)
             if firmware_options:
                 verify_native_venus_firmware_input_capture(firmware_capture, artifacts, build_record)
-        observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
+        if trace_window_config is not None:
+            original_serial, trace_window_serial_capture = _l3_icc_trace_window_read(
+                out / "serial.log", PDC_TRACE_MAX_BYTES, normal_serial=True)
+            observations["serial"] = (original_serial, observation_identity(original_serial, PDC_TRACE_MAX_BYTES))
+        else:
+            observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
         if venus_config is not None:
             venus_observation = observations["serial"]
             venus_serial_capture = native_venus_observation_capture(out / "serial.log", venus_observation[0])
         if extract_config is not None:
             extract_observation = observations["serial"]
+        if trace_window_config is not None:
+            trace_window_observation = observations["serial"]
         if pdc_trace is not None:
             observations["trace"] = read_pdc_trace(pdc_trace)
         serial_raw = observations["serial"][0]
@@ -9099,7 +9423,8 @@ def run_guest(args):
         if venus_config is not None:
             require(retain_native_venus(record, venus_observation, out, artifacts, build_record,
                                         cpufreq_bundle_raw, venus_capture, native_capture, mdss_capture,
-                                        venus_serial_capture, **qfprom_options, **videocc_options, **firmware_options),
+                                        venus_serial_capture, **qfprom_options, **videocc_options, **firmware_options,
+                                        **trace_window_options),
                     "selected native Venus module observations or retention did not complete with zero receipts")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
@@ -9185,7 +9510,8 @@ def run_guest(args):
         if venus_config is not None:
             if not retain_native_venus(record, venus_observation, out, artifacts, build_record,
                                        cpufreq_bundle_raw, venus_capture, native_capture, mdss_capture,
-                                       venus_serial_capture, **qfprom_options, **videocc_options, **firmware_options):
+                                       venus_serial_capture, **qfprom_options, **videocc_options, **firmware_options,
+                                       **trace_window_options):
                 venus_retention_failed = record["guest_checks_completed"]
                 record["guest_checks_completed"] = False
                 record.setdefault("error", "selected native Venus module observations or retention are unavailable")
@@ -9193,10 +9519,16 @@ def run_guest(args):
             if not retain_native_venus_firmware(
                     record, artifacts, build_record, getattr(args, "icc_bundle_sha256", None), firmware_capture,
                     firmware_directory=args.native_venus_firmware_directory,
-                    **qfprom_options, **videocc_options):
+                    **qfprom_options, **videocc_options, **trace_window_options):
                 firmware_retention_failed = record["guest_checks_completed"]
                 record["guest_checks_completed"] = False
                 record.setdefault("error", "selected native Venus firmware input retention failed")
+        if trace_window_config is not None:
+            if not retain_l3_icc_trace_window(record, trace_window_observation, out, artifacts, build_record,
+                                              cpufreq_bundle_raw, trace_window_capture, trace_window_serial_capture):
+                trace_window_retention_failed = record["guest_checks_completed"]
+                record["guest_checks_completed"] = False
+                record.setdefault("error", "selected L3 ICC trace-window observation is unavailable or incomplete")
         if usb_input is not None:
             os.close(usb_input["fd"])
         for item in snapshots.values():
@@ -9205,7 +9537,7 @@ def run_guest(args):
             os.close(executable["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     if (qfprom_retention_failed or extract_retention_failed or videocc_retention_failed or
-            venus_retention_failed or firmware_retention_failed):
+            venus_retention_failed or firmware_retention_failed or trace_window_retention_failed):
         raise ValueError(record["error"])
     print(json.dumps(record, indent=2))
 
@@ -9252,6 +9584,8 @@ def main():
                    help="explicit memory-snapshot kernel inputs; no snapshot extraction, with strict L3 unchanged")
     p.add_argument("--l3-icc-memory-snapshot-extract", action="store_true",
                    help="explicit post-complete snapshot transport; requires memory inputs and native MDSS")
+    p.add_argument("--l3-icc-trace-window", action="store_true",
+                   help="explicit bounded tracefs observation of 3 prepare and 6 CPUFreq windows; native Venus N32 only")
     p.add_argument("--native-qfprom-word-reference",
                    help="explicit native-MDSS synthetic word 0x40000000; no physical fuse, calibration or GPU qualification")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
@@ -9298,6 +9632,8 @@ def main():
                    help="explicit memory-snapshot kernel inputs; no snapshot extraction, with strict L3 unchanged")
     p.add_argument("--l3-icc-memory-snapshot-extract", action="store_true",
                    help="explicit post-complete snapshot transport; requires memory inputs and native MDSS")
+    p.add_argument("--l3-icc-trace-window", action="store_true",
+                   help="explicit bounded tracefs observation of 3 prepare and 6 CPUFreq windows; native Venus N32 only")
     p.add_argument("--native-qfprom-word-reference",
                    help="explicit native-MDSS synthetic word 0x40000000; no physical fuse, calibration or GPU qualification")
     p.add_argument("--native-qce-smmu-sid", type=lambda value: int(value, 0),
