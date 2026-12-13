@@ -34,7 +34,7 @@ SNAPSHOT = "l3-icc-memory-snapshot.bin"
 TRANSPORT = "l3_icc_memory_transport.py"
 SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
+        "bytes": 191091, "sha256": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e"},
     TRANSPORT: {
         "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }

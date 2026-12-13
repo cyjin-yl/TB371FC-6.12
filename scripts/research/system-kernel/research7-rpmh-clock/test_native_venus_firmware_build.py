@@ -25,7 +25,7 @@ import test_native_venus_firmware_inputs as inputs
 
 HERE = Path(__file__).resolve().parent
 BRIDGE_IDENTITY = {
-    "bytes": 21895, "sha256": "e3b55fdb73c3a7a76d8977d077b330876825f16bc98bbd402aca6c5ddfa54017"}
+    "bytes": 21895, "sha256": "b8ae4927c8a0bb453698ee122be5d8b047d94f7521e8e49a07852894a9cf129e"}
 BRIDGE_PATH = HERE / "native_venus_firmware_build.py"
 BRIDGE_RAW = consumer.read_verified_bytes(BRIDGE_PATH)
 if {"bytes": len(BRIDGE_RAW), "sha256": consumer.sha(BRIDGE_RAW)} != BRIDGE_IDENTITY:

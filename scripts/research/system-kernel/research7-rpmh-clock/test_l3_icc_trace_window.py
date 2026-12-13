@@ -26,11 +26,11 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 INIT_NAME = "mm8013_ktz_consumer_init.c"
-TRACE_C = (190788, "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f")
+TRACE_C = (191091, "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e")
 PARENT_C = (170003, "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3")
 PROJECTION_SLICES = (
     ["macro","/* TB371FC_L3_ICC_TRACE_WINDOW_MACRO_BEGIN */\n","/* TB371FC_L3_ICC_TRACE_WINDOW_MACRO_END */\n",491,"5a8bcf16618c36b3964a807cf33d8e726e86e073d1a7d211d0f2cfbbda236fad"],
-    ["block","/* TB371FC_L3_ICC_TRACE_WINDOW_BEGIN */\n","/* TB371FC_L3_ICC_TRACE_WINDOW_END */\n\n",19137,"4f57ce1b478ebe791960bb714428d3bd048384de4fbd35ccb7c5cd6a3b50dfa0"],
+    ["block","/* TB371FC_L3_ICC_TRACE_WINDOW_BEGIN */\n","/* TB371FC_L3_ICC_TRACE_WINDOW_END */\n\n",19440,"965fe2130c1d85a22ac06135b18454b9a1af39fd262dc88aaf29a79dfb485515"],
     ["PREPARE","/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_BEGIN */\n","/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_END */\n",150,"de24b71d0c73bbadd18a13d34c349a8de3bca34e18cc651c4cbe7a62797bca95"],
     ["PREPARE_BEGIN","/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_BEGIN_BEGIN */\n","/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_BEGIN_END */\n",212,"41ed520c715475905318a8cc26a5d0ad6b5cbe6908dcc9429a1a450c69f86d77"],
     ["PREPARE_END","/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_END_BEGIN */\n","/* TB371FC_L3_ICC_TRACE_WINDOW_PREPARE_END_END */\n",208,"b675d5194b287d9274a3295dc1953b95e09cda559e8d4e2a611938a4b4fd4118"],
@@ -92,7 +92,7 @@ FIXTURE_CONTROL_PATHS = (
     "trace_options", "set_event_pid", "set_event_notrace_pid", "set_event",
     "events/interconnect/icc_set_bw/filter", "events/interconnect/icc_set_bw_end/filter",
     "events/interconnect/icc_set_bw/enable", "events/interconnect/icc_set_bw_end/enable",
-    "options/pause-on-trace",
+    "options/pause-on-trace", "buffer_subbuf_size_kb",
 )
 
 
@@ -121,14 +121,15 @@ def event_format(event):
 
 
 def control_values(after=False, tgid=False):
-    values = [b"0\n"] * 27
-    for number, value in {0: b"nop\n", 1: b"local [global] counter mono\n", 2: b"16\n",
+    values = [b"0\n"] * 28
+    for number, value in {0: b"nop\n", 1: b"local [global] counter mono\n", 2: b"19\n",
                           3: b"ff\n", 5: b"1\n", 16: b"1\n",
                           17: b"1\n" if tgid else b"0\n",
                           18: b"noprintk-msg-only\n", 19: b"", 20: b"",
                           21: b"" if after else b"interconnect:icc_set_bw\ninterconnect:icc_set_bw_end\n",
                           22: b"none\n", 23: b"none\n",
-                          24: b"0\n" if after else b"1\n", 25: b"0\n" if after else b"1\n"}.items():
+                          24: b"0\n" if after else b"1\n", 25: b"0\n" if after else b"1\n",
+                          27: b"4\n"}.items():
         values[number] = value
     return values
 
@@ -470,6 +471,55 @@ class TraceWindowDecoderTests(unittest.TestCase):
                         128 * 1024)
 
 
+    def test_buffer_capacity_requires_the_exact_subbuffer_and_usable_size_pair(self):
+        report = self.decode()["report"]
+        self.assertTrue(report["observation_complete"])
+        for phase in ("before", "after"):
+            controls = report["controls"][phase]
+            self.assertEqual(len(controls), 28)
+            self.assertEqual(controls[2]["value"], "19\n")
+            self.assertEqual(controls[27], {"path": "buffer_subbuf_size_kb", "rc": 2, "value": "4\n"})
+        for subbuffer, capacity, missing in ((b"8\n", b"19\n", False),
+                                            (b"4\n", b"16\n", False),
+                                            (b"4\n", b"20\n", False),
+                                            (b"4\n", b"19\n", True)):
+            with self.subTest(subbuffer=subbuffer, capacity=capacity, missing=missing):
+                blobs = capture_blobs()
+                controls = control_values()
+                controls[2], controls[27] = capacity, subbuffer
+                if missing:
+                    controls.pop()
+                blobs["control_before"] = control_packet(controls)
+                report = self.decode(blobs=blobs)["report"]
+                self.assertTrue(report["transport_complete"])
+                self.assertFalse(report["capture_complete"])
+                self.assertFalse(report["observation_complete"])
+                code = ("control-count" if missing else
+                        "control-value-27" if subbuffer != b"4\n" else "control-value-2")
+                self.assertIn("l3-icc-trace-window:" + code, report["errors"])
+
+    def test_buffer_capacity_changes_keep_both_control_observations_and_reject(self):
+        for number, changed in ((27, b"8\n"), (2, b"20\n")):
+            with self.subTest(control=number):
+                blobs = capture_blobs()
+                before = blobs["control_before"]
+                controls = control_values(True)
+                controls[number] = changed
+                blobs["control_after"] = control_packet(controls)
+                wire = wire_capture(blobs)
+                decoded = self.decoder.decode_l3_icc_trace_window(wire)
+                retained, descriptions, _, _, _ = self.decoder._transport(wire)
+                self.assertEqual(retained["control_before"], before)
+                self.assertEqual(retained["control_after"], blobs["control_after"])
+                for role in ("control_before", "control_after"):
+                    raw = blobs[role]
+                    self.assertEqual(descriptions[role]["identity"], {"bytes": len(raw), "sha256": digest(raw)})
+                self.assertTrue(decoded["report"]["transport_complete"])
+                self.assertFalse(decoded["report"]["capture_complete"])
+                self.assertFalse(decoded["report"]["observation_complete"])
+                self.assertIn("l3-icc-trace-window:control-value-" + str(number),
+                              decoded["report"]["errors"])
+
 
 HOST_PREFIX = r"""#include <stdio.h>
 #include <stdlib.h>
@@ -492,6 +542,7 @@ static unsigned marker_attempts, marker_accepted, console_attempts, max_write, r
 static unsigned sysfs_writes, prepared, transitions, feedback, last_record, last_domain;
 static unsigned control_eintrs, marker_eintrs, read_eintrs, console_eintrs;
 static unsigned stop_seen, stats_opens[3], format_opens[2];
+static unsigned subbuf_read_opens, buffer_requests;
 static unsigned active[128], opened[128];
 static usize offsets[128];
 static const char *fd_data[128];
@@ -561,11 +612,19 @@ static long owned_syscall(long number, long a, long b, long c, long d, long e)
         CHECK(*leaf++ == '/');
         long fd = -1;
         const char *raw = NULL;
-        for (unsigned i = 0; i < 27; i++) if (!strcmp(leaf, fixture_control_paths[i])) {
+        for (unsigned i = 0; i < 28; i++) if (!strcmp(leaf, fixture_control_paths[i])) {
             fd = 10 + (long)i;
             raw = (ever_on && !trace_on) ? fixture_control_after[i] : fixture_control_before[i];
             if (i == 4) raw = trace_on ? "1\n" : "0\n";
             if (i == 1 && is("clock-readback")) raw = "[local] global\n";
+            if (i == 2 && is("buffer-request-echo")) raw = "16\n";
+            if (i == 2 && (is("buffer-physical-pages") ||
+                          (is("buffer-late-capacity") && ever_on && !trace_on))) raw = "20\n";
+            if (i == 27) {
+                CHECK(c == O_RDONLY); subbuf_read_opens++;
+                if (is("subbuf-eight") ||
+                    (is("subbuf-late-eight") && ever_on && !trace_on)) raw = "8\n";
+            }
             if (i == 24 && is("event-unavailable")) return -2;
             break;
         }
@@ -608,6 +667,7 @@ static long owned_syscall(long number, long a, long b, long c, long d, long e)
     if (number == 63) {
         CHECK(a >= 0 && a < 128 && active[a] && c > 0 && d == 0 && e == 0);
         reads++;
+        if (a == 37 && is("subbuf-read-error")) return -5;
         if (is("read-eintr") && read_eintrs < 3) { read_eintrs++; return -4; }
         if (is("read-eintr-exhausted") && a == 50) { read_eintrs++; return -4; }
         usize left = strlen(fd_data[a]) - offsets[a], amount = left < (usize)c ? left : (usize)c;
@@ -648,6 +708,9 @@ static long owned_syscall(long number, long a, long b, long c, long d, long e)
         CHECK(id != 0 && id != 17 && id != 18 && id != 19 && id != 20 &&
               id != 21 && id != 22 && id != 23); /* no global flags or task filters */
         if (is("control-eintr") && control_eintrs < 3) { control_eintrs++; return -4; }
+        if (id == 2) {
+            CHECK(c == 3 && !memcmp((const void *)b, "16\n", 3)); buffer_requests++;
+        }
         if (id == 4) {
             CHECK(c == 2 && ((const char *)b)[1] == '\n');
             trace_on = ((const char *)b)[0] == '1';
@@ -728,11 +791,12 @@ int main(int argc, char **argv)
            "\"marker_attempts\":%u,\"marker_accepted\":%u,\"trace_reads\":%u,\"stats\":[%u,%u,%u],"
            "\"root_removed\":%u,\"instance_removed\":%u,\"unmounted\":%u,"
            "\"wire_bytes\":%lu,\"max_write\":%u,\"console_attempts\":%u,"
-           "\"read_eintrs\":%u,\"control_eintrs\":%u,\"marker_eintrs\":%u,\"console_eintrs\":%u}\n",
+           "\"read_eintrs\":%u,\"control_eintrs\":%u,\"marker_eintrs\":%u,\"console_eintrs\":%u,"
+           "\"subbuf_read_opens\":%u,\"buffer_requests\":%u}\n",
            sysfs_writes, prepared, transitions, feedback, marker_attempts, marker_accepted,
            trace_reads, stats_opens[0], stats_opens[1], stats_opens[2], removed_root,
            removed_instance, unmounted, (unsigned long)output_used, max_write, console_attempts,
-           read_eintrs, control_eintrs, marker_eintrs, console_eintrs);
+           read_eintrs, control_eintrs, marker_eintrs, console_eintrs, subbuf_read_opens, buffer_requests);
     return 0;
 }
 """
@@ -884,6 +948,74 @@ class TraceWindowCFixtureTests(unittest.TestCase):
         self.assertEqual(actual_function(self.source, "cpufreq_clamp"),
                          actual_function(self.baseline, "cpufreq_clamp"))
 
+
+    def test_actual_c_reads_subbuffer_without_writing_it_and_keeps_the_sixteen_kib_request(self):
+        summary, wire = self.run_c("success")
+        decoded = self.decoder.decode_l3_icc_trace_window(wire)
+        report = decoded["report"]
+        self.assertTrue(report["observation_complete"])
+        self.assertEqual(summary["subbuf_read_opens"], 2)
+        self.assertEqual(summary["buffer_requests"], 1)
+        self.assertEqual(len(report["blobs"]), 31)
+        for phase in ("before", "after"):
+            controls = report["controls"][phase]
+            self.assertEqual(len(controls), 28)
+            self.assertEqual(controls[2]["value"], "19\n")
+            self.assertEqual(controls[27]["value"], "4\n")
+            self.assertLessEqual(report["blobs"]["control_" + phase]["identity"]["bytes"], 4096)
+        self.assertEqual(summary["marker_accepted"], 18)
+        self.assertEqual(summary["trace_reads"], 2)
+        self.assertEqual(summary["stats"], [8, 8, 8])
+        self.assertEqual(report["capture_status"]["cleanup_done"], 1)
+
+    def test_actual_c_wrong_capacity_pair_or_subbuffer_read_error_stops_before_markers(self):
+        for mode, control, stage, rc in (
+                ("subbuf-eight", 27, "control-value", 2),
+                ("buffer-request-echo", 2, "control-value", 3),
+                ("buffer-physical-pages", 2, "control-value", 3),
+                ("subbuf-read-error", 27, "control-read", -5)):
+            with self.subTest(mode=mode):
+                summary, wire = self.run_c(mode)
+                report = self.decoder.decode_l3_icc_trace_window(wire)["report"]
+                status = report["capture_status"]
+                self.assertTrue(report["transport_complete"])
+                self.assertFalse(report["capture_complete"])
+                self.assertFalse(report["observation_complete"])
+                self.assertEqual((status["control_id"], status["stage"], status["rc"]), (control, stage, rc))
+                self.assertEqual((status["setup_done"], status["marker_writes"], status["cleanup_done"]),
+                                 (0, 0, 1))
+                self.assertEqual(summary["subbuf_read_opens"], 1)
+                self.assertEqual(summary["buffer_requests"], 1)
+                self.assertEqual((summary["marker_accepted"], summary["trace_reads"], summary["stats"]),
+                                 (0, 0, [0, 0, 0]))
+                self.assertEqual((summary["root_removed"], summary["instance_removed"], summary["unmounted"]),
+                                 (1, 1, 1))
+                if mode == "subbuf-read-error":
+                    retained, _, _, _, _ = self.decoder._transport(wire)
+                    self.assertIn(b"id=27 rc=-5 data=-\n", retained["control_before"])
+
+    def test_actual_c_late_capacity_changes_are_retained_and_never_mark_capture_complete(self):
+        for mode, control, value in (("subbuf-late-eight", 27, b"8\n"),
+                                     ("buffer-late-capacity", 2, b"20\n")):
+            with self.subTest(mode=mode):
+                summary, wire = self.run_c(mode)
+                report = self.decoder.decode_l3_icc_trace_window(wire)["report"]
+                retained, _, _, _, _ = self.decoder._transport(wire)
+                before, after = control_values(), control_values(True)
+                after[control] = value
+                self.assertEqual(retained["control_before"], control_packet(before))
+                self.assertEqual(retained["control_after"], control_packet(after))
+                status = report["capture_status"]
+                self.assertEqual((status["setup_done"], status["marker_writes"], status["cleanup_done"]),
+                                 (1, 18, 1))
+                self.assertEqual((status["control_id"], status["stage"]), (control, "control-value"))
+                self.assertEqual(summary["subbuf_read_opens"], 2)
+                self.assertEqual(summary["buffer_requests"], 1)
+                self.assertEqual(summary["trace_reads"], 2)
+                self.assertEqual(summary["stats"], [8, 8, 8])
+                self.assertFalse(report["capture_complete"])
+                self.assertFalse(report["observation_complete"])
+                self.assertIn("l3-icc-trace-window:control-value-" + str(control), report["errors"])
 
 
 class TraceWindowRuntimeTests(unittest.TestCase):

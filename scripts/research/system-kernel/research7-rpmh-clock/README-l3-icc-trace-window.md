@@ -2,7 +2,7 @@
 
 The optional `--l3-icc-trace-window` selector records one tracefs instance around the existing three low-state preparations and six CPUFreq transitions. It retains the two upstream interconnect events and eighteen markers in the normal post-exit serial snapshot. The existing CPUFreq operations, three-second per-request deadlines, strict L3 validator, selected module cohort, and outer six-hundred-second runtime deadline stay in place.
 
-This is a Linux consumer observation feature. It does not change the kernel configuration, ICC aggregation, the L3 LUT, device links, the QEMU model, or any firmware/PAS/HFI/probe behavior. The retained bundle has no established tracefs/event availability evidence. Missing tracefs, missing events, incomplete capture, nonzero returns, and ambiguous windows remain explicit diagnostic failures. A plausible unsynchronized initial ICC floor is a hypothesis to investigate, not a conclusion produced by this decoder.
+This is a Linux consumer observation feature. It does not change the kernel configuration, ICC aggregation, the L3 LUT, device links, the QEMU model, or any firmware/PAS/HFI/probe behavior. Selecting this consumer feature alone does not establish that the retained kernel provides usable tracefs events. Missing tracefs, missing events, incomplete capture, nonzero returns, and ambiguous windows remain explicit diagnostic failures. A plausible unsynchronized initial ICC floor is a hypothesis to investigate, not a conclusion produced by this decoder.
 
 ## Selection and unchanged inputs
 
@@ -18,7 +18,7 @@ The independent firmware build bridge passes this selector through its real base
 
 The only new mount point is `/tb371fc-l3-icc-trace`. The only instance is `instances/tb371fc-l3-icc-v1`. Both directories must be newly created; an existing path is not adopted. The new mount uses nosuid/nodev/noexec. All control and event operations belong to that owned instance.
 
-Setup occurs immediately before the original three-iteration preparation loop. It creates the instance, requests the global trace clock, sets a sixteen-KiB per-CPU ring and CPU mask ff, enables only the two ICC events, checks the format and control readbacks, clears the regular trace file, obtains eight initial CPU stats, opens trace_marker, and enables tracing. A marker write is one complete write, with bounded EINTR retries. A short write is an incomplete capture; no tail is appended.
+Setup occurs immediately before the original three-iteration preparation loop. It creates the instance, requests the global trace clock, requests sixteen KiB per CPU and CPU mask ff, enables only the two ICC events, checks the format and control readbacks, clears the regular trace file, obtains eight initial CPU stats, opens trace_marker, and enables tracing. A marker write is one complete write, with bounded EINTR retries. A short write is an incomplete capture; no tail is appended.
 
 Each preparation has a begin marker immediately before the original started timestamp and an end marker after the original clamp returns. Each transition has the same pair. Preparation sequence numbers and transition sequence numbers occupy different kinds. Finish occurs after the sixth transition and its final three peer-feedback reads. Thus the capture covers nine windows and eighteen markers without moving any old CPUFreq write, frequency poll, peer check, or timeout calculation.
 
@@ -29,7 +29,17 @@ The event paths, each read before and after capture, are:
 - `events/interconnect/icc_set_bw/format`
 - `events/interconnect/icc_set_bw_end/format`
 
-There are four retained format blobs, two control packets, twenty-four stats blobs, and one trace blob: thirty-one fixed roles. Controls cover current_tracer, trace_clock, buffer_size_kb, tracing_cpumask, tracing_on, the required normal-text formatting options, marker/overwrite/stack options, the empty PID filters, enabled event list, event filters, individual event enables, and pause-on-trace. current_tracer must already be nop. record-tgid is read and interpreted; RECORD_CMD, RECORD_TGID, TRACE_PRINTK, and printk-msg-only are not written. The parser requires context-info and the exact normal text layout, with optional TGID according to the readback.
+There are four retained format blobs, two control packets, twenty-four stats blobs, and one trace blob: thirty-one fixed roles. Controls cover current_tracer, trace_clock, buffer_size_kb, tracing_cpumask, tracing_on, the required normal-text formatting options, marker/overwrite/stack options, the empty PID filters, enabled event list, event filters, individual event enables, pause-on-trace, and buffer_subbuf_size_kb. The appended subbuffer control has id 27; ids 0 through 26 keep their original order. current_tracer must already be nop. record-tgid is read and interpreted; RECORD_CMD, RECORD_TGID, TRACE_PRINTK, and printk-msg-only are not written. The parser requires context-info and the exact normal text layout, with optional TGID according to the readback.
+
+## Buffer-capacity readback correction
+
+This correction has sole source parent [9925fb51b5155d7a00b8244fdb2d3a698d850ebf](https://github.com/cyjin-yl/TB371FC-6.12/commit/9925fb51b5155d7a00b8244fdb2d3a698d850ebf). It keeps the existing `buffer_size_kb` write exactly `16\n`. It adds only an `O_RDONLY` read of `buffer_subbuf_size_kb` in the same owned instance to each control packet. The kernel exposes a write operation for that file; the consumer does not use it.
+
+Both packets must contain exactly `4\n` for subbuffer id 27 and `19\n` for buffer-size id 2. In the fixed AArch64 kernel, the ring-buffer page header is 16 bytes. A four-KiB subbuffer therefore has 4,080 usable bytes; the 16,384-byte request requires five subbuffers. Linux reports `(5 * 4080) >> 10`, which is 19, rather than echoing the request or reporting twenty KiB of physical pages. The reader accepts neither an arbitrary capacity range nor a different subbuffer geometry. The new control participates in the existing before/after equality check.
+
+The reported pre-correction capture stopped at `control-value`, control id 2, with `rc=3` and no markers. That positive return is a byte count and does not identify the actual readback string. This source correction follows the fixed kernel ABI; it does not claim that the earlier capture contained `19\n`, or that the revised guest has run successfully.
+
+The two files are separate reads at each of two observation points. Agreement does not prove an atomic combined snapshot or exclude a change and restoration between those points. Each control packet gains one 21-byte row; all thirty-one roles, the 4,096-byte control limit, 44-KiB raw limit, 128-KiB wire limit, 16-KiB trace limit, original frequency operations, marker windows, and timeouts remain unchanged.
 
 ## Fixed budgets
 
@@ -88,13 +98,15 @@ qualified, runtime/physical qualification, ICC causality, global synchronization
 
 The new independent test file exercises the public decoder, the actual new C helper and actual CPUFreq observer/clamp/wait functions against owned syscall/sysfs answers, the real consumer build/payload/retention interfaces, and the existing private synthetic firmware continuation. No host tracefs instance, device, guest, or real firmware is used by those fixtures.
 
-The C fixture requires the original eighteen sysfs writes, three preparations, six transitions and eighteen feedback records even when new observation operations fail. It tests setup/event/clock/format failures, EINTR bounds, short marker/console writes, trace overflow/change, late stats loss and cleanup. Decoder fixtures cover all TIDs, interleaved end returns, zero/multiple groups per window, both outside-edge microsecond ties, same-CPU ties, incomplete/reentrant groups, format/control failures, loss accounting and finite report budgets.
+The C fixture requires the original eighteen sysfs writes, three preparations, six transitions and eighteen feedback records even when new observation operations fail. It tests setup/event/clock/format failures, EINTR bounds, short marker/console writes, trace overflow/change, late stats loss and cleanup. The capacity correction adds five methods while preserving the original twenty-eight method bodies and order. The actual-C syscall fixture verifies the unchanged `16\n` write and read-only subbuffer access, rejects the pairs 8/19, 4/16, and 4/20, exercises a subbuffer read failure before any marker, and retains both packets when subbuffer or capacity changes after capture. The pure decoder also rejects a missing appended control. These additions are authored checks awaiting normal CI; no test or guest execution is claimed by this source revision.
+
+Decoder fixtures cover all TIDs, interleaved end returns, zero/multiple groups per window, both outside-edge microsecond ties, same-CPU ties, incomplete/reentrant groups, format/control failures, loss accounting and finite report budgets.
 
 Production-flow fixtures execute the unchanged strict CPUFreq validator on its existing authored MMIO fixture. They check exact preservation of that exception, success-only diagnostic gating, absence of normal tuples after timeout/nonzero exit, original-FD identity after same-byte inode replacement, hardlinks before and during retention, selected archive bytes/inode changes, and earlier output mutation after the later output has been written. Firmware on/off use the same actual selected archive role.
 
 The compile fixture builds the entire N32 PID1 with all four real generated headers, using the exact parent C projection, default off, explicit zero, and selected one. Default-off preprocessed C and ELF bytes must be identical to the parent. The selected ELF must be a bounded static AArch64 executable with a file-backed executable entry; it is never run. Failed compiler diagnostics are bounded to their stderr tail.
 
-Eleven leaves form the source/pin closure:
+The original trace-window feature introduced the following eleven-leaf source/pin closure:
 
 | Leaf | Change |
 | --- | --- |
@@ -110,16 +122,20 @@ Eleven leaves form the source/pin closure:
 | test_native_venus_firmware_build.py | Current bridge identity constant only |
 | .github/workflows/mm8013-ktz-consumer.yml | Trigger, fixed source pins, normal/-O fixtures and compile receipts |
 
+The present capacity correction changes ten leaves: the C helper, decoder, consumer source pins, trace fixture, this README, firmware-input source pin, firmware-build source pins, memory-extract test C pin, firmware-build test bridge pin, and the existing workflow's source pins. The native-Venus test file is unchanged; its existing import uses the updated exact projection. No firmware selection, acquisition, input content, runtime gate, or workflow command changes. The original memory-extract fourteen methods, native-Venus twelve methods, and bridge eight methods retain their bodies and order. Only the standalone memory C pin and bridge identity pin change in those tests.
+
 The projection first authenticates the whole current C and each of eight removed slices, then requires exact restoration of the 170003-byte parent C with SHA256 35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3. The existing b102 and ff50-era historical projections and rejection gates remain in force. The historical replacement-mutation fixture first uses that authenticated 3c65 projection and checks that each old slice occurs exactly once and that replacing it changes the input before requiring rejection. This avoids a no-op when a new guarded slice interrupts an old source fragment; the other old test methods remain unchanged. The helper is used only by tests and has no compiler or file-read side effects when imported.
 
-The workflow performs normal and optimized Python runs of the new tests with the existing mandatory host/AArch64 compilers. These are owned fixture and compile checks. The feature is not enabled in a real guest workflow by this change, and compilation does not establish that the retained kernel exposes the two trace events.
+The workflow performs normal and optimized Python runs of the new tests with the existing mandatory host/AArch64 compilers. These are owned fixture and compile checks. This correction leaves guest workflow selection unchanged. The owned fixtures do not launch a guest, and compilation alone does not establish a usable capture from the retained kernel.
 
 ## Fixed source basis
 
-The parent is [Linux consumer 3c65dfb296c87941dc4604150ae04cfe2e211923](https://github.com/cyjin-yl/TB371FC-6.12/commit/3c65dfb296c87941dc4604150ae04cfe2e211923). The upstream API/format interpretation is fixed to [Linux 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e](https://github.com/gregkh/linux/tree/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e), specifically:
+The original feature's parent and retained C-projection baseline is [Linux consumer 3c65dfb296c87941dc4604150ae04cfe2e211923](https://github.com/cyjin-yl/TB371FC-6.12/commit/3c65dfb296c87941dc4604150ae04cfe2e211923). The upstream API/format interpretation is fixed to [Linux 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e](https://github.com/gregkh/linux/tree/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e), specifically:
 
 - [ICC event declarations](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/trace.h) and [core aggregation/end placement](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/core.c).
 - [OSM/EPSS L3 node names and bandwidth conversion](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/qcom/osm-l3.c), [CPUFreq QoS worker scheduling](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/cpufreq/cpufreq.c), and [QCOM CPUFreq performance-write/ICC ordering](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/cpufreq/qcom-cpufreq-hw.c).
 - [Instance controls, marker writes, formatted timestamp conversion and per-CPU stats](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/trace.c), [common-PID text context](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/trace_output.c), and [ring-buffer accounting](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/ring_buffer.c).
+
+The capacity interpretation additionally uses the same fixed revision's [generic local type](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/asm-generic/local.h), [mandatory generic-header selection](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/asm-generic/Kbuild), [64-bit atomic-long mapping](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/linux/atomic/atomic-long.h), and [atomic64 type](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/linux/types.h). Together with the ring-buffer page layout, these establish the AArch64 sixteen-byte header used by the strict 4/19 check.
 
 These sources define the diagnostic decoder and its limits. They do not prove the runtime bundle's configuration, a particular provider's pending state, the cause of the observed strict mismatch, or a successful native Venus probe.
