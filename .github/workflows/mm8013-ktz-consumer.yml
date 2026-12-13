@@ -853,3 +853,20 @@ jobs:
           set -euo pipefail
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py -v
+      - name: Check native Venus firmware build and launch inputs with authored fixtures
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          expected = {
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21238, "87dcd651b4a0473114cfcce29de235e9beb6caeb4bc4a9f307bcbbf808a216e7"),
+              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "5157d4d5307f693fa2c4d35a29ed08d139ede0090dc2893a32f3333d80a2173e"),
+          }
+          for name, wanted in expected.items():
+              raw = Path(name).read_bytes()
+              if (len(raw), hashlib.sha256(raw).hexdigest()) != wanted:
+                  raise SystemExit('firmware bridge fixed source identity differs: ' + name)
+          PY
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py -v
