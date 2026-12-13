@@ -882,7 +882,7 @@ jobs:
           expected = {
               "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": (587204, "69d6d8e417e6b4167d5af03cb50b7752fbfff05454603b17b33a52f5d68aabc2"),
               "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": (19334, "6dc1a571f3b6173cf8da13b9c39c8b3a4468746b4d0b9690034ca9048d536453"),
-              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": (29944, "bf8735cc8e350b89c024a295f2490b2dd8be5ad8e63bdfcec7188a548ed17086"),
+              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": (29988, "0a4f97a7c68bcafe8f0c4f03b4fac1671b052d40d9ef555f9e8b77768cf8401f"),
           }
           fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
           def capture():

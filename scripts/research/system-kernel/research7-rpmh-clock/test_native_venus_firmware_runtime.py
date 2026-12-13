@@ -231,7 +231,7 @@ class NativeVenusFirmwareRuntimeTests(unittest.TestCase):
                                   side_effect=AssertionError("full DT must precede firmware acquisition")):
             with self.assertRaisesRegex(ValueError, "full-DT boundary refusal"):
                 consumer.build(self.case.build_args(output=self.root / "wrong-DT", **self.options(directory)))
-        with self.assertRaisesRegex(ValueError, "overlap"):
+        with self.builder.compiler_boundary(), self.assertRaisesRegex(ValueError, "overlap"):
             consumer.build(self.case.build_args(output=directory / "inside-input", **self.options(directory)))
         self.assertFalse((directory / "inside-input").exists())
 
@@ -256,7 +256,7 @@ class NativeVenusFirmwareRuntimeTests(unittest.TestCase):
         self.assertEqual(len(payload), 39)
         self.assertEqual(json.loads(payload["bundle.json"]), self.case.manifest)
         self.assertEqual({name for name in payload if name.endswith(".ko")},
-                         {"modules/" + name for name in self.case.manifest["modules"]})
+                         {"modules/" + row["filename"] for row in self.case.manifest["modules"]})
         baseline_raw = (output / BASELINE).read_bytes()
         selected_raw = (output / "initramfs.cpio.gz").read_bytes()
         self.assertNotEqual(baseline_raw, selected_raw)
