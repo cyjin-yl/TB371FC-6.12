@@ -860,8 +860,8 @@ jobs:
           import hashlib
           from pathlib import Path
           expected = {
-              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21238, "87dcd651b4a0473114cfcce29de235e9beb6caeb4bc4a9f307bcbbf808a216e7"),
-              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "5157d4d5307f693fa2c4d35a29ed08d139ede0090dc2893a32f3333d80a2173e"),
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21587, "1bb503c4e278dafd9c2741922fc180bf182fb3e16db131d01633b0de39006b42"),
+              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "48238b7b33839a4246a619a801acaaffde6790cc5319000e68649dd94f29b69b"),
           }
           for name, wanted in expected.items():
               raw = Path(name).read_bytes()
@@ -870,3 +870,39 @@ jobs:
           PY
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py -v
+      - name: Check selected Venus firmware runtime inputs with authored host fixtures
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import stat
+          import subprocess
+          import sys
+          expected = {
+              "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": (587204, "69d6d8e417e6b4167d5af03cb50b7752fbfff05454603b17b33a52f5d68aabc2"),
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": (19334, "6dc1a571f3b6173cf8da13b9c39c8b3a4468746b4d0b9690034ca9048d536453"),
+              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": (29944, "bf8735cc8e350b89c024a295f2490b2dd8be5ad8e63bdfcec7188a548ed17086"),
+          }
+          fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+          def capture():
+              result = {}
+              for name, wanted in expected.items():
+                  path = Path(name)
+                  before = path.stat(follow_symlinks=False)
+                  raw = path.read_bytes()
+                  after = path.stat(follow_symlinks=False)
+                  if (not stat.S_ISREG(before.st_mode) or
+                          (len(raw), hashlib.sha256(raw).hexdigest()) != wanted or
+                          any(getattr(before, key) != getattr(after, key) for key in fields)):
+                      raise SystemExit("firmware runtime fixed source identity differs: " + name)
+                  result[name] = tuple(getattr(after, key) for key in fields)
+              return result
+          initial = capture()
+          try:
+              subprocess.run([sys.executable, "-B", "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py", "-v"], check=True)
+              subprocess.run([sys.executable, "-B", "-O", "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py", "-v"], check=True)
+          finally:
+              if capture() != initial:
+                  raise SystemExit("firmware runtime named sources changed during host fixtures")
+          PY
