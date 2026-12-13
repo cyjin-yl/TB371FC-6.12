@@ -5689,6 +5689,10 @@ class L3TraceEventsProfileTests(unittest.TestCase):
             "v4l2-mem2mem.ko": ["videobuf2_common"],
             "videobuf2-common.ko": [],
         })
+        # The removed helper made v4l2_cci reachable in the old Venus graph.
+        # Keep a depmod-only transitive edge within this replacement graph so
+        # both root closures agree for the authored N31, N32 and N33 cases.
+        seed["dep_extra"]["venus-core.ko"] = ["videobuf2_common"]
         if count == 31:
             relative = seed["paths"].pop("videobuf2-v4l2.ko")
             (seed["module_root"] / relative).unlink()
