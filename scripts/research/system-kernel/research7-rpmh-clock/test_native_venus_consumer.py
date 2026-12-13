@@ -509,9 +509,17 @@ class NativeVenusObservationTests(unittest.TestCase):
         baseline=strip_native_venus_source(text)
         self.assertEqual(text_identity(baseline),BASE_C)
         self.assertNotIn("CONSUMER_NATIVE_VENUS",baseline)
+        from test_l3_icc_trace_window import project_trace_window_source
+        historical=project_trace_window_source(text)
+        self.assertEqual(text_identity(historical),NEW_C)
+        self.assertEqual(strip_native_venus_source(historical),baseline)
         for name,added,original in NATIVE_C_REPLACEMENTS:
-            with self.subTest(part=name),self.assertRaises(ValueError):
-                strip_native_venus_source(text.replace(added,original,1))
+            with self.subTest(part=name):
+                self.assertEqual(historical.count(added),1)
+                mutated=historical.replace(added,original,1)
+                self.assertNotEqual(mutated,historical)
+                with self.assertRaises(ValueError):
+                    strip_native_venus_source(mutated)
         with self.assertRaises(ValueError):
             strip_native_venus_source(text.replace("observe_native_mdss();","observe_native_mdss(); ",1))
         with self.assertRaises(ValueError):

@@ -110,7 +110,7 @@ Eleven leaves form the source/pin closure:
 | test_native_venus_firmware_build.py | Current bridge identity constant only |
 | .github/workflows/mm8013-ktz-consumer.yml | Trigger, fixed source pins, normal/-O fixtures and compile receipts |
 
-The projection first authenticates the whole current C and each of eight removed slices, then requires exact restoration of the 170003-byte parent C with SHA256 35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3. The existing b102 and ff50-era historical projections and old test bodies remain in force. The helper is used only by tests and has no compiler or file-read side effects when imported.
+The projection first authenticates the whole current C and each of eight removed slices, then requires exact restoration of the 170003-byte parent C with SHA256 35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3. The existing b102 and ff50-era historical projections and rejection gates remain in force. The historical replacement-mutation fixture first uses that authenticated 3c65 projection and checks that each old slice occurs exactly once and that replacing it changes the input before requiring rejection. This avoids a no-op when a new guarded slice interrupts an old source fragment; the other old test methods remain unchanged. The helper is used only by tests and has no compiler or file-read side effects when imported.
 
 The workflow performs normal and optimized Python runs of the new tests with the existing mandatory host/AArch64 compilers. These are owned fixture and compile checks. The feature is not enabled in a real guest workflow by this change, and compilation does not establish that the retained kernel exposes the two trace events.
 
