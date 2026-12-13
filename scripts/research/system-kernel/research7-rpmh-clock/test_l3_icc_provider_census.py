@@ -57,6 +57,7 @@ def digest(raw):
 
 
 def source_parts(text):
+    candidate = text
     text = strip_native_venus_source(text)
     if text.count(CENSUS_START) != 1 or text.count(CENSUS_CALL) != 1 or text.count(CENSUS_END) != 1:
         raise ValueError("census source boundary missing or duplicated")
@@ -72,7 +73,14 @@ def source_parts(text):
     raw = baseline.encode("utf-8")
     if len(raw) != BASE_BYTES or digest(raw) != BASE_SHA:
         raise ValueError("census removals do not exactly restore ff50 C")
-    return block, baseline
+    # Historical inversion authenticates the whole candidate, but the host
+    # harness must compile its current census, including discovery byte handling.
+    candidate_first = candidate.index(CENSUS_START)
+    candidate_end = candidate.index("#endif\n", candidate_first)
+    actual_block = candidate[candidate_first:candidate_end]
+    if not actual_block.startswith(CENSUS_START) or "#endif" in actual_block:
+        raise ValueError("actual census candidate slice differs")
+    return actual_block, baseline
 
 
 def response(data=b"", *, open_error=0, io_error=0, close_error=0, fail_after=-1, eintrs=0):
@@ -86,7 +94,7 @@ def directory_packets(names, *, packet_bytes=4096):
     """Linux getdents64 wire records, with complete entries in each returned packet."""
     packets, packet = [], bytearray()
     for index, name in enumerate(names):
-        encoded = name.encode("ascii")
+        encoded = name if isinstance(name, bytes) else name.encode("ascii")
         reclen = (19 + len(encoded) + 1 + 7) & ~7
         if not encoded or reclen > packet_bytes:
             raise ValueError("invalid owned directory entry")
@@ -120,7 +128,7 @@ class Sysfs:
     def encode(self):
         wire = bytearray(b"CEN1" + struct.pack("<I", len(self.items)))
         for path, (kind, answers) in self.items.items():
-            name = path.encode("ascii")
+            name = path if isinstance(path, bytes) else path.encode("ascii")
             wire.extend(struct.pack("<III", kind, len(name), len(answers)))
             wire.extend(name)
             for answer in answers:
@@ -714,6 +722,123 @@ class ProviderCensusTests(unittest.TestCase):
         endpoint = one(rows, "link_path", 0, "consumer")
         self.assertEqual((endpoint["rc"], endpoint["path"]), (-7, "unavailable"))
         self.assertEqual(summary["limit_hit"], 0)
+
+
+    def test_discovery_classifies_bounded_path_bytes_before_output_filtering(self):
+        import l3_icc_provider_census as decoder
+        fs, _ = owned_sysfs()
+        names = [b"owned unused space", b"owned=unused", b"owned-\xff"]
+        for index, name in enumerate(names):
+            path = DEVICE_ROOT.encode("ascii") + b"/" + name
+            fs.link(PLATFORM.encode("ascii") + b"/" + name,
+                    b"../../../devices/platform/census/" + name)
+            if index:
+                fs.link(path + b"/of_node",
+                        b"../../../firmware/devicetree/base/authored-" + name)
+            # The first name deliberately has no of_node: real -ENOENT is a non-target.
+        fs.directory(PLATFORM, ["node-" + str(i) for i in range(14)] + names)
+        wire, _, rows = self.run_c(fs)
+        begin = one(rows, "begin")
+        self.assertEqual((begin["platform_errors"], begin["platform_eof"],
+                          begin["platform_entries"]), (0, 1, 17))
+        self.assertEqual([one(rows, "node", i)["matches"] for i in range(14)], [1] * 14)
+        for name in names:
+            self.assertNotIn(name, wire)
+        decoded = decoder.decode_census(wire)
+        self.assertTrue(decoded["protocol_complete"])
+        self.assertFalse(decoded["qualified"])
+
+        # An opaque directory name can resolve to a printable second matching
+        # device. It must be counted rather than hidden as an unprintable entry.
+        fs, _ = owned_sysfs()
+        alias = b"owned alias=\xff"
+        path = DEVICE_ROOT + "/alias-zero"
+        fs.link(PLATFORM.encode("ascii") + b"/" + alias, path)
+        fs.link(path + "/of_node", OF_ROOT + OF_NODES[0])
+        fs.directory(PLATFORM, ["node-" + str(i) for i in range(14)] + [alias])
+        wire, _, rows = self.run_c(fs)
+        self.assertEqual((one(rows, "begin")["platform_errors"],
+                          one(rows, "node", 0)["matches"]), (0, 2))
+        self.assertEqual(one(rows, "node_path", 0, "of_before")["rc"], -125)
+        self.assertEqual(one(rows, "node", 0)["link_open_rc"], -125)
+        self.assertFalse(decoder.decode_census(wire)["qualified"])
+
+        # Link collection intentionally retains its existing token policy.
+        fs, _ = owned_sysfs()
+        fs.directory(device_path(0), ["of_node", "consumer:platform:owned space"])
+        _, _, rows = self.run_c(fs)
+        self.assertEqual(one(rows, "begin")["platform_errors"], 0)
+        self.assertEqual((one(rows, "node", 0)["link_errors"],
+                          one(rows, "node", 0)["link_references"]), (1, 0))
+
+    def test_discovery_unrepresentable_match_stops_incomplete_without_bad_tokens(self):
+        import l3_icc_provider_census as decoder
+        for leading_match in (False, True):
+            with self.subTest(leading_match=leading_match):
+                fs, _ = owned_sysfs()
+                name = b"owned matched space"
+                path = DEVICE_ROOT.encode("ascii") + b"/" + name
+                fs.link(PLATFORM.encode("ascii") + b"/" + name, path)
+                fs.link(path + b"/of_node", OF_ROOT + OF_NODES[0])
+                names = (["node-0"] if leading_match else []) + [name, "node-13"]
+                fs.directory(PLATFORM, names)
+                wire, stats, rows = self.run_c(fs)
+                begin = one(rows, "begin")
+                self.assertEqual((begin["platform_errors"], begin["platform_read_rc"],
+                                  begin["platform_eof"], begin["platform_close_rc"]), (1, -22, 0, 0))
+                self.assertEqual(one(rows, "node", 0)["matches"], int(leading_match))
+                self.assertEqual(one(rows, "node", 13)["matches"], 0)
+                first = one(rows, "node_path", 0, "first_match")
+                self.assertEqual(first["rc"], 1 if leading_match else -125)
+                self.assertNotIn(name, wire)
+                self.assertEqual(stats["opened"], stats["closed"])
+                decoded = decoder.decode_census(wire)
+                self.assertFalse(decoded["platform_directory"]["eof"])
+                self.assertFalse(decoded["qualified"])
+                self.assertTrue(all(value is False for value in decoded["scope"].values()))
+
+    def test_discovery_raw_link_errors_root_bounds_and_dirent_termination_are_finite(self):
+        import l3_icc_provider_census as decoder
+        path = DEVICE_ROOT + "/owned"
+        cases = (
+            ("missing-of", None, None, 0),
+            ("of-error", None, response(io_error=-5), 1),
+            ("platform-error", response(io_error=-13), None, 1),
+            ("embedded-nul", response(path.encode("ascii") + b"\0ignored"), None, 1),
+            ("root-escape", response(b"../../../../../outside"), None, 1),
+            ("full-readlink", response(b"x" * 512), None, 1),
+            ("normalized-capacity", response(b"x" * 500), None, 1),
+            ("readlink-eintr-budget", response(io_error=-4), None, 1),
+        )
+        for label, target, of_target, errors in cases:
+            with self.subTest(case=label):
+                fs = Sysfs()
+                fs.directory(PLATFORM, ["owned"])
+                fs.put(3, PLATFORM + "/owned", response(path) if target is None else target)
+                if of_target is not None:
+                    fs.put(3, path + "/of_node", of_target)
+                wire, stats, rows = self.run_c(fs)
+                begin = one(rows, "begin")
+                self.assertEqual((begin["platform_errors"], begin["platform_read_rc"],
+                                  begin["platform_eof"], begin["platform_close_rc"]), (errors, 0, 1, 0))
+                self.assertEqual(sum(one(rows, "node", i)["matches"] for i in range(14)), 0)
+                if label == "readlink-eintr-budget":
+                    self.assertEqual(stats["readlinks"], 64)
+                self.assertFalse(decoder.decode_census(wire)["qualified"])
+
+        # readlink bytes are not NUL-terminated by the syscall; the bounded helper
+        # adds its own terminator. A getdents name, in contrast, requires one.
+        fs = Sysfs()
+        unterminated = struct.pack("<QqHB", 1, 1, 40, 10) + b"x" * 21
+        fs.put(1, PLATFORM, response(struct.pack("<I", len(unterminated)) + unterminated,
+                                    close_error=-9))
+        wire, stats, rows = self.run_c(fs)
+        begin = one(rows, "begin")
+        self.assertEqual((begin["platform_entries"], begin["platform_errors"],
+                          begin["platform_read_rc"], begin["platform_eof"],
+                          begin["platform_close_rc"]), (0, 0, -7, 0, -9))
+        self.assertEqual((stats["getdents"], stats["readlinks"]), (1, 0))
+        self.assertFalse(decoder.decode_census(wire)["qualified"])
 
 
 if __name__ == "__main__":

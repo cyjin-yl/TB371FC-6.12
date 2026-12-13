@@ -3399,6 +3399,71 @@ static void l3_census_read_attr(const char *dir, const char *leaf,
 		}
 }
 
+/*
+ * Discovery consumes bounded Linux path bytes, not output tokens. These helpers
+ * do not change the shared ADC5 callers or the later link-collection grammar.
+ * A matched path still has to fit its existing output grammar before commit.
+ */
+static int l3_census_discovery_name(const char *name)
+{
+	if (equal(name, ".") || equal(name, "..")) return 0;
+	if (!*name) return -1;
+	for (const char *p = name; *p; p++) if (*p == '/') return -1;
+	return 1;
+}
+
+static long l3_census_discovery_target(const char *dir, const char *leaf, char *out)
+{
+	char path[ADC5_PATH_CAP], raw[ADC5_PATH_CAP];
+	if (!adc5_path(path, dir, leaf)) return -7;
+	long n = -4;
+	for (unsigned calls = 0; calls < 64; calls++) {
+		n = S4(78, AT_FDCWD, path, raw, sizeof(raw));
+		if (n != -4) break;
+	}
+	if (n <= 0) return n < 0 ? n : -22;
+	if ((usize)n >= sizeof(raw)) return -7;
+	for (long i = 0; i < n; i++) if (!raw[i]) return -22;
+	raw[n] = 0;
+	const char *parts[2] = {raw[0] == '/' ? "/" : dir, raw};
+	usize used = 1;
+	out[0] = '/'; out[1] = 0;
+	for (unsigned part = 0; part < 2; part++) {
+		const char *p = parts[part];
+		if (part == 0 && *p != '/') return -22;
+		while (*p) {
+			while (*p == '/') p++;
+			const char *first = p;
+			while (*p && *p != '/') p++;
+			usize size = (usize)(p - first);
+			if (!size || (size == 1 && first[0] == '.')) continue;
+			if (size == 2 && first[0] == '.' && first[1] == '.') {
+				if (used == 1) return -22;
+				while (used > 1 && out[used - 1] != '/') used--;
+				if (used > 1) used--;
+			} else {
+				if (used + size + 2 > ADC5_PATH_CAP) return -22;
+				if (used > 1) out[used++] = '/';
+				for (usize i = 0; i < size; i++) out[used++] = first[i];
+			}
+			out[used] = 0;
+		}
+	}
+	return 1;
+}
+
+static int l3_census_discovery_output_path(const char *path, int native_venus)
+{
+	for (const char *p = path; *p; p++) {
+		u8 c = (u8)*p;
+		if (c <= 32 || c >= 127 || c == '=') return 0;
+		if (native_venus && !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+		    (c >= '0' && c <= '9') || c == '_' || c == '+' || c == '.' ||
+		    c == ',' || c == '@' || c == ':' || c == '/' || c == '-')) return 0;
+	}
+	return 1;
+}
+
 static int l3_census_entry_name(const char *name)
 {
 	if (equal(name, ".") || equal(name, "..")) return 0;
@@ -3436,26 +3501,33 @@ static void l3_census_discover(void)
 	l3_census_platform.open_rc = rc < 0 ? rc : 0;
 	if (rc < 0) return;
 	while ((rc = adc5_dir_next(&dir, name, sizeof(name))) > 0) {
-		int valid = l3_census_entry_name(name);
+		int valid = l3_census_discovery_name(name);
 		if (!valid) continue;
 		l3_census_platform.entries++;
 		if (valid < 0) { l3_census_platform.errors++; continue; }
-		long target = l3_census_target_path(root, name, path);
+		long target = l3_census_discovery_target(root, name, path);
 		if (target != 1 || !adc5_prefix(path, "/sys/devices/")) {
 			l3_census_platform.errors++;
 			continue;
 		}
-		target = l3_census_target_path(path, "of_node", of_node);
+		target = l3_census_discovery_target(path, "of_node", of_node);
 		if (target == -2) continue; /* Non-OF platform entries are not targets. */
 		if (target != 1) { l3_census_platform.errors++; continue; }
 		for (unsigned i = 0; i < L3_CENSUS_TARGETS; i++)
 			if (equal(of_node, l3_census_targets[i].of_node)) {
+				if (!l3_census_discovery_output_path(path, 0)) {
+					/* This is an incomplete prefix, never a skipped matching device. */
+					l3_census_platform.errors++;
+					rc = -22;
+					goto finished;
+				}
 				struct l3_census_node *n = &l3_census_nodes[i];
 				n->matches++;
 				if (n->matches == 1)
 					(void)adc5_copy(n->path, sizeof(n->path), path);
 			}
 	}
+finished:
 	l3_census_platform.read_rc = rc;
 	l3_census_platform.eof = rc == 0;
 	l3_census_platform.close_rc = S1(57, dir.fd);
@@ -3810,15 +3882,19 @@ static int venus_observe_identity(const char *phase)
     if (rc >= 0) {
         while (calls++ < 4096U && (rc = adc5_dir_next(&dir, name, sizeof(name))) > 0) {
             scan.entries++;
-            int valid = l3_census_entry_name(name);
+            int valid = l3_census_discovery_name(name);
             if (!valid) continue;
             if (valid < 0) { scan.errors++; continue; }
-            long target = l3_census_target_path(root, name, path);
+            long target = l3_census_discovery_target(root, name, path);
             if (target != 1 || !adc5_prefix(path, "/sys/devices/")) { scan.errors++; continue; }
-            target = l3_census_target_path(path, "of_node", node);
+            target = l3_census_discovery_target(path, "of_node", node);
             if (target == -2) continue;
             if (target != 1) { scan.errors++; continue; }
             if (equal(node, venus_of)) {
+                if (!l3_census_discovery_output_path(path, 1)) {
+                    scan.errors++; rc = -22; /* Unrepresentable match: stop incomplete. */
+                    break;
+                }
                 matches++;
                 if (matches == 1) (void)adc5_copy(first, sizeof(first), path);
             }
