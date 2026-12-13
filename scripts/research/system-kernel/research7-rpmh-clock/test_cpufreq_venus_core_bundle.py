@@ -582,5 +582,368 @@ class VenusCoreBundleInputTests(unittest.TestCase):
         consumer.verify_cpufreq_bundle_retained(path, raw)
 
 
+# The following fixture is a new, explicitly synthetic tracing producer case.
+# The ten original Venus methods and their default fixture remain unchanged.
+TRACE_FIELD = "l3_icc_trace_events_inputs"
+TRACE_RECIPE = "scripts/research/build/icc_kernel_bundle.json"
+TRACE_PRODUCER = {
+    PRODUCER: {"bytes": 166391,
+               "sha256": "0efa8ea573d8576a30d5149a5a6f858ef25df5081d7ac28f6dde23ac627ff2f7",
+               "mode": "0644"},
+    TRACE_RECIPE: {"bytes": 56517,
+                   "sha256": "c269ebf12d4ff4a28258212770270e1124a0f109bad655bcbef76b730716181a",
+                   "mode": "0644"},
+    MEMORY_PATCH: dict(MEMORY_PATCH_ID),
+}
+
+
+def trace_replace_config(root, record, raw):
+    """Update genuine owned public bytes and old receipts, not the expected closure."""
+    msm.replace_config(root, record, raw)
+    memory.select_memory(record, raw)
+    record["producer"]["files"].update(copy.deepcopy(TRACE_PRODUCER))
+    identity = {"bytes": len(raw), "sha256": consumer.sha(raw)}
+    record["venus_core_inputs"]["effective_config"] = identity
+    if TRACE_FIELD in record:
+        record[TRACE_FIELD]["effective_config"] = dict(identity)
+
+
+def trace_fixture(root, *, visible=False):
+    """A fixed-name N32, synthetic config/Image and authored dependency receipts."""
+    record, _ = fixture(root, helper_count=3)
+    rename = dict(zip(
+        ("kernel/drivers/media/authored/venus-ref-%02d.ko" % n for n in range(3)),
+        ("kernel/drivers/media/common/videobuf2/videobuf2-common.ko",
+         "kernel/drivers/media/common/videobuf2/videobuf2-v4l2.ko",
+         "kernel/drivers/media/v4l2-core/v4l2-mem2mem.ko")))
+    name_map = {Path(old).stem.replace("-", "_"): Path(new).stem.replace("-", "_")
+                for old, new in rename.items()}
+    rewritten = []
+    for row in record["modules"]:
+        old, new = row["installed_path"], rename.get(row["installed_path"], row["installed_path"])
+        deps = [name_map.get(name, name) for name in row["depends"]]
+        if old != new:
+            public = "modules/" + row["filename"]
+            (root / public).unlink()
+            record["public_files"].pop(public)
+        rewritten.append(signed_row(root, record, new, deps)
+                         if old != new or deps != row["depends"] else row)
+    rewritten = rewritten[:28] + sorted(rewritten[28:], key=lambda row: row["installed_path"])
+    record["modules"] = rewritten
+    names = [row["filename"] for row in rewritten]
+    paths = [row["installed_path"] for row in rewritten]
+    selected = record["venus_core_inputs"]["selection"]
+    for key in ("modinfo_graph", "depmod_graph"):
+        selected[key] = {rename.get(path, path): [rename.get(dep, dep) for dep in deps]
+                         for path, deps in selected[key].items()}
+    info, dep = selected["modinfo_graph"], selected["depmod_graph"]
+    union = {path: sorted(set(info[path]) | set(dep[path])) for path in paths}
+    dep_bytes = "".join(path + ": " + " ".join(dep[path]) + "\n" for path in paths).encode("ascii")
+    dep_identity = usb.identity(dep_bytes)
+    selected.update(resolved_modules=names[:], selected_paths=paths, modules_dep=dep_identity,
+                    root_modinfo_reachable=sorted(postorder(info, [ROOT])),
+                    root_depmod_reachable=sorted(postorder(dep, [ROOT])),
+                    load_order=postorder(union, paths))
+    record["dependency_closure"]["modules_dep"] = dep_identity
+    record["venus_core_inputs"].update(requested_modules=names[:], additional_modules=names[28:])
+    for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs"):
+        record[key]["requested_modules"] = names[:]
+    sync_discovery(record)
+
+    policy = consumer.L3_ICC_TRACE_EVENTS_POLICY
+    catalog = (set(policy["enabled"]) | set(policy["disabled"]) |
+               set(policy["conditional_disabled"]) | set(policy["unchanged_absent"]))
+    # These two authored contexts exercise the source-reviewed prompt branches.
+    # They are not inferred from a real private baseline or from the AFTER bytes.
+    context = dict.fromkeys(policy["conditional_context"], None)
+    context.update(CONFIG_SYSFS="y", CONFIG_BLOCK="y", CONFIG_NET="y",
+                   CONFIG_INET="y", CONFIG_DEBUG_KERNEL="y", CONFIG_FORTIFY_SOURCE="y")
+    conditional_n = {"CONFIG_BLK_DEV_IO_TRACE", "CONFIG_DEBUG_PAGE_REF", "CONFIG_NET_DROP_MONITOR"}
+    if visible:
+        context = dict.fromkeys(policy["conditional_context"], "y")
+        context.update(dict.fromkeys(policy["module_context"], "m"))
+        context.update(CONFIG_FORTIFY_SOURCE="n", CONFIG_KUNIT="n",
+                       CONFIG_KASAN="n", CONFIG_KCSAN="n", CONFIG_KFENCE="n", CONFIG_KMSAN="n")
+        conditional_n = set(policy["conditional_disabled"])
+    before = {**dict.fromkeys(catalog, None), **policy["baseline_configuration"],
+              **policy["baseline_context"], **context}
+    effective = {**before, **dict.fromkeys(policy["enabled"], "y"),
+                 **dict.fromkeys(policy["disabled"], "n")}
+    effective.update({name: "n" if name in conditional_n else None
+                      for name in policy["conditional_disabled"]})
+    effective["CONFIG_INTERCONNECT_QCOM_OSM_L3"] = "y"
+    effective.update(dict.fromkeys(policy["unchanged_absent"], None))
+    request = {
+        "CONFIG_FTRACE": {"from": "n", "to": "y"},
+        "CONFIG_ENABLE_DEFAULT_TRACERS": {"from": None, "to": "y"},
+        "CONFIG_UPROBE_EVENTS": {"from": None, "to": "n"},
+    }
+    if visible:
+        request["CONFIG_IWLWIFI_DEVICE_TRACING"] = {"from": None, "to": "n"}
+    delta = {name: {"from": before[name], "to": effective[name]}
+             for name in catalog if before[name] != effective[name]}
+    prefix = tuple((name + "=").encode("ascii") for name in effective)
+    unset = {("# " + name + " is not set").encode("ascii") for name in effective}
+    config = b"\n".join(line for line in (root / "config").read_bytes().splitlines()
+                        if not line.startswith(prefix) and line not in unset) + b"\n"
+    config += "".join("# " + name + " is not set\n" if value == "n" else
+                      name + "=" + value + "\n"
+                      for name, value in sorted(effective.items()) if value is not None).encode("ascii")
+    trace_replace_config(root, record, config)
+    for name in effective:
+        record["config_delta"].pop(name, None)
+    record["config_delta"].update(
+        {name: {"from": before[name], "to": value}
+         for name, value in effective.items() if before[name] != value})
+    deps = {name: {"bytes": row["bytes"], "sha256": row["sha256"], "mode": "0644"}
+            for name, row in policy["dependency_sources"].items()}
+    record["config_dependency_sources"]["fixed_sources"].update(copy.deepcopy(deps))
+    record["trace_events_profile"] = "icc-l3-trace-events-v1"
+    pairs = lambda values: {name: {"present": value is not None, "value": value}
+                            for name, value in values.items()}
+    record[TRACE_FIELD] = {
+        "schema": "tb371fc-icc-trace-events-build-inputs-v1",
+        "trace_events_profile": "icc-l3-trace-events-v1",
+        "diagnostic_profile": "icc-l3-floor-memory-snapshot-v1",
+        "required_module_profile": PROFILE, "required_module_count": 32,
+        "profile_identity": {"bytes": 15605,
+                             "sha256": "eb4fc280c1d047619e381a244377ab0d2a9c06176ac5e99579744a6a37905f60"},
+        "baseline_config": copy.deepcopy(bwmon.BASELINE),
+        "baseline_configuration": pairs(before), "expected_configuration": pairs(effective),
+        "requested_changes": request, "expected_trace_delta": delta, "dependency_sources": deps,
+        "base_source_operations": 43, "total_source_operations": 44,
+        "function_instrumentation_requested": False, "tracefs_registration_verified": False,
+        "interconnect_events_available_verified": False, "physical_or_guest_qualification": False,
+        "requested_config": {"bytes": len(b"authored unread requested config"),
+                             "sha256": consumer.sha(b"authored unread requested config")},
+        "effective_config": {"bytes": len(config), "sha256": consumer.sha(config)},
+        "effective_configuration": pairs(effective), "effective_trace_delta": copy.deepcopy(delta),
+        "configuration_closure_verified": True,
+    }
+    return record, hash22.save_record(root, record)
+
+
+class TraceEventsBundleInputTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def case(self, name, *, visible=False):
+        root = self.root / name
+        root.mkdir()
+        record, pin = trace_fixture(root, visible=visible)
+        return root, record, pin
+
+    def test_trace_complete_source_groups_and_real_two_stage_config(self):
+        canonical = (json.dumps(consumer.L3_ICC_TRACE_EVENTS_POLICY,
+                                indent=2, sort_keys=True) + "\n").encode("ascii")
+        self.assertEqual((len(canonical), consumer.sha(canonical)), (
+            15605, "eb4fc280c1d047619e381a244377ab0d2a9c06176ac5e99579744a6a37905f60"))
+        for visible in (False, True):
+            root, record, pin = self.case("visible-" + str(visible), visible=visible)
+            with mock.patch.object(consumer.subprocess, "run") as run, \
+                 mock.patch.object(consumer.subprocess, "Popen") as popen, \
+                 mock.patch.object(consumer, "run_guest") as guest, \
+                 mock.patch.object(consumer, "build") as build:
+                metadata = consumer.check_l3_icc_trace_events_inputs(record, venus_core_inputs=True)
+                read = consumer.read_observation_snapshot
+                with mock.patch.object(consumer, "read_observation_snapshot", wraps=read) as reads:
+                    summary, raw = consumer.read_cpufreq_bundle(root, pin, **OPTIONS)
+                consumer.verify_cpufreq_bundle_retained(root, raw)
+            for boundary in (run, popen, guest, build):
+                boundary.assert_not_called()
+            self.assertFalse(metadata["consumer_effective_config_reverified"])
+            trace = summary[TRACE_FIELD]
+            self.assertEqual(trace["producer_inputs"], record[TRACE_FIELD])
+            self.assertTrue(trace["consumer_effective_config_reverified"])
+            self.assertTrue(trace["consumer_image_ikconfig_reverified"])
+            for key in ("consumer_baseline_config_reverified", "consumer_requested_config_reverified",
+                        "consumer_dependency_source_bytes_reverified"):
+                self.assertIs(trace[key], False)
+            self.assertEqual(len(record[TRACE_FIELD]["dependency_sources"]), 34)
+            self.assertEqual(len(record[TRACE_FIELD]["requested_changes"]), 4 if visible else 3)
+            self.assertEqual((summary["new_signed_module_count"], len(raw)), (32, 39))
+            counts = {name: sum(Path(call.args[0]).name == name for call in reads.call_args_list)
+                      for name in ("Image", "config", "bundle.json")}
+            self.assertEqual(counts, {"Image": 1, "config": 1, "bundle.json": 1})
+            for name in ("function_instrumentation_requested", "tracefs_registration_verified",
+                         "interconnect_events_available_verified", "physical_or_guest_qualification"):
+                self.assertIs(trace["producer_inputs"][name], False)
+            self.assertEqual(set(summary["l3_icc_memory_snapshot_inputs"]),
+                             set(consumer.check_l3_icc_memory_snapshot_inputs(
+                                 record, raw, venus_core_inputs=True)))
+        old_path = self.root / "old"
+        old_path.mkdir()
+        old_record, old_pin = fixture(old_path)
+        old_summary, _ = consumer.read_cpufreq_bundle(old_path, old_pin, **OPTIONS)
+        self.assertNotIn(TRACE_FIELD, old_summary)
+        self.assertEqual(old_summary["l3_icc_memory_snapshot_inputs"]["producer_source_declarations"][PRODUCER],
+                         PRODUCER_ID)
+        self.assertIsNone(consumer.check_l3_icc_trace_events_inputs(old_record, venus_core_inputs=True))
+
+    def test_trace_metadata_rejects_hybrids_orphans_before_payload_reads(self):
+        root, base, _ = self.case("metadata")
+        old_path = self.root / "old"
+        old_path.mkdir()
+        old, _ = fixture(old_path)
+        cases = []
+        for name in (PRODUCER, TRACE_RECIPE):
+            changed = copy.deepcopy(base)
+            changed["producer"]["files"][name] = copy.deepcopy(old["producer"]["files"][name])
+            cases.append(("hybrid-" + name, changed))
+        for key in ("trace_events_profile", TRACE_FIELD):
+            changed = copy.deepcopy(base)
+            changed.pop(key)
+            cases.append(("missing-" + key, changed))
+            changed = copy.deepcopy(old)
+            changed[key] = copy.deepcopy(base[key])
+            cases.append(("orphan-" + key, changed))
+        changed = copy.deepcopy(base)
+        changed["modules"][28]["filename"] = "arbitrary-helper.ko"
+        cases.append(("wrong-n32-set", changed))
+        for label, record in cases:
+            pin = hash22.save_record(root, record)
+            real = consumer.read_observation_snapshot
+            def only_manifest(path, maximum, description):
+                self.assertEqual(Path(path).name, "bundle.json", "metadata rejection read a payload")
+                return real(path, maximum, description)
+            with self.subTest(label=label), mock.patch.object(
+                    consumer, "read_observation_snapshot", side_effect=only_manifest):
+                with self.assertRaises(ValueError):
+                    consumer.read_cpufreq_bundle(root, pin, **OPTIONS)
+        for key in ("trace_events_profile", TRACE_FIELD):
+            legacy_path = self.root / ("legacy-" + key)
+            legacy_path.mkdir()
+            record, _ = msm.fixture(legacy_path)
+            record[key] = copy.deepcopy(base[key])
+            with self.assertRaisesRegex(ValueError, "trace declarations"):
+                consumer.cpufreq_bundle_record(record, msm_inputs=True)
+
+    def test_trace_exact_typed_before_sources_and_delta(self):
+        _, base, _ = self.case("typed", visible=True)
+        changes = (
+            ((TRACE_FIELD, "schema"), "tb371fc-icc-trace-events-source-inputs-v1"),
+            ((TRACE_FIELD, "required_module_count"), True),
+            ((TRACE_FIELD, "base_source_operations"), 43.0),
+            ((TRACE_FIELD, "configuration_closure_verified"), 1),
+            ((TRACE_FIELD, "physical_or_guest_qualification"), 0),
+            ((TRACE_FIELD, "baseline_config", "bytes"), True),
+            ((TRACE_FIELD, "requested_config", "bytes"), True),
+            ((TRACE_FIELD, "profile_identity", "sha256"), "0" * 64),
+            ((TRACE_FIELD, "baseline_configuration", "CONFIG_SYSFS", "present"), 1),
+            ((TRACE_FIELD, "baseline_configuration", "CONFIG_SYSFS", "value"), "m"),
+            ((TRACE_FIELD, "baseline_configuration", "CONFIG_FTRACE", "value"), "y"),
+            ((TRACE_FIELD, "baseline_configuration", "CONFIG_TRACING"), {"present": True, "value": "n"}),
+            ((TRACE_FIELD, "expected_configuration", "CONFIG_TRACING", "value"), "n"),
+            ((TRACE_FIELD, "effective_trace_delta", "CONFIG_FTRACE", "to"), "n"),
+            (("config_delta", "CONFIG_FTRACE", "to"), "n"),
+            (("config_delta", "CONFIG_SYSFS"), {"from": None, "to": "y"}),
+            ((TRACE_FIELD, "extra"), False),
+        )
+        for keys, value in changes:
+            record = copy.deepcopy(base)
+            at = record
+            for key in keys[:-1]:
+                at = at[key]
+            at[keys[-1]] = value
+            with self.subTest(keys=keys), self.assertRaises(ValueError):
+                consumer.cpufreq_bundle_record(record, **OPTIONS)
+        record = copy.deepcopy(base)
+        record[TRACE_FIELD]["requested_changes"].pop("CONFIG_IWLWIFI_DEVICE_TRACING")
+        with self.assertRaisesRegex(ValueError, "trace exact"):
+            consumer.cpufreq_bundle_record(record, **OPTIONS)
+        record = copy.deepcopy(base)
+        for key, value in (("CONFIG_KUNIT", "m"), ("CONFIG_KASAN", "y")):
+            record[TRACE_FIELD]["baseline_configuration"][key] = {"present": True, "value": value}
+        with self.assertRaisesRegex(ValueError, "KUnit/sanitizer"):
+            consumer.cpufreq_bundle_record(record, **OPTIONS)
+        for path in base[TRACE_FIELD]["dependency_sources"]:
+            for place in ((TRACE_FIELD, "dependency_sources"),
+                          ("config_dependency_sources", "fixed_sources")):
+                record = copy.deepcopy(base)
+                record[place[0]][place[1]][path]["sha256"] = "f" * 64
+                with self.subTest(path=path, place=place), self.assertRaises(ValueError):
+                    consumer.cpufreq_bundle_record(record, **OPTIONS)
+        record = copy.deepcopy(base)
+        record[TRACE_FIELD]["dependency_sources"]["extra"] = copy.deepcopy(
+            next(iter(record[TRACE_FIELD]["dependency_sources"].values())))
+        with self.assertRaisesRegex(ValueError, "trace exact"):
+            consumer.cpufreq_bundle_record(record, **OPTIONS)
+
+    def test_trace_actual_config_and_same_image_are_both_required(self):
+        for label, name, value in (("enabled", "CONFIG_TRACING", "n"),
+                                   ("absent", "CONFIG_DYNAMIC_FTRACE", "n"),
+                                   ("visible", "CONFIG_PROFILE_ALL_BRANCHES", "n"),
+                                   ("disabled", "CONFIG_FUNCTION_TRACER", "y"),
+                                   ("duplicate", "CONFIG_TRACING", "y"),
+                                   ("image", None, None)):
+            root, record, _ = self.case(label)
+            original = (root / "config").read_bytes()
+            image = (root / "Image").read_bytes()
+            if label == "image":
+                changed = original + b"# AUTHORED different embedded config\n"
+            else:
+                lines = original.splitlines()
+                if label != "duplicate":
+                    lines = [line for line in lines if not line.startswith((name + "=").encode("ascii"))
+                             and line != ("# " + name + " is not set").encode("ascii")]
+                lines.append(("# " + name + " is not set" if value == "n" else
+                              name + "=" + value).encode("ascii"))
+                changed = b"\n".join(lines) + b"\n"
+            trace_replace_config(root, record, changed)
+            if label == "image":
+                hash22.replace_public(root, record, "Image", image)
+            consumer.cpufreq_bundle_record(record, **OPTIONS)
+            pin = hash22.save_record(root, record)
+            message = "Image/config binding" if label == "image" else (
+                "duplicate kernel configuration" if label == "duplicate" else "trace actual config value/absence")
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, message):
+                consumer.read_cpufreq_bundle(root, pin, **OPTIONS)
+
+    def test_trace_cli_retention_and_actual_encoded_budget(self):
+        root, record, pin = self.case("cli", visible=True)
+        argv = ["consumer", "check-venus-core-bundle", "--l3-icc-memory-snapshot-inputs",
+                "--icc-kernel-bundle", str(root), "--icc-bundle-sha256", pin]
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out), \
+             mock.patch.object(consumer.subprocess, "run") as run, \
+             mock.patch.object(consumer.subprocess, "Popen") as popen:
+            consumer.main()
+        run.assert_not_called()
+        popen.assert_not_called()
+        encoded = out.getvalue().encode("ascii")
+        self.assertLessEqual(len(encoded), 128 * 1024)
+        report = json.loads(encoded)
+        self.assertTrue(report["retained_input_bytes_verified"])
+        self.assertEqual(report["bundle"][TRACE_FIELD]["producer_inputs"], record[TRACE_FIELD])
+        for key in ("guest_started", "modules_loaded", "native_probe_qualified",
+                    "firmware_loading_qualified", "pas9_qualified", "hfi_initialization_qualified"):
+            self.assertIs(report[key], False)
+        retained = consumer.verify_cpufreq_bundle_retained
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out), \
+             contextlib.redirect_stderr(io.StringIO()), \
+             mock.patch.object(consumer, "VENUS_CORE_INPUT_REPORT_MAX_BYTES", 1), \
+             mock.patch.object(consumer, "verify_cpufreq_bundle_retained", wraps=retained) as final:
+            with self.assertRaises(SystemExit) as failure:
+                consumer.main()
+            self.assertEqual(failure.exception.code, 1)
+            final.assert_called_once()
+        self.assertEqual(out.getvalue(), "")
+        args = SimpleNamespace(icc_kernel_bundle=root, icc_bundle_sha256=pin,
+                               l3_icc_memory_snapshot_inputs=True)
+        def late_change(directory, raw):
+            target = root / "config"
+            target.write_bytes(target.read_bytes() + b"# AUTHORED late mutation\n")
+            return retained(directory, raw)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(
+                consumer, "verify_cpufreq_bundle_retained", side_effect=late_change):
+            with self.assertRaises(ValueError):
+                consumer.inspect_venus_core_bundle(args)
+        self.assertEqual(out.getvalue(), "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

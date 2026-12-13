@@ -29,9 +29,9 @@ MAX_TREE_BYTES = 4 * consumer.CPUFREQ_BUNDLE_MAX_BYTES
 ARTIFACT_NAMES = ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
 FIXED_SOURCES = {
     "mm8013_ktz_consumer.py": {
-        "bytes": 608960, "sha256": "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"},
+        "bytes": 638041, "sha256": "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6"},
     "native_venus_firmware_inputs.py": {
-        "bytes": 19334, "sha256": "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34"},
+        "bytes": 19334, "sha256": "62e41c38e58ec7ac681011e3921117384b00c59aa97cf98b5be4c38766da3e5d"},
 }
 FALSE_SCOPE = (
     "old_run_accepts_extended_archive", "guest_started", "native_runtime_wired",

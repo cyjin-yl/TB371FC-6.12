@@ -220,6 +220,407 @@ VENUS_CORE_PRODUCER_SOURCES = {
         "bytes": 7937, "sha256":
         "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707", "mode": "0644"},
 }
+# This second complete source group admits only the independent tracing receipt.
+# No new artifact/config identity is predicted from these fixed source declarations.
+L3_ICC_TRACE_EVENTS_PROFILE = "icc-l3-trace-events-v1"
+L3_ICC_TRACE_EVENTS_FIELD = "l3_icc_trace_events_inputs"
+L3_ICC_TRACE_EVENTS_PRODUCER_SOURCES = {
+    **VENUS_CORE_PRODUCER_SOURCES,
+    "scripts/research/build/icc_kernel_bundle.py": {
+        "bytes": 166391, "sha256":
+        "0efa8ea573d8576a30d5149a5a6f858ef25df5081d7ac28f6dde23ac627ff2f7", "mode": "0644"},
+    "scripts/research/build/icc_kernel_bundle.json": {
+        "bytes": 56517, "sha256":
+        "c269ebf12d4ff4a28258212770270e1124a0f109bad655bcbef76b730716181a", "mode": "0644"},
+}
+L3_ICC_TRACE_EVENTS_PROFILE_IDENTITY = {
+    "bytes": 15605, "sha256":
+    "eb4fc280c1d047619e381a244377ab0d2a9c06176ac5e99579744a6a37905f60"}
+L3_ICC_TRACE_EVENTS_REPORT_MAX_BYTES = 128 * 1024
+# Exact fixed producer policy, copied as data rather than importing/executing its
+# source. BEFORE context is a manifest declaration; current config is read below.
+L3_ICC_TRACE_EVENTS_POLICY = json.loads(r"""{
+  "additional_modules": [
+    "videobuf2-common.ko",
+    "videobuf2-v4l2.ko",
+    "v4l2-mem2mem.ko",
+    "venus-core.ko"
+  ],
+  "baseline_configuration": {
+    "CONFIG_ARCH_SUPPORTS_UPROBES": "y",
+    "CONFIG_ARM_QCOM_CPUFREQ_HW": "y",
+    "CONFIG_BINARY_PRINTF": "y",
+    "CONFIG_BPF_EVENTS": null,
+    "CONFIG_BPF_SYSCALL": "y",
+    "CONFIG_CONTEXT_SWITCH_TRACER": null,
+    "CONFIG_DYNAMIC_FTRACE": null,
+    "CONFIG_ENABLE_DEFAULT_TRACERS": null,
+    "CONFIG_EVENT_TRACING": null,
+    "CONFIG_FTRACE": "n",
+    "CONFIG_FTRACE_MCOUNT_RECORD": null,
+    "CONFIG_FTRACE_SYSCALLS": null,
+    "CONFIG_FUNCTION_GRAPH_TRACER": null,
+    "CONFIG_FUNCTION_TRACER": null,
+    "CONFIG_GENERIC_TRACER": null,
+    "CONFIG_GLOB": "y",
+    "CONFIG_HAVE_REGS_AND_STACK_ACCESS_API": "y",
+    "CONFIG_INTERCONNECT": "y",
+    "CONFIG_INTERCONNECT_QCOM": "y",
+    "CONFIG_INTERCONNECT_QCOM_OSM_L3": "m",
+    "CONFIG_IRQ_WORK": "y",
+    "CONFIG_KPROBES": "n",
+    "CONFIG_KPROBE_EVENTS": null,
+    "CONFIG_MMU": "y",
+    "CONFIG_NEED_TASKS_RCU": "y",
+    "CONFIG_NOP_TRACER": null,
+    "CONFIG_PERF_EVENTS": "y",
+    "CONFIG_PREEMPTION": "y",
+    "CONFIG_PREEMPT_AUTO": null,
+    "CONFIG_RING_BUFFER": null,
+    "CONFIG_STACKTRACE": "y",
+    "CONFIG_STACKTRACE_SUPPORT": "y",
+    "CONFIG_STACK_TRACER": null,
+    "CONFIG_TASKS_RCU": "y",
+    "CONFIG_TASKS_RCU_GENERIC": "y",
+    "CONFIG_TRACEPOINTS": null,
+    "CONFIG_TRACE_CLOCK": "y",
+    "CONFIG_TRACE_IRQFLAGS_SUPPORT": "y",
+    "CONFIG_TRACING": null,
+    "CONFIG_TRACING_SUPPORT": "y",
+    "CONFIG_UPROBES": null,
+    "CONFIG_UPROBE_EVENTS": null
+  },
+  "baseline_context": {
+    "CONFIG_ARCH_HAVE_NMI_SAFE_CMPXCHG": "y",
+    "CONFIG_ARCH_HAVE_TRACE_MMIO_ACCESS": "y",
+    "CONFIG_ARM64": "y",
+    "CONFIG_HAVE_FUNCTION_TRACER": "y",
+    "CONFIG_HAVE_MMIOTRACE_SUPPORT": null,
+    "CONFIG_HAVE_SYSCALL_TRACEPOINTS": "y",
+    "CONFIG_MODULES": "y"
+  },
+  "blocked_kunit_sanitizers": [
+    "CONFIG_KASAN",
+    "CONFIG_KCSAN",
+    "CONFIG_KFENCE",
+    "CONFIG_KMSAN"
+  ],
+  "closure_scope": "Finite directly reviewed Kconfig conditions only; all other olddefconfig deltas remain rejected before Image/modules.",
+  "conditional_context": [
+    "CONFIG_SYSFS",
+    "CONFIG_BLOCK",
+    "CONFIG_FORTIFY_SOURCE",
+    "CONFIG_GCOV_KERNEL",
+    "CONFIG_NET",
+    "CONFIG_INET",
+    "CONFIG_SAMPLES",
+    "CONFIG_DEBUG_KERNEL",
+    "CONFIG_WLAN_VENDOR_ATH",
+    "CONFIG_ATH_DEBUG",
+    "CONFIG_MAC80211",
+    "CONFIG_BATMAN_ADV",
+    "CONFIG_ATH5K",
+    "CONFIG_ATH6KL",
+    "CONFIG_ATH10K",
+    "CONFIG_ATH11K",
+    "CONFIG_ATH12K",
+    "CONFIG_WIL6210",
+    "CONFIG_BRCMSMAC",
+    "CONFIG_BRCMFMAC",
+    "CONFIG_RPMSG",
+    "CONFIG_STM",
+    "CONFIG_IWLWIFI",
+    "CONFIG_KUNIT",
+    "CONFIG_KASAN",
+    "CONFIG_KCSAN",
+    "CONFIG_KFENCE",
+    "CONFIG_KMSAN"
+  ],
+  "conditional_disabled": {
+    "CONFIG_ATH10K_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH10K=m/y",
+    "CONFIG_ATH11K_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH11K=m/y",
+    "CONFIG_ATH12K_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH12K=m/y",
+    "CONFIG_ATH5K_TRACER": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH5K=m/y",
+    "CONFIG_ATH6KL_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH6KL=m/y",
+    "CONFIG_ATH_TRACEPOINTS": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_ATH_DEBUG=y",
+    "CONFIG_BATMAN_ADV_TRACING": "CONFIG_BATMAN_ADV=m/y",
+    "CONFIG_BLK_DEV_IO_TRACE": "CONFIG_BLOCK=y && CONFIG_SYSFS=y",
+    "CONFIG_BRCM_TRACING": "CONFIG_BRCMSMAC=m/y || CONFIG_BRCMFMAC=m/y",
+    "CONFIG_DEBUG_PAGE_REF": "CONFIG_DEBUG_KERNEL=y",
+    "CONFIG_GCOV_PROFILE_FTRACE": "CONFIG_GCOV_KERNEL=y",
+    "CONFIG_IWLWIFI_DEVICE_TRACING": "CONFIG_IWLWIFI=m/y; explicit request overrides default y",
+    "CONFIG_MAC80211_MESSAGE_TRACING": "CONFIG_MAC80211=m/y",
+    "CONFIG_NET_DROP_MONITOR": "CONFIG_NET=y && CONFIG_INET=y",
+    "CONFIG_PROFILE_ALL_BRANCHES": "CONFIG_FORTIFY_SOURCE!=y",
+    "CONFIG_QCOM_PMIC_PDCHARGER_ULOG": "CONFIG_RPMSG=m/y",
+    "CONFIG_SAMPLE_TRACE_ARRAY": "CONFIG_SAMPLES=y",
+    "CONFIG_SAMPLE_TRACE_CUSTOM_EVENTS": "CONFIG_SAMPLES=y",
+    "CONFIG_SAMPLE_TRACE_EVENTS": "CONFIG_SAMPLES=y",
+    "CONFIG_SAMPLE_TRACE_PRINTK": "CONFIG_SAMPLES=y",
+    "CONFIG_STM_SOURCE_FTRACE": "CONFIG_STM=m/y",
+    "CONFIG_WIL6210_TRACING": "CONFIG_WLAN_VENDOR_ATH=y && CONFIG_WIL6210=m/y"
+  },
+  "conditional_requests": {
+    "CONFIG_IWLWIFI_DEVICE_TRACING": {
+      "from": null,
+      "to": "n"
+    }
+  },
+  "dependency_sources": {
+    "arch/Kconfig": {
+      "bytes": 51808,
+      "sha256": "21ba7a8c14e49173ce77a77578c133d3b160cb5040470d37546abe579ec5e5d6",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/arch/Kconfig"
+    },
+    "arch/arm64/Kconfig": {
+      "bytes": 89201,
+      "sha256": "05ad845c5d6b5de58e3e848c7d6cd891f4bf59b8f5d3658c9b4ad7a153d122b7",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/arch/arm64/Kconfig"
+    },
+    "drivers/hwtracing/stm/Kconfig": {
+      "bytes": 2635,
+      "sha256": "4c4a0634347fe8a1d84fcbff01ac6f3cc7be7435e72c2def012e2a36e1471e81",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/hwtracing/stm/Kconfig"
+    },
+    "drivers/interconnect/Makefile": {
+      "bytes": 379,
+      "sha256": "05539446b59af53f1f903ec2853084943df37bb23813c917ed8b1969a58b7da2",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/Makefile"
+    },
+    "drivers/interconnect/trace.h": {
+      "bytes": 1886,
+      "sha256": "ffb6d657eed5c2c8c5653e71cbc7c3109b37dc6cd33506eee64378678564a95f",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/trace.h"
+    },
+    "drivers/net/wireless/ath/Kconfig": {
+      "bytes": 2178,
+      "sha256": "bfb817a1a7a6b9e54989361d49a29e0410ac09deac582d8e8d451a5cbf457f1f",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/Kconfig"
+    },
+    "drivers/net/wireless/ath/ath10k/Kconfig": {
+      "bytes": 2389,
+      "sha256": "46edd67255b695fda99a47dae844dd21e1547a022193a43f6725cfed24807ae1",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath10k/Kconfig"
+    },
+    "drivers/net/wireless/ath/ath11k/Kconfig": {
+      "bytes": 1472,
+      "sha256": "5b2809c1eb2d7e7ee8ea29d367d5d642bfcbfbc7f8469a2af4b8458ef357344b",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath11k/Kconfig"
+    },
+    "drivers/net/wireless/ath/ath12k/Kconfig": {
+      "bytes": 1283,
+      "sha256": "9d6733e51ce5985d00804ef0bbdd9f1220a9b859d5f4478a91190fb52cc7d73d",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath12k/Kconfig"
+    },
+    "drivers/net/wireless/ath/ath5k/Kconfig": {
+      "bytes": 1972,
+      "sha256": "5f8c9d5bc50e3e805dfb7103eadabfb5729d2fa3e94c5070f3c9aa8af02529f2",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath5k/Kconfig"
+    },
+    "drivers/net/wireless/ath/ath6kl/Kconfig": {
+      "bytes": 2082,
+      "sha256": "2e6dabaae3139eb65be0064f0f057e8944f4091e4bcffb61909b224c1b0c2205",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/ath6kl/Kconfig"
+    },
+    "drivers/net/wireless/ath/wil6210/Kconfig": {
+      "bytes": 1747,
+      "sha256": "64c9c5635887156577f16b172b023a8271c3ae26bcb65d619099e6fb41cbd400",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/ath/wil6210/Kconfig"
+    },
+    "drivers/net/wireless/broadcom/brcm80211/Kconfig": {
+      "bytes": 1441,
+      "sha256": "0bf7381b92a15ff0109fe8ce2a2638d8d4e198210a5d933ec1f74ef33d667d53",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/broadcom/brcm80211/Kconfig"
+    },
+    "drivers/net/wireless/intel/iwlwifi/Kconfig": {
+      "bytes": 5542,
+      "sha256": "619d82a91fa05e4a02e843b8894edca27d253ccab275b618179f0cbdbd9154eb",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/net/wireless/intel/iwlwifi/Kconfig"
+    },
+    "drivers/soc/qcom/Kconfig": {
+      "bytes": 9776,
+      "sha256": "e58dacc7ba0726a9f50cd63a3c8fe477cdec9910aef8337bb31ad84af34a3936",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/soc/qcom/Kconfig"
+    },
+    "fs/Makefile": {
+      "bytes": 4518,
+      "sha256": "2db1160e9bf2e34f2a75d9494626ca54371a31e3b07141362d42459f036c1864",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/Makefile"
+    },
+    "init/Kconfig": {
+      "bytes": 67487,
+      "sha256": "d61b85d828eb2822d923f4fe7e91057cb8c91d48518d453df996258a51ff88ba",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/init/Kconfig"
+    },
+    "kernel/rcu/Kconfig": {
+      "bytes": 12324,
+      "sha256": "66e609bddf0aaabdf57445ffa2708c4dc794f8bece645753c3731abfa8f589d6",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/rcu/Kconfig"
+    },
+    "kernel/trace/Kconfig": {
+      "bytes": 39362,
+      "sha256": "03a26f45a064fb441347a69c0107cd112d789aa322f088abbe4319afbbe9a24c",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/Kconfig"
+    },
+    "kernel/trace/Makefile": {
+      "bytes": 4012,
+      "sha256": "7153d5e4c6ad5e367f6166a4cf853037c857a568792f31a90fca24526933bf35",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/Makefile"
+    },
+    "kernel/trace/rv/Kconfig": {
+      "bytes": 2233,
+      "sha256": "e80a8226a6c4fe2fa5e71f997a27fcf06ab8b08feaaf8d7c43fa28bec63da62e",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/kernel/trace/rv/Kconfig"
+    },
+    "lib/Kconfig": {
+      "bytes": 17646,
+      "sha256": "a8b1854837f9f7ff712fd921b311735732a1e71c6bf65e56e7942b1779034556",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig"
+    },
+    "lib/Kconfig.debug": {
+      "bytes": 102474,
+      "sha256": "34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.debug"
+    },
+    "lib/Kconfig.kasan": {
+      "bytes": 7686,
+      "sha256": "ffaa59a51604c51ac063d00e4861a12fd588872b3bfe367c0d155813dad1af2e",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kasan"
+    },
+    "lib/Kconfig.kcsan": {
+      "bytes": 10238,
+      "sha256": "7ce61e5ce4f44b70cf29c3d56c82466e16c1aff91fc7e37c2f4eacad7500f9ca",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kcsan"
+    },
+    "lib/Kconfig.kfence": {
+      "bytes": 3633,
+      "sha256": "5c89b7ef6f6490bcf4c6a7c004152b681896b3d927f5c40590b23dd9ad3b11e1",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kfence"
+    },
+    "lib/Kconfig.kmsan": {
+      "bytes": 2366,
+      "sha256": "20934ae7d0cb0c2c51fbc178b6f852d85d596490d3a6e990bc58f4174ad563e3",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.kmsan"
+    },
+    "mm/Kconfig.debug": {
+      "bytes": 11520,
+      "sha256": "1ee6866a42c5de669ea42c68b760acb8a38d183d670418d595454d017db566db",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/mm/Kconfig.debug"
+    },
+    "net/Kconfig": {
+      "bytes": 16141,
+      "sha256": "226d2d8b85ab4cde5024a1ef1d0775a65e5461d5d5d9ed34430f4087c43d55a8",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/net/Kconfig"
+    },
+    "net/batman-adv/Kconfig": {
+      "bytes": 3382,
+      "sha256": "9875d0a8d2ad6d03474f9cab3b23f1c29951067d962674d6217f9d061a438fcf",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/net/batman-adv/Kconfig"
+    },
+    "net/mac80211/Kconfig": {
+      "bytes": 9175,
+      "sha256": "56e441c8275a26253754b64e45fd3a8b68effef3fd55311d025ce5abcf69bc23",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/net/mac80211/Kconfig"
+    },
+    "samples/Kconfig": {
+      "bytes": 9417,
+      "sha256": "5f6e44ebd3450bc68840b71e3031bdde8d17320d82aa886033c9042809bc5e7f",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/samples/Kconfig"
+    },
+    "scripts/kconfig/confdata.c": {
+      "bytes": 22316,
+      "sha256": "4f3fbcb2a4e3e21bbd9bf89dd549eb82f1fee4199366fa7e27eb66fdfa1d01f7",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/confdata.c"
+    },
+    "scripts/kconfig/symbol.c": {
+      "bytes": 28879,
+      "sha256": "69628ef36cd38dddf6f80c9be78c2d50d09b18f2d54f975c19355b1be46fcfa0",
+      "url": "https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/scripts/kconfig/symbol.c"
+    }
+  },
+  "disabled": [
+    "CONFIG_BOOTTIME_TRACING",
+    "CONFIG_FUNCTION_TRACER",
+    "CONFIG_STACK_TRACER",
+    "CONFIG_IRQSOFF_TRACER",
+    "CONFIG_PREEMPT_TRACER",
+    "CONFIG_SCHED_TRACER",
+    "CONFIG_HWLAT_TRACER",
+    "CONFIG_OSNOISE_TRACER",
+    "CONFIG_TIMERLAT_TRACER",
+    "CONFIG_FTRACE_SYSCALLS",
+    "CONFIG_TRACER_SNAPSHOT",
+    "CONFIG_PROFILE_ANNOTATED_BRANCHES",
+    "CONFIG_UPROBE_EVENTS",
+    "CONFIG_SYNTH_EVENTS",
+    "CONFIG_USER_EVENTS",
+    "CONFIG_HIST_TRIGGERS",
+    "CONFIG_TRACE_EVENT_INJECT",
+    "CONFIG_TRACEPOINT_BENCHMARK",
+    "CONFIG_RING_BUFFER_BENCHMARK",
+    "CONFIG_TRACE_EVAL_MAP_FILE",
+    "CONFIG_RING_BUFFER_STARTUP_TEST",
+    "CONFIG_RING_BUFFER_VALIDATE_TIME_DELTAS",
+    "CONFIG_PREEMPTIRQ_DELAY_TEST",
+    "CONFIG_RV",
+    "CONFIG_TRACE_MMIO_ACCESS"
+  ],
+  "enabled": [
+    "CONFIG_FTRACE",
+    "CONFIG_ENABLE_DEFAULT_TRACERS",
+    "CONFIG_TRACING",
+    "CONFIG_RING_BUFFER",
+    "CONFIG_TRACEPOINTS",
+    "CONFIG_NOP_TRACER",
+    "CONFIG_EVENT_TRACING",
+    "CONFIG_CONTEXT_SWITCH_TRACER",
+    "CONFIG_BRANCH_PROFILE_NONE"
+  ],
+  "function_instrumentation_requested": false,
+  "guest_execution_requested": false,
+  "module_context": [
+    "CONFIG_MAC80211",
+    "CONFIG_BATMAN_ADV",
+    "CONFIG_ATH5K",
+    "CONFIG_ATH6KL",
+    "CONFIG_ATH10K",
+    "CONFIG_ATH11K",
+    "CONFIG_ATH12K",
+    "CONFIG_WIL6210",
+    "CONFIG_BRCMSMAC",
+    "CONFIG_BRCMFMAC",
+    "CONFIG_RPMSG",
+    "CONFIG_STM",
+    "CONFIG_IWLWIFI",
+    "CONFIG_KUNIT"
+  ],
+  "name": "icc-l3-trace-events-v1",
+  "requested_changes": {
+    "CONFIG_ENABLE_DEFAULT_TRACERS": {
+      "from": null,
+      "to": "y"
+    },
+    "CONFIG_FTRACE": {
+      "from": "n",
+      "to": "y"
+    },
+    "CONFIG_UPROBE_EVENTS": {
+      "from": null,
+      "to": "n"
+    }
+  },
+  "required_diagnostic_profile": "icc-l3-floor-memory-snapshot-v1",
+  "required_module_profile": "usb-qce-hash-bwmon-msm-venus-core-v1",
+  "schema": "tb371fc-icc-trace-events-profile-v1",
+  "target_module_count": 32,
+  "unchanged_absent": [
+    "CONFIG_KASAN_KUNIT_TEST",
+    "CONFIG_KCSAN_KUNIT_TEST",
+    "CONFIG_KFENCE_KUNIT_TEST",
+    "CONFIG_KMSAN_KUNIT_TEST"
+  ]
+}""")
+
 VENUS_CORE_DEPENDENCY_SOURCES = {
     "drivers/media/platform/qcom/venus/Kconfig": (
         518, "5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b"),
@@ -1581,6 +1982,194 @@ def retain_l3_icc_trace_window(record, observation, out, artifacts, build_record
         return False
 
 
+def venus_core_producer_sources(record):
+    """Choose one entire declared source group, never a per-file hybrid."""
+    producer = record.get("producer")
+    files = producer.get("files") if type(producer) is dict else None
+    require(type(files) is dict, "Venus producer source declarations are missing")
+    actual = {name: files.get(name) for name in VENUS_CORE_PRODUCER_SOURCES}
+    for expected in (VENUS_CORE_PRODUCER_SOURCES, L3_ICC_TRACE_EVENTS_PRODUCER_SOURCES):
+        if same_json(actual, expected):
+            if expected is VENUS_CORE_PRODUCER_SOURCES:
+                require("trace_events_profile" not in record and
+                        L3_ICC_TRACE_EVENTS_FIELD not in record,
+                        "old Venus source cohort forbids orphan trace declarations")
+            else:
+                require(record.get("trace_events_profile") == L3_ICC_TRACE_EVENTS_PROFILE and
+                        type(record.get(L3_ICC_TRACE_EVENTS_FIELD)) is dict,
+                        "trace source cohort requires its separate trace receipt")
+            return expected
+    require(False, "Venus producer sources are neither complete fixed cohort")
+
+
+def _l3_icc_trace_events_expectations(claim):
+    """Check the fixed finite BEFORE declarations; this is not Kconfig execution."""
+    policy = L3_ICC_TRACE_EVENTS_POLICY
+    fixed = {**policy["baseline_configuration"], **policy["baseline_context"]}
+    catalog = (set(policy["enabled"]) | set(policy["disabled"]) |
+               set(policy["conditional_disabled"]) | set(policy["unchanged_absent"]))
+    keys = set(fixed) | set(policy["conditional_context"]) | catalog
+    declared = claim.get("baseline_configuration")
+    require(type(declared) is dict and set(declared) == keys,
+            "trace baseline declaration key set differs")
+    before = {}
+    for name, row in declared.items():
+        require(type(row) is dict and set(row) == {"present", "value"} and
+                type(row["present"]) is bool and
+                (row["value"] is None or type(row["value"]) is str) and
+                row["present"] is (row["value"] is not None),
+                "trace baseline value/presence type differs")
+        before[name] = row["value"]
+    require(all(before[name] == value for name, value in fixed.items()),
+            "trace fixed baseline value/absence differs")
+    context = {name: before[name] for name in policy["conditional_context"]}
+    for name, value in context.items():
+        allowed = (None, "n", "m", "y") if name in policy["module_context"] else (None, "n", "y")
+        require(value in allowed, "trace finite baseline context differs")
+    require(not any(context["CONFIG_KUNIT"] in ("m", "y") and context[name] == "y"
+                    for name in policy["blocked_kunit_sanitizers"]),
+            "trace active KUnit/sanitizer combination is outside the fixed closure")
+    require(all(before[name] is None for name in catalog - {"CONFIG_FTRACE"}),
+            "trace newly visible symbol was not absent in BEFORE")
+    module_on = lambda name: context[name] in ("m", "y")
+    ath = context["CONFIG_WLAN_VENDOR_ATH"] == "y"
+    visible = {
+        "CONFIG_BLK_DEV_IO_TRACE": context["CONFIG_SYSFS"] == context["CONFIG_BLOCK"] == "y",
+        "CONFIG_PROFILE_ALL_BRANCHES": context["CONFIG_FORTIFY_SOURCE"] != "y",
+        "CONFIG_GCOV_PROFILE_FTRACE": context["CONFIG_GCOV_KERNEL"] == "y",
+        "CONFIG_DEBUG_PAGE_REF": context["CONFIG_DEBUG_KERNEL"] == "y",
+        "CONFIG_NET_DROP_MONITOR": context["CONFIG_NET"] == context["CONFIG_INET"] == "y",
+        "CONFIG_SAMPLE_TRACE_EVENTS": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_SAMPLE_TRACE_CUSTOM_EVENTS": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_SAMPLE_TRACE_PRINTK": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_SAMPLE_TRACE_ARRAY": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_MAC80211_MESSAGE_TRACING": module_on("CONFIG_MAC80211"),
+        "CONFIG_BATMAN_ADV_TRACING": module_on("CONFIG_BATMAN_ADV"),
+        "CONFIG_ATH_TRACEPOINTS": ath and context["CONFIG_ATH_DEBUG"] == "y",
+        "CONFIG_ATH5K_TRACER": ath and module_on("CONFIG_ATH5K"),
+        "CONFIG_ATH6KL_TRACING": ath and module_on("CONFIG_ATH6KL"),
+        "CONFIG_ATH10K_TRACING": ath and module_on("CONFIG_ATH10K"),
+        "CONFIG_ATH11K_TRACING": ath and module_on("CONFIG_ATH11K"),
+        "CONFIG_ATH12K_TRACING": ath and module_on("CONFIG_ATH12K"),
+        "CONFIG_WIL6210_TRACING": ath and module_on("CONFIG_WIL6210"),
+        "CONFIG_BRCM_TRACING": module_on("CONFIG_BRCMSMAC") or module_on("CONFIG_BRCMFMAC"),
+        "CONFIG_QCOM_PMIC_PDCHARGER_ULOG": module_on("CONFIG_RPMSG"),
+        "CONFIG_STM_SOURCE_FTRACE": module_on("CONFIG_STM"),
+        "CONFIG_IWLWIFI_DEVICE_TRACING": module_on("CONFIG_IWLWIFI"),
+    }
+    require(set(visible) == set(policy["conditional_disabled"]),
+            "trace conditional policy key set differs")
+    effective = {**fixed, **context}
+    effective.update(dict.fromkeys(policy["enabled"], "y"))
+    effective.update(dict.fromkeys(policy["disabled"], "n"))
+    effective.update({name: "n" if active else None for name, active in visible.items()})
+    effective.update(dict.fromkeys(policy["unchanged_absent"], None))
+    # Existing operation-44 OSM_L3 request, not a tracing request.
+    effective["CONFIG_INTERCONNECT_QCOM_OSM_L3"] = "y"
+    requested = dict(policy["requested_changes"])
+    if module_on("CONFIG_IWLWIFI"):
+        requested.update(policy["conditional_requests"])
+    delta = {name: {"from": before[name], "to": effective[name]}
+             for name in sorted(catalog) if before[name] != effective[name]}
+    require(all(same_json(delta.get(name), row) for name, row in requested.items()),
+            "trace fixed request/closure differs")
+    return before, effective, requested, delta
+
+
+def check_l3_icc_trace_events_inputs(record, raw=None, *, venus_core_inputs=False):
+    """Two-stage data check; no source, baseline, tracefs or guest is opened here."""
+    require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
+    if not venus_core_inputs:
+        require("trace_events_profile" not in record and L3_ICC_TRACE_EVENTS_FIELD not in record,
+                "trace declarations require the existing explicit Venus memory inputs")
+        return None
+    sources = venus_core_producer_sources(record)
+    if sources is VENUS_CORE_PRODUCER_SOURCES:
+        return None
+    policy = L3_ICC_TRACE_EVENTS_POLICY
+    require(record.get("module_profile") == VENUS_CORE_MODULE_PROFILE and
+            record.get("diagnostic_profile") == L3_ICC_MEMORY_SNAPSHOT_PROFILE,
+            "trace source cohort requires the existing Venus memory profile")
+    rows = record.get("modules")
+    require(type(rows) is list and len(rows) == 32 and
+            all(type(row) is dict and type(row.get("filename")) is str for row in rows),
+            "trace source cohort requires the fixed N32 module set")
+    names = [row["filename"] for row in rows]
+    require(names[:28] == list(MSM_MODULES) and
+            sorted(names[28:]) == sorted(policy["additional_modules"]),
+            "trace N32 additions or original MSM28 prefix differ")
+    claim = record[L3_ICC_TRACE_EVENTS_FIELD]
+    before, effective, requested, delta = _l3_icc_trace_events_expectations(claim)
+    declared_config = record.get("public_files")
+    declared_config = declared_config.get("config") if type(declared_config) is dict else None
+    require(type(declared_config) is dict and set(declared_config) == {"bytes", "sha256", "mode"} and
+            type(declared_config["bytes"]) is int and 0 < declared_config["bytes"] < 1024 * 1024 and
+            type(declared_config["sha256"]) is str and
+            re.fullmatch(r"[0-9a-f]{64}", declared_config["sha256"]) is not None and
+            declared_config["mode"] == "0644", "trace public config identity differs")
+    configured = {key: declared_config[key] for key in ("bytes", "sha256")}
+    requested_identity = claim.get("requested_config")
+    require(type(requested_identity) is dict and set(requested_identity) == {"bytes", "sha256"} and
+            type(requested_identity["bytes"]) is int and 0 < requested_identity["bytes"] <= 1024 * 1024 and
+            type(requested_identity["sha256"]) is str and
+            re.fullmatch(r"[0-9a-f]{64}", requested_identity["sha256"]) is not None,
+            "trace requested config identity is a bounded declaration")
+    dependencies = {name: {"bytes": row["bytes"], "sha256": row["sha256"], "mode": "0644"}
+                    for name, row in policy["dependency_sources"].items()}
+    provenance = record.get("config_dependency_sources")
+    provenance = provenance.get("fixed_sources") if type(provenance) is dict else None
+    require(type(provenance) is dict and
+            all(same_json(provenance.get(name), row) for name, row in dependencies.items()),
+            "trace dependency declarations disagree with the fixed source inventory")
+    configuration = {name: {"present": value is not None, "value": value}
+                     for name, value in sorted(effective.items())}
+    wanted = {
+        "schema": "tb371fc-icc-trace-events-build-inputs-v1",
+        "trace_events_profile": L3_ICC_TRACE_EVENTS_PROFILE,
+        "diagnostic_profile": L3_ICC_MEMORY_SNAPSHOT_PROFILE,
+        "required_module_profile": VENUS_CORE_MODULE_PROFILE, "required_module_count": 32,
+        "profile_identity": dict(L3_ICC_TRACE_EVENTS_PROFILE_IDENTITY),
+        "baseline_config": dict(BWMON_BASELINE_CONFIG),
+        "baseline_configuration": {name: {"present": value is not None, "value": value}
+                                   for name, value in sorted(before.items())},
+        "expected_configuration": configuration, "requested_changes": requested,
+        "expected_trace_delta": delta, "dependency_sources": dependencies,
+        "base_source_operations": 43, "total_source_operations": 44,
+        "function_instrumentation_requested": False, "tracefs_registration_verified": False,
+        "interconnect_events_available_verified": False, "physical_or_guest_qualification": False,
+        "requested_config": requested_identity, "effective_config": configured,
+        "effective_configuration": configuration, "effective_trace_delta": delta,
+        "configuration_closure_verified": True,
+    }
+    require(same_json(claim, wanted), "trace exact build-input receipt differs")
+    observed_delta = record.get("config_delta")
+    required_delta = {name: {"from": before[name], "to": value}
+                      for name, value in effective.items() if before[name] != value}
+    require(type(observed_delta) is dict and
+            same_json({name: observed_delta[name] for name in effective if name in observed_delta},
+                      required_delta), "trace declared config delta differs from BEFORE closure")
+    encoded = (json.dumps({L3_ICC_TRACE_EVENTS_FIELD: wanted}, indent=2, sort_keys=True) + "\n").encode("ascii")
+    require(len(encoded) <= L3_ICC_TRACE_EVENTS_REPORT_MAX_BYTES,
+            "trace build-input receipt exceeds 128 KiB")
+    if raw is not None:
+        require(type(raw) is dict and type(raw.get("config")) is bytes and
+                {"bytes": len(raw["config"]), "sha256": sha(raw["config"])} == configured,
+                "trace actual config bytes differ")
+        values, _ = hash_bundle_config_values(raw["config"])
+        require(all(values.get(name) == value and (name in values) == (value is not None)
+                    for name, value in effective.items()),
+                "trace actual config value/absence differs")
+    return {
+        "producer_inputs": wanted,
+        "consumer_effective_config_reverified": raw is not None,
+        # Only read_cpufreq_bundle may mark its existing same-Image equality gate.
+        "consumer_image_ikconfig_reverified": False,
+        "consumer_baseline_config_reverified": False,
+        "consumer_requested_config_reverified": False,
+        "consumer_dependency_source_bytes_reverified": False,
+    }
+
+
 def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False, venus_core_inputs=False):
     """Check the effective public inputs; do not open a kernel snapshot endpoint."""
     require(type(venus_core_inputs) is bool, "Venus input selection must be a bool")
@@ -1599,7 +2188,7 @@ def check_l3_icc_memory_snapshot_inputs(record, raw=None, *, msm_inputs=False, v
     require(type(producer) is dict and type(producer.get("files")) is dict,
             "L3 ICC memory producer source declarations are missing")
     sources = {}
-    expected_sources = VENUS_CORE_PRODUCER_SOURCES if venus_core_inputs else L3_ICC_MEMORY_SNAPSHOT_SOURCES
+    expected_sources = venus_core_producer_sources(record) if venus_core_inputs else L3_ICC_MEMORY_SNAPSHOT_SOURCES
     for path, wanted in expected_sources.items():
         actual = producer["files"].get(path)
         require(type(actual) is dict and set(actual) == {"bytes", "sha256", "mode"} and
@@ -2893,6 +3482,7 @@ def cpufreq_bundle_record(record, *, usb_reference=False, qce_hash_inputs=False,
         require("l3_memory_snapshot" not in record,
                 "memory snapshot declarations require explicit memory input selection")
         check_l3_icc_diagnostic_inputs(record, l3_icc_diagnostic_inputs, msm_inputs=msm_inputs)
+    check_l3_icc_trace_events_inputs(record, venus_core_inputs=venus_core_inputs)
     if venus_core_inputs:
         cohort = tuple(venus_core_bundle_selection(record)["resolved_modules"])
     elif msm_inputs:
@@ -3157,6 +3747,10 @@ def read_cpufreq_bundle(directory, expected_sha, *, usb_reference=False, qce_has
             record, raw, msm_inputs=msm_inputs, **venus_options)
         # The existing Image/config equality gate above was actually evaluated.
         summary["l3_icc_memory_snapshot_inputs"]["consumer_image_ikconfig_reverified"] = True
+    trace_inputs = check_l3_icc_trace_events_inputs(record, raw, **venus_options)
+    if trace_inputs is not None:
+        trace_inputs["consumer_image_ikconfig_reverified"] = True
+        summary[L3_ICC_TRACE_EVENTS_FIELD] = trace_inputs
     if usb_reference:
         summary["module_profile"] = USB_MODULE_PROFILE
         summary["usb_module_plan"] = usb_module_plan(record)

@@ -126,15 +126,15 @@ jobs:
           root = Path("scripts/research/system-kernel/research7-rpmh-clock")
           fixed = {
               "mm8013_ktz_consumer_init.c": (190788, "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"),
-              "mm8013_ktz_consumer.py": (608960, "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"),
+              "mm8013_ktz_consumer.py": (638041, "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6"),
               "l3_icc_trace_window.py": (30624, "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc"),
               "test_l3_icc_trace_window.py": (86891, "52f771b0bc9bc3f8e7b375b5d9bddf2163c80d49ef7e3cd131819a77145f8a01"),
               "README-l3-icc-trace-window.md": (18271, "53c45a078417414b00f791aab752911dc9c42640bff9b6bc4729cf7ec36182d1"),
-              "native_venus_firmware_inputs.py": (19334, "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34"),
-              "native_venus_firmware_build.py": (21895, "9b9de14a967588fa863d85abf7f1f30261570b51feb3ac00c7296022164f89f9"),
+              "native_venus_firmware_inputs.py": (19334, "62e41c38e58ec7ac681011e3921117384b00c59aa97cf98b5be4c38766da3e5d"),
+              "native_venus_firmware_build.py": (21895, "e3b55fdb73c3a7a76d8977d077b330876825f16bc98bbd402aca6c5ddfa54017"),
               "test_l3_icc_memory_snapshot_extract.py": (36914, "37c2927c91bb7002e796a317594c40fe58e8411329ea45d93c025fdae680cee9"),
               "test_native_venus_consumer.py": (60850, "d58cb57f2e716f32c1288af5d48bc943c55c7e2d87c39cd6db3c72d7d23927a8"),
-              "test_native_venus_firmware_build.py": (21218, "ef32ccdc013fbc9e949efa5fe9ff4f10fa8a57dc65df17790f05d8957364dda9"),
+              "test_native_venus_firmware_build.py": (21218, "edeefbae60b1b6cb34ae5e7b31cd1c3475bc628f5764eb0086c3b9821d849afc"),
           }
           fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
           def capture(path):
@@ -954,8 +954,8 @@ jobs:
           import hashlib
           from pathlib import Path
           expected = {
-              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21895, "9b9de14a967588fa863d85abf7f1f30261570b51feb3ac00c7296022164f89f9"),
-              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "ef32ccdc013fbc9e949efa5fe9ff4f10fa8a57dc65df17790f05d8957364dda9"),
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_build.py": (21895, "e3b55fdb73c3a7a76d8977d077b330876825f16bc98bbd402aca6c5ddfa54017"),
+              "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_build.py": (21218, "edeefbae60b1b6cb34ae5e7b31cd1c3475bc628f5764eb0086c3b9821d849afc"),
           }
           for name, wanted in expected.items():
               raw = Path(name).read_bytes()
@@ -974,8 +974,8 @@ jobs:
           import subprocess
           import sys
           expected = {
-              "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": (608960, "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"),
-              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": (19334, "be3974ece0202d9aa4cec18661a9df016d49ec801dfa4829270e01740f659d34"),
+              "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py": (638041, "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6"),
+              "scripts/research/system-kernel/research7-rpmh-clock/native_venus_firmware_inputs.py": (19334, "62e41c38e58ec7ac681011e3921117384b00c59aa97cf98b5be4c38766da3e5d"),
               "scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_runtime.py": (29988, "0a4f97a7c68bcafe8f0c4f03b4fac1671b052d40d9ef555f9e8b77768cf8401f"),
           }
           fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
