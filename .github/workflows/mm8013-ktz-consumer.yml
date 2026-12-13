@@ -848,3 +848,8 @@ jobs:
             ${{ runner.temp }}/native-venus-compile/compile-only.json
           if-no-files-found: error
           retention-days: 7
+      - name: Check independent Venus firmware admission and deterministic archive with synthetic inputs
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py -v
