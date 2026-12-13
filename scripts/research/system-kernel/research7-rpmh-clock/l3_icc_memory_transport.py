@@ -6,12 +6,15 @@ This module accepts retained serial bytes, not paths or executable inputs.
 It validates one envelope and the bounded debugfs file format. It never calls
 an ICC/runtime validator or associates replayed bytes with a live CPU window.
 The returned byte string is the reconstructed file, not a second serial log.
+V1 reports retain their original shape. V2 adds only the global sync flag
+copied at open under the producer lock, not a timestamp or a CPU association.
 """
 import hashlib
 import re
 
 MARKER = b"TB371FC_L3_ICC_MEMORY_HEX_V1"
 SNAPSHOT_MARKER = b"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1"
+SNAPSHOT_MARKER_V2 = b"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V2"
 PAYLOAD_MARKER = b"TB371FC_L3_ICC_DIAGNOSTIC_V1 "
 SERIAL_LIMIT = 64 * 1024 * 1024
 PHYSICAL_LINE_LIMIT = 1000000
@@ -40,6 +43,9 @@ ERROR = re.compile(rb"record=error stage=(mount|read_all|empty) "
 HEADER = re.compile(re.escape(SNAPSHOT_MARKER) +
                     rb" committed_records=" + DECIMAL +
                     rb" committed_bytes=" + DECIMAL + rb" capture_failed=([01])\n")
+HEADER_V2 = re.compile(re.escape(SNAPSHOT_MARKER_V2) +
+                       rb" records=" + DECIMAL + rb" bytes=" + DECIMAL +
+                       rb" capture_failed=([01]) synced_at_open=([01])\n")
 
 
 def _identity(raw):
@@ -83,8 +89,13 @@ def _snapshot_format(raw):
     _need(0 <= newline < HEADER_LIMIT, "snapshot-header-budget")
     header, payload = raw[:newline + 1], raw[newline + 1:]
     parsed = HEADER.fullmatch(header)
-    _need(parsed is not None, "snapshot-header-format")
-    records, count, failed = (int(value) for value in parsed.groups())
+    global_synced_at_open = None
+    if parsed is not None:
+        records, count, failed = (int(value) for value in parsed.groups())
+    else:
+        parsed = HEADER_V2.fullmatch(header)
+        _need(parsed is not None, "snapshot-header-format")
+        records, count, failed, global_synced_at_open = (int(value) for value in parsed.groups())
     _need(records <= SNAPSHOT_RECORD_LIMIT and count <= PAYLOAD_LIMIT,
           "snapshot-header-bounds")
     _need(count == len(payload), "snapshot-payload-byte-count")
@@ -96,13 +107,16 @@ def _snapshot_format(raw):
               wire.endswith(b"\n") and wire.startswith(PAYLOAD_MARKER) and b"\x00" not in wire,
               "snapshot-record-format")
     _need(records == observed, "snapshot-payload-record-count")
-    return {
+    result = {
         "header_identity": _identity(header), "payload_identity": _identity(payload),
         "committed_records": records, "committed_bytes": count, "capture_failed": bool(failed),
         "record_limit": SNAPSHOT_RECORD_LIMIT, "record_bytes_limit": SNAPSHOT_LINE_LIMIT,
         "payload_bytes_limit": PAYLOAD_LIMIT, "header_bytes_limit": HEADER_LIMIT,
         "payload_fields_interpreted": False, "request_pairing_checked": False,
     }
+    if global_synced_at_open is not None:
+        result["global_synced_at_open"] = bool(global_synced_at_open)
+    return result
 
 
 def decode_transport(raw):

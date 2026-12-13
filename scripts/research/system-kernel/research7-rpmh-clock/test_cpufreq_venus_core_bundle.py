@@ -30,8 +30,12 @@ PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
 ROOT = "kernel/drivers/media/platform/qcom/venus/venus-core.ko"
 PRODUCER = "scripts/research/build/icc_kernel_bundle.py"
 PRODUCER_ID = {"bytes": 146426,
-               "sha256": "aa89476eec5363d8a407660199550e979f56e583e5273b12c6d24cf805704ed5",
+               "sha256": "ea896d251f78f63d15c5d0b9bec797e2d27ebb03cd1fe419bfb5bc58263d091f",
                "mode": "0644"}
+MEMORY_PATCH = "mainline-port/backports/linux-6.12/icc-bundle/0008-interconnect-snapshot-l3-init-floor.patch"
+MEMORY_PATCH_ID = {"bytes": 7937,
+                   "sha256": "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707",
+                   "mode": "0644"}
 SOURCES = {
     "drivers/media/platform/qcom/venus/Kconfig": {
         "bytes": 518, "sha256": "5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b",
@@ -128,6 +132,7 @@ def fixture(root, helper_count=1, chain=False):
     msm.replace_config(root, record, config)
     memory.select_memory(record, config)
     record["producer"]["files"][PRODUCER] = dict(PRODUCER_ID)
+    record["producer"]["files"][MEMORY_PATCH] = dict(MEMORY_PATCH_ID)
     helpers = ["kernel/drivers/media/authored/venus-ref-%02d.ko" % index
                for index in range(helper_count)]
     root_deps = [Path(path).stem.replace("-", "_") for path in (helpers[:1] if chain else helpers)]
