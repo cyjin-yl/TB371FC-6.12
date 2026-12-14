@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import contextlib
 import gzip
 import hashlib
 import importlib.util
@@ -1932,9 +1933,11 @@ NATIVE_VENUS_RUNTIME_FIELDS = (
 
 def native_venus_configuration(enabled, profile, *, native_mdss, native_qce_bwmon,
                                usb_reference, ufs_reference, usb_model_inputs, sid,
-                               native_videocc, memory_inputs, memory_extract):
+                               native_videocc, memory_inputs, memory_extract, firmware_inputs=False):
     """Select bounded module observations, without claiming a probe result."""
-    require(type(enabled) is bool, "native Venus selection must be an explicit boolean")
+    require(type(enabled) is bool and type(firmware_inputs) is bool,
+            "native Venus selection must be an explicit boolean")
+    require(not firmware_inputs or enabled, "native Venus firmware requires native Venus selection")
     if not enabled:
         return None
     values = (native_mdss, native_qce_bwmon, usb_reference, ufs_reference,
@@ -1951,7 +1954,7 @@ def native_venus_configuration(enabled, profile, *, native_mdss, native_qce_bwmo
         "module_count_source": "the complete retained Venus manifest selection",
         "observation_source": "the original normal post-exit serial snapshot only",
         "outer_qemu_timeout_seconds": 600, "additional_launch_fds": 0,
-        "external_firmware_input_added": False, "probe_result_available": False,
+        "external_firmware_input_added": firmware_inputs, "probe_result_available": False,
         "native_probe_qualified": False, "firmware_loading_qualified": False,
         "pas9_qualified": False, "hfi_initialization_qualified": False,
         "physical_or_guest_qualification": False,
@@ -2002,6 +2005,8 @@ def native_venus_base_configurations(binding, sid):
 def bind_native_venus(enabled, profile, build_record, **selectors):
     expected = native_venus_configuration(enabled, profile, **selectors)
     require(type(build_record) is dict, "native Venus build record is not an object")
+    if not selectors.get("firmware_inputs", False):
+        native_venus_firmware_options(False, None, native_venus=enabled, record=build_record)
     if expected is None:
         require(not any(key in build_record for key in NATIVE_VENUS_RUNTIME_FIELDS),
                 "native Venus build fields require explicit runtime selection")
@@ -2011,6 +2016,288 @@ def bind_native_venus(enabled, profile, build_record, **selectors):
             not any(key in build_record for key in NATIVE_VENUS_RUNTIME_FIELDS[6:]),
             "native Venus build/run selection or stage fields differ")
     return expected
+
+
+NATIVE_VENUS_FIRMWARE_MODULE = "native_venus_firmware_inputs.py"
+NATIVE_VENUS_FIRMWARE_BASELINE = "native-venus-baseline.cpio.gz"
+NATIVE_VENUS_FIRMWARE_BUILD_FIELDS = (
+    "native_venus_firmware_inputs", "native_venus_firmware_baseline",
+    "native_venus_firmware_sources",
+)
+NATIVE_VENUS_FIRMWARE_RUNTIME_FIELDS = (
+    "native_venus_firmware_input_capture", "native_venus_firmware_retention",
+)
+
+
+def native_venus_firmware_options(enabled, directory, *, native_venus, record=None):
+    """No implicit selection, directory discovery or public identity override."""
+    require(type(enabled) is bool and type(native_venus) is bool,
+            "native Venus firmware selectors must be explicit booleans")
+    if not enabled:
+        require(directory is None, "native Venus firmware directory requires its explicit selector")
+        if record is not None:
+            require(type(record) is dict and not any(key in record for key in
+                    (*NATIVE_VENUS_FIRMWARE_BUILD_FIELDS, *NATIVE_VENUS_FIRMWARE_RUNTIME_FIELDS)),
+                    "native Venus firmware metadata requires its explicit selector")
+        return {}
+    require(native_venus is True and isinstance(directory, Path),
+            "native Venus firmware requires native Venus and an explicit input directory")
+    encoded = os.fsencode(directory)
+    require(0 < len(encoded) <= 4096 and b"\0" not in encoded and ".." not in directory.parts,
+            "native Venus firmware directory is outside its path bound")
+    return {"native_venus_firmware_inputs": True, "native_venus_firmware_directory": directory}
+
+
+def _native_venus_firmware_isolation(artifacts, directory, protected=()):
+    """Check lexical and actual directories before any output or firmware bytes."""
+    output, directory = Path(artifacts).absolute(), directory.absolute()
+    require(output == output.resolve() and directory == directory.resolve(strict=True),
+            "native Venus firmware paths must not contain symlink aliases")
+    def overlap(left, right):
+        return left == right or left in right.parents or right in left.parents
+    require(not overlap(output, directory), "native Venus firmware directory overlaps build or run outputs")
+    for path in (REPO, *protected):
+        path = Path(path).absolute()
+        require(not overlap(output, path) and not overlap(output, path.resolve()) and
+                not overlap(directory, path) and not overlap(directory, path.resolve()),
+                "native Venus firmware inputs or outputs overlap protected sources")
+    return directory
+
+
+def _native_venus_firmware_source_capture():
+    # The outer fixed Linux checkout/source map authenticates these bytes.
+    # This function only captures their identity and current named-file lifetime.
+    parent = Path(__file__).resolve().parent
+    result = {}
+    for name in ("mm8013_ktz_consumer.py", NATIVE_VENUS_FIRMWARE_MODULE):
+        path = parent / name
+        raw, _ = read_observation_snapshot(path, 1024 * 1024, "firmware runtime source")
+        result[str(path)] = native_qbw_snapshot(path, {"bytes": len(raw), "sha256": sha(raw)})
+    return result
+
+
+def _verify_native_venus_firmware_sources(capture):
+    require(same_json(_native_venus_firmware_source_capture(), capture),
+            "native Venus firmware runtime source inode/content changed")
+
+
+@contextlib.contextmanager
+def _native_venus_firmware_module():
+    capture = _native_venus_firmware_source_capture()
+    path = Path(__file__).resolve().with_name(NATIVE_VENUS_FIRMWARE_MODULE)
+    raw, _ = read_observation_snapshot(path, 1024 * 1024, "firmware runtime helper")
+    require(same_json({"bytes": len(raw), "sha256": sha(raw)}, capture[str(path)]["identity"]),
+            "native Venus firmware helper changed before loading")
+    primary = None
+    try:
+        module = load_guard("native_venus_runtime_firmware_inputs", raw, path)
+        require(Path(module.consumer.__file__).resolve() == Path(__file__).resolve(),
+                "native Venus firmware helper imported a different consumer path")
+        yield module, capture
+    except BaseException as exc:
+        primary = exc
+        raise
+    finally:
+        try:
+            _verify_native_venus_firmware_sources(capture)
+        except (OSError, ValueError) as exc:
+            if primary is None:
+                raise
+            primary.add_note("native Venus firmware loaded-source final retention failed")
+
+
+@contextlib.contextmanager
+def _native_venus_firmware_admission(directory):
+    """Production always admits the fixed eleven identities; no policy parameter."""
+    with _native_venus_firmware_module() as (module, loaded_sources):
+        with module._fixed_inputs(directory) as (payloads, inputs, public_sources):
+            yield {"module": module, "payloads": payloads, "inputs": inputs,
+                   "public_sources": public_sources, "loaded_sources": loaded_sources}
+
+
+def _native_venus_firmware_report_bound(value, label):
+    # Match the pretty JSON written by build/run, including the field wrapper.
+    encoded = (json.dumps(value, indent=2, allow_nan=False) + "\n").encode("ascii")
+    require(len(encoded) <= 128 * 1024, label + " exceeds its 128 KiB pretty-report budget")
+
+
+def _native_venus_firmware_expected(base, admitted):
+    """Private continuation after admission; no public expected-newc argument."""
+    module = admitted["module"]
+    expected, directories = module._append_firmware_payloads(base["archive"], admitted["payloads"])
+    receipt = module._receipt(base["archive"], expected, directories, base["manifest"],
+                              base["plan"], base["manifest_sha"], admitted["inputs"],
+                              admitted["public_sources"])
+    _native_venus_firmware_report_bound({"native_venus_firmware_inputs": receipt},
+                                       "native Venus firmware input receipt")
+    sources = {Path(path).name: value["identity"]
+               for path, value in admitted["loaded_sources"].items()}
+    return expected, receipt, sources
+
+
+def _native_venus_firmware_baseline(base):
+    compressed = gzip.compress(base["archive"], mtime=0)
+    return compressed, {
+        "name": NATIVE_VENUS_FIRMWARE_BASELINE,
+        "gzip": {"bytes": len(compressed), "sha256": sha(compressed)},
+        "newc": {"bytes": len(base["archive"]), "sha256": sha(base["archive"])},
+    }
+
+
+def _native_venus_firmware_file_capture(path, wanted):
+    before = path.stat(follow_symlinks=False)
+    raw, _ = read_observation_snapshot(path, CPUFREQ_BUNDLE_MAX_BYTES, "firmware runtime archive")
+    after = path.stat(follow_symlinks=False)
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(stat.S_ISREG(before.st_mode) and
+            all(getattr(before, key) == getattr(after, key) for key in fields) and
+            same_json({"bytes": len(raw), "sha256": sha(raw)}, wanted),
+            "native Venus firmware archive inode/content differs")
+    return {"identity": wanted, "stat": {key: getattr(after, key) for key in fields}}
+
+
+def native_venus_firmware_input_capture(artifacts, build_record):
+    require(type(build_record) is dict and
+            all(key in build_record for key in NATIVE_VENUS_FIRMWARE_BUILD_FIELDS) and
+            type(build_record.get("native_venus_configuration")) is dict and
+            build_record["native_venus_configuration"].get("external_firmware_input_added") is True,
+            "native Venus firmware capture requires its selected build")
+    sources = _native_venus_firmware_source_capture()
+    require(same_json({Path(path).name: value["identity"] for path, value in sources.items()},
+                      build_record["native_venus_firmware_sources"]),
+            "native Venus firmware loaded-source declaration differs")
+    baseline = build_record["native_venus_firmware_baseline"]
+    require(type(baseline) is dict and set(baseline) == {"name", "gzip", "newc"} and
+            baseline["name"] == NATIVE_VENUS_FIRMWARE_BASELINE,
+            "native Venus firmware baseline declaration differs")
+    return {"sources": sources, "artifacts": {
+        str(artifacts / name): _native_venus_firmware_file_capture(artifacts / name, wanted)
+        for name, wanted in ((NATIVE_VENUS_FIRMWARE_BASELINE, baseline["gzip"]),
+                             ("initramfs.cpio.gz", build_record["artifacts"]["initramfs.cpio.gz"]))}}
+
+
+def verify_native_venus_firmware_input_capture(capture, artifacts, build_record):
+    require(type(capture) is dict and set(capture) == {"sources", "artifacts"} and
+            same_json(native_venus_firmware_input_capture(artifacts, build_record), capture),
+            "native Venus firmware current named source/archive capture changed")
+
+
+def _build_native_venus_firmware(artifacts, build_record, base, directory):
+    compressed, baseline = _native_venus_firmware_baseline(base)
+    with (artifacts / NATIVE_VENUS_FIRMWARE_BASELINE).open("xb") as stream:
+        require(stream.write(compressed) == len(compressed), "native Venus firmware baseline short write")
+    (artifacts / NATIVE_VENUS_FIRMWARE_BASELINE).chmod(0o644)
+    baseline_capture = _native_venus_firmware_file_capture(
+        artifacts / NATIVE_VENUS_FIRMWARE_BASELINE, baseline["gzip"])
+    with _native_venus_firmware_admission(directory) as admitted:
+        expected, receipt, sources = _native_venus_firmware_expected(base, admitted)
+        selected = gzip.compress(expected, mtime=0)
+        require(len(selected) <= CPUFREQ_BUNDLE_MAX_BYTES,
+                "native Venus firmware selected archive exceeds the existing bound")
+        with (artifacts / "initramfs.cpio.gz").open("xb") as stream:
+            require(stream.write(selected) == len(selected), "native Venus firmware selected archive short write")
+        (artifacts / "initramfs.cpio.gz").chmod(0o644)
+        selected_id = {"bytes": len(selected), "sha256": sha(selected)}
+        selected_capture = _native_venus_firmware_file_capture(artifacts / "initramfs.cpio.gz", selected_id)
+    require(same_json(_native_venus_firmware_file_capture(
+                artifacts / NATIVE_VENUS_FIRMWARE_BASELINE, baseline["gzip"]), baseline_capture) and
+            same_json(_native_venus_firmware_file_capture(
+                artifacts / "initramfs.cpio.gz", selected_id), selected_capture),
+            "native Venus firmware written archive changed during admission finalization")
+    _verify_native_venus_firmware_sources(admitted["loaded_sources"])
+    # The receipt's final-input fact is released only after both contexts finish.
+    build_record.update(native_venus_firmware_inputs=receipt,
+                        native_venus_firmware_baseline=baseline,
+                        native_venus_firmware_sources=sources)
+    build_record["artifacts"]["initramfs.cpio.gz"] = selected_id
+    capture = {"sources": admitted["loaded_sources"], "artifacts": {
+        str(artifacts / NATIVE_VENUS_FIRMWARE_BASELINE): baseline_capture,
+        str(artifacts / "initramfs.cpio.gz"): selected_capture}}
+    verify_native_venus_firmware_input_capture(capture, artifacts, build_record)
+    return capture
+
+
+def _check_native_venus_firmware(artifacts, build_record, base, compressed, directory):
+    require(all(key in build_record for key in NATIVE_VENUS_FIRMWARE_BUILD_FIELDS) and
+            not any(key in build_record for key in NATIVE_VENUS_FIRMWARE_RUNTIME_FIELDS),
+            "native Venus firmware build stage fields differ")
+    baseline_raw, baseline = _native_venus_firmware_baseline(base)
+    require(same_json(build_record["native_venus_firmware_baseline"], baseline),
+            "native Venus firmware baseline reconstruction differs")
+    retained, _ = read_observation_snapshot(artifacts / NATIVE_VENUS_FIRMWARE_BASELINE,
+                                          CPUFREQ_BUNDLE_MAX_BYTES, "native Venus firmware baseline")
+    require(retained == baseline_raw, "native Venus firmware retained baseline changed")
+    with _native_venus_firmware_admission(directory) as admitted:
+        expected, receipt, sources = _native_venus_firmware_expected(base, admitted)
+        require(same_json(receipt, build_record["native_venus_firmware_inputs"]) and
+                same_json(sources, build_record["native_venus_firmware_sources"]),
+                "native Venus firmware input receipt or loaded sources differ")
+        require(compressed == gzip.compress(expected, mtime=0) and
+                same_json({"bytes": len(compressed), "sha256": sha(compressed)},
+                          build_record["artifacts"]["initramfs.cpio.gz"]),
+                "native Venus firmware selected gzip identity differs")
+    return expected
+
+
+def verify_native_venus_firmware_runtime_inputs(
+        artifacts, build_record, expected_sha, *, native_venus_firmware_inputs=False,
+        native_venus_firmware_directory=None, native_qfprom_word_reference=None, native_videocc=False):
+    require(type(build_record) is dict, "native Venus firmware build record must be an object")
+    options = native_venus_firmware_options(
+        native_venus_firmware_inputs, native_venus_firmware_directory,
+        native_venus=build_record.get("native_venus_configuration") is not None, record=build_record)
+    if not options:
+        return None
+    capture = native_venus_firmware_input_capture(artifacts, build_record)
+    check_native_venus_payloads(artifacts, build_record, expected_sha,
+                               native_qfprom_word_reference=native_qfprom_word_reference,
+                               native_videocc=native_videocc, **options)
+    receipt = build_record["native_venus_firmware_inputs"]
+    receipt_raw = json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    _native_venus_firmware_report_bound({"native_venus_firmware_inputs": receipt},
+                                       "native Venus firmware input receipt")
+    verify_native_venus_firmware_input_capture(capture, artifacts, build_record)
+    result = {"schema": "tb371fc-native-venus-firmware-runtime-inputs-v1",
+            "baseline": build_record["native_venus_firmware_baseline"],
+            "selected_gzip": build_record["artifacts"]["initramfs.cpio.gz"],
+            "selected_newc": receipt["archive_identity"],
+            "receipt_identity": {"bytes": len(receipt_raw), "sha256": sha(receipt_raw)},
+            "source_identities": build_record["native_venus_firmware_sources"],
+            "input_capture": capture, "verification_completed": True,
+            "source_authentication_verified": False,
+            "source_authentication_scope": "the external fixed Linux commit and source inventory",
+            "runtime_fd_inode_independently_reverified": False,
+            "runtime_pass_fds_independently_observed": False,
+            "firmware_loading_qualified": False, "pas9_qualified": False,
+            "hfi_initialization_qualified": False, "native_probe_qualified": False,
+            "physical_or_guest_qualification": False}
+    _native_venus_firmware_report_bound({"native_venus_firmware_runtime_inputs": result},
+                                       "native Venus firmware runtime input report")
+    return result
+
+
+def retain_native_venus_firmware(record, artifacts, build_record, expected_sha, capture, *,
+                                  firmware_directory, native_qfprom_word_reference=None, native_videocc=False):
+    result = {"schema": "tb371fc-native-venus-firmware-retention-v1",
+              "verification_completed": False, "qualified": False,
+              "firmware_loading_qualified": False, "pas9_qualified": False,
+              "hfi_initialization_qualified": False, "native_probe_qualified": False,
+              "physical_or_guest_qualification": False}
+    record["native_venus_firmware_retention"] = result
+    try:
+        verify_native_venus_firmware_input_capture(capture, artifacts, build_record)
+        inputs = verify_native_venus_firmware_runtime_inputs(
+            artifacts, build_record, expected_sha, native_venus_firmware_inputs=True,
+            native_venus_firmware_directory=firmware_directory,
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+        verify_native_venus_firmware_input_capture(capture, artifacts, build_record)
+        completed = {**result, "inputs": inputs, "verification_completed": True}
+        _native_venus_firmware_report_bound({"native_venus_firmware_retention": completed},
+                                           "native Venus firmware retention report")
+        result.update(completed)
+    except (OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        result["error"] = str(exc)[:240]
+    return result["verification_completed"]
 
 
 def native_venus_input_capture(artifacts, build_record):
@@ -4075,8 +4362,8 @@ def replace_native_venus_payloads(original, init, modules, probe, record, plan, 
     return output
 
 
-def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
-                                native_qfprom_word_reference=None, native_videocc=False):
+def _native_venus_payload_base(artifacts, build_record, expected_sha, *,
+                                native_qfprom_word_reference=None, native_videocc=False, firmware_inputs=False):
     """Rebuild the full N input and every compiled view; no legacy profile alias."""
     require(type(build_record) is dict and native_videocc is True,
             "native Venus requires retained build inputs and VIDEOCC")
@@ -4094,7 +4381,7 @@ def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
     sid = build_record["native_venus_configuration"].get("qce_smmu_sid")
     bind_native_venus(True, CPUFREQ_PROFILE, build_record, native_mdss=True, native_qce_bwmon=True,
                       usb_reference=True, ufs_reference=True, usb_model_inputs=True, sid=sid,
-                      native_videocc=True, memory_inputs=True, memory_extract=True)
+                      native_videocc=True, memory_inputs=True, memory_extract=True, firmware_inputs=firmware_inputs)
     bind_native_videocc(True, CPUFREQ_PROFILE, build_record, native_mdss=True)
     bind_native_qfprom_word(native_qfprom_word_reference, CPUFREQ_PROFILE, build_record, native_mdss=True)
     bind_l3_icc_memory_extract(True, CPUFREQ_PROFILE, build_record, artifacts,
@@ -4170,15 +4457,42 @@ def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
             {str(artifacts / name) for name in compiled["headers"]},
             "native Venus compilation requires the four actual same-N headers")
     require(read_verified_bytes(artifacts / "Image") == raw["Image"], "native Venus Image differs")
-    archive = cpufreq_gunzip(read_verified_bytes(artifacts / "initramfs.cpio.gz"),
-                             CPUFREQ_BUNDLE_MAX_BYTES, "native Venus initramfs")
-    entries = parse_newc(archive)
+    if firmware_inputs:
+        require(type(plan.get("selected_module_count")) is int and plan["selected_module_count"] == 32,
+                "native Venus firmware requires the unchanged admitted N32 module cohort")
+        require(same_json(check_dtb(artifacts / "consumer.dtb", artifacts / "round17-baseline.dtb",
+                                   expected_profile=CPUFREQ_PROFILE), build_record.get("dt_contract")),
+                "native Venus firmware complete DT comparison differs")
     selected = manifest["venus_core_inputs"]["selection"]["resolved_modules"]
     skeleton = read_verified_bytes(EVIDENCE / "round17-initramfs.cpio.gz")
     require(sha(skeleton) == INITRD_SHA, "native Venus historical archive skeleton differs")
+    original = cpufreq_gunzip(skeleton, CPUFREQ_BUNDLE_MAX_BYTES, "native Venus historical skeleton")
     expected = replace_native_venus_payloads(
-        cpufreq_gunzip(skeleton, CPUFREQ_BUNDLE_MAX_BYTES, "native Venus historical skeleton"),
-        init, {name: raw["modules/" + name] for name in selected}, probe, manifest, plan, expected_sha)
+        original, init, {name: raw["modules/" + name] for name in selected},
+        probe, manifest, plan, expected_sha)
+    return {"bundle": bundle, "raw": raw, "manifest": manifest, "plan": plan,
+            "manifest_sha": expected_sha, "original": original, "init": init,
+            "probe": probe, "archive": expected}
+
+
+def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
+                                native_qfprom_word_reference=None, native_videocc=False,
+                                native_venus_firmware_inputs=False, native_venus_firmware_directory=None):
+    options = native_venus_firmware_options(
+        native_venus_firmware_inputs, native_venus_firmware_directory, native_venus=True, record=build_record)
+    firmware_capture = native_venus_firmware_input_capture(artifacts, build_record) if options else None
+    base = _native_venus_payload_base(
+        artifacts, build_record, expected_sha, native_qfprom_word_reference=native_qfprom_word_reference,
+        native_videocc=native_videocc, firmware_inputs=bool(options))
+    compressed = read_verified_bytes(artifacts / "initramfs.cpio.gz")
+    archive = cpufreq_gunzip(compressed, CPUFREQ_BUNDLE_MAX_BYTES, "native Venus initramfs")
+    expected = base["archive"]
+    if options:
+        directory = _native_venus_firmware_isolation(artifacts, native_venus_firmware_directory)
+        expected = _check_native_venus_firmware(artifacts, build_record, base, compressed, directory)
+    entries = parse_newc(archive)
+    selected = base["manifest"]["venus_core_inputs"]["selection"]["resolved_modules"]
+    raw, init, probe = base["raw"], base["init"], base["probe"]
     expected_modes = {name: fields[1] for name, fields, _ in parse_newc(expected)}
     require({name: (fields[1], data) for name, fields, data in entries if name.endswith(".ko")} ==
             {"lib/modules/" + name: (expected_modes["lib/modules/" + name], raw["modules/" + name])
@@ -4189,7 +4503,9 @@ def check_native_venus_payloads(artifacts, build_record, expected_sha, *,
             [(fields[1], data) for name, fields, data in entries if name == NATIVE_QBW_PROBE] ==
             [(0o100755, probe)], "native Venus archive init/probe binding differs")
     require(archive == expected, "native Venus archive contains changed or additional skeleton entries")
-    return bundle, raw
+    if firmware_capture is not None:
+        verify_native_venus_firmware_input_capture(firmware_capture, artifacts, build_record)
+    return base["bundle"], raw
 
 
 def check_native_qbw_dtb(path, sid):
@@ -5307,7 +5623,8 @@ def retain_native_mdss(record, observations, serial_path, sources_verified, plan
 
 def retain_native_venus(record, observation, out, artifacts, build_record, bundle_raw,
                         capture, native_capture, mdss_capture, serial_capture, *,
-                        native_qfprom_word_reference=None, native_videocc=False):
+                        native_qfprom_word_reference=None, native_videocc=False,
+                         native_venus_firmware_inputs=False, native_venus_firmware_directory=None):
     """Retain finite facts from the original normal serial tuple, including failures."""
     child = {"schema": "tb371fc-native-venus-runtime-observation-v1",
              "diagnostic_available": False, "verification_completed": False,
@@ -5344,7 +5661,9 @@ def retain_native_venus(record, observation, out, artifacts, build_record, bundl
         expected_sha = build_record["icc_kernel_bundle"]["manifest"]["sha256"]
         bundle, current = check_native_venus_payloads(
             artifacts, build_record, expected_sha,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc,
+            native_venus_firmware_inputs=native_venus_firmware_inputs,
+            native_venus_firmware_directory=native_venus_firmware_directory)
         require(set(current) == set(bundle_raw) and
                 all(current[name] == bundle_raw[name] for name in bundle_raw) and
                 same_json(bundle, build_record["icc_kernel_bundle"]),
@@ -5372,6 +5691,11 @@ def retain_native_venus(record, observation, out, artifacts, build_record, bundl
 
 def build_cpufreq(args):
     """The ninth input set requires a separately qualified, externally pinned bundle."""
+    firmware_options = native_venus_firmware_options(
+        getattr(args, "native_venus_firmware_inputs", False),
+        getattr(args, "native_venus_firmware_directory", None),
+        native_venus=getattr(args, "native_venus", False))
+    firmware_capture = None
     require(getattr(args, "venus_core_inputs", False) is False,
             "Venus input-only mode has no consumer build or loading header")
     require(not any(getattr(args, key, False) for key in (
@@ -5387,7 +5711,8 @@ def build_cpufreq(args):
         usb_model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
         sid=getattr(args, "native_qce_smmu_sid", None), native_videocc=getattr(args, "native_videocc", False),
         memory_inputs=getattr(args, "l3_icc_memory_snapshot_inputs", False),
-        memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False))
+        memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False),
+        firmware_inputs=getattr(args, "native_venus_firmware_inputs", False))
     venus = venus_config is not None
     reject_native_venus_compile_override(getattr(args, "cc_arg", ()))
     diagnostic_options = l3_icc_input_options(
@@ -5442,6 +5767,11 @@ def build_cpufreq(args):
     if ufs_config is not None:
         check_ufs_kernel_config(payload["config"])
     dt_sources = cpufreq_dt_sources(args.linux_source.resolve())
+    if firmware_options:
+        require(type(venus_plan.get("selected_module_count")) is int and venus_plan["selected_module_count"] == 32,
+                "native Venus firmware requires the unchanged admitted N32 module cohort")
+        _native_venus_firmware_isolation(args.output, args.native_venus_firmware_directory,
+                                        (args.icc_kernel_bundle, args.linux_source))
     out = output_dir(args.output)
     record = {"profile": CPUFREQ_PROFILE, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": [],
@@ -5579,7 +5909,8 @@ def build_cpufreq(args):
                    replace_native_qbw_payloads(original, init, modules, probe, native_mdss=mdss) if native else
                    replace_usb_cpufreq_payloads(original, init, modules) if usb_config is not None else
                    replace_cpufreq_payloads(original, init, modules))
-        (out / "initramfs.cpio.gz").write_bytes(gzip.compress(archive, mtime=0))
+        if not firmware_options:
+            (out / "initramfs.cpio.gz").write_bytes(gzip.compress(archive, mtime=0))
         env = dict(os.environ, LINUX_SRC=str(args.linux_source.resolve()), DTC=str(args.dtc.resolve()),
                    OUTPUT_DTB=str(out / "round17-baseline.dtb"))
         run("baseline-dtb", ["bash", HERE / "round17-build-dtb.sh"], env)
@@ -5613,7 +5944,14 @@ def build_cpufreq(args):
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
                             "dts_source": identity(overlay / CPUFREQ_DTS)}
         record["artifacts"] = {name: identity(out / name) for name in
-            ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
+            ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+            if not firmware_options or name != "initramfs.cpio.gz"}
+        if firmware_options:
+            base = _native_venus_payload_base(out, record, args.icc_bundle_sha256,
+                **qfprom_options, **videocc_options, firmware_inputs=True)
+            require(base["archive"] == archive, "native Venus firmware baseline changed during construction")
+            firmware_capture = _build_native_venus_firmware(
+                out, record, base, args.native_venus_firmware_directory)
         require(cpufreq_dt_sources(args.linux_source.resolve()) == dt_sources,
                 "CPUFreq DT/ICC source bytes changed during input build")
         verify_cpufreq_bundle_retained(args.icc_kernel_bundle, payload)
@@ -5626,13 +5964,24 @@ def build_cpufreq(args):
                     "native sources changed during compilation")
             if venus:
                 check_native_venus_payloads(out, record, args.icc_bundle_sha256,
-                                            **qfprom_options, **videocc_options)
+                                            **qfprom_options, **videocc_options, **firmware_options)
             else:
                 check_native_qbw_payloads(out, record, args.icc_bundle_sha256, native_mdss=mdss,
                                           **diagnostic_options, **extract_options, **qfprom_options, **videocc_options)
         if extract_config is not None:
             verify_l3_icc_memory_extract_capture(extract_capture)
+        if firmware_capture is not None:
+            verify_native_venus_firmware_input_capture(firmware_capture, out, record)
         record["build_completed"] = True
+    except BaseException as exc:
+        if firmware_capture is not None:
+            try:
+                check_native_venus_payloads(out, record, args.icc_bundle_sha256,
+                    **qfprom_options, **videocc_options, **firmware_options)
+                verify_native_venus_firmware_input_capture(firmware_capture, out, record)
+            except (OSError, ValueError, KeyError, TypeError):
+                exc.add_note("native Venus firmware build final input/output retention failed")
+        raise
     finally:
         (out / "build.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps({"build_completed": True, "profile": CPUFREQ_PROFILE,
@@ -5645,7 +5994,11 @@ def build_cpufreq(args):
 def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb_reference=False,
                                    native_qce_bwmon=False, native_mdss=False, l3_icc_diagnostic_inputs=False,
                                    l3_icc_memory_snapshot_inputs=False, l3_icc_memory_snapshot_extract=False,
-                                   native_qfprom_word_reference=None, native_videocc=False, native_venus=False):
+                                   native_qfprom_word_reference=None, native_videocc=False, native_venus=False,
+                                    native_venus_firmware_inputs=False, native_venus_firmware_directory=None):
+    firmware_options = native_venus_firmware_options(
+        native_venus_firmware_inputs, native_venus_firmware_directory,
+        native_venus=native_venus, record=build_record)
     require(type(native_venus) is bool, "native Venus runtime selector is not boolean")
     if not native_venus:
         require(not any(key in build_record for key in NATIVE_VENUS_RUNTIME_FIELDS),
@@ -5667,7 +6020,8 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
                 "native Venus payload verification requires its complete runtime selectors")
         return check_native_venus_payloads(
             artifacts, build_record, expected_sha,
-            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc)
+            native_qfprom_word_reference=native_qfprom_word_reference, native_videocc=native_videocc,
+            **firmware_options)
     if native_qce_bwmon:
         require(usb_reference is True, "native runtime requires USB")
         return check_native_qbw_payloads(
@@ -5700,6 +6054,10 @@ def check_cpufreq_runtime_payloads(artifacts, build_record, expected_sha, *, usb
     return bundle, raw
 
 def build(args):
+    native_venus_firmware_options(
+        getattr(args, "native_venus_firmware_inputs", False),
+        getattr(args, "native_venus_firmware_directory", None),
+        native_venus=getattr(args, "native_venus", False))
     require(getattr(args, "venus_core_inputs", False) is False,
             "Venus input-only mode has no consumer build or loading header")
     native_venus_configuration(
@@ -5710,7 +6068,8 @@ def build(args):
         usb_model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
         sid=getattr(args, "native_qce_smmu_sid", None), native_videocc=getattr(args, "native_videocc", False),
         memory_inputs=getattr(args, "l3_icc_memory_snapshot_inputs", False),
-        memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False))
+        memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False),
+        firmware_inputs=getattr(args, "native_venus_firmware_inputs", False))
     reject_native_venus_compile_override(getattr(args, "cc_arg", ()))
     native_videocc_configuration(getattr(args, "native_videocc", False),
         CPUFREQ_PROFILE if getattr(args, "cpufreq_reference", False) else PROFILE,
@@ -8318,6 +8677,13 @@ def bind_command_descriptors(argv, executable, snapshots):
 
 
 def run_guest(args):
+    firmware_options = native_venus_firmware_options(
+        getattr(args, "native_venus_firmware_inputs", False),
+        getattr(args, "native_venus_firmware_directory", None),
+        native_venus=getattr(args, "native_venus", False))
+    if firmware_options:
+        _native_venus_firmware_isolation(args.output, args.native_venus_firmware_directory,
+                                        (args.artifacts, args.qemu_source))
     require(getattr(args, "venus_core_inputs", False) is False,
             "Venus input-only mode has no guest runtime or native qualification")
     out, artifacts = output_dir(args.output), args.artifacts.resolve()
@@ -8346,6 +8712,8 @@ def run_guest(args):
     extract_retention_failed = False
     venus_config = venus_plan = venus_capture = venus_observation = venus_serial_capture = None
     venus_retention_failed = False
+    firmware_capture = None
+    firmware_retention_failed = False
     build_record = None
     qfprom_options = {}
     videocc_options = {}
@@ -8368,7 +8736,8 @@ def run_guest(args):
             usb_model_inputs=getattr(args, "usb_synthetic_model_inputs", False),
             sid=getattr(args, "native_qce_smmu_sid", None), native_videocc=getattr(args, "native_videocc", False),
             memory_inputs=getattr(args, "l3_icc_memory_snapshot_inputs", False),
-            memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False))
+            memory_extract=getattr(args, "l3_icc_memory_snapshot_extract", False),
+            firmware_inputs=getattr(args, "native_venus_firmware_inputs", False))
         venus_options = {"native_venus": True} if venus_config is not None else {}
         if venus_config is not None:
             venus_configurations = native_venus_base_configurations(
@@ -8451,9 +8820,12 @@ def run_guest(args):
         for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         if profile == CPUFREQ_PROFILE:
+            if firmware_options:
+                firmware_capture = native_venus_firmware_input_capture(artifacts, build_record)
             bundle, cpufreq_bundle_raw = check_cpufreq_runtime_payloads(
                 artifacts, build_record, getattr(args, "icc_bundle_sha256", None), **usb_options,
-                **diagnostic_options, **extract_options, **qfprom_options, **videocc_options, **venus_options)
+                **diagnostic_options, **extract_options, **qfprom_options, **videocc_options, **venus_options,
+                **firmware_options)
             record["icc_kernel_bundle"] = bundle
             if venus_config is not None:
                 venus_plan = build_record["native_venus_plan"]
@@ -8461,6 +8833,11 @@ def run_guest(args):
                 for key in NATIVE_VENUS_RUNTIME_FIELDS[:6]:
                     record[key] = build_record[key]
                 record["native_venus_input_capture"] = venus_capture
+                if firmware_options:
+                    verify_native_venus_firmware_input_capture(firmware_capture, artifacts, build_record)
+                    for key in NATIVE_VENUS_FIRMWARE_BUILD_FIELDS:
+                        record[key] = build_record[key]
+                    record["native_venus_firmware_input_capture"] = firmware_capture
             if extract_config is not None:
                 extract_capture = l3_icc_memory_extract_capture(artifacts, build_record)
                 record["l3_icc_memory_snapshot_extract_capture"] = extract_capture
@@ -8625,6 +9002,10 @@ def run_guest(args):
             verify_l3_icc_memory_extract_capture(extract_capture, artifacts=artifacts)
         if venus_config is not None:
             verify_native_venus_input_capture(venus_capture, artifacts)
+        if firmware_options:
+            check_native_venus_payloads(artifacts, build_record, args.icc_bundle_sha256,
+                **qfprom_options, **videocc_options, **firmware_options)
+            verify_native_venus_firmware_input_capture(firmware_capture, artifacts, build_record)
         (out / "launch.json").write_text(json.dumps(record, indent=2) + "\n")
         with (out / "serial.log").open("x") as log:
             record["qemu_launch_attempted"] = True
@@ -8650,7 +9031,9 @@ def run_guest(args):
         if venus_config is not None:
             verify_native_venus_input_capture(venus_capture, artifacts)
             check_native_venus_payloads(artifacts, build_record, args.icc_bundle_sha256,
-                                        **qfprom_options, **videocc_options)
+                                        **qfprom_options, **videocc_options, **firmware_options)
+            if firmware_options:
+                verify_native_venus_firmware_input_capture(firmware_capture, artifacts, build_record)
         observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
         if venus_config is not None:
             venus_observation = observations["serial"]
@@ -8716,7 +9099,7 @@ def run_guest(args):
         if venus_config is not None:
             require(retain_native_venus(record, venus_observation, out, artifacts, build_record,
                                         cpufreq_bundle_raw, venus_capture, native_capture, mdss_capture,
-                                        venus_serial_capture, **qfprom_options, **videocc_options),
+                                        venus_serial_capture, **qfprom_options, **videocc_options, **firmware_options),
                     "selected native Venus module observations or retention did not complete with zero receipts")
         record.update(qualified)
         record["serial"] = observations["serial"][1]
@@ -8802,10 +9185,18 @@ def run_guest(args):
         if venus_config is not None:
             if not retain_native_venus(record, venus_observation, out, artifacts, build_record,
                                        cpufreq_bundle_raw, venus_capture, native_capture, mdss_capture,
-                                       venus_serial_capture, **qfprom_options, **videocc_options):
+                                       venus_serial_capture, **qfprom_options, **videocc_options, **firmware_options):
                 venus_retention_failed = record["guest_checks_completed"]
                 record["guest_checks_completed"] = False
                 record.setdefault("error", "selected native Venus module observations or retention are unavailable")
+        if firmware_options:
+            if not retain_native_venus_firmware(
+                    record, artifacts, build_record, getattr(args, "icc_bundle_sha256", None), firmware_capture,
+                    firmware_directory=args.native_venus_firmware_directory,
+                    **qfprom_options, **videocc_options):
+                firmware_retention_failed = record["guest_checks_completed"]
+                record["guest_checks_completed"] = False
+                record.setdefault("error", "selected native Venus firmware input retention failed")
         if usb_input is not None:
             os.close(usb_input["fd"])
         for item in snapshots.values():
@@ -8813,7 +9204,8 @@ def run_guest(args):
         if executable is not None:
             os.close(executable["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
-    if qfprom_retention_failed or extract_retention_failed or videocc_retention_failed or venus_retention_failed:
+    if (qfprom_retention_failed or extract_retention_failed or videocc_retention_failed or
+            venus_retention_failed or firmware_retention_failed):
         raise ValueError(record["error"])
     print(json.dumps(record, indent=2))
 
@@ -8849,6 +9241,10 @@ def main():
                    help="explicit built-in VIDEOCC controller inputs and model capability; no native probe completion claim")
     p.add_argument("--native-venus", action="store_true",
                    help="explicit full-N Venus module observations; requires MDSS, VIDEOCC and memory extraction, never probe qualification")
+    p.add_argument("--native-venus-firmware-inputs", action="store_true",
+                   help="explicit fixed eleven-file firmware archive input; requires native Venus N32, no probe/PAS/HFI qualification")
+    p.add_argument("--native-venus-firmware-directory", type=Path,
+                   help="separate fixed-identity input directory; required only with --native-venus-firmware-inputs")
     l3_inputs = p.add_mutually_exclusive_group()
     l3_inputs.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                    help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")
@@ -8891,6 +9287,10 @@ def main():
                    help="explicit built-in VIDEOCC controller inputs and model capability; no native probe completion claim")
     p.add_argument("--native-venus", action="store_true",
                    help="explicit full-N Venus module observations; requires MDSS, VIDEOCC and memory extraction, never probe qualification")
+    p.add_argument("--native-venus-firmware-inputs", action="store_true",
+                   help="explicit fixed eleven-file firmware archive input; requires native Venus N32, no probe/PAS/HFI qualification")
+    p.add_argument("--native-venus-firmware-directory", type=Path,
+                   help="separate fixed-identity input directory; required only with --native-venus-firmware-inputs")
     l3_inputs = p.add_mutually_exclusive_group()
     l3_inputs.add_argument("--l3-icc-diagnostic-inputs", action="store_true",
                    help="explicit fixed L3 observation-kernel input; requires native MDSS, with strict L3 unchanged")

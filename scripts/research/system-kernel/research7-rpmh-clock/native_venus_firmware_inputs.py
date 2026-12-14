@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Independent fixed-input Venus firmware admission and newc construction.
 
-No CLI or existing consumer build/run path enables this module. None means off.
+The consumer calls this utility only through its explicit firmware-input opt-in;
+the standalone archive API still uses None for off. Caller/runtime qualification
+is separate from this module's fixed byte-admission and construction receipts.
 Only the public recorded eleven-file identity set is accepted by the public API;
 the private transport primitives also support explicitly synthetic host tests.
 No firmware parser, device access, authentication, execution or download exists.
@@ -46,7 +48,7 @@ _SOURCE_IDENTITIES = (
     ("mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dts",
      9437, "0fb3e767e6a2abd078d4cbc671c0a32a41f6e145d139c297ecbc0ad9962ee7dc"),
     ("scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py",
-     562249, "096c59e920603ceba033b91f3313fd10df10e149e15632ad66c425528b94dd96"),
+     587204, "69d6d8e417e6b4167d5af03cb50b7752fbfff05454603b17b33a52f5d68aabc2"),
 )
 _FALSE = (
     "native_runtime_wired", "guest_started", "firmware_executed",
@@ -62,8 +64,13 @@ _NAMES = tuple(row[0] for row in _FILES)
 def native_venus_firmware_contract():
     """Return fixed declarations and policy; this function reads no inputs."""
     return {
-        "schema": "tb371fc-native-venus-firmware-contract-v1",
-        "source_commit": "52ace76cf705c8ecf2e24ef39c5a77c2ec8c56a1",
+        "schema": "tb371fc-native-venus-firmware-contract-v2",
+        "metadata_source_commit": "52ace76cf705c8ecf2e24ef39c5a77c2ec8c56a1",
+        "metadata_source_paths": [name for name, _, _ in _SOURCE_IDENTITIES[:3]],
+        "consumer_source_identity": {"path": _SOURCE_IDENTITIES[3][0],
+                                     "bytes": _SOURCE_IDENTITIES[3][1],
+                                     "sha256": _SOURCE_IDENTITIES[3][2]},
+        "loaded_runtime_sources_authenticated_by": "the external fixed checkout and source inventory",
         "source_captured_venus_files": 13, "selected_loader_files": 11,
         "total_bytes": MAX_INPUT_BYTES, "target_directory": TARGET_DIRECTORY,
         "files": [{"source_basename": name, "bytes": size, "sha256": digest,

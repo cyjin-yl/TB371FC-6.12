@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Explicit Venus firmware build and launch-input bridge; no guest runner.
 
-None delegates directly to the unchanged consumer build. The selected path
+None delegates directly to the default consumer build. The selected bridge path
 retains that complete baseline, then adds a separately authenticated archive.
-The unchanged run/child validators do not accept the extended archive.
+Its separate layout and sidecar are not runtime build records; actual runtime
+selection uses the consumer's distinct, explicit firmware-input interface.
 """
 from __future__ import annotations
 
@@ -28,9 +29,9 @@ MAX_TREE_BYTES = 4 * consumer.CPUFREQ_BUNDLE_MAX_BYTES
 ARTIFACT_NAMES = ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
 FIXED_SOURCES = {
     "mm8013_ktz_consumer.py": {
-        "bytes": 562249, "sha256": "096c59e920603ceba033b91f3313fd10df10e149e15632ad66c425528b94dd96"},
+        "bytes": 587204, "sha256": "69d6d8e417e6b4167d5af03cb50b7752fbfff05454603b17b33a52f5d68aabc2"},
     "native_venus_firmware_inputs.py": {
-        "bytes": 18762, "sha256": "fd9305b786c43f57e16e51f69ee3c4ae7fa82773b44d48303e993dace117adc1"},
+        "bytes": 19334, "sha256": "6dc1a571f3b6173cf8da13b9c39c8b3a4468746b4d0b9690034ca9048d536453"},
 }
 FALSE_SCOPE = (
     "old_run_accepts_extended_archive", "guest_started", "native_runtime_wired",
@@ -363,6 +364,9 @@ def build_native_venus_firmware(args, *, firmware_directory=None):
     """
     if firmware_directory is None:
         return consumer.build(args)
+    consumer.require(getattr(args, "native_venus_firmware_inputs", False) is False and
+                     getattr(args, "native_venus_firmware_directory", None) is None,
+                     "independent firmware bridge requires an unextended baseline build")
     consumer.require(getattr(args, "cpufreq_reference", False) is True and
                      getattr(args, "native_venus", False) is True,
                      "firmware build requires explicit native Venus CPUFreq selection")
