@@ -38,15 +38,27 @@ full DT, strict L3 oracle, old 184 checks, descriptor list, command line,
 
 ## Producer source contract
 
-The reviewed producer implementation is
-[eb71e890430bb34e6cc38617a5276dbd47c963c2](https://github.com/cyjin-yl/TB371FC-6.12/commit/eb71e890430bb34e6cc38617a5276dbd47c963c2).
-Its helper is 146426 bytes with SHA256
-`aa89476eec5363d8a407660199550e979f56e583e5273b12c6d24cf805704ed5`.
-The recipe and operation-44 memory snapshot patch retain their existing exact
-identities. Only this explicit Venus selector accepts that producer-helper
-declaration; the older MSM28 memory input gate retains its original helper pin.
+Two complete Venus producer source groups are accepted. The existing group is
+the V2 memory-snapshot producer admitted at consumer
+[352a1478c7d5c772cb9a1ffe4b738bbff9d8dd64](https://github.com/cyjin-yl/TB371FC-6.12/commit/352a1478c7d5c772cb9a1ffe4b738bbff9d8dd64).
+The tracing group is the source contract at
+[bae97294b99883a2ba4640ebe32867d4a421815d](https://github.com/cyjin-yl/TB371FC-6.12/commit/bae97294b99883a2ba4640ebe32867d4a421815d).
+These are public manifest declarations; the consumer does not fetch producer
+sources while inspecting a bundle.
 
-The new receipt's three fixed kernel-source declarations are crosslinked to
+| Source | Existing Venus bytes / SHA256 | Tracing Venus bytes / SHA256 |
+| --- | --- | --- |
+| scripts/research/build/icc_kernel_bundle.py | 146426 / ea896d251f78f63d15c5d0b9bec797e2d27ebb03cd1fe419bfb5bc58263d091f | 166391 / 0efa8ea573d8576a30d5149a5a6f858ef25df5081d7ac28f6dde23ac627ff2f7 |
+| scripts/research/build/icc_kernel_bundle.json | 40118 / cd14865984358a0bd70034af02407713cf8d20ddc61244bc2457914b3865e499 | 56517 / c269ebf12d4ff4a28258212770270e1124a0f109bad655bcbef76b730716181a |
+| mainline-port/backports/linux-6.12/icc-bundle/0008-interconnect-snapshot-l3-init-floor.patch | 7937 / 2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707 | 7937 / 2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707 |
+
+All three modes are `0644`. Selection compares the entire three-entry tuple;
+a per-file mixture is rejected. The historical V1 helper
+`146426/aa89476e...` is not a third accepted group. The separate MSM28 memory
+contract retains its original `118640/65daa9da...` producer,
+`40118/cd148659...` recipe and `7754/a5e309a7...` operation-44 patch.
+
+The existing Venus receipt's three fixed kernel-source declarations are crosslinked to
 `config_dependency_sources.fixed_sources`:
 
 | Source at fixed upstream 85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e | Bytes | SHA256 |
@@ -61,9 +73,10 @@ operation receipts, installed-tree modules.dep, or the modinfo executable.
 The existing source_commit/release, clean producer identity, fixed memory
 preflight declarations and generated-certificate relationships remain required.
 
-There is no default artifact, actual module count, firmware identity or result
-pin in this implementation. A later successful producer artifact must supply
-those facts. Authored fixture counts are not predictions of that artifact.
+There is no default artifact, firmware input or result pin in this implementation.
+A qualified producer artifact must supply the actual manifest, Image, config and
+module identities. The tracing source policy requires N32; that requirement does
+not establish any actual built payload identity or execution result.
 
 ## Dynamic inventory and graph checks
 
@@ -133,6 +146,88 @@ The CLI emits one compact JSON object only after successful final retention,
 with a fixed 128 KiB output ceiling for this new report. It fails
 rather than truncate the report or turn an incomplete check into success.
 
+## Independent tracing producer receipt
+
+There is no new consumer or runtime selector. The caller still explicitly selects
+Venus plus the existing memory-snapshot inputs and supplies the external manifest
+SHA. The source tuple determines which declaration contract must be present:
+
+- The existing group forbids both `trace_events_profile` and
+  `l3_icc_trace_events_inputs`.
+- The tracing group requires both keys and the build receipt
+  `tb371fc-icc-trace-events-build-inputs-v1`. A source-only preflight receipt is
+  insufficient for a public built bundle.
+- Non-Venus entry points reject either tracing key. No marker alone selects a
+  source cohort or a runtime mode.
+
+The original memory and Venus receipts keep their exact fields. The new receipt
+is a separate top-level manifest member. Its fixed profile is canonical sorted,
+indented JSON plus LF, 15605 bytes with SHA256
+`eb4fc280c1d047619e381a244377ab0d2a9c06176ac5e99579744a6a37905f60`.
+The reviewed policy is embedded as data; the consumer does not import or execute
+the producer, and there is no caller-supplied expected-policy override.
+
+### Metadata before payload reads
+
+The original manifest hash/JSON checks precede admission. The tracing validator
+checks exact keys and types, profile and baseline identities, operations 43/44,
+and all 34 dependency declarations against both the receipt and
+`config_dependency_sources.fixed_sources`. BEFORE has explicit
+`{present, value}` pairs: absence differs from explicit `n`, and integers
+cannot stand in for booleans. Only the fixed bool/tristate context is allowed.
+Active KUnit/sanitizer combinations remain outside this finite source policy.
+
+The fixed conditions determine expected presence/value, requested changes and
+the trace delta. In particular, `CONFIG_IWLWIFI=m/y` requires the explicit fourth
+request disabling `CONFIG_IWLWIFI_DEVICE_TRACING`; otherwise the original three
+requests apply. Reviewed context values are retained except for the existing
+OSM_L3 request and the specified tracing closure. The projection of the
+manifest's config delta onto the reviewed keys must match exactly. This checks
+authenticated declarations; it neither executes Kconfig nor reads the private
+baseline.
+
+The tracing group requires the existing ordered MSM28 prefix plus
+`videobuf2-common.ko`, `videobuf2-v4l2.ko`, `v4l2-mem2mem.ko` and
+`venus-core.ko`. Additional ordering comes from the admitted selection, not the
+profile's name list. Existing signature, installed-path, two-graph reachability
+and union-order checks remain. The old source group retains its 29..64 bound.
+
+### Actual public bytes
+
+The reader opens the same declared public payloads once. Existing Image IKCONFIG
+decompression must equal the already read config bytes exactly. Only after that
+gate does the new validator use the existing config parser to compare every
+reviewed symbol's value and presence. There is no second Image read or parallel
+IKCONFIG parser.
+
+The new summary member separates `producer_inputs` from consumer facts. Actual
+config validation and the completed same-Image equality gate set the two consumer
+re-verification booleans. Baseline bytes, requested config bytes and dependency
+source bytes are not public payloads here; their consumer re-verification
+booleans stay false. The producer's `configuration_closure_verified` remains a
+declaration. Tracefs registration, event availability, function instrumentation
+and physical/guest qualification remain false.
+
+The independent receipt is checked as complete sorted, indented JSON plus LF
+under 128 KiB. The existing CLI still bounds its actual final compact JSON under
+128 KiB after retention. Neither check truncates data. Retention covers the
+complete original N+7 public leaf set, including the manifest with this new
+member; tracing adds no public payload leaf.
+
+### Source identity updates and remaining integration
+
+The consumer change updates its fixed caller identity in
+`native_venus_firmware_inputs.py`, then the consumer/helper identities in
+`native_venus_firmware_build.py`, then the bridge's independent test pin and the
+workflow source gates. This is a one-way chain. The eleven firmware identities,
+C, transport decoders, runtime flags, selected-archive policy, full-DT/184-check/
+strict-L3 rules and limits are unchanged.
+
+The outer QEMU runtime retains separate artifact and public config pins. This
+source change does not update them or admit a guessed runtime artifact. A
+successful producer build and independently authenticated manifest must establish
+actual payload identities before a new outer cohort can select them.
+
 ## Host tests and evidence boundary
 
 ```sh
@@ -140,7 +235,7 @@ python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venu
 python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py
 ```
 
-The ten new methods use owned files and the real admission, file reader,
+The ten existing methods retain their original bodies and use owned files and the real admission, file reader,
 declared-plan construction, CLI and final retention. They include dynamic
 fixture cohorts through the 64-node bound, differing direct edges with equal
 root reachability, union-only cycles, graph/type/source/receipt mutations,
@@ -153,3 +248,11 @@ execution functions are observed only to prove that the input audit does not
 call them. Neither these fixture declarations nor source review qualify an
 actual kernel/module bundle. Tests are authored for normal and optimized
 Python execution; execution results belong to the later normal source CI.
+
+Five additional methods use a separate synthetic fixed-name N32 fixture. They
+exercise both finite BEFORE contexts, all 34 source crosslinks, complete groups
+and hybrid/orphan rejection before payload reads, strict types and absence,
+independent Image/config mismatch, and the real CLI/retention/output-budget path.
+Signatures remain authored format envelopes; graph/source/tool receipts are
+declarations. No real tracing bundle, private baseline, requested config or guest
+is read. Normal and `-O` use the existing workflow commands for this same file.

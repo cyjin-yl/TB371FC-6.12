@@ -48,7 +48,7 @@ _SOURCE_IDENTITIES = (
     ("mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dts",
      9437, "0fb3e767e6a2abd078d4cbc671c0a32a41f6e145d139c297ecbc0ad9962ee7dc"),
     ("scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py",
-     608960, "a35fe3b1d229fabe47be06657fe150c5ab500ee57b75f4e183a6ce7ef893af70"),
+     638041, "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6"),
 )
 _FALSE = (
     "native_runtime_wired", "guest_started", "firmware_executed",
