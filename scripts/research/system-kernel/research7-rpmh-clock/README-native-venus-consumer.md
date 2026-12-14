@@ -191,21 +191,21 @@ existing authored public-bundle fixture and run the real admission, plan,
 header, parser and retention functions. CMS-looking fixture trailers are not
 genuine CMS; the tests do not execute modinfo, depmod or a guest.
 
-A host-compiler method extracts the exact new C functions, 22 existing
+A host-compiler method extracts the exact observer and 24 production
 primitive functions and the real directory/module/census types from the
 verified source. It supplies the actual generated header and authored syscall
 return values and bytes. The real getdents64 parser, 64-call directory limit,
 path normalization, attribute read-through-EOF/close handling, integer/path
 record builders and 960-byte protocol writer are compiled with the observer.
 The pre-existing census fixture's owned answer-file loader is reused.
-All 22 listed normal-path primitives are extracted real C. The syscall entry
+All 24 listed normal-path primitives are extracted real C. The syscall entry
 and the ADC builder's fatal termination boundary are substitutes: buffer
 overflow calls a host fatal trap instead of the original output-plus-poweroff
 path. That trap fails the host test unconditionally; it is not a successful
 overflow or poweroff simulation. This is not a claim that every external
 behavior is replaced solely through S1/S3/S4.
 
-Its 16 subcases cover successful module return values with missing driver
+Its 20 subcases retain the original 16 scenarios covering module return values with missing driver
 links, a transient link through relative readlink targets, failed predecessor
 load/close, module open/load/close failures, duplicate OF matches, directory
 open/read/close failures, the 4096-entry and 64-getdents limits, attribute close
@@ -215,7 +215,9 @@ buffers. Attribute reads are fragmented before EOF. A separate authored
 nonreturn boundary exits inside the finit stub; the parser still leaves all
 pending returns null. It does not claim to reproduce a real blocked kernel
 call. Host cc is required; there is no skip path. The test runner uses
-unittest assertions in ordinary and optimized Python modes.
+unittest assertions in ordinary and optimized Python modes. The four added
+scenarios exercise opaque non-target names, a duplicate OF behind an opaque
+entry name, and an unrepresentable true match before or after a printable match.
 
 This host test does not establish a complete
 `CONSUMER_NATIVE_VENUS=1` AArch64 PID1 compilation, ABI, init/newc or runtime
@@ -233,7 +235,10 @@ The three necessary old-test adaptations preserve their historical gates:
    b102 C, or 136084 bytes /
    `967d8bbb87df5e8887e17ecf485e07505b888a66168977d727e46f9f51a09294`
    after the original census removal but before the OPEN-retry removal.
-3. The census source-parts helper does the same before its original logic.
+3. The census source-parts helper uses that exact projection only for its
+   historical baseline. Its host program separately takes the current census
+   block from the authenticated complete candidate C, so the discovery follow-up
+   is tested rather than replaced by its historical inverse.
 
 The shared projection in the new test first authenticates the entire new C
 from raw file bytes and requires the supplied text to match those exact bytes,
@@ -245,9 +250,66 @@ There is no regex-based removal of arbitrary conditional code. The old
 transport's 131926-byte and direct retry inverse's 154686-byte checks, and the
 census's 135067-byte historical check, remain.
 The helper's extraction source pin is updated to the same final new C
-identity; it is not bypassed. All old test method bodies remain unchanged.
+identity; it is not bypassed. The transport and extraction methods and the
+original eight census methods remain unchanged. The existing native C method
+keeps its original scenarios and adds the four discovery cases.
 
 A later separately reviewed integration must bind these base segments and
 root header to the real N-module bundle, init/newc bytes, commands and runtime
 records before enabling the macro. This slice deliberately leaves those
 native admission guards closed. It adds no probe-success mechanism.
+
+## Discovery-only pathname compatibility follow-up
+
+The follow-up is based on fixed consumer
+`43b449e43433ccdbd7dc69241b78a33ebf0d388c`. It changes only the two platform
+discovery loops and their private bounded helpers. It does not change the
+existing shared ADC5 name/path/readlink/normalization or output primitives,
+link collection, either serial decoder, module loading, the CPU/L3 gate, or
+any qualification field.
+
+Linux directory names are not the serial protocol's tokens. In fixed upstream
+[lib/kobject.c, lines 266–296](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/kobject.c#L266-L296),
+the name setter handles slash specially without imposing this observer's ASCII
+token restriction. In
+[fs/kernfs/dir.c, lines 610–646](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/kernfs/dir.c#L610-L646),
+the supplied name is copied. This establishes a source-level compatibility
+gap; it does not identify a particular entry in any retained guest observation
+or explain why a Venus driver did not bind.
+
+Discovery now treats bounded names and readlink targets as internal bytes.
+It still skips dot entries, rejects slash in a directory entry, and uses the
+existing name capacity and 512-byte path capacity. A readlink result does not
+need a trailing NUL from the syscall: the helper supplies one only after
+checking the returned length, and rejects any NUL inside the returned bytes.
+A full-capacity result, invalid dirent termination, root escape, overlong
+normalized path, or actual read error cannot become a successful match.
+The maximum 64 readlink attempts, 64 getdents calls and native 4096-entry
+boundary remain. These bounds are not per-syscall deadlines.
+
+A platform target must still normalize below `/sys/devices/`. The OF read
+then classifies it using the complete fixed OF identity; an absent `of_node`
+with `-ENOENT` is an ordinary non-target. Opaque names of non-targets are not
+emitted. A matching target must also satisfy the unchanged output grammar.
+The native path allowlist is stricter than the census printable-token rule,
+and each remains separate. An unrepresentable match stops the scan before
+committing that path: the prefix retains `errors += 1`, local `read_rc = -22`,
+`eof = 0`, and the actual close result. That local return is not a syscall or
+probe errno. It does not silently skip a duplicate and claim a complete scan.
+
+The native complete-unique gate is unchanged. The final census still reports
+its separately bounded local node observations and all ten false scopes;
+neither an incomplete prefix nor a string comparison becomes a global,
+atomic, probe, callback, or synchronization qualification. No raw entry name,
+extra record, escaping scheme or diagnostic namespace is added. Existing
+960-byte line, 128-KiB output, node/link/sample and record bounds remain.
+
+The authored census suite adds three methods to its original eight. They use
+the actual candidate C with owned syscall answers and the unchanged decoder:
+opaque non-target names and duplicate OF identities; unrepresentable matches
+at both prefix positions; and missing OF versus I/O errors, embedded NUL,
+full-capacity readlink, normalization/root limits, 64 interrupted readlinks
+and an unterminated dirent with a real close-error answer. Existing directory
+EOF/close, 64-call, 128-link, first/last sample and 165-record cases remain.
+No tests, AArch64 program, guest or device were executed while authoring this
+follow-up; normal source CI must establish its results.

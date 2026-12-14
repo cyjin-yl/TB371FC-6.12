@@ -687,7 +687,7 @@ jobs:
           sources = {name: capture(source_root / name) for name in source_names}
           source = source_root / "mm8013_ktz_consumer_init.c"
           require(identity(sources[source.name][0]) == {
-              "bytes": 167435, "sha256": "52a23714e157a0664271feed1bbc8fae95212b26b3f0c6ee2581a4f9bfd0e597"},
+              "bytes": 170003, "sha256": "35e8cecb2fe88e12d5fc0e3b258ea2366fa96e7c4648008ff47b1c17f4d713c3"},
               "Venus full PID1 source differs from the reviewed C")
           sys.path.insert(0, str(source_root))
           import mm8013_ktz_consumer as consumer
@@ -848,3 +848,8 @@ jobs:
             ${{ runner.temp }}/native-venus-compile/compile-only.json
           if-no-files-found: error
           retention-days: 7
+      - name: Check independent Venus firmware admission and deterministic archive with synthetic inputs
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_venus_firmware_inputs.py -v
