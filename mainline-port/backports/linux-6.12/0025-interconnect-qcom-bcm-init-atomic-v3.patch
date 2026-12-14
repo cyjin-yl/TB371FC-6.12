@@ -2,47 +2,47 @@ diff --git a/drivers/interconnect/qcom/icc-rpmh.c b/drivers/interconnect/qcom/ic
 --- a/drivers/interconnect/qcom/icc-rpmh.c
 +++ b/drivers/interconnect/qcom/icc-rpmh.c
 @@ -148,14 +148,15 @@
-	struct qcom_icc_node *qn;
-	const struct bcm_db *data;
-	size_t data_count;
+ 	struct qcom_icc_node *qn;
+ 	const struct bcm_db *data;
+ 	size_t data_count;
 +	u32 addr;
-	int i;
+ 	int i;
  
-	/* BCM is already initialised*/
-	if (bcm->addr)
-		return 0;
+ 	/* BCM is already initialised*/
+ 	if (bcm->addr)
+ 		return 0;
  
 -	bcm->addr = cmd_db_read_addr(bcm->name);
 -	if (!bcm->addr) {
 +	addr = cmd_db_read_addr(bcm->name);
 +	if (!addr) {
-		dev_err(dev, "%s could not find RPMh address\n",
-			bcm->name);
-		return -EINVAL;
+ 		dev_err(dev, "%s could not find RPMh address\n",
+ 			bcm->name);
+ 		return -EINVAL;
 @@ -167,9 +168,15 @@
-			bcm->name, PTR_ERR(data));
-		return PTR_ERR(data);
-	}
+ 			bcm->name, PTR_ERR(data));
+ 		return PTR_ERR(data);
+ 	}
 -	if (!data_count) {
 +	if (data_count < sizeof(*data)) {
-		dev_err(dev, "%s command db missing or partial aux data\n",
-			bcm->name);
+ 		dev_err(dev, "%s command db missing or partial aux data\n",
+ 			bcm->name);
 +		return -EINVAL;
 +	}
 +
 +	/* A regular bandwidth BCM must never pass a zero RPMh divisor. */
 +	if (!bcm->enable_mask && !le32_to_cpu(data->unit)) {
 +		dev_err(dev, "%s command db has zero BCM unit\n", bcm->name);
-		return -EINVAL;
-	}
+ 		return -EINVAL;
+ 	}
  
 @@ -190,6 +197,9 @@
-		qn->num_bcms++;
-	}
+ 		qn->num_bcms++;
+ 	}
  
 +	/* Publish success only after data and links are initialized. */
 +	bcm->addr = addr;
 +
-	return 0;
-}
-EXPORT_SYMBOL_GPL(qcom_icc_bcm_init);
+ 	return 0;
+ }
+ EXPORT_SYMBOL_GPL(qcom_icc_bcm_init);
