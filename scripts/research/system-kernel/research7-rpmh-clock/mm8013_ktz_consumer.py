@@ -652,7 +652,7 @@ L3_ICC_MEMORY_EXTRACT_TRANSPORT = "l3_icc_memory_transport.py"
 L3_ICC_MEMORY_EXTRACT_SNAPSHOT = "l3-icc-memory-snapshot.bin"
 L3_ICC_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 190788, "sha256": "d7d609c3cc51ce9a9f34d953f74e9741f4c871293761aa477b1c9ac0caadcd9f"},
+        "bytes": 191091, "sha256": "500ec9aa0d8e9170822eded74b21de82f8f689826e51e90b4eecf05df73ec90e"},
     "l3_icc_memory_transport.py": {
         "bytes": 10873, "sha256": "9c24cec59aae8e0c9e02550ef59ae50f937f3602e390c924e3e217b01f83a702"},
 }
@@ -668,7 +668,7 @@ L3_ICC_TRACE_WINDOW_TRACE = "l3-icc-trace-window.txt"
 L3_ICC_TRACE_WINDOW_SOURCES = {
     "mm8013_ktz_consumer_init.c": dict(L3_ICC_MEMORY_EXTRACT_SOURCES["mm8013_ktz_consumer_init.c"]),
     "l3_icc_trace_window.py": {
-        "bytes": 30624, "sha256": "ff6aed71334b7a474cf0633ab24ffb77266bdecfb72207e467e4ccc44cf784bc"},
+        "bytes": 30865, "sha256": "4f4e4cc2981ec25ec074ae733a3af68e1dc866371050d47ab4fc3b938cd5c1cf"},
 }
 L3_ICC_TRACE_WINDOW_FIELDS = (
     "l3_icc_trace_window_configuration", "l3_icc_trace_window_init",

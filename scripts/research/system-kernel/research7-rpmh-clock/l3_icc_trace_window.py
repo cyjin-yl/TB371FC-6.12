@@ -49,7 +49,7 @@ CONTROL_PATHS = (
     "trace_options", "set_event_pid", "set_event_notrace_pid", "set_event",
     "events/interconnect/icc_set_bw/filter", "events/interconnect/icc_set_bw_end/filter",
     "events/interconnect/icc_set_bw/enable", "events/interconnect/icc_set_bw_end/enable",
-    "options/pause-on-trace",
+    "options/pause-on-trace", "buffer_subbuf_size_kb",
 )
 WINDOWS = tuple(
     [{"kind": "prepare", "seq": d, "domain": d, "index": 0, "khz": CPU_KHZ[d][0]}
@@ -299,7 +299,9 @@ def _controls(raw, after):
         elif number == 1:
             valid = value.count("[") == value.count("]") == 1 and "[global]" in value.split()
         elif number == 2:
-            valid = value == "16\n"
+            # With the separately checked 4 KiB subbuffer and 16-byte ARM64
+            # header, the 16 KiB request has five pages / 20400 usable bytes.
+            valid = value == "19\n"
         elif number == 3:
             valid = re.fullmatch(r"[0-9a-fA-F,]+\n", value) is not None and int(value.replace(",", ""), 16) == 255
         elif number == 17:
@@ -315,6 +317,8 @@ def _controls(raw, after):
             valid = value == "none\n"
         elif number in (24, 25):
             valid = value == ("0\n" if after else "1\n")
+        elif number == 27:
+            valid = value == "4\n"
         else:
             valid = value == ("1\n" if number in (5, 16) else "0\n")
         _need(valid, "control-value-" + str(number))

@@ -2252,7 +2252,7 @@ static const char *const l3w_control_paths[] = {
     "trace_options", "set_event_pid", "set_event_notrace_pid", "set_event",
     "events/interconnect/icc_set_bw/filter", "events/interconnect/icc_set_bw_end/filter",
     "events/interconnect/icc_set_bw/enable", "events/interconnect/icc_set_bw_end/enable",
-    "options/pause-on-trace"
+    "options/pause-on-trace", "buffer_subbuf_size_kb"
 };
 static const struct { const char *path, *value; } l3w_setup_writes[] = {
     {"tracing_on", "0\n"}, {"trace_clock", "global\n"},
@@ -2417,7 +2417,12 @@ static int l3w_control_value(unsigned id, unsigned after, const char *raw)
 {
     if (id == 0U) return equal(raw, "nop\n");
     if (id == 1U) return l3w_clock(raw);
-    if (id == 2U) return equal(raw, "16\n");
+    /*
+     * The same instance must report 4 KiB subbuffers (read-only id 27).
+     * AArch64's 16-byte header leaves 4080 bytes: the unchanged 16 KiB
+     * request needs five pages, so Linux prints (5 * 4080) >> 10 == 19.
+     */
+    if (id == 2U) return equal(raw, "19\n");
     if (id == 3U) return l3w_mask(raw);
     if (id == 17U) return equal(raw, "0\n") || equal(raw, "1\n");
     if (id == 18U) return l3w_token(raw, "noprintk-msg-only");
@@ -2429,6 +2434,7 @@ static int l3w_control_value(unsigned id, unsigned after, const char *raw)
     }
     if (id == 22U || id == 23U) return equal(raw, "none\n");
     if (id == 24U || id == 25U) return equal(raw, after ? "0\n" : "1\n");
+    if (id == 27U) return equal(raw, "4\n");
     return equal(raw, id == 5U || id == 16U ? "1\n" : "0\n");
 }
 

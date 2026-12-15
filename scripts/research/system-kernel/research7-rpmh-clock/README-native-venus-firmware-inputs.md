@@ -24,7 +24,7 @@ rechecked at the end of an enabled operation.
 | `docs/research/2026-11-23/evidence/stock-firmware-bundle.json` | 97084 | `94661a62898cd1cc7ef75bf90d713371b0bc5bb7372215c13dc7d5d34ce27c2b` |
 | `docs/research/2026-11-23/evidence/stock-firmware-staging.json` | 222527 | `844149c7127d24be684da5e8789755badb210fbef142e1bb5ba001894f1bdb14` |
 | `mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round15-wireless-rproc-thermal-6.12.dts` | 9437 | `0fb3e767e6a2abd078d4cbc671c0a32a41f6e145d139c297ecbc0ad9962ee7dc` |
-| `scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py` | 638041 | `481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6` |
+| `scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py` | 638041 | `c1ca980af2276a4256383c452d690dc9d8398d596e646bf34d30c2cccf7e43f3` |
 
 The bundle record's `off_device_receipt.source_manifest.files` identifies thirteen
 captured Venus files. Its `off_device_receipt.mdt_layouts` entry for
