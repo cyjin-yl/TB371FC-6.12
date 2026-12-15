@@ -6,7 +6,8 @@ Reconstructs the public Novatek sources from the repository patches, verifies
 the unchanged R5 core identity, and applies only the new history patch to a
 second private copy. The harness extracts both the function and its WDT caller
 block verbatim. A separate copy tests direct touch reporting after patch 0026.
-Patch 0027 is tested against 0026 on the IRQ and ESD paths.
+Patch 0027 is tested against 0026 on the IRQ and ESD paths. Patch 0028
+adds pen-only activity and invalid sample controls against 0027.
 No firmware bytes, device access, or installed modules are required.
 """
 from __future__ import annotations
@@ -336,25 +337,32 @@ int main(void) {
 def check_recovery(repo, work, compiler, env):
     """Compare the IRQ and ESD paths before and after releasing stale input."""
     patch = repo / "mainline-port/backports/linux-6.12/0027-input-nt36523-release-before-recovery.patch"
+    pen_patch = patch.with_name("0028-input-nt36523-refresh-esd-on-pen.patch")
     tree = work / "recovery"
     driver = tree / DRIVER / "nt36xxx.c"
     driver.parent.mkdir(parents=True)
     shutil.copyfile(work / "touch" / DRIVER / driver.name, driver)
     results = {"scope": "host_irq_and_esd_with_mock_io", "patch_sha256": sha(patch)}
-    for version in ("before", "after"):
-        if version == "after":
-            subprocess.run(["git", "apply", "--check", str(patch)], cwd=tree, check=True)
-            subprocess.run(["git", "apply", str(patch)], cwd=tree, check=True)
+    header = (work / "touch" / DRIVER / "nt36xxx.h").read_text()
+    constants = "\n".join(re.findall(
+        r"^#define PEN_(?:PRESSURE_MAX|DISTANCE_MAX|TILT_MAX|TILT_MIN) .+$", header, re.M))
+    results["pen_patch_sha256"] = sha(pen_patch)
+    for version, current in (("before", None), ("after", patch), ("pen", pen_patch)):
+        if current:
+            subprocess.run(["git", "apply", "--check", str(current)], cwd=tree, check=True)
+            subprocess.run(["git", "apply", str(current)], cwd=tree, check=True)
         src = driver.read_text()
         functions = ["static void release_pen_event(", "static uint8_t nvt_fw_recovery(",
                      "void nvt_esd_check_enable(", "static void nvt_esd_check_func(",
                      "static uint8_t nvt_wdt_fw_recovery(", "static irqreturn_t nvt_ts_work_func("]
-        if version == "after":
+        if version != "before":
             functions[1:1] = ["static void nvt_release_touches(", "static void nvt_recover_firmware("]
         bodies = "\n".join(block(src, src.index(name)) for name in functions)
         start = src.index("/* release all touches */" if version == "before" else
                           "nvt_release_touches();", src.index("static int32_t nvt_ts_suspend(struct device *dev)\n{"))
         suspend = src[start:src.index("if (ts->irq_wake_enabled)", start)]
+        start = src.index("int x_max, y_max;")
+        probe = src[start:src.index("sprintf(ts->pen_phys", start)]
         c, exe = tree / (version + ".c"), tree / version
         c.write_text(r'''
 /* Extracted Novatek/Xiaomi code retains its GPL-2.0-or-later license. */
@@ -384,9 +392,19 @@ enum { ABS_X, ABS_Y, ABS_PRESSURE, ABS_TILT_X, ABS_TILT_Y, ABS_DISTANCE,
        BTN_TOUCH, BTN_TOOL_PEN, BTN_STYLUS, BTN_STYLUS2 };
 static struct {
     int max_touch_num, input_dev, pen_input_dev, pen_support, pen_input_dev_enable;
-    int pen_is_charge, wgp_stylus, dev_pm_suspend;
+    int pen_is_charge, wgp_stylus, dev_pm_suspend, stylus_resol_double;
     uint32_t abs_x_max, abs_y_max, super_resolution;
-} board = {10, TOUCH, PEN, 1, 1, 0, 0, 0, 1840, 2944, 10}, *ts = &board;
+} board = {10, TOUCH, PEN, 1, 1, 0, 0, 0, 0, 1840, 2944, 10}, *ts = &board;
+''' + constants + r'''
+#if !BEFORE
+static int limits[6];
+#define input_set_abs_params(d,a,l,h,f,r) (limits[a] = (h))
+#define input_abs_get_max(d,a) (limits[a])
+#define nvt_set_abs_resolution(d,x,y) ((void)0)
+static void register_axes(void) {
+''' + probe + r'''
+}
+#endif
 static uint8_t packet[109], recovery_cnt, esd_check, esd_retry;
 static unsigned jiffies, irq_timer, frames, syncs[3], history, reloads, stale;
 static int axes[10][4], pen[10], slot, mask, locked, refresh, spi_error, fw_error;
@@ -483,6 +501,93 @@ static void recover(int marker) {
     check_input(BEFORE);
     press();
 }
+#if !BEFORE
+static void put16(int pos, int value) {
+    packet[pos] = value >> 8;
+    packet[pos+1] = value;
+}
+static void arm_pen(bool hover) {
+    memset(packet, 0, sizeof(packet));
+    memset(packet+1, 0x77, 6);
+    irq();
+    assert(esd_check && irq_timer == jiffies);
+    memset(packet, 0, sizeof(packet));
+    packet[66] = 1;
+    /* The existing WGP decoder subtracts one at the upper boundary. */
+    put16(67, limits[ABS_X] + ts->wgp_stylus);
+    put16(69, limits[ABS_Y] + ts->wgp_stylus);
+    put16(71, hover ? 0 : PEN_PRESSURE_MAX);
+    packet[73] = (uint8_t)PEN_TILT_MIN;
+    packet[74] = PEN_TILT_MAX;
+    packet[76] = hover;
+}
+static unsigned pen_stream(bool hover) {
+    arm_pen(hover);
+    unsigned count = reloads;
+    for (int i = 1; i <= 4; i++) {
+        jiffies += NVT_TOUCH_ESD_CHECK_PERIOD/2;
+        irq();
+        assert(!mask && pen[BTN_TOOL_PEN] && pen[BTN_TOUCH] == !hover);
+        assert(pen[ABS_X] == limits[ABS_X] && pen[ABS_Y] == limits[ABS_Y]);
+        if (i % 2 == 0) nvt_esd_check_func(NULL);
+    }
+    unsigned interrupted = reloads-count;
+    assert(interrupted == !PEN_TIMER);
+    if (PEN_TIMER) {
+        assert(pen[BTN_TOOL_PEN] && pen[BTN_TOUCH] == !hover);
+        jiffies += NVT_TOUCH_ESD_CHECK_PERIOD+1;
+        nvt_esd_check_func(NULL);
+        assert(reloads == count+1 && !pen[BTN_TOOL_PEN]);
+    }
+    return interrupted;
+}
+static unsigned pen_timeouts(void) {
+    unsigned count = reloads;
+    for (int i = 0; i < 14; i++) {
+        arm_pen(false);
+        switch (i) {
+        case 0: packet[66] = 0xff; break;
+        case 1: packet[66] = 0xf0; break;
+        case 2: packet[66] = 0x42; break;
+        case 3: put16(71, 0); packet[77] = 3; break;
+        case 4: ts->pen_support = ts->pen_input_dev = 0; break;
+        case 5: ts->pen_input_dev_enable = 0; break;
+        case 6: ts->pen_is_charge = 1; break;
+        case 7: put16(67, limits[ABS_X]+1+ts->wgp_stylus); break;
+        case 8: put16(69, limits[ABS_Y]+1+ts->wgp_stylus); break;
+        case 9: put16(71, PEN_PRESSURE_MAX+1); break;
+        case 10: put16(75, PEN_DISTANCE_MAX+1); break;
+        case 11: packet[73] = (uint8_t)(PEN_TILT_MIN-1); break;
+        case 12: packet[74] = PEN_TILT_MAX+1; break;
+        case 13: spi_error = -5; break;
+        }
+        jiffies += NVT_TOUCH_ESD_CHECK_PERIOD+1;
+        irq();
+        assert(irq_timer != jiffies);
+        ts->pen_input_dev = PEN;
+        ts->pen_support = ts->pen_input_dev_enable = 1;
+        ts->pen_is_charge = spi_error = 0;
+        nvt_esd_check_func(NULL);
+        assert(reloads == count+i+1);
+    }
+    return reloads-count;
+}
+static void pen_checks(void) {
+    ts->pen_input_dev = PEN;
+    ts->pen_support = 1;
+    unsigned interrupted = 0, controls = 0;
+    for (int mode = 0; mode < 4; mode++) {
+        ts->super_resolution = mode == 3 ? 10 : 1;
+        ts->wgp_stylus = mode == 1;
+        ts->stylus_resol_double = mode == 2;
+        register_axes();
+        interrupted += pen_stream(false);
+        interrupted += pen_stream(true);
+        controls += pen_timeouts();
+    }
+    printf(" %u %u", interrupted, controls);
+}
+#endif
 int main(void) {
     press();
     spi_error = -5;
@@ -500,20 +605,28 @@ int main(void) {
     ts->pen_input_dev = ts->pen_support = 0;
     fw_error = 0;
     recover(0x77);
-    printf("%u %u\n", reloads, stale);
+    printf("%u %u", reloads, stale);
+#if !BEFORE
+    pen_checks();
+#endif
     return 0;
 }
 ''')
         subprocess.run([compiler, "-std=c11", "-Wall", "-Werror", "-O1", "-no-pie",
                         "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-                        "-DBEFORE=" + str(int(version == "before")), str(c), "-o", str(exe)],
+                        "-DBEFORE=" + str(int(version == "before")),
+                        "-DPEN_TIMER=" + str(int(version == "pen")), str(c), "-o", str(exe)],
                        check=True, timeout=60)
         output = subprocess.check_output([str(exe)], env=env, timeout=15, text=True)
-        reloads, stale = map(int, output.split())
+        reloads, stale, *counts = map(int, output.split())
         if (reloads, stale) != (4, 4 if version == "before" else 0):
             raise RuntimeError("unexpected recovery state: " + output)
         results[version] = {"driver_sha256": sha(driver), "harness_sha256": sha(c),
                             "reloads": reloads, "reloads_with_stale_contacts": stale}
+        if version != "before":
+            if counts != [8 if version == "after" else 0, 56]:
+                raise RuntimeError("unexpected pen recovery state: " + output)
+            results[version].update(pen_stream_interruptions=counts[0], pen_timeout_controls=counts[1])
     return results
 
 
