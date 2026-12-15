@@ -6,6 +6,7 @@ Reconstructs the public Novatek sources from the repository patches, verifies
 the unchanged R5 core identity, and applies only the new history patch to a
 second private copy. The harness extracts both the function and its WDT caller
 block verbatim. A separate copy tests direct touch reporting after patch 0026.
+Patch 0027 is tested against 0026 on the IRQ and ESD paths.
 No firmware bytes, device access, or installed modules are required.
 """
 from __future__ import annotations
@@ -332,6 +333,190 @@ int main(void) {
             "patch_sha256": sha(patch), "driver_sha256": sha(driver), "harness_sha256": sha(c)}
 
 
+def check_recovery(repo, work, compiler, env):
+    """Compare the IRQ and ESD paths before and after releasing stale input."""
+    patch = repo / "mainline-port/backports/linux-6.12/0027-input-nt36523-release-before-recovery.patch"
+    tree = work / "recovery"
+    driver = tree / DRIVER / "nt36xxx.c"
+    driver.parent.mkdir(parents=True)
+    shutil.copyfile(work / "touch" / DRIVER / driver.name, driver)
+    results = {"scope": "host_irq_and_esd_with_mock_io", "patch_sha256": sha(patch)}
+    for version in ("before", "after"):
+        if version == "after":
+            subprocess.run(["git", "apply", "--check", str(patch)], cwd=tree, check=True)
+            subprocess.run(["git", "apply", str(patch)], cwd=tree, check=True)
+        src = driver.read_text()
+        functions = ["static void release_pen_event(", "static uint8_t nvt_fw_recovery(",
+                     "void nvt_esd_check_enable(", "static void nvt_esd_check_func(",
+                     "static uint8_t nvt_wdt_fw_recovery(", "static irqreturn_t nvt_ts_work_func("]
+        if version == "after":
+            functions[1:1] = ["static void nvt_release_touches(", "static void nvt_recover_firmware("]
+        bodies = "\n".join(block(src, src.index(name)) for name in functions)
+        start = src.index("/* release all touches */" if version == "before" else
+                          "nvt_release_touches();", src.index("static int32_t nvt_ts_suspend(struct device *dev)\n{"))
+        suspend = src[start:src.index("if (ts->irq_wake_enabled)", start)]
+        c, exe = tree / (version + ".c"), tree / version
+        c.write_text(r'''
+/* Extracted Novatek/Xiaomi code retains its GPL-2.0-or-later license. */
+#include <assert.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+#define MT_PROTOCOL_B 1
+#define TOUCH_MAX_FINGER_NUM 10
+#define TOUCH_FORCE_NUM 1000
+#define NVT_TOUCH_WDT_RECOVERY 1
+#define NVT_TOUCH_ESD_PROTECT 1
+#define NVT_TOUCH_ESD_CHECK_PERIOD 1500
+#define POINT_DATA_LEN 108
+#define LEGACY_POINT_DATA_LEN 65
+#define PEN_DATA_LEN 14
+#define DUMMY_BYTES 1
+#define NVT_ERR(...) ((void)0)
+#define NVT_LOG(...) ((void)0)
+#define IRQ_HANDLED 1
+typedef int irqreturn_t;
+struct work_struct;
+enum { TOUCH = 1, PEN };
+enum { ABS_MT_POSITION_X, ABS_MT_POSITION_Y, ABS_MT_PRESSURE, ABS_MT_TOUCH_MAJOR };
+enum { ABS_X, ABS_Y, ABS_PRESSURE, ABS_TILT_X, ABS_TILT_Y, ABS_DISTANCE,
+       BTN_TOUCH, BTN_TOOL_PEN, BTN_STYLUS, BTN_STYLUS2 };
+static struct {
+    int max_touch_num, input_dev, pen_input_dev, pen_support, pen_input_dev_enable;
+    int pen_is_charge, wgp_stylus, dev_pm_suspend;
+    uint32_t abs_x_max, abs_y_max, super_resolution;
+} board = {10, TOUCH, PEN, 1, 1, 0, 0, 0, 1840, 2944, 10}, *ts = &board;
+static uint8_t packet[109], recovery_cnt, esd_check, esd_retry;
+static unsigned jiffies, irq_timer, frames, syncs[3], history, reloads, stale;
+static int axes[10][4], pen[10], slot, mask, locked, refresh, spi_error, fw_error;
+#define mutex_lock(m) do { assert(!locked); locked = 1; if (refresh) irq_timer = jiffies; } while (0)
+#define mutex_unlock(m) do { assert(locked); locked = 0; } while (0)
+#define jiffies_to_msecs(n) (n)
+#define queue_delayed_work(...) ((void)0)
+#define wait_for_completion_timeout(...) 1
+#define CTP_SPI_READ(c,p,n) (memcpy(p, packet, n), spi_error)
+#define nvt_dump_fw_history() (++history, -5)
+#define input_mt_slot(d,i) (slot = (i))
+#define input_mt_report_slot_state(d,t,on) do { if (on) mask |= 1 << slot; else mask &= ~(1 << slot); } while (0)
+#define input_mt_sync_frame(d) (++frames)
+#define input_sync(d) (++syncs[d])
+#define input_report_key(d,a,v) do { assert((d) == PEN); pen[a] = (v); } while (0)
+static void input_report_abs(int dev, int axis, int value) {
+    if (dev == PEN) pen[axis] = value;
+    else { assert(dev == TOUCH); axes[slot][axis] = value; }
+}
+static void check_input(bool down) {
+    assert(mask == (down ? 0x202 : 0));
+    for (int i = 0; i < 10; i++) {
+        bool pressed = mask & (1 << i);
+        assert(axes[i][ABS_MT_PRESSURE] == (pressed ? 7 : 0));
+        assert(axes[i][ABS_MT_TOUCH_MAJOR] == (pressed ? 4 : 0));
+        assert(!!pen[i] == (down && ts->pen_support));
+    }
+    assert(frames == syncs[TOUCH]);
+}
+static int reload(void) {
+    assert(locked);
+    check_input(BEFORE);
+    stale += (mask != 0);
+    ++reloads;
+    return fw_error;
+}
+#define nvt_update_firmware(name) reload()
+/* The unmodified vendor IRQ parses a battery byte without consuming it. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
+''' + bodies + r'''
+#pragma GCC diagnostic pop
+#define msleep(ms) assert((ms) == 50 && !mask && pen[BTN_TOUCH])
+static void suspend_input(void) {
+#if BEFORE
+    unsigned i;
+#endif
+''' + suspend + r'''
+}
+static void irq(void) {
+    assert(nvt_ts_work_func(0, NULL) == IRQ_HANDLED && !locked);
+}
+static void press(void) {
+    memset(packet, 0, sizeof(packet));
+    for (int i = 1; i <= 9; i += 8) {
+        int k = 1 + 6*i;
+        packet[k] = ((i+1) << 3) | 1;
+        packet[k+2] = 12; packet[k+4] = 14; packet[k+5] = 4;
+        packet[99+i] = 7;
+    }
+    memset(packet+66, 1, 11);
+    packet[77] = 3;
+    irq();
+    check_input(true);
+}
+static void recover(int marker) {
+    press();
+    unsigned count = reloads, dumps = history;
+    memset(packet+1, marker, 6);
+    if (marker == 0x77) {
+        irq();  /* Arm, then reach the boundary without expiring. */
+        jiffies += NVT_TOUCH_ESD_CHECK_PERIOD;
+        nvt_esd_check_func(NULL);
+        if (!BEFORE) {
+            refresh = 1;  /* An IRQ won the lock while the worker waited. */
+            ++jiffies;
+            nvt_esd_check_func(NULL);
+            refresh = 0;
+            jiffies += NVT_TOUCH_ESD_CHECK_PERIOD;
+        }
+        ++jiffies;
+    } else {
+        /* Keep slots 1 and 9 and the pen live through the first ten packets. */
+        for (int i = 0; i < 10; i++) irq();
+    }
+    assert(reloads == count);
+    check_input(true);
+    unsigned touch = syncs[TOUCH], stylus = syncs[PEN];
+    if (marker == 0x77) nvt_esd_check_func(NULL);
+    else irq();
+    assert(!locked && reloads == count+1 && history == dumps+(marker == 0xfd));
+    assert(syncs[TOUCH] == touch+!BEFORE);
+    assert(syncs[PEN] == stylus+(!BEFORE && ts->pen_support));
+    check_input(BEFORE);
+    press();
+}
+int main(void) {
+    press();
+    spi_error = -5;
+    memset(packet, 0, sizeof(packet));
+    irq();
+    assert(!reloads && frames == 1 && syncs[PEN] == 1);
+    check_input(true);
+    spi_error = 0;
+    recover(0xfd);
+    fw_error = -5;
+    recover(0xfe);
+    recover(0x77);
+    suspend_input();
+    check_input(false);
+    ts->pen_input_dev = ts->pen_support = 0;
+    fw_error = 0;
+    recover(0x77);
+    printf("%u %u\n", reloads, stale);
+    return 0;
+}
+''')
+        subprocess.run([compiler, "-std=c11", "-Wall", "-Werror", "-O1", "-no-pie",
+                        "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                        "-DBEFORE=" + str(int(version == "before")), str(c), "-o", str(exe)],
+                       check=True, timeout=60)
+        output = subprocess.check_output([str(exe)], env=env, timeout=15, text=True)
+        reloads, stale = map(int, output.split())
+        if (reloads, stale) != (4, 4 if version == "before" else 0):
+            raise RuntimeError("unexpected recovery state: " + output)
+        results[version] = {"driver_sha256": sha(driver), "harness_sha256": sha(c),
+                            "reloads": reloads, "reloads_with_stale_contacts": stale}
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[3])
@@ -386,6 +571,7 @@ def main() -> None:
                 elif result.returncode:
                     raise RuntimeError("regression failed: " + stem)
         record["direct_touch"] = check_mt(repo, work, after, compiler, env)
+        record["recovery"] = check_recovery(repo, work, compiler, env)
         record["patched_checks_passed"] = 2 * len(CASES)
         record["baseline_defects_reproduced"] = 3
         record["passed"] = True
