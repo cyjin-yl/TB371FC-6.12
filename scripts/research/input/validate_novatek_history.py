@@ -5,7 +5,8 @@
 Reconstructs the public Novatek sources from the repository patches, verifies
 the unchanged R5 core identity, and applies only the new history patch to a
 second private copy. The harness extracts both the function and its WDT caller
-block verbatim. It uses no firmware bytes, device access, or installed modules.
+block verbatim. A separate copy tests direct touch reporting after patch 0026.
+No firmware bytes, device access, or installed modules are required.
 """
 from __future__ import annotations
 
@@ -233,6 +234,104 @@ def reconstruct(repo: Path, before: Path, after: Path) -> dict:
             "patched_nt36xxx_sha256": sha(after / DRIVER / "nt36xxx.c")}
 
 
+def check_mt(repo, work, after, compiler, env):
+    """Run Novatek probe, touch and suspend fragments with input-core spies."""
+    patch = repo / "mainline-port/backports/linux-6.12/0026-input-nt36523-direct-mt.patch"
+    tree = work / "touch"
+    shutil.copytree(after, tree, ignore=shutil.ignore_patterns("history-harness"))
+    subprocess.run(["git", "apply", "--check", str(patch)], cwd=tree, check=True)
+    subprocess.run(["git", "apply", str(patch)], cwd=tree, check=True)
+    driver = tree / DRIVER / "nt36xxx.c"
+    src = driver.read_text()
+    start = src.index("input_set_abs_params(ts->input_dev, ABS_MT_PRESSURE,")
+    probe = src[src.rindex("ts->max_button_num);", 0, start) + len("ts->max_button_num);"):
+                src.index("#if TOUCH_KEY_NUM > 0", start)]
+    decl = src[src.index("uint32_t position = 0;"):src.index("uint8_t pen_format_id = 0;")]
+    start = src.index("for (i = 0; i < ts->max_touch_num;", src.index("if (nvt_fw_recovery(point_data))"))
+    report = src[start:src.index("if (ts->pen_support && ts->pen_input_dev_enable &&", start)]
+    start = src.index("/* release all touches */")
+    suspend = src[start:src.index("msleep(50);", start)]
+    c, exe = tree / "direct.c", tree / "direct"
+    c.write_text(r'''
+/* Extracted Novatek/Xiaomi code retains its GPL-2.0-or-later license. */
+#include <stdint.h>
+#include <stdbool.h>
+#include <assert.h>
+#define MT_PROTOCOL_B 1
+#define TOUCH_MAX_FINGER_NUM 10
+#define TOUCH_FORCE_NUM 1000
+enum { ABS_MT_POSITION_X, ABS_MT_POSITION_Y, ABS_MT_PRESSURE, ABS_MT_TOUCH_MAJOR };
+enum { INPUT_MT_DIRECT = 2 };
+static struct {
+    int max_touch_num;
+    uint32_t abs_x_max, abs_y_max, super_resolution;
+} board = {10, 1840, 2944, 10}, *ts = &board;
+static unsigned limit[4], values[10][4], slot, active, snapshot, frames, syncs;
+static int resolution, init_ret, attempts;
+#define input_set_abs_params(d,a,l,h,f,r) (limit[a] = (h))
+#define nvt_set_abs_resolution(d,x,y) (resolution = limit[x] && limit[y])
+#define input_mt_init_slots(d,n,f) init_slots(n,f)
+#define input_mt_slot(d,i) (slot = (i))
+#define input_mt_report_slot_state(d,t,on) do { if (on) active |= 1u << slot; else active &= ~(1u << slot); } while (0)
+#define input_report_abs(d,a,v) (values[slot][a] = (v))
+#define input_mt_sync_frame(d) do { assert(frames == syncs); snapshot = active; ++frames; } while (0)
+#define input_sync(d) do { ++syncs; assert(frames == syncs); } while (0)
+
+static int init_slots(int n, int flags) {
+    assert(n == 10 && flags == INPUT_MT_DIRECT && resolution);
+    assert(limit[0] == 18400 && limit[1] == 29440 && limit[2] == 1000);
+    ++attempts;
+    return init_ret;
+}
+static int probe(void) {
+    int ret;
+''' + probe + r'''
+    return 0;
+err_input_register_device_failed:
+    return ret;
+}
+static void report(unsigned mask) {
+    uint8_t point_data[109] = {0};
+    for (unsigned j = 0; j < 2; ++j) {
+        if (!(mask & (1u << j))) continue;
+        unsigned k = 1 + 6*j;
+        point_data[k] = ((j+1) << 3) | 1;
+        point_data[k+2] = 10+j;
+        point_data[k+4] = 20+j;
+        point_data[99+j] = 30+j;
+    }
+''' + decl + report + r'''
+    assert(snapshot == mask);
+    for (unsigned j = 0; j < 2; ++j) {
+        if (mask & (1u << j)) {
+            assert(values[j][0] == 10+j && values[j][1] == 20+j);
+            assert(values[j][2] == 30+j);
+        } else assert(!values[j][2]);
+    }
+}
+static void suspend_touch(void) {
+    int i;
+''' + suspend + r'''
+}
+int main(void) {
+    init_ret = -12;
+    assert(probe() == -12);
+    init_ret = 0;
+    assert(probe() == 0 && attempts == 2);
+    report(0); report(1); report(3); report(2); report(0); report(2);
+    suspend_touch();
+    assert(!snapshot && !values[1][2] && frames == 7 && syncs == 7);
+    return 0;
+}
+''')
+    subprocess.run([compiler, "-std=c11", "-Wall", "-Werror", "-O1", "-no-pie",
+                    "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                    str(c), "-o", str(exe)], check=True, timeout=60)
+    subprocess.run([str(exe)], check=True, env=env, timeout=15)
+    return {"scope": "host_driver_calls_with_mock_input_core", "frames": 7,
+            "patch_sha256": sha(patch), "driver_sha256": sha(driver), "harness_sha256": sha(c)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[3])
@@ -286,6 +385,7 @@ def main() -> None:
                         raise RuntimeError("baseline defect not reproduced: " + case)
                 elif result.returncode:
                     raise RuntimeError("regression failed: " + stem)
+        record["direct_touch"] = check_mt(repo, work, after, compiler, env)
         record["patched_checks_passed"] = 2 * len(CASES)
         record["baseline_defects_reproduced"] = 3
         record["passed"] = True
