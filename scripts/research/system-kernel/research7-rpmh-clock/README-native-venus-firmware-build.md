@@ -17,8 +17,8 @@ The bridge pins and loads these two actual public sources:
 
 | Source in this directory | Bytes | SHA-256 |
 |---|---:|---|
-| mm8013_ktz_consumer.py | 562249 | 096c59e920603ceba033b91f3313fd10df10e149e15632ad66c425528b94dd96 |
-| native_venus_firmware_inputs.py | 18762 | fd9305b786c43f57e16e51f69ee3c4ae7fa82773b44d48303e993dace117adc1 |
+| mm8013_ktz_consumer.py | 638041 | 481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6 |
+| native_venus_firmware_inputs.py | 19334 | 62e41c38e58ec7ac681011e3921117384b00c59aa97cf98bb5be4c38766da3e5d |
 
 The new bridge itself is independently pinned by its test and the added workflow
 step before the test imports its bytes. An application integrating these APIs
