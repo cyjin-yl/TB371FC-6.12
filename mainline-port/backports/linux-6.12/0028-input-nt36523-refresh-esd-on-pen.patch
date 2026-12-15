@@ -1,0 +1,32 @@
+Subject: [PATCH] Input: nt36523: refresh the ESD timer during pen activity
+
+After the firmware handshake, finger activity refreshes the ESD timer
+but pen-only activity can still time out and trigger a firmware reload.
+Refresh on in-range contact and hover samples from the enabled pen.
+Use the registered pen limits since WGP, doubled and high-resolution
+coordinates do not necessarily share the finger range.
+
+Keep the existing report ABI, handshake, timeout and recovery policy.
+Apply after 0027 in the Linux 6.12 input series.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1280,6 +1280,17 @@
+ //				printk("x=%d,y=%d,p=%d,tx=%d,ty=%d,d=%d,b1=%d,b2=%d,bat=%d\n", pen_x, pen_y, pen_pressure,
+ //						pen_tilt_x, pen_tilt_y, pen_distance, pen_btn1, pen_btn2, pen_battery);
+ 
++#if NVT_TOUCH_ESD_PROTECT
++				/* Contact and hover use the registered pen axes, not finger limits. */
++				if ((pen_pressure || pen_distance) &&
++				    (int)pen_x <= input_abs_get_max(ts->pen_input_dev, ABS_X) &&
++				    (int)pen_y <= input_abs_get_max(ts->pen_input_dev, ABS_Y) &&
++				    pen_pressure <= PEN_PRESSURE_MAX &&
++				    pen_distance <= PEN_DISTANCE_MAX &&
++				    pen_tilt_x >= PEN_TILT_MIN && pen_tilt_x <= PEN_TILT_MAX &&
++				    pen_tilt_y >= PEN_TILT_MIN && pen_tilt_y <= PEN_TILT_MAX)
++					irq_timer = jiffies;
++#endif
+ 				input_report_abs(ts->pen_input_dev, ABS_X, pen_x);
+ 				input_report_abs(ts->pen_input_dev, ABS_Y, pen_y);
+ 				input_report_abs(ts->pen_input_dev, ABS_PRESSURE, pen_pressure);
