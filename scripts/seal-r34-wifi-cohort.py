@@ -16,7 +16,7 @@ PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
 ROOTS = {
     "phy_qcom_qmp_pcie", "pwrseq_core", "pwrseq_qcom_wcn",
     "pci_pwrctl_core", "pci_pwrctl_pwrseq", "ath11k", "ath11k_pci",
-    "cfg80211", "mac80211", "qrtr", "qrtr_mhi",
+    "cfg80211", "mac80211", "qrtr", "qrtr_mhi", "michael_mic",
 }
 PUBLIC = {"Image", "config", "signing-certificate.der", "Module.symvers",
           "modules.builtin", "modules.order", "bundle.json"}
@@ -55,7 +55,7 @@ def closure(rows, roots):
         done.add(path)
         order.append(path)
 
-    for root in sorted(roots):
+    for root in sorted(roots, key=lambda name: (name != "michael_mic", name)):
         require(root in by_name, f"missing required module: {root}")
         visit(by_name[root])
     return order
@@ -173,7 +173,9 @@ def seal(build, producer, output):
         require(set(staged_rows) == set(order) and
                 all(set(staged_rows[p].split()) == set(rows[p]) for p in order),
                 "staged depmod closure changed")
-        require((module_dir / "modules.alias").is_file(), "missing generated module aliases")
+        aliases = (module_dir / "modules.alias").read_text().splitlines()
+        require("alias crypto-michael_mic michael_mic" in aliases,
+                "missing configured crypto-michael_mic module alias")
         (staging / "wifi-cohort.json").write_text(json.dumps({
             "schema": "tb371fc-r34-qca6390-signed-cohort-v1", "producer": PRODUCER,
             "source": SOURCE, "release": RELEASE, "baseline_profile": PROFILE,
