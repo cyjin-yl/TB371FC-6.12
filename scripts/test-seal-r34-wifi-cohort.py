@@ -20,6 +20,10 @@ class CohortTest(unittest.TestCase):
         self.assertEqual(len(ordered), len(seal.ROOTS) + 2)
         self.assertLess(ordered.index("kernel/mac80211.ko"), ordered.index("kernel/ath11k-pci.ko"))
         self.assertNotIn("kernel/unrelated.ko", ordered)
+        self.assertLess(ordered.index("kernel/michael-mic.ko"), ordered.index("kernel/ath11k-pci.ko"))
+        rows.pop("kernel/michael-mic.ko")
+        with self.assertRaisesRegex(ValueError, "missing required module: michael_mic"):
+            seal.closure(rows, seal.ROOTS | {"display"})
 
     def test_rejects_ambiguous_missing_or_cyclic_dependencies(self):
         invalid = [
