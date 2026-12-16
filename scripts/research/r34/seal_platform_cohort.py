@@ -7,7 +7,8 @@ The Wi-Fi seal pins producer bf6038b, which cannot build the PM8150B charger:
 that driver and ``CONFIG_CHARGER_QCOM_PM8150B=m`` come from a later producer
 revision selected with ``--pm8150b-charger``.  All other added modules are
 already ``=m`` in the baseline configuration.  Image, configuration and
-signing key are those of the one build being sealed.
+signing key are those of the one build being sealed. The keyboard diagnostic
+is a separate opt-in; it does not change the base platform cohort.
 """
 import argparse
 import importlib.util
@@ -28,6 +29,21 @@ EXTRA_ROOTS = {
 }
 
 
+def keyboard_roots(config):
+    # Pin the reviewed producer profile. hid-multitouch is built in, unlike
+    # arm64 defconfig. The OF transport pulls i2c-hid via modules.dep.
+    required = {
+        "CONFIG_I2C_QCOM_GENI=y", "CONFIG_I2C_HID_CORE=m", "CONFIG_I2C_HID_OF=m",
+        "CONFIG_HID_MULTITOUCH=y", "CONFIG_INPUT_EVDEV=y", "CONFIG_QCOM_GPI_DMA=m",
+    }
+    missing = required.difference(config.splitlines())
+    if missing:
+        raise ValueError("keyboard profile requires " + ", ".join(sorted(missing)))
+    # GENI requests DMA channels only if the firmware disabled its FIFO.
+    # That runtime supplier is not a link-time dependency of i2c-hid-of.
+    return {"gpi", "i2c_hid_of"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wifi-seal", type=Path, required=True,
@@ -37,6 +53,8 @@ def main():
     parser.add_argument("--producer-commit", required=True,
                         help="full commit of the producer checkout that made --build")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--keyboard-cover", action="store_true",
+                        help="include the SE13 keyboard transport and its DMA supplier")
     args = parser.parse_args()
     spec = importlib.util.spec_from_file_location("wifi_seal", args.wifi_seal)
     seal = importlib.util.module_from_spec(spec)
@@ -46,6 +64,9 @@ def main():
     # The seal checks the checkout's HEAD and the build receipt against this.
     seal.PRODUCER = args.producer_commit
     seal.ROOTS = set(seal.ROOTS) | EXTRA_ROOTS
+    if args.keyboard_cover:
+        # The pinned sealer independently verifies this config against Image.
+        seal.ROOTS.update(keyboard_roots((args.build / "public/config").read_text()))
     seal.seal(args.build, args.producer, args.output)
 
 
