@@ -246,9 +246,26 @@ powered only when the render node is first opened.
 
 So the r19 timeout was a state left by the failed attempt and the module
 reload, not a board problem. **Inferred, not tested:** which of the two (the
-failed zap attempt or the reload) leaves the GMU in that state. **Not tested
-yet:** any command submission or rendering; there is no GPU userspace in the
-diagnostic initramfs.
+failed zap attempt or the reload) leaves the GMU in that state.
+
+6. **The GPU executes submitted commands (r20, 00:21).** A 66 KB static
+   nolibc program (built in the cloud container, sent over the USB shell as
+   base64, SHA-256 prefix `cd04e2ad`) opens `renderD128`, reads parameters,
+   and three times submits a buffer of eight `CP_NOP` packets with
+   `DRM_IOCTL_MSM_GEM_SUBMIT`, then waits with `DRM_IOCTL_MSM_WAIT_FENCE`:
+
+   ```text
+   gpu_id 650 chip_id 0x6050002 gmem 0x120000 max_freq 670000000 nr_rings 3 faults 0
+   submit 0 fence 1 wait rc 0 errno 0
+   submit 1 fence 2 wait rc 0 errno 0
+   submit 2 fence 3 wait rc 0 errno 0
+   faults after 0
+   RESULT PASS
+   ```
+
+   The ring advanced (`rptr`/`wptr` 11 → 129, retired fence +3) and dmesg
+   stayed clean. **Not tested yet:** actual rendering (no Mesa in the
+   diagnostic initramfs) and display scan-out (`mdss`/`dispcc` stay disabled).
 
 The stock device tree (read from `/sys/firmware/fdt` on Android, SHA-256
 prefix `5114262a`) gives `vdd-supply`/`vddcx-supply` of the KGSL node as the
