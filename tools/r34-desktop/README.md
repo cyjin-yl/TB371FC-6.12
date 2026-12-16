@@ -11,3 +11,9 @@ Prepare a separate aarch64 Linux rootfs (for example an existing Debian or Alpin
 Record the rootfs/package versions, exact kernel/DTB, renderer, output mode, and the above visual checks. Do not expose a Wayland socket on the network. The host-side `sh -n` passed; neither renderer nor input behavior has yet been run on the board from this candidate.
 
 Reference: [Weston standalone DRM/evdev and renderer configuration](https://wayland.pages.freedesktop.org/weston/toc/running-weston.html).
+
+## Offline delivery contract
+
+Use a separate trusted aarch64 build runner to prepare the rootfs from a signed distribution repository; resolve and cache dependencies there, not from the tablet. Collect a package/version manifest (including the compositor, the actual touch example, libinput, seat management and any Mesa components) and an SHA-256 of the packed rootfs. Unpack and run the desktop package/file inventory on a separate aarch64 userspace before delivery, without claiming a desktop in a nested compositor constitutes a DSI test.
+
+For an owner-approved device test, present the new rootfs on a dedicated removable test medium with its own rootfs tree and a local VT login. Preserve the current R34 image and do not reuse an Android/UFS partition. Configure logind or an equivalent distro-supported libseat seat entry in the test rootfs; the logged-in test user should acquire only the seat's DRM/input access. Do not run Weston as global root or adjust device modes/groups on the diagnostic image. Neither the rootfs archive nor a physical boot method is supplied by this draft.
