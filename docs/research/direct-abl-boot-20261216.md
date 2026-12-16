@@ -236,6 +236,10 @@ answered, and the vote itself is not. Afterwards `gfx`, `cx` and `mx` are
 whether the GMU stalls on the RPMh vote for the GX rail, on the bus vote, or on
 a perf table that does not match this board. That is the next GPU step.
 
+Ruled out: missing command-DB resources. `/sys/kernel/debug/cmd-db` on the
+running system lists `gfx.lvl`, `cx.lvl`, `mx.lvl`, `mmcx.lvl`, `MC0`, `SH0`,
+`CN0`, `MM0`–`MM3`, `SN0`–`SN12`, `vrm.gfx` and `vrm.mmcx`.
+
 `rmmod msm` works in the headless configuration, but the `msm` platform device
 it created is left behind, so the next `insmod` warns about a duplicate sysfs
 name and continues.
