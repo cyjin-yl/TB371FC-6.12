@@ -79,10 +79,43 @@ was written; readback matched; slot stayed `_a`.
   the board DTS, so Bluetooth cannot probe; interconnect/rpmhpd `sync_state()` stay
   pending on it. Needs an alias in the board file.
 
+## Charger state decoded against vendor source (r35, 21:25 UTC)
+
+Register names from LineageOS `android_kernel_xiaomi_sm8250` (lineage-22.2)
+`drivers/power/supply/qcom/smb5-reg.h`; values read on the tablet, nothing written.
+
+| Register | Value | Meaning |
+| --- | --- | --- |
+| `BATTERY_CHARGER_STATUS_1` 0x1006 | 0x47 | bits 2:0 = 7 `DISABLE_CHARGE` |
+| `CHARGING_ENABLE_CMD` 0x1042 | 0x00 | `CHARGING_ENABLE_CMD_BIT` clear: charging not commanded |
+| `POWER_PATH_STATUS` 0x110b | 0x95 | valid input source, `USE_USBIN`, not suspended |
+| `AICL_STATUS` 0x110a | 0x40 | `SOFT_ILIMIT` |
+| `USBIN_CMD_IL` 0x1340 | 0x00 | USB input not suspended |
+| `USBIN_ICL_OPTIONS` 0x1366 | 0x02 | `USB51_MODE`: 500 mA SDP setting |
+| `APSD_STATUS`/`RESULT` 0x1307/8 | 0x00/0x00 | no APSD result |
+| FCC cfg 0x1061, FV cfg 0x1070, ICL cfg 0x1370 | 0x6b, 0x50, 0x1e | step sizes not looked up |
+| `TYPE_C_MODE_CFG` 0x1544 | 0x02 | `EN_SNK_ONLY` |
+| `WD_CFG` 0x1651 | 0x00 | charger watchdog off |
+
+So the USB input does power the system (limited to the 500 mA SDP setting), the
+battery covers the rest, and the charge loop is off because nobody sets the enable
+bit; the vendor driver sets it through its `CHG_DISABLE` votable.
+
+Battery current against panel state (fuel gauge, positive = discharge by the
+observed sign): panel on at brightness 1200/2047 → 0.95–1.00 A; panel blanked →
+0.36 A after 6 s, 0 A after 10 s, −0.048 A after 14 s; panel on again → 0.95 A.
+The panel and backlight path costs roughly 3.5 W at this brightness; with it off
+the USB input carries the idle system.
+
+Idle states are used: over ~18 s CPU0 spent 18.55 s in `cpu-sleep-0-0`, CPU4/CPU7
+18.5 s in `cpu-sleep-1-0`. Power domains off at idle: GPU gx/cx, Venus, PCIe1/2,
+USB secondary, `lcx`, `lmx`, `gfx`, `ebi`; on: `cx`, `mx`, `mmcx`, MDSS, UFS, PCIe0,
+USB primary (kernel runs with `pd_ignore_unused clk_ignore_unused`).
+
 ## Open
 
 1. Boot the platform DT and cohort; read `mm8013` capacity/voltage/current/temperature.
 2. Load `rtc-pm8xxx`, check `/sys/class/rtc/rtc0` and `hwclock`.
 3. Load `qcom_stats`, record `/sys/kernel/debug/qcom_stats/*` before/after s2idle.
-4. Charging: confirm the register decode against vendor source, then decide between
-   a minimal smb5 driver and a user-space enable for test sessions.
+4. Charging: decide whether to set `CHARGING_ENABLE_CMD_BIT` for test sessions
+   (owner decision, battery safety) and whether to write a minimal smb5 driver.
