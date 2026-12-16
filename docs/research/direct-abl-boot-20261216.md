@@ -69,9 +69,26 @@ after a hardware run with `<28 4>` only.
 ### Open after this run
 
 - The panel went black as the remaining probes ran, with the system alive.
-  Not yet investigated. Candidates: a GPIO-controlled fixed regulator or a
-  pin state for panel or backlight power being driven to its default.
-- No MMC host is registered, so the microSD card is not available yet.
+  **Observed in r16 over the shell:** `18200000.rsc:power-controller` and the
+  MM interconnect had `state_synced=1`, and `mmcx` was off; TLMM had no claimed
+  pins and no GPIO-controlled regulator exists in the DT. **Cause (inferred
+  from that):** `sync_state()` dropped the bootloader's MMCX and bus votes,
+  because nothing in the DT consumes them while `mdss` is disabled. r17 holds
+  them with a consumer that never probes. Whether the panel now stays lit has
+  to be confirmed by eye.
+- The board DTB's own `chosen` bootargs contain `fw_devlink=permissive`. r8
+  removed only the copy on the image command line, so r8 did not test what its
+  row says. With permissive mode no consumer can delay `sync_state()`.
+- `psci: [Firmware Bug]: failed to set PC mode: -3`, and
+  `[Firmware Bug]: Kernel image misaligned at boot` are both printed; neither
+  stops the boot.
+- `qcom-rpmh-regulator …regulators-2: smps1: could not find RPMh address for
+  resource smpf1`: the PM8009 regulator block does not probe.
+- ramoops registers and takes the console, but every record header read at
+  boot is invalid, which matches the finding below that RAM content does not
+  survive a reset here.
+- No MMC host is registered: `mmc@8804000` is `disabled` and the board DTS has
+  no supplies, card-detect or pin states for it. microSD is separate work.
 - `pmic-spmi 0-0b` fails to probe with `-5` after
   `pmic_arb_wait_for_done: 0xa 0x104: transaction failed (0x3) reg: 0x9708`
   and a `WARNING` at `drivers/spmi/spmi-pmic-arb.c:321`.
@@ -145,6 +162,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r14 | r13 plus `tp_printk trace_event=dev:devres_log,clk:clk_prepare,iommu:attach_device_to_domain`, 320-row console | Trace lines visible but too small to read in a photograph. |
 | r15 | r14 with `fbcon=font:TER16x32`, 640-row console, `devres_log` only | Last lines all `devres_log: f100000.pinctrl ADD …`, ending after `devm_pinctrl_dev_release` and one more `devm_kzalloc_release`. |
 | r16 | r15 with `gpio-reserved-ranges = <28 4>, <40 4>` and a 1024-row console | **Userspace reached.** USB ACM shell up; panel went black after the log scrolled. |
+| r17 | r16 without `fw_devlink=permissive` in the DT `chosen` bootargs, plus an unbound `tb371fc-boot-display-hold` consumer of MMCX and the MM interconnect; full-height console, no tracing | Userspace at 1.86 s, USB shell up. `rpmhpd` and `1740000.interconnect` report `sync_state() pending due to tb371fc-boot-display-hold`. Full 607-line `dmesg` captured over the shell. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
