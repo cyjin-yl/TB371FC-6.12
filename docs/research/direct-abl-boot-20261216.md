@@ -163,6 +163,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r17 | r16 without `fw_devlink=permissive` in the DT `chosen` bootargs, plus an unbound `tb371fc-boot-display-hold` consumer of MMCX and the MM interconnect; full-height console, no tracing | Userspace at 1.86 s, USB shell up. `rpmhpd` and `1740000.interconnect` report `sync_state() pending due to tb371fc-boot-display-hold`. Full 607-line `dmesg` captured over the shell. |
 | r18 | r17 without `maxcpus=1`; `smp2p-*`, crypto BAM, crypto engine and the three GENI QUP wrappers re-enabled; `gpio-reserved-ranges = <28 4>` only; `gpu` and `gmu` enabled | Userspace and USB shell up. All 8 CPUs online (`0x51df805e` x4, `0x411fd0d0` x4). The re-enabled groups probe. The DRM and `msm` modules load and `adreno` binds `3d00000.gpu`, but no DRM device appears: the DT lacks `tb371fc,headless-gpu`, which the headless patch requires. |
 | r19 | r18 with `tb371fc,headless-gpu` on the GPU node | `msm msm: bound 3d00000.gpu`, `[drm] Initialized msm 1.12.0`, `/dev/dri/card0` and `renderD128` exist. First open of the render node: see "A650 on hardware" below. |
+| r20 | r19 with correct GPU firmware in the initramfs, one module load, one open | A650 initialises: `gpu-initialized: 1`, `revision: 650 (6.5.0.2)`, no error in dmesg. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -206,7 +207,7 @@ high-speed peripheral mode on the HS PHY alone.
   a module that was never loaded and the controller was in OTG role-switch
   mode.
 
-## A650 on hardware (r19, all observed over the USB shell)
+## A650 on hardware (r19 and r20, all observed over the USB shell)
 
 The DRM stack and `msm.ko` were loaded by hand from the initramfs; the GPU is
 powered only when the render node is first opened.
@@ -222,19 +223,39 @@ powered only when the render node is first opened.
    `a650_zap.b02`; the single `a650_zap.mbn` assembled earlier was only a copy
    of the `.mdt` (same hash). With the tablet's `.mdt`, `.b00`, `.b01`, `.b02`
    next to it, the zap load raised no error.
-4. **The GMU boots and then stops answering.** After both firmwares load:
+4. **After `rmmod msm` + `insmod`, the GMU stops answering (r19).** The third
+   attempt in r19 was made after unloading and reloading `msm.ko`:
    `Message HFI_H2F_MSG_GX_BW_PERF_VOTE id 5 timed out waiting for response`,
    then `Timeout waiting for GMU OOB set GPU_SET: 0x0`,
    `gpu hw init failed: -110`, and on the way down a `WARNING`
    `gpu_gx_gdsc status stuck at 'on'` from `gdsc_toggle_logic`.
+   The second r19 attempt, before any reload, had already passed this point: it
+   failed later, at the missing `a650_zap.b02`, with no HFI timeout logged.
+5. **On a clean boot the A650 initialises (r20, 2026-12-17 00:18).** r20 is
+   r19 with the firmware placed correctly in the initramfs from the start
+   (linux-firmware SQE and GMU, the tablet's zap as `.mbn` copy of the `.mdt`
+   plus `.b00`–`.b02`), modules loaded once, render node opened once:
+   - dmesg shows only the two `loaded qcom/a650_*.` lines, no error;
+   - `/sys/kernel/debug/dri/0/gpu`: `gpu-initialized: 1`,
+     `revision: 650 (6.5.0.2)`, `rbbm-status: 0x00000000`, ring 0
+     `rptr: 11`, `wptr: 11`; the GMU log and HFI queues hold data;
+   - devfreq: `cur_freq` 305000000, available
+     `305000000 400000000 441600000 490000000 525000000 587000000 670000000`;
+   - after the open is closed, `gpu_gx_gdsc` and `gpu_cx_gdsc` are `off-0`
+     with no "stuck" warning.
 
-So the HFI messages that precede the bandwidth and performance vote are
-answered, and the vote itself is not. Afterwards `gfx`, `cx` and `mx` are
-`off-0` in `pm_genpd_summary`, the GPU reports
-`supply vdd not found` / `supply vddcx not found` (dummy regulators), and
-`gpu_cc_pll1` shows 499,999,804 Hz with no enables. **Not yet determined:**
-whether the GMU stalls on the RPMh vote for the GX rail, on the bus vote, or on
-a perf table that does not match this board. That is the next GPU step.
+So the r19 timeout was a state left by the failed attempt and the module
+reload, not a board problem. **Inferred, not tested:** which of the two (the
+failed zap attempt or the reload) leaves the GMU in that state. **Not tested
+yet:** any command submission or rendering; there is no GPU userspace in the
+diagnostic initramfs.
+
+The stock device tree (read from `/sys/firmware/fdt` on Android, SHA-256
+prefix `5114262a`) gives `vdd-supply`/`vddcx-supply` of the KGSL node as the
+two GPU GDSCs (`qcom,gdsc@3d9100c`, `qcom,gdsc@3d9106c`), so the mainline
+"dummy regulator" lines are expected. The live command DB has `CN0` at
+`0x50074` and `SN11` at `0x500a4`; mainline `a650_build_bw_table()` hardcodes
+`0x500a4` as its CNOC address. That did not prevent initialisation here.
 
 Ruled out: missing command-DB resources. `/sys/kernel/debug/cmd-db` on the
 running system lists `gfx.lvl`, `cx.lvl`, `mx.lvl`, `mmcx.lvl`, `MC0`, `SH0`,
@@ -245,7 +266,7 @@ it created is left behind, so the next `insmod` warns about a duplicate sysfs
 name and continues.
 
 Captured logs are on the test host under `r19-capture/` (`dmesg-all.txt`,
-SHA-256 prefix `f1ac1f2e`). They are not in the repository.
+SHA-256 prefix `f1ac1f2e`) and `r20-capture/`. They are not in the repository.
 
 ## Reading memory from stock Android without `/dev/mem`
 
