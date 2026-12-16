@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 # The ICC producer revision that adds --pm8150b-charger (operation 45 and
-# CONFIG_CHARGER_QCOM_PM8150B=m). Replace PRODUCER_SHA_TO_FILL with the pushed
-# commit of branch claude/icc-producer-pm8150b before this workflow can run;
-# the commit was created locally as 461c25c10575da8a1775e0d5907816a3f89946a5 and
-# has not been pushed. The seal step requires the same value.
+# CONFIG_CHARGER_QCOM_PM8150B=m) is one commit on top of bf6038b. It is carried
+# here as scripts/research/r34/icc-producer-pm8150b.mbox and recreated with the
+# original committer identity and date, which must give exactly this commit id.
 env:
-  PRODUCER_COMMIT: PRODUCER_SHA_TO_FILL
+  PRODUCER_COMMIT: 461c25c10575da8a1775e0d5907816a3f89946a5
+  PRODUCER_BASE: bf6038b13a3483406a99a3eee9647f9ae67e392d
 
 concurrency:
   group: r34-platform-cohort-${{ github.ref }}
@@ -43,8 +43,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ${{ env.PRODUCER_COMMIT }}
+          ref: ${{ env.PRODUCER_BASE }}
           path: exact-icc-producer
+      - name: Recreate the pinned producer revision from the carried commit
+        shell: bash
+        env:
+          GIT_COMMITTER_NAME: Claude
+          GIT_COMMITTER_EMAIL: noreply@anthropic.com
+          GIT_COMMITTER_DATE: '2026-12-16T21:39:00+00:00'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCER_BASE"
+          git am -q ../platform/scripts/research/r34/icc-producer-pm8150b.mbox
+          test "$(git rev-parse HEAD)" = "$PRODUCER_COMMIT"
+          test -z "$(git status --porcelain --untracked-files=normal)"
       - name: Validate Wi-Fi cohort guards
         run: |
           python3 -B ../wifi-candidate/scripts/test-seal-r34-wifi-cohort.py
