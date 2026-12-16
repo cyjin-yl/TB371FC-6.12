@@ -9,6 +9,10 @@
  * - UART6 with the QCA6390 Bluetooth node from the board file.
  * - I2C3 with the MM8013 fuel gauge at 0x55 from the board file.
  *
+ * - PM8150B charger (0030-power-supply-qcom-pm8150b-charger.patch): the
+ *   node, the limits it may lower the programmed values to, and the fuel
+ *   gauge whose temperature and voltage gate charging. Not yet booted.
+ *
  * The PM8150 RTC node is already enabled by pm8150.dtsi; it only needs the
  * rtc-pm8xxx module from the signed cohort.
  */
@@ -21,10 +25,26 @@
 	aliases {
 		hsuart0 = &uart6;
 	};
+
+	/*
+	 * Upper bounds only; the charger driver never raises what the boot
+	 * firmware programmed (read on the tablet: 5.35 A, 4.40 V). 2 A is
+	 * 0.2 C of the 10 Ah design capacity; 4.40 V is the programmed value
+	 * and below the stock fv-max-uv of 4.49 V. No other cell data is
+	 * described because none was verified.
+	 */
+	battery: battery {
+		compatible = "simple-battery";
+		constant-charge-current-max-microamp = <2000000>;
+		constant-charge-voltage-max-microvolt = <4400000>;
+	};
 };
 
 &i2c3 {
 	status = "okay";
+
+	fuel_gauge: fuel-gauge@55 {
+	};
 };
 
 &pcie0 {
@@ -49,6 +69,18 @@
 		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
 		vddpcie0p9-supply = <&vreg_pmu_pcie_0p9>;
 		vddpcie1p8-supply = <&vreg_pmu_pcie_1p8>;
+	};
+};
+
+/* pm8150b.dtsi in Linux 6.12 leaves the PMIC node without a label. */
+&spmi_bus {
+	pmic@2 {
+		pm8150b_charger: charger@1000 {
+			compatible = "qcom,pm8150b-charger";
+			reg = <0x1000>;
+			monitored-battery = <&battery>;
+			qcom,fuel-gauge = <&fuel_gauge>;
+		};
 	};
 };
 

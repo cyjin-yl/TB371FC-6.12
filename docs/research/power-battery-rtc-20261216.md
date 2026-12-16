@@ -112,10 +112,66 @@ Idle states are used: over ~18 s CPU0 spent 18.55 s in `cpu-sleep-0-0`, CPU4/CPU
 USB secondary, `lcx`, `lmx`, `gfx`, `ebi`; on: `cx`, `mx`, `mmcx`, MDSS, UFS, PCIe0,
 USB primary (kernel runs with `pd_ignore_unused clk_ignore_unused`).
 
+## PM8150B charger driver (written, compile-tested, not yet run on the tablet)
+
+Patch: `mainline-port/backports/linux-6.12/0030-power-supply-qcom-pm8150b-charger.patch`
+(`drivers/power/supply/qcom_pm8150b_charger.c`, `CONFIG_CHARGER_QCOM_PM8150B`,
+compatible `qcom,pm8150b-charger`). The platform diagnostic DTS has the node.
+
+Scaling, checked in the vendor source (LineageOS `android_kernel_xiaomi_sm8250`,
+lineage-22.2, `drivers/power/supply/qcom/`; fetched 2026-12-16):
+
+| Parameter | Register | Scaling | Vendor reference | Value read earlier |
+| --- | --- | --- | --- | --- |
+| Fast charge current | 0x1061 | 50 mA/LSB from 0, max 8 A | `qpnp-smb5.c:112-118` | 0x6b = 5.35 A |
+| Float voltage | 0x1070 | 10 mV/LSB from 3.6 V, max 4.79 V | `qpnp-smb5.c:119-125` | 0x50 = 4.40 V |
+| USB input current limit cfg | 0x1370 | 50 mA/LSB from 0, max 5 A | `qpnp-smb5.c:126-132` | 0x1e = 1.5 A (not the active limit while 0x1366 selects the 500 mA setting) |
+| AICL result | 0x1108 | 50 mA/LSB | `qpnp-smb5.c:140-146`, `smb5-lib.c:6294-6298` | not read yet |
+| Decoding | | value = raw × step + min | `smb5-lib.c:394-415` | |
+| Charge enable | 0x1042 bit 0 | | `smb5-reg.h:61-62`, `smb5-lib.c:2167-2183` | 0x00 |
+| Status / BAT_OV / temperature bits | 0x1006, 0x1007 bit 1, 0x100d | | `smb5-reg.h:31-60` | 0x47, 0x08, 0x00 |
+
+What the driver does:
+
+- Sets the enable bit; never raises the float voltage or the fast charge current.
+  The DT battery node lowers the current to 2 A and keeps 4.40 V as upper bound.
+  It does not write the input current limit, so with the present 500 mA USB
+  setting the battery gets at most what the input leaves after the system load.
+- Polls every 10 s and clears the enable bit on `BAT_OV`, the PMIC hard hot/cold
+  bits, MM8013 temperature outside 0..45 °C (resume inside 2..43 °C), MM8013
+  voltage more than 50 mV above the float voltage, or any failed read; 60 s
+  hold-off after a fault.
+- Clears the enable bit on module removal, shutdown and system suspend, because
+  nothing supervises the battery then. The vendor driver leaves it set.
+- `/sys/class/power_supply/pm8150b-charger/charge_behaviour` accepts `auto` and
+  `inhibit-charge`.
+
+Checked: object compiles for arm64 with `W=1` and no warnings against plain
+6.12.114 (GCC 13.3); `checkpatch.pl --strict` reports no errors (two warnings:
+MAINTAINERS, binding in the same patch); `dt_binding_check` accepts the binding;
+the diagnostic DTS compiles with the node.
+
+Not checked: any run on the tablet. Unknown on this board: whether the PMIC's
+battery temperature comparators see the battery thermistor (the vendor driver
+has a separate external-fuel-gauge path, `smb5-lib.c:2913-2929`), the JEITA
+configuration left by the boot firmware (`0x1090` is logged at probe), and how
+the charge pumps (SMB1390/1396/1398) behave; the driver does not touch them.
+A hung kernel leaves the enable bit as it was; the charger watchdog is off
+(`0x1651 = 0x00`) and the driver does not enable it.
+
+Build path: the signed cohort needs a producer revision with
+`--pm8150b-charger` (local branch `claude/icc-producer-pm8150b`, one commit on
+top of `bf6038b`): 168 host tests pass in normal and `-O` mode and a local
+`source-check` applies all 45 operations. The pinned-toolchain build has not
+run. `.github/workflows/r34-signed-platform.yml` carries the placeholder
+`PRODUCER_SHA_TO_FILL` until that commit is pushed.
+
 ## Open
 
 1. Boot the platform DT and cohort; read `mm8013` capacity/voltage/current/temperature.
 2. Load `rtc-pm8xxx`, check `/sys/class/rtc/rtc0` and `hwclock`.
 3. Load `qcom_stats`, record `/sys/kernel/debug/qcom_stats/*` before/after s2idle.
-4. Charging: decide whether to set `CHARGING_ENABLE_CMD_BIT` for test sessions
-   (owner decision, battery safety) and whether to write a minimal smb5 driver.
+4. Charging: push the producer revision, fill the workflow placeholder, build
+   the cohort, then first boot with the charger module: read the probe log,
+   watch `mm8013` current/voltage/temperature, test `inhibit-charge`.
+   Follow-ups: interrupts, input current limit/APSD, charger watchdog.
