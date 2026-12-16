@@ -169,6 +169,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r22 | r21 + GPIO 14 pull-up, `cd-gpios` active-low, GPIO 75 hogged output-high | No card; GPIO 14 reads high with the card inserted. Then a runtime `devmem` write to the GPIO 14 TLMM config register was followed by a hung shell and a kernel panic seen on the panel (text not captured). |
 | r23 | r22 with `cd-gpios` active-high | `mmc0: new ultra high speed SDR104 SDXC card`, `mmcblk0: p1 p2 p3`; the init script mounted p1 and wrote its log at 2 s. No panic. |
 | r24 | r23 + `ufshc@1d84000` and `phy@1d87000` enabled (nothing mounted) | UFS enumerates: SAMSUNG KLUDG4UHGC-B0E1, LUNs 0–5 as `sda`–`sdf` with their partition tables; reads work. The link logs recoverable errors, see "UFS on hardware". |
+| r25 | r24 + `reset-gpios = <&tlmm 180 GPIO_ACTIVE_LOW>` on the UFS host | `dev_reset: total cnt=1`, same `pa_err` ×4 / `dl_err` ×3 burst at about 3.2 s. The device reset does not change the link errors. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -358,9 +359,34 @@ on the host controller. Nothing on UFS was mounted or written.
   was part of the same stall.
 - After `reboot -f` stock Android booted normally from slot `_a`.
 
+### What stock Android does on the same hardware (observed, 2026-12-17)
+
+Read as root from `/sys/devices/platform/soc/1d84000.ufshc` after the r24
+and r25 runs:
+
+- `qcom/power_mode` while reading 1.5 GiB from `sda` (1.0 GiB/s):
+  `Gear[4,4], Lane[2,2], PWR[FAST MODE,FAST MODE], Rate-A` (7 of 8 samples);
+  idle: `Gear[1,1] … Rate-A`.
+- `qcom/err_count`: `pa_err_cnt_total: 0`, `dl_err_cnt_total: 0`,
+  `dme_err_cnt: 0`.
+- `attributes/reference_clock_frequency` `0x0` (19.2 MHz, the stock DT has
+  `dev-ref-clk-freq = <0>`), `attributes/boot_lun_enabled` `0x1`,
+  `auto_hibern8` 1000, clock gating and scaling on, devfreq 37.5/300 MHz.
+
+Mainline reports `power_info/rate` `HS_RATE_B`. `ufshcd_init_host_params()`
+sets `hs_rate = PA_HS_MODE_B` and 6.12 `ufs-qcom` has no device-tree way to
+change it. **Hypothesis under test:** this board's link is only clean at
+Rate-A. A test kernel with a `limit-rate` device-tree property in `ufs-qcom`
+(1 = Rate-A) is being built to check it.
+
+Side note for microSD: the repository already carries
+`mainline-port/patches/0014-mmc-sdhci-msm-add-redriver-power-gpio.patch`;
+GPIO 75 (`pwr-gpios` in the stock DT) is that redriver supply. r23 drove it
+with a plain GPIO hog instead.
+
 **Inferred, not tested:** the errors follow a hibern8 exit (the first bursts
-come after idle periods). Not yet tried: `reset-gpios`, disabling clock gating
-or auto-hibern8 from the device tree, a lower gear. UFS enumerates and can be
+come after idle periods). `reset-gpios` was tried in r25 and changes nothing. Not yet tried:
+disabling clock gating or auto-hibern8 from the device tree, a lower gear. UFS enumerates and can be
 read, but in this configuration it is not usable as a root filesystem. Do not
 read the UFS host's sysfs attributes from the only shell while the link is in
 this state.
