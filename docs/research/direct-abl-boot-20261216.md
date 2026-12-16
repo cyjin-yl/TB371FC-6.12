@@ -173,6 +173,8 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r26 | r24 DT with a **one-off binary edit** of the CI Image (the `hs_rate` word of the `ufshcd_init_host_params()` table, 2 → 1). Throwaway hypothesis check, not a reproducible artifact | `power_info`: `HS_GEAR4`, `HS_RATE_A`. Same `pa_err` ×4 / `dl_err` ×3 burst at 3.27 s; `pa_err: total cnt=32`, `host_reset: total cnt=14` by 186 s. Rate-B is not the cause. |
 | r27 | r24 DT, unmodified CI kernel; init writes `clkscale_enable=0` at 1.12 s | Same burst at 3.27 s, so clock scaling is not the cause. Then, at runtime: runtime PM `on` alone → count still rises 1 → 6 over idle/read cycles; adding `clkgate_enable=0` and `auto_hibern8=0` → `link_state ACTIVE`, count stays 6 over five cycles, 1 GiB read from `sda` in 9.8 s and a read after 20 s idle add no error. |
 | r28 | r24 DT + `regulator-always-on` on `vreg_l5a_0p88` and `vreg_l9a_1p2` (UFS PHY supplies), default power management | Errors continue (bursts logged at 197, 201, 214, 218, 231 s; reads stall the shell). Keeping the PHY supplies on is not sufficient. |
+| r29 | Source-built DT `sm8250-lenovo-tb371fc-direct-abl-display-diag-6.12.dts` (display/input/HWEN profile + r1–r28 findings), UFS off; modules loaded by hand | Boots with `dispcc` and `mdss` enabled; both KTZ8866 halves initialise. `msm-dp-display … failed with error -2` (combo PHY disabled) keeps the MDSS master from binding; no DRM card. |
+| r30 | r29 with `&mdss_dp` disabled | DRM binds: `card0`, `card0-DSI-1` `connected`/`enabled` `2944x1840`, DSC PPS logged, `Console: switching to colour frame buffer device 184x57`, `fb0: msmdrmfb`. See "Native display on hardware". |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -409,6 +411,41 @@ goes through a source patch and the CI bundle. Until then a root filesystem
 on UFS would need the three knobs above turned off from early userspace. Do
 not read the UFS host's sysfs attributes from the only shell while the error
 handler is running; it blocks for about a minute.
+
+## Native display on hardware (r29–r30, observed over the USB shell)
+
+The device tree is built from source for these runs:
+`mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-direct-abl-display-diag-6.12.dts`
+(on top of the retained `display-hwen-test-6.12` chain and the base DTS with
+`0016-dts-tb371fc-linux-6.12-compat.patch`), compiled with the kernel's own
+`dtc`. The kernel and modules are the unmodified CI bundle. The stock command
+line names the fitted panel as
+`mdss_dsi_panel_spinel_tianma_nt36532_dsc_3k_video`, which is the Tianma
+variant the display profile selects.
+
+r30, modules loaded by hand in this order: `drm_panel_orientation_quirks`,
+`drm`, `drm_kms_helper`, `drm_display_helper`, `drm_dp_aux_bus`, `drm_exec`,
+`gpu-sched`, `mdt_loader`, `aux-bridge`, `aux-hpd-bridge`, `tb371fc-ktz8866`,
+`panel-novatek-nt36523`, `msm`:
+
+- `tb371fc-ktz8866 5-0011: initialized primary TB371FC backlight half`,
+  `11-0011: initialized secondary …`; `/sys/class/backlight/tb371fc-panel-backlight`
+  reads brightness 1200 of 2047, `bl_power` 0.
+- `msm_dpu … bound ae94000.dsi`, `bound ae96000.dsi`, `bound 3d00000.gpu`,
+  `dpu hardware revision:0x60000000`.
+- Between 9.96 s and 10.02 s: ten `arm-smmu … Unhandled context fault` at
+  `iova=0x9c0xxxxx` (the boot splash buffer, SIDs 0x820/0xc20) and seven
+  `dsi_err_worker: status=4`. None after 10.02 s.
+- 11.5 s `TB371FC mainline DSC PPS` dump; 11.79 s `Console: switching to
+  colour frame buffer device 184x57`; `fb0` is `msmdrmfb`, 2944×1840.
+- `card0-DSI-1`: `connected`, `enabled`, first mode `2944x1840`.
+- The GPU submit test from r20 passes on the same boot (`RESULT PASS`,
+  faults 0), now with the GPU bound through the MDSS master rather than the
+  headless path.
+
+**Not yet confirmed:** what the panel actually shows. The kernel state above
+says the pipeline is enabled; the picture itself needs an operator
+observation (requested).
 
 ## Reading memory from stock Android without `/dev/mem`
 
