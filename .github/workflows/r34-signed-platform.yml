@@ -11,10 +11,10 @@ permissions:
 
 # The ICC producer revision that adds --pm8150b-charger (operation 45 and
 # CONFIG_CHARGER_QCOM_PM8150B=m) is one commit on top of bf6038b. It is carried
-# here as scripts/research/r34/icc-producer-pm8150b.mbox and recreated with the
-# original committer identity and date, which must give exactly this commit id.
+# here as scripts/research/r34/icc-producer-pm8150b.mbox and applied in the job;
+# the result must have exactly this tree.
 env:
-  PRODUCER_COMMIT: 461c25c10575da8a1775e0d5907816a3f89946a5
+  PRODUCER_TREE: 072a726910bdee5d985b7a709750cd2f630f8a52
   PRODUCER_BASE: bf6038b13a3483406a99a3eee9647f9ae67e392d
 
 concurrency:
@@ -55,8 +55,11 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PRODUCER_BASE"
           git am -q ../platform/scripts/research/r34/icc-producer-pm8150b.mbox
-          git rev-parse HEAD; git cat-file -p HEAD | sed -n 1,6p; git --version; git status --porcelain | head
-          test "$(git rev-parse HEAD)" = "$PRODUCER_COMMIT"
+          # The carried commit was signed where it was made, so its id cannot be
+          # reproduced here; its content is pinned by tree id instead.
+          test "$(git rev-parse 'HEAD^{tree}')" = "$PRODUCER_TREE"
+          test "$(git rev-parse 'HEAD^')" = "$PRODUCER_BASE"
+          printf 'PRODUCER_COMMIT=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           test -z "$(git status --porcelain --untracked-files=normal)"
       - name: Validate Wi-Fi cohort guards
         run: |
