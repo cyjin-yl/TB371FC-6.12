@@ -24,4 +24,12 @@ Recovery was 19,230,720 B versus the packer's conservative 100,663,296 B limit a
 
 ## Rollback and acceptance
 
-Keep a hashed pre-test recovery_a backup and original known-good R34 image. Only separately authorized recovery_a tests, no slot change or other partition writes. On failure, restore known-good recovery_a. Record separately: (1) PCIe link and endpoint 17cb:1101; (2) ath11k binding, MHI readiness, QMI response/firmware and selected BDF; (3) actual WLAN PHY/interface. None are shown by offline verification. A PHY is not proof of usable RF, AP association, DHCP or internet.
+Keep a hashed pre-test recovery_a backup and original known-good R34 image. Only separately authorized recovery_a tests, no slot change or other partition writes. On failure, restore known-good recovery_a. Record separately: (1) PCIe link and endpoint 17cb:1101; (2) ath11k binding, MHI readiness, QMI response/firmware and selected BDF; (3) actual WLAN PHY/interface. None are shown by offline verification alone; see the live receipt below. A PHY is not proof of usable RF, AP association, DHCP or internet.
+
+## Live receipt: one owner-authorized physical boot
+
+On 2026-12-17 at 04:17–04:19 Beijing time, the operator saved and checksum-verified the current 104,857,600-byte `recovery_a` backup (SHA-256 `2b4e41778685cb7b22a1e1a1c04d186d24b6947377a6c04e7b75c36d1257b8a4`), and verified its prefix against the exact R34 image. Only `recovery_a` was written, using the 19,230,720-byte candidate above; direct-I/O readback matched. The normal reboot returned to Android slot `_a`; the existing `rb-recovery` Termux helper then entered recovery without switching slots.
+
+- **PCIe:** `17cb:1101` enumerated at `0000:01:00.0` and bound to `ath11k_pci`; BAR0 and 32 MSI vectors were reported. An initial PHY link-not-up warning preceded enumeration. This one successful sequence does not establish repeatability across cold boots.
+- **Driver and firmware:** QCA6390 hw2.0 reported successful MHI power setup. QMI reported chip ID `0x0`, family `0xb`, board ID `0xff`, and firmware `0x10121492`. The exact selected board-data entry was not shown in this receipt.
+- **WLAN:** The kernel exposed `phy0` and `wlan0`. `ip link set wlan0 up` succeeded (flags `0x1002` → `0x1003`); operational state remained down while unassociated. Scan, association, DHCP/IP and RF quality were not verified in this receipt.
