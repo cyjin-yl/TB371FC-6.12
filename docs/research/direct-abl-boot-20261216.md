@@ -170,6 +170,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r23 | r22 with `cd-gpios` active-high | `mmc0: new ultra high speed SDR104 SDXC card`, `mmcblk0: p1 p2 p3`; the init script mounted p1 and wrote its log at 2 s. No panic. |
 | r24 | r23 + `ufshc@1d84000` and `phy@1d87000` enabled (nothing mounted) | UFS enumerates: SAMSUNG KLUDG4UHGC-B0E1, LUNs 0–5 as `sda`–`sdf` with their partition tables; reads work. The link logs recoverable errors, see "UFS on hardware". |
 | r25 | r24 + `reset-gpios = <&tlmm 180 GPIO_ACTIVE_LOW>` on the UFS host | `dev_reset: total cnt=1`, same `pa_err` ×4 / `dl_err` ×3 burst at about 3.2 s. The device reset does not change the link errors. |
+| r26 | r24 DT with a **one-off binary edit** of the CI Image (the `hs_rate` word of the `ufshcd_init_host_params()` table, 2 → 1). Throwaway hypothesis check, not a reproducible artifact | `power_info`: `HS_GEAR4`, `HS_RATE_A`. Same `pa_err` ×4 / `dl_err` ×3 burst at 3.27 s; `pa_err: total cnt=32`, `host_reset: total cnt=14` by 186 s. Rate-B is not the cause. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -375,9 +376,16 @@ and r25 runs:
 
 Mainline reports `power_info/rate` `HS_RATE_B`. `ufshcd_init_host_params()`
 sets `hs_rate = PA_HS_MODE_B` and 6.12 `ufs-qcom` has no device-tree way to
-change it. **Hypothesis under test:** this board's link is only clean at
-Rate-A. A test kernel with a `limit-rate` device-tree property in `ufs-qcom`
-(1 = Rate-A) is being built to check it.
+change it. **Hypothesis tested and rejected (r26):** with the link at
+HS-G4 Rate-A the same error burst appears at the same time. r26 changed the
+rate by editing one word of the CI Image on the test host; that image is a
+throwaway and nothing is built on it. Any kernel change that is kept goes
+through a source patch and the CI kernel bundle.
+
+Also observed in r26: writing `0` to `clkgate_enable` and `auto_hibern8` at
+runtime does not stop the errors; `power_info/link_state` still reads
+`HIBERN8` between reads (runtime PM suspends the link), so this did not
+isolate hibern8 exit as the trigger.
 
 Side note for microSD: the repository already carries
 `mainline-port/patches/0014-mmc-sdhci-msm-add-redriver-power-gpio.patch`;
