@@ -55,6 +55,30 @@ taken over the USB ACM shell at 20:48–21:00 UTC without changing device state.
 - Not yet tested: s2idle entry/exit, wake sources, suspend current, regulator
   state in idle, thermal throttling under load.
 
+## r35 hardware run (21:11 UTC): fuel gauge and Wi-Fi v2 cohort
+
+Image `tb371fc-612-diag-recovery-r35.img` (19,222,528 B, sha256 `6be3179b…deb3f4d`):
+signed cohort from run 49896969965 (Image sha256 `b88562e3…6776d80`, 47 modules, one
+key), DTB from the platform diagnostic DTS (sha256 `a918dfea…e116322`), r34 command
+line, QCA6390 firmware and signed regdb staged in the initramfs. The previous
+`recovery_a` content was saved first (full partition sha256 `f98f2dff…869c05d`; its
+first 19,230,720 bytes hashed `9616b066…`, which is **not** the Wi-Fi v1 image hash
+in the handoff, so some other image had been written in between). Only `recovery_a`
+was written; readback matched; slot stayed `_a`.
+
+- `mm8013` bound on `i2c3`: capacity 21 %, voltage 3.669 V, current 1.005–1.010 A
+  (driver sign convention not checked; status `Discharging`), charge_now 1782 mAh,
+  charge_full 7918 mAh, design 10000 mAh, 589 cycles, 32.5 °C, health Good,
+  time-to-empty 99 min. About 3.7 W drain with the panel on and USB attached,
+  consistent with the charger being off.
+- All 15 Wi-Fi closure modules loaded (`michael_mic` first). PCIe0: "Phy link never
+  came up" at 11.36 s, then `17cb:1101` enumerated at 11.54 s; ath11k_pci QCA6390
+  hw2.0, MHI power on, fw `0x10121492`, `wlan0` present. cfg80211 logged no
+  regulatory.db error. Association not attempted yet (needs the owner's network).
+- `qcom_geni_serial 998000.serial: Invalid line -19`: UART6 has no `hsuart` alias in
+  the board DTS, so Bluetooth cannot probe; interconnect/rpmhpd `sync_state()` stay
+  pending on it. Needs an alias in the board file.
+
 ## Open
 
 1. Boot the platform DT and cohort; read `mm8013` capacity/voltage/current/temperature.
