@@ -79,7 +79,8 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r2 | `panic=10 sysrq_always_enabled` | Repeating reset, timed by hand at about 12 s per cycle. |
 | r3 | DT overlay below; `panic=30 maxcpus=1 sysctl.kernel.panic_on_oops=0` | Kernel log visible on the panel up to 1.787 s; reset after roughly 30–40 s; no USB device. |
 | r4 | r3 plus `initcall_debug regulator_ignore_unused` | Same reset timing (57 s round trip). Panel not photographed. |
-| r5 | r4 with the ramoops region moved to `0xea000000` | In progress. |
+| r5 | r4 with the ramoops region moved to `0xea000000` | Same reset. Region unreadable from Android (see below). |
+| r6 | r4 with the ramoops region at `0x1f9000000` | Same reset. Region read 5.7 s into the Android boot: no `DBGC` header, no kernel text. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -125,14 +126,38 @@ be read in the usual ways. It does have `CONFIG_BPF_SYSCALL` and
   reserved range that matches the reusable CMA regions) read as all zero while
   sampled areas elsewhere held data; `CmaFree` was 291 of 356 MiB.
 
-r5 places ramoops at `0xea000000` to test whether a console record written by
-the 6.12 kernel survives the reset and the Android boot, and can be read back
-with this method.
+- **Correction:** the "all zero" reading at `0xea000000` was a failed read.
+  On 4.19 `bpf_probe_read()` zero-fills the buffer when it faults, and the
+  first version of the loop discarded the error. `0xea000000` is not in the
+  linear map. Always check the helper's return value.
+- **Observed:** throughput is about 0.4 MiB/s when piped through `tr` and
+  `grep` on the tablet, so scanning all of RAM during boot is not practical.
+
+### RAM does not carry a log across a reset here
+
+- **Observed (r6):** a Magisk `service.d` hook read the 4 MiB ramoops region
+  5.7 s after the Android kernel started. It held no `DBGC` signature and no
+  printable kernel text.
+- **Observed (control, no test kernel involved):** sixteen 64 KiB blocks spread
+  over `0xa0000000`–`0x27f000000` were hashed, Android was rebooted normally,
+  and the same blocks were hashed again 6 s into the next boot. All sixteen
+  differed. Several kept nearly the same count of non-zero bytes.
+- **Conclusion:** on this unit, memory that a later Android boot can read does
+  not keep its content across a reset. Whether firmware clears it or Android
+  rewrites it that early was not separated, and it does not matter for the
+  purpose: ramoops read back from stock Android is not a usable log channel.
+  It stays useful only if a *6.12* boot reads the previous 6.12 boot's record.
+
+Remaining channels for a boot that dies before userspace: the panel (a
+photograph), or a second 6.12 boot that reaches userspace and reads pstore.
+Once userspace runs, write the log to the microSD card or the USB gadget.
 
 ## Pitfalls met tonight
 
 - ZUI's security centre disables the Termux:Boot receiver after abnormal
   boots; the remote shell then has to be started by hand. Allowing auto-start
   for Termux:Boot in ZUI and re-enabling the component restores it.
+- Waiting with fixed sleeps wastes minutes per cycle. Block on
+  `adb wait-for-device` and on the hook's output file instead.
 - A 30 s window is too short to rely on a person photographing the panel. Any
   diagnostic image should leave its evidence somewhere a later boot can read.
