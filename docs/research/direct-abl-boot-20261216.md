@@ -177,6 +177,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r30 | r29 with `&mdss_dp` disabled | DRM binds: `card0`, `card0-DSI-1` `connected`/`enabled` `2944x1840`, DSC PPS logged, `Console: switching to colour frame buffer device 184x57`, `fb0: msmdrmfb`. See "Native display on hardware". |
 | r32 | r30 + UFS nodes `okay` | UFS error burst at 2.68 s, error handler stuck; shell blocked on UFS sysfs; self-reboot. |
 | r33 | r32 + init sets `clkgate_enable=0`, rpm `on` at 0.69 s | UFS clean for 190 s, also after restoring gating and runtime PM. See "UFS: the errors belong to the first seconds of boot". |
+| r34 | r33 + SPI14 touch enabled, stock touch firmware in the initramfs, ordered display/touch module load from the init | Display, touch (4 contacts), Volume Up and UFS all working in one boot. See "Touchscreen and keys on hardware". |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -556,6 +557,35 @@ consistent with the DPU still scanning out the bootloader's buffer at the
 moment the IOMMU domain is attached (inferred from the address; not otherwise
 verified). This hand-over is also the leading candidate for the dark first
 enable above.
+
+## Touchscreen and keys on hardware (r34, observed)
+
+r34 = r33 with `&spi14` and `&touchscreen` set to `okay`, the two stock
+firmware files `novatek_ts_tm_fw_6.bin` / `novatek_ts_fw_boe_6.bin` (245,760
+bytes each, copied from the tablet's own `/vendor/firmware` into the test
+initramfs under `lenovo/tb371fc/`; not in this repository), and an init that
+loads the display modules in the r30 order, runs one blank/unblank cycle and
+then loads `nt36523_ts.ko`.
+
+- `spi14.0` binds `NVT-ts-spi`; `Update firmware success! <212855 us>` for
+  `lenovo/tb371fc/novatek_ts_tm_fw_6.bin`; `fw_ver = 0x1A, fw_type = 0x01,
+  x_num=60, y_num=40`, `PID=6068`. Inputs `NVTCapacitiveTouchScreen` and
+  `NVTCapacitivePen` registered at 9.7 s.
+- With the operator touching and dragging for 25 s: 2738 events on the touch
+  node (65,712 bytes), `msmgpio 68` interrupt count 1213, `ABS_MT_SLOT` up to
+  3 (four contacts), `ABS_MT_POSITION_X` 3563–12568, `ABS_MT_POSITION_Y`
+  9460–25338 (driver super-resolution units), 15 `BTN_TOUCH` transitions.
+- `gpio-keys` (PMIC GPIO, `spmi-gpio 5`): Volume Up delivers `KEY_VOLUMEUP`
+  (115) press and release. Volume Down produced no event on this node (it is
+  not described in the diagnostic DT). The pen node saw no event; no pen was
+  used.
+- Same boot: native display up from the init, UFS error count 0.
+
+Earlier in the evening, loading all 32 modules in arbitrary order on r33 (msm
+before the panel and backlight drivers, plus venus, qcrypto and the rest)
+ended with `panel-novatek-nt36523 … failed to initialize panel: -110`. The
+ordered load used here does not show it. Which module or ordering causes the
+timeout was not isolated.
 
 ## kexec from the direct-ABL kernel (r30, observed)
 
