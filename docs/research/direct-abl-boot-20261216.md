@@ -417,7 +417,10 @@ handler is running; it blocks for about a minute.
 ### UFS: the errors belong to the first seconds of boot (r32–r33, observed)
 
 Both runs use the r30 kernel and initramfs and the display-diag DT with
-`&ufs_mem_hc` / `&ufs_mem_phy` set back to `okay` (`r32.dtb`).
+`&ufs_mem_hc` / `&ufs_mem_phy` set back to `okay` (`r32.dtb`). The source form is
+`mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-direct-abl-ufs-diag-6.12.dts`
+(added after the runs; the hardware DTB was built from the same three
+statements without the `model` override).
 
 **r32** (no knob changes). From the dmesg the init saved to the microSD:
 LUN scan at 0.44–0.47 s, then at 2.68 s
