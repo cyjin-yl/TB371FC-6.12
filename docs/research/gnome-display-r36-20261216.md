@@ -73,3 +73,42 @@ loop-mounted from the microSD. Inferences are marked as such.
 4. Until then: keep GNOME on 120 Hz, modifiers off, HW cursors off, and avoid
    anything that disables the CRTC (DPMS off, mode switches, GDM restarts
    after a failed commit) — reboot instead.
+
+## Root cause of the flashing: REFGEN was never voted (found later the same day)
+
+Observed on the second r36 boot (same image, clean 120 Hz start):
+
+- `msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator`
+  (and the same for `ae96000`); the live DT had no `regulator@88e7000`.
+- `dsi_err_worker` status is printed in hex: `5` = TIMEOUT|FIFO, `25` adds
+  **PLL_UNLOCKED**. Stopping GDM and returning to the fbdev console also gave
+  `frame done timeout` / `vblank timeout`, so it was not compositor specific.
+- REFGEN `PWRDWN_CTRL5` (0x088e7080) read 0. After setting bit 0 by hand from
+  the running system and starting GDM again: no further DSI or timeout
+  messages (count stayed at 24 from 305 s to at least 626 s, across two more
+  GDM restarts) and the operator reported "不闪了".
+- Removing `icc_bwmon` earlier did not stop the errors; MMCX was at 256,
+  MDP clock 460 MHz, pclk 187.94 MHz, byte clock 140.96 MHz throughout.
+
+Inference: in the initramfs-only boots (fbcon, Weston) another PHY kept the
+reference alive; with the full Debian userspace the other users idle and the
+DSI PLL loses its bias.
+
+Fix (commit "dts/ci: vote REFGEN for the DSI PHY PLLs"): `refgen` regulator
+node + `refgen-supply` on both DSI hosts in the platform diag DTS, and
+`qcom_refgen_regulator` added to the platform cohort. Not yet run on
+hardware; goes into r37. The regulator module must load before `msm`.
+
+Stopgap on the current SD image only: `tb-refgen-stopgap.service` sets the
+bit through `/dev/mem` before the display manager when the DT node is
+absent. Remove it once r37 is verified.
+
+Still open from the list above: the `dpu_reg_read` abort on CRTC disable,
+the DSI PHY runtime-PM underflow, and the 60 Hz mode.
+
+## Touch under GNOME
+
+libinput needs the same calibration Weston used. udev rule in the image:
+`ATTRS{name}=="NVTCapacitive*"` ->
+`LIBINPUT_CALIBRATION_MATRIX="0.003294 1.000757 -0.001575 -0.978119 0.002231 0.993242"`
+(applied to the touchscreen and the pen node; operator check pending).
