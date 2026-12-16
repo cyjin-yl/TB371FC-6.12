@@ -88,8 +88,9 @@ contract validators, so the edit has to land together with the anchor updates.
 - ramoops registers and takes the console, but every record header read at
   boot is invalid, which matches the finding below that RAM content does not
   survive a reset here.
-- No MMC host is registered: `mmc@8804000` is `disabled` and the board DTS has
-  no supplies, card-detect or pin states for it. microSD is separate work.
+- microSD: solved on the diagnostic DT in r23 (see "microSD on hardware");
+  the board DTS still has `mmc@8804000` disabled with no supplies,
+  card-detect or pin states, so the change has to be carried into it.
 - `pmic-spmi 0-0b` fails to probe with `-5` after
   `pmic_arb_wait_for_done: 0xa 0x104: transaction failed (0x3) reg: 0x9708`
   and a `WARNING` at `drivers/spmi/spmi-pmic-arb.c:321`.
