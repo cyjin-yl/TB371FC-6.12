@@ -472,6 +472,33 @@ prepare, or the backlight brightness registers (`04/05` differed between the
 two states: `00/96` dark, `07/ff` lit — the dark state may simply be a
 backlight value that was never applied to the chip).
 
+### GPU rendering to the panel (r30, kmscube, observed)
+
+Userspace was an Alpine 3.21 aarch64 root (`apk.static --arch aarch64`:
+`mesa-dri-gallium`, `mesa-egl`, `mesa-gbm`, `mesa-gles`, `kmscube`, `libdrm`;
+Mesa 24.2.8) built on the workstation, sent as an 86 MB tarball over the USB
+ACM shell into tmpfs (`stty raw; head -c N > /run/a.tgz`, sha256 checked on
+the tablet), unpacked and entered with `chroot`. Nothing was written to UFS or
+the card for this.
+
+- `kmscube -c 300`: EGL 1.5, `OpenGL ES 3.2 Mesa 24.2.8`, renderer `FD650`,
+  exit status 0.
+- `kmscube -c 2400`: `Rendered 2399 frames in 19.991759 sec (119.999444 fps)`,
+  exit status 0; the DPU interrupt count rose 64 → 2496 over the run. The
+  operator saw the rotating cube and described it as smooth.
+- No GPU fault, hang or GMU message in `dmesg` during either run. Highest
+  thermal zone afterwards 39.3 °C.
+- `/sys/kernel/debug/dri/0/gpu`: `gpu-initialized: 1`, `revision: 650
+  (6.5.0.2)`.
+
+The only SMMU context faults of the boot are at 9.96–9.98 s (the first
+modeset), at `iova 0x9c000000…` from SIDs 0x820/0xc20. 0x9c000000 is the
+bootloader framebuffer address used by the simplefb node, so these are
+consistent with the DPU still scanning out the bootloader's buffer at the
+moment the IOMMU domain is attached (inferred from the address; not otherwise
+verified). This hand-over is also the leading candidate for the dark first
+enable above.
+
 ## Reading memory from stock Android without `/dev/mem`
 
 The stock 4.19 kernel has no `/dev/mem`, `/proc/kcore`, pstore, kexec or
