@@ -163,8 +163,17 @@ def seal(build, producer, output):
                               "signer": signer, "key_id": key, "signature_hash": algo}
         require(len({m["key_id"] for m in manifest.values()}) == 1, "mixed module signing keys")
         module_dir = staging / "lib/modules" / RELEASE
-        (module_dir / "modules.dep").write_text("".join(
-            f"{p}: {' '.join(rows[p])}\n" for p in sorted(order)))
+        for name in ("modules.builtin", "modules.builtin.modinfo", "modules.order"):
+            src = installed / name
+            require(src.is_file() and not src.is_symlink(), f"missing kmod input: {name}")
+            shutil.copyfile(src, module_dir / name)
+        cmd("depmod", "--basedir", staging, RELEASE)
+        staged_rows = dict(line.split(":", 1) for line in
+                           (module_dir / "modules.dep").read_text().splitlines())
+        require(set(staged_rows) == set(order) and
+                all(set(staged_rows[p].split()) == set(rows[p]) for p in order),
+                "staged depmod closure changed")
+        require((module_dir / "modules.alias").is_file(), "missing generated module aliases")
         (staging / "wifi-cohort.json").write_text(json.dumps({
             "schema": "tb371fc-r34-qca6390-signed-cohort-v1", "producer": PRODUCER,
             "source": SOURCE, "release": RELEASE, "baseline_profile": PROFILE,
