@@ -443,9 +443,34 @@ r30, modules loaded by hand in this order: `drm_panel_orientation_quirks`,
   faults 0), now with the GPU bound through the MDSS master rather than the
   headless path.
 
-**Not yet confirmed:** what the panel actually shows. The kernel state above
-says the pipeline is enabled; the picture itself needs an operator
-observation (requested).
+### What the panel shows (operator observation, r30)
+
+1. After the first modeset (`insmod msm`, fbcon takeover) the operator
+   reported the panel **completely black**, although the kernel reported the
+   connector `enabled`, the backlight at 2047/2047 (`bl_power 0`) and both
+   KTZ8866 halves programmed. State read at that point: TLMM 33/54/77/78 and
+   reset GPIO69 driving high, `vreg_l14a_1p8` enabled for `ae94000.dsi.0`,
+   KTZ8866 `5-0011` registers `04:00 05:96` (other registers as after the
+   later cycle), a burst of `dsi_err_worker: status=4` and transient SMMU
+   faults (SIDs 0x820/0xc20) only around the modeset.
+2. One blank/unblank cycle from the shell
+   (`echo 4 > /sys/class/graphics/fb0/blank; sleep 2; echo 0 > …/blank`)
+   re-ran the panel disable/enable path (DSC PPS logged again, another
+   `dsi_err_worker: status=4` burst). After it the operator reported the text
+   console visible again. `/proc/fb` lists only `0 msmdrmfb` (simplefb is
+   gone), `crtc-0` is active with mode `2944x1840` 120 Hz (clock 858540), and
+   a marker line written to `/dev/tty0` afterwards
+   (`MSM DRM NATIVE CONSOLE R30 MARK-7731`) was confirmed visible by the
+   operator. KTZ8866 `5-0011` then read `04:07 05:ff`.
+
+So on the direct-ABL path the native DPU → DSI (DSC) → NT36532 pipeline does
+display a picture, but **the first enable after probe leaves the panel dark
+and a second enable is needed**. Not yet explained. Candidates, none tested:
+the handover from the bootloader-lit panel/simplefb state (first enable runs
+against a panel that is already on), panel reset/power sequencing on first
+prepare, or the backlight brightness registers (`04/05` differed between the
+two states: `00/96` dark, `07/ff` lit — the dark state may simply be a
+backlight value that was never applied to the chip).
 
 ## Reading memory from stock Android without `/dev/mem`
 
