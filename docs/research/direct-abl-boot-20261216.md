@@ -351,10 +351,19 @@ on the host controller. Nothing on UFS was mounted or written.
   `ufshcd_err_handler finished; HBA state operational`. `hibern8_exit_cnt=3`
   at the first dump. Six handler runs were logged in the first 45 s.
 
-**Inferred, not tested:** the errors follow a hibern8 exit (both bursts come
-after an idle period). Not yet tried: `reset-gpios`, disabling clock gating or
-auto-hibern8, a lower gear. UFS is therefore usable for reading but not yet
-clean enough to trust for a root filesystem.
+- **It does not settle.** Left running, the same boot reached
+  `host_reset: total cnt=18` and `task_abort: total cnt=14` by 286 s. A read
+  of the host's `auto_hibern8` sysfs attribute blocked the USB shell for about
+  a minute while the error handler was running; a later 4 KiB read from `sdd`
+  was part of the same stall.
+- After `reboot -f` stock Android booted normally from slot `_a`.
+
+**Inferred, not tested:** the errors follow a hibern8 exit (the first bursts
+come after idle periods). Not yet tried: `reset-gpios`, disabling clock gating
+or auto-hibern8 from the device tree, a lower gear. UFS enumerates and can be
+read, but in this configuration it is not usable as a root filesystem. Do not
+read the UFS host's sysfs attributes from the only shell while the link is in
+this state.
 
 ## Reading memory from stock Android without `/dev/mem`
 
