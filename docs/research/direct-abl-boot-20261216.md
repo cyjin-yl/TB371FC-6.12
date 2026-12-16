@@ -8,23 +8,60 @@ the device or reported by the person at the device; entries marked
 
 No firmware, partition image, serial number or credential is stored here.
 
-## Result so far
+## Result
 
-- **Observed:** the unmodified CI kernel `6.12.114-tb371fc-icc1` (Image
-  SHA-256 prefix `3b7344bc`), packed as an Android boot v2 image and written to
-  `recovery_a`, is started directly by the stock ABL. A photograph of the panel
-  shows the kernel log on the firmware framebuffer console up to
-  `[    1.787340] Demotion targets for Node 0: null`. Earlier lines in the same
-  photograph include one `---[ end trace 0000000000000000 ]---` and
-  `pmic-spmi 0-0b: probe with driver pmic-spmi failed with error -5`.
-- **Observed:** the device then resets by itself and returns to Android.
-- **Not yet known:** what stops the boot after 1.79 s. No panic text has been
-  captured.
+**Observed, 2026-12-16 23:47 local:** the unmodified CI kernel
+`6.12.114-tb371fc-icc1` (Image SHA-256 prefix `3b7344bc`), packed as an
+Android boot v2 image and written to `recovery_a`, was started directly by the
+stock ABL and reached userspace on the tablet.
 
-This is the first record in this repository of 6.12 reaching late initcalls on
+- `Run /init as init process` at 3.63 s; the diagnostic init printed its
+  marker at 3.67 s.
+- The USB gadget enumerated on the host as `1d6b:0104`, product
+  `TB371FC Linux 6.12 diagnostic`, `bcdDevice 6.12`, with a CDC-ACM port. A
+  root shell on that port answered `uname -a` with
+  `6.12.114-tb371fc-icc1 … aarch64`.
+- With init holding `/dev/watchdog` open and writing to it every 2 s, the
+  system was still running at 141 s uptime. Earlier images reset after about
+  35 s.
+- `MemTotal` 7,749,688 kB; one CPU online (`maxcpus=1`).
+
+This is the first record in this repository of 6.12 reaching userspace on
 hardware without the V56 4.19 first stage and kexec. None of the entry shims,
 relocation wrappers or load-address overrides from the earlier
 `direct-recovery` scripts were used.
+
+### What was wrong
+
+**The boot hung hard in the TLMM probe.** `pinctrl@f100000` registered its
+GPIO chip and the machine stopped with interrupts off: no panic, no RCU stall
+report. The board DTS reserved only GPIO 40–43. Adding GPIO 28–31
+(`gpio-reserved-ranges = <28 4>, <40 4>;`, the pair used by the SM8250 MTP)
+let the probe finish. **Inferred:** GPIO 28–31 are owned by TrustZone on this
+board, and reading their registers from the non-secure world stalls the bus.
+The stock device tree carries no reserved-GPIO property on its `kona-pinctrl`
+node, so the list could not be read from Android.
+
+The earlier `r124-tlmm-disabled` work in this repository avoided the same hang
+by disabling TLMM altogether.
+
+**The reset after about 35 s was a watchdog, not a panic.** It came at the same
+time whatever `panic=` was set to, and it stopped once userspace fed
+`/dev/watchdog`. **Inferred:** the bootloader leaves the APSS watchdog armed.
+
+### Open after this run
+
+- The panel went black as the remaining probes ran, with the system alive.
+  Not yet investigated. Candidates: a GPIO-controlled fixed regulator or a
+  pin state for panel or backlight power being driven to its default.
+- No MMC host is registered, so the microSD card is not available yet.
+- `pmic-spmi 0-0b` fails to probe with `-5` after
+  `pmic_arb_wait_for_done: 0xa 0x104: transaction failed (0x3) reg: 0x9708`
+  and a `WARNING` at `drivers/spmi/spmi-pmic-arb.c:321`.
+- `qnoc-sm8250` `sync_state()` is pending on the two disabled-consumer PMUs.
+- Three unrelated node groups are still disabled from the bisect (`smp2p-*`,
+  crypto BAM and crypto engine, the three GENI QUP wrappers). None of them was
+  the cause; they need to be re-enabled one group at a time.
 
 ## Device state and rules
 
@@ -84,7 +121,13 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r7 | r3 cmdline with `panic=120`; init feeds `/dev/watchdog`, prints to `tty0`, writes dmesg to the microSD card, reboots after 100 s | Panel stopped at the same 1.787 s line, no userspace marker, back in Android 51 s after the reboot call. |
 | r8 | r7 without `fw_devlink=permissive` | Same as r7. |
 | r9 | r8 plus `initcall_debug`; simplefb height cut from 1840 to 320 rows | Photograph of the last lines: `calling deferred_probe_initcall+0x0/0xe0 @ 1`, then `probe of smem returned 0 after 558 usecs`, then nothing. |
-| r10 | r9 with `smp2p-adsp`, `smp2p-cdsp`, `smp2p-slpi` disabled | Back in Android after 56 s; no USB gadget. Panel not yet reported. |
+| r10 | r9 with `smp2p-adsp`, `smp2p-cdsp`, `smp2p-slpi` disabled | Same last line as r9. |
+| r11 | r10 with `dma-controller@1dc4000` and `crypto@1dfa000` disabled | Same last line as r9. |
+| r12 | r11 without `initcall_debug`, `rcupdate.rcu_cpu_stall_timeout=4`, 800-row console | Stopped at `Demotion targets`; no stall report appeared before the reset. |
+| r13 | r12 with the three `geniqup` wrappers disabled | Same reset. |
+| r14 | r13 plus `tp_printk trace_event=dev:devres_log,clk:clk_prepare,iommu:attach_device_to_domain`, 320-row console | Trace lines visible but too small to read in a photograph. |
+| r15 | r14 with `fbcon=font:TER16x32`, 640-row console, `devres_log` only | Last lines all `devres_log: f100000.pinctrl ADD …`, ending after `devm_pinctrl_dev_release` and one more `devm_kzalloc_release`. |
+| r16 | r15 with `gpio-reserved-ranges = <28 4>, <40 4>` and a 1024-row console | **Userspace reached.** USB ACM shell up; panel went black after the log scrolled. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -115,6 +158,15 @@ high-speed peripheral mode on the HS PHY alone.
   `initcall_debug`: the device resets before the log reaches late initcalls.
   Declaring only the top 320 rows in the `simple-framebuffer` node makes the
   console fast enough and keeps the last lines on the panel.
+- Guessing the next device from a QEMU boot log of the same kernel was wrong
+  three times (r10, r11, r13): the deferred-probe queue on hardware contains
+  devices that print nothing in QEMU.
+- `tp_printk trace_event=dev:devres_log` names the device being probed without
+  rebuilding the kernel. This kernel has `CONFIG_EVENT_TRACING` but no dynamic
+  debug, so it was the only probe-start signal available. It floods the ring
+  buffer: `dmesg` taken afterwards had lost everything before 1.9 s.
+- Use `fbcon=font:TER16x32` on this panel. The default 8x16 font cannot be
+  read from a phone photograph.
 - The USB serial gadget in r1/r2 could not have appeared: the HS PHY driver is
   a module that was never loaded and the controller was in OTG role-switch
   mode.
@@ -175,5 +227,7 @@ Once userspace runs, write the log to the microSD card or the USB gadget.
   for Termux:Boot in ZUI and re-enabling the component restores it.
 - Waiting with fixed sleeps wastes minutes per cycle. Block on
   `adb wait-for-device` and on the hook's output file instead.
+- The host's ModemManager opens a new `ttyACM` port and types at it. Stop it
+  before using the shell, and turn echo off on the target.
 - A 30 s window is too short to rely on a person photographing the panel. Any
   diagnostic image should leave its evidence somewhere a later boot can read.
