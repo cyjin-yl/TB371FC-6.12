@@ -162,6 +162,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r16 | r15 with `gpio-reserved-ranges = <28 4>, <40 4>` and a 1024-row console | **Userspace reached.** USB ACM shell up; panel went black after the log scrolled. |
 | r17 | r16 without `fw_devlink=permissive` in the DT `chosen` bootargs, plus an unbound `tb371fc-boot-display-hold` consumer of MMCX and the MM interconnect; full-height console, no tracing | Userspace at 1.86 s, USB shell up. `rpmhpd` and `1740000.interconnect` report `sync_state() pending due to tb371fc-boot-display-hold`. Full 607-line `dmesg` captured over the shell. |
 | r18 | r17 without `maxcpus=1`; `smp2p-*`, crypto BAM, crypto engine and the three GENI QUP wrappers re-enabled; `gpio-reserved-ranges = <28 4>` only; `gpu` and `gmu` enabled | Userspace and USB shell up. All 8 CPUs online (`0x51df805e` x4, `0x411fd0d0` x4). The re-enabled groups probe. The DRM and `msm` modules load and `adreno` binds `3d00000.gpu`, but no DRM device appears: the DT lacks `tb371fc,headless-gpu`, which the headless patch requires. |
+| r19 | r18 with `tb371fc,headless-gpu` on the GPU node | `msm msm: bound 3d00000.gpu`, `[drm] Initialized msm 1.12.0`, `/dev/dri/card0` and `renderD128` exist. First open of the render node: see "A650 on hardware" below. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -204,6 +205,43 @@ high-speed peripheral mode on the HS PHY alone.
 - The USB serial gadget in r1/r2 could not have appeared: the HS PHY driver is
   a module that was never loaded and the controller was in OTG role-switch
   mode.
+
+## A650 on hardware (r19, all observed over the USB shell)
+
+The DRM stack and `msm.ko` were loaded by hand from the initramfs; the GPU is
+powered only when the render node is first opened.
+
+1. **Stock SQE is rejected.** With the tablet's own `a650_sqe.fw` (31,632
+   bytes, second word `0x016dd093`):
+   `a650 SQE ucode is too old. Have version 93 need at least 95`.
+2. **linux-firmware SQE passes the check.** `qcom/a650_sqe.fw` from
+   linux-firmware (31,964 bytes, second word `0x016dd112`, SHA-256 prefix
+   `c863ceac`) was copied in over the shell. linux-firmware's `a650_gmu.bin` is
+   byte-identical to the tablet's (SHA-256 prefix `df79fa84`).
+3. **The zap shader needs its split segments.** The driver asked for
+   `a650_zap.b02`; the single `a650_zap.mbn` assembled earlier was only a copy
+   of the `.mdt` (same hash). With the tablet's `.mdt`, `.b00`, `.b01`, `.b02`
+   next to it, the zap load raised no error.
+4. **The GMU boots and then stops answering.** After both firmwares load:
+   `Message HFI_H2F_MSG_GX_BW_PERF_VOTE id 5 timed out waiting for response`,
+   then `Timeout waiting for GMU OOB set GPU_SET: 0x0`,
+   `gpu hw init failed: -110`, and on the way down a `WARNING`
+   `gpu_gx_gdsc status stuck at 'on'` from `gdsc_toggle_logic`.
+
+So the HFI messages that precede the bandwidth and performance vote are
+answered, and the vote itself is not. Afterwards `gfx`, `cx` and `mx` are
+`off-0` in `pm_genpd_summary`, the GPU reports
+`supply vdd not found` / `supply vddcx not found` (dummy regulators), and
+`gpu_cc_pll1` shows 499,999,804 Hz with no enables. **Not yet determined:**
+whether the GMU stalls on the RPMh vote for the GX rail, on the bus vote, or on
+a perf table that does not match this board. That is the next GPU step.
+
+`rmmod msm` works in the headless configuration, but the `msm` platform device
+it created is left behind, so the next `insmod` warns about a duplicate sysfs
+name and continues.
+
+Captured logs are on the test host under `r19-capture/` (`dmesg-all.txt`,
+SHA-256 prefix `f1ac1f2e`). They are not in the repository.
 
 ## Reading memory from stock Android without `/dev/mem`
 
