@@ -16,6 +16,11 @@
 
 / {
 	model = "Lenovo TB371FC (Linux 6.12 direct-ABL platform diagnostic)";
+
+	/* r35: "qcom_geni_serial 998000.serial: Invalid line -19" without it. */
+	aliases {
+		hsuart0 = &uart6;
+	};
 };
 
 &i2c3 {
