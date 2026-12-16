@@ -126,5 +126,6 @@ RAM-only alternative once a 6.12 shell is up: send files over the ACM shell
   to the shared facts. No XNU code has run on the tablet. A hardware loader
   and a kernel build were in progress when this was written; their state is
   recorded in that repository.
-- qemu-tb371fc PR #244: reference to the shared facts in the cross-project
-  hardware contract. No model change.
+- qemu-tb371fc: reference to the shared facts in the cross-project hardware
+  contract, no model change. PR #244 was closed by the owner and the same
+  commit is carried by PR #245 (branch `docs/hardware-facts-20261216`).
