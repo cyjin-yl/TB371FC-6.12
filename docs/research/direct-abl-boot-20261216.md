@@ -1,0 +1,138 @@
+# Direct ABL boot of Linux 6.12 from `recovery_a` — hardware log, 2026-12-16
+
+This is a running log of one evening of attended hardware work on a retail
+TB371FC with the bootloader unlocked. It records what was done, what was
+seen, and what was only inferred. Entries marked **observed** were read from
+the device or reported by the person at the device; entries marked
+**inferred** have no direct evidence yet.
+
+No firmware, partition image, serial number or credential is stored here.
+
+## Result so far
+
+- **Observed:** the unmodified CI kernel `6.12.114-tb371fc-icc1` (Image
+  SHA-256 prefix `3b7344bc`), packed as an Android boot v2 image and written to
+  `recovery_a`, is started directly by the stock ABL. A photograph of the panel
+  shows the kernel log on the firmware framebuffer console up to
+  `[    1.787340] Demotion targets for Node 0: null`. Earlier lines in the same
+  photograph include one `---[ end trace 0000000000000000 ]---` and
+  `pmic-spmi 0-0b: probe with driver pmic-spmi failed with error -5`.
+- **Observed:** the device then resets by itself and returns to Android.
+- **Not yet known:** what stops the boot after 1.79 s. No panic text has been
+  captured.
+
+This is the first record in this repository of 6.12 reaching late initcalls on
+hardware without the V56 4.19 first stage and kexec. None of the entry shims,
+relocation wrappers or load-address overrides from the earlier
+`direct-recovery` scripts were used.
+
+## Device state and rules
+
+- Slot `_a` active; slot B is marked unbootable. Bootloader unlocked, critical
+  partitions still locked, secure boot on.
+- Only `recovery_a` is written. `abl`, `xbl`, `tz`, `hyp`, `devcfg`, `modem`,
+  `boot`, `super`, `misc` and userdata are not written; the active slot is not
+  changed; `flashing unlock_critical` is not used.
+- Stock `recovery_a/b`, `boot_a`, `dtbo_a`, `vbmeta_a/b` and `misc` were copied
+  and hash-checked in three places before the first write.
+
+## Facts about this ABL (all observed)
+
+- `fastboot boot` is rejected as an unknown command even when unlocked.
+- Power + Volume Down forces a reboot. Power + Volume Up enters fastboot.
+- `fastboot reboot recovery` and Android's `reboot recovery` write a
+  `boot-recovery` bootloader message to `misc`. With a recovery image that
+  never clears it, every later boot re-enters recovery. Stock recovery's
+  "Reboot system now" clears it.
+- A `reboot(RESTART2, "recovery")` system call issued directly from a root
+  shell enters recovery **once** and writes nothing to `misc`: the next reset
+  boots Android. `tools`-free reproduction: a static program that calls `sync`
+  and then `reboot` with magic `0xfee1dead`, `672274793`, `0xA1B2C3D4` and the
+  argument string `recovery`.
+- An image with header version 2, page size 4096, no recovery DTBO, no AVB
+  footer and a single board DTB is accepted for `recovery_a` in the unlocked
+  state. The earlier requirement for a matching recovery DTBO and AVB hash
+  footer was recorded with the bootloader locked.
+
+## Unattended test cycle
+
+The cycle needs no key presses and no fastboot:
+
+1. From Android root: `dd` the test image to `recovery_a`, read it back and
+   compare SHA-256 over the image length.
+2. `sync`, then the direct `reboot(…, "recovery")` call above.
+3. The test kernel runs. It resets through `panic=<seconds>` or the watchdog.
+4. ABL boots Android normally; the remote shell reconnects by itself.
+
+Measured with the tablet's own clock (time of the reboot call against
+`now - uptime` after return): 50 s and 57 s from the reboot call to the start
+of the Android kernel with `panic=30`.
+
+## Runs
+
+All runs use the same kernel and `console=tty0 rdinit=/init ignore_loglevel
+loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
+
+| Run | Changes | Observed |
+| --- | --- | --- |
+| r1 | board DTB as built, `panic=0` | Black panel with backlight for minutes; no USB device on the host. Forced reboot then looped into recovery because fastboot had written the `misc` message. |
+| r2 | `panic=10 sysrq_always_enabled` | Repeating reset, timed by hand at about 12 s per cycle. |
+| r3 | DT overlay below; `panic=30 maxcpus=1 sysctl.kernel.panic_on_oops=0` | Kernel log visible on the panel up to 1.787 s; reset after roughly 30–40 s; no USB device. |
+| r4 | r3 plus `initcall_debug regulator_ignore_unused` | Same reset timing (57 s round trip). Panel not photographed. |
+| r5 | r4 with the ramoops region moved to `0xea000000` | In progress. |
+
+r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
+`gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
+PM8150B Type-C and VBUS nodes and the USB3 QMP PHY; forces `usb_1_dwc3` to
+high-speed peripheral mode on the HS PHY alone.
+
+### What the runs show
+
+- **Observed:** with `dispcc` and `mdss` enabled (r1, r2) the panel is black
+  with the backlight on; with both disabled (r3) the firmware framebuffer keeps
+  working and fbcon is readable. **Inferred:** probing `dispcc-sm8250`
+  reconfigures the display PLLs that the bootloader left running, which stops
+  the pixel clock. A diagnostic image must keep `dispcc` disabled until native
+  DSI is ready to take over.
+- **Inferred from timing only:** the reset time follows `panic=` (none with
+  `panic=0`, short with 10, about 30 s longer with 30), which fits a kernel
+  panic shortly after the last photographed line rather than an early hang.
+  The photograph does not show a panic line, so this is not confirmed.
+- The USB serial gadget in r1/r2 could not have appeared: the HS PHY driver is
+  a module that was never loaded and the controller was in OTG role-switch
+  mode.
+
+## Reading memory from stock Android without `/dev/mem`
+
+The stock 4.19 kernel has no `/dev/mem`, `/proc/kcore`, pstore, kexec or
+unsigned module loading, so a log left in RAM by a failed test kernel cannot
+be read in the usual ways. It does have `CONFIG_BPF_SYSCALL` and
+`CONFIG_BPF_EVENTS`.
+
+- **Observed:** a root process can load a tracepoint BPF program on
+  `raw_syscalls/sys_enter` that calls `bpf_probe_read()` into an array map, and
+  read any address in the kernel linear map 4 KiB at a time. The linear address
+  is `phys - memstart_addr + 0xffffffc000000000`; `memstart_addr` is randomised
+  per boot and is read through the same program after setting
+  `kptr_restrict` to 0. It builds on the tablet with Termux `clang`.
+- **Observed:** regions that Android marks `no-map` are outside the linear map
+  and cannot be read this way.
+- **Observed:** `cont_splash_region` at `0x9c000000` is returned to the page
+  allocator after Android's display starts; 3–4 minutes after boot it holds
+  ordinary Android data. `/proc/iomem` still lists it as reserved. It is not a
+  safe place for a log that must survive into Android.
+- **Observed:** about 230 s after boot, 1 MiB at `0xea000000` (inside a 348 MiB
+  reserved range that matches the reusable CMA regions) read as all zero while
+  sampled areas elsewhere held data; `CmaFree` was 291 of 356 MiB.
+
+r5 places ramoops at `0xea000000` to test whether a console record written by
+the 6.12 kernel survives the reset and the Android boot, and can be read back
+with this method.
+
+## Pitfalls met tonight
+
+- ZUI's security centre disables the Termux:Boot receiver after abnormal
+  boots; the remote shell then has to be started by hand. Allowing auto-start
+  for Termux:Boot in ZUI and re-enabling the component restores it.
+- A 30 s window is too short to rely on a person photographing the panel. Any
+  diagnostic image should leave its evidence somewhere a later boot can read.
