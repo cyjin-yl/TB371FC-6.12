@@ -2,6 +2,9 @@ name: R34 signed QCA6390 cohort
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['dot/r34-wifi-pcie0-candidate']
+    paths: ['.github/r34-wifi-candidate.run']
 
 permissions:
   contents: read
