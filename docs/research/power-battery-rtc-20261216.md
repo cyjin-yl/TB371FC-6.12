@@ -79,7 +79,7 @@ was written; readback matched; slot stayed `_a`.
   the board DTS, so Bluetooth cannot probe; interconnect/rpmhpd `sync_state()` stay
   pending on it. Needs an alias in the board file.
 
-## Charger state decoded against vendor source (r35, 21:25 UTC)
+## Charger state decoded against vendor source (r35, about 21:13 UTC)
 
 Register names from LineageOS `android_kernel_xiaomi_sm8250` (lineage-22.2)
 `drivers/power/supply/qcom/smb5-reg.h`; values read on the tablet, nothing written.
