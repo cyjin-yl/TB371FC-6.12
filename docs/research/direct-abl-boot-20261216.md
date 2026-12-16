@@ -1,5 +1,8 @@
 # Direct ABL boot of Linux 6.12 from `recovery_a` — hardware log, 2026-12-16
 
+> Current state, restore steps and open problems: see the handoff note
+> [`direct-abl-handoff-20261217.md`](direct-abl-handoff-20261217.md).
+
 This is a running log of one evening of attended hardware work on a retail
 TB371FC with the bootloader unlocked. It records what was done, what was
 seen, and what was only inferred. Entries marked **observed** were read from
