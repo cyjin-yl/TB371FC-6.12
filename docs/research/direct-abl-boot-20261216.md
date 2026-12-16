@@ -61,10 +61,9 @@ time whatever `panic=` was set to, and it stopped once userspace fed
   value and deletes it in its derived DTB, because it makes
   `880000.spi` fail with `pin-40 … -EINVAL`.
 
-So the expected final value is `<28 4>` alone. That has **not** been booted on
-hardware: r16 reserved both ranges. The DTS is SHA-anchored by several CI
-contract validators, so the edit has to land together with the anchor updates,
-after a hardware run with `<28 4>` only.
+So the expected final value is `<28 4>` alone. **Observed in r18:** the board
+boots to userspace with `<28 4>` only. The DTS is SHA-anchored by several CI
+contract validators, so the edit has to land together with the anchor updates.
 
 ### Open after this run
 
@@ -74,8 +73,10 @@ after a hardware run with `<28 4>` only.
   pins and no GPIO-controlled regulator exists in the DT. **Cause (inferred
   from that):** `sync_state()` dropped the bootloader's MMCX and bus votes,
   because nothing in the DT consumes them while `mdss` is disabled. r17 holds
-  them with a consumer that never probes. Whether the panel now stays lit has
-  to be confirmed by eye.
+  them with a consumer that never probes. **Observed in r18 (two photographs):**
+  the panel stays lit with a readable 16x32 console through boot and afterwards,
+  showing the init heartbeat and the later `adreno 3d00000.gpu: Adding to iommu
+  group 5` line.
 - The board DTB's own `chosen` bootargs contain `fw_devlink=permissive`. r8
   removed only the copy on the image command line, so r8 did not test what its
   row says. With permissive mode no consumer can delay `sync_state()`.
@@ -93,9 +94,6 @@ after a hardware run with `<28 4>` only.
   `pmic_arb_wait_for_done: 0xa 0x104: transaction failed (0x3) reg: 0x9708`
   and a `WARNING` at `drivers/spmi/spmi-pmic-arb.c:321`.
 - `qnoc-sm8250` `sync_state()` is pending on the two disabled-consumer PMUs.
-- Three unrelated node groups are still disabled from the bisect (`smp2p-*`,
-  crypto BAM and crypto engine, the three GENI QUP wrappers). None of them was
-  the cause; they need to be re-enabled one group at a time.
 
 ## Device state and rules
 
@@ -163,6 +161,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r15 | r14 with `fbcon=font:TER16x32`, 640-row console, `devres_log` only | Last lines all `devres_log: f100000.pinctrl ADD …`, ending after `devm_pinctrl_dev_release` and one more `devm_kzalloc_release`. |
 | r16 | r15 with `gpio-reserved-ranges = <28 4>, <40 4>` and a 1024-row console | **Userspace reached.** USB ACM shell up; panel went black after the log scrolled. |
 | r17 | r16 without `fw_devlink=permissive` in the DT `chosen` bootargs, plus an unbound `tb371fc-boot-display-hold` consumer of MMCX and the MM interconnect; full-height console, no tracing | Userspace at 1.86 s, USB shell up. `rpmhpd` and `1740000.interconnect` report `sync_state() pending due to tb371fc-boot-display-hold`. Full 607-line `dmesg` captured over the shell. |
+| r18 | r17 without `maxcpus=1`; `smp2p-*`, crypto BAM, crypto engine and the three GENI QUP wrappers re-enabled; `gpio-reserved-ranges = <28 4>` only; `gpu` and `gmu` enabled | Userspace and USB shell up. All 8 CPUs online (`0x51df805e` x4, `0x411fd0d0` x4). The re-enabled groups probe. The DRM and `msm` modules load and `adreno` binds `3d00000.gpu`, but no DRM device appears: the DT lacks `tb371fc,headless-gpu`, which the headless patch requires. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
