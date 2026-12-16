@@ -81,6 +81,10 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r4 | r3 plus `initcall_debug regulator_ignore_unused` | Same reset timing (57 s round trip). Panel not photographed. |
 | r5 | r4 with the ramoops region moved to `0xea000000` | Same reset. Region unreadable from Android (see below). |
 | r6 | r4 with the ramoops region at `0x1f9000000` | Same reset. Region read 5.7 s into the Android boot: no `DBGC` header, no kernel text. |
+| r7 | r3 cmdline with `panic=120`; init feeds `/dev/watchdog`, prints to `tty0`, writes dmesg to the microSD card, reboots after 100 s | Panel stopped at the same 1.787 s line, no userspace marker, back in Android 51 s after the reboot call. |
+| r8 | r7 without `fw_devlink=permissive` | Same as r7. |
+| r9 | r8 plus `initcall_debug`; simplefb height cut from 1840 to 320 rows | Photograph of the last lines: `calling deferred_probe_initcall+0x0/0xe0 @ 1`, then `probe of smem returned 0 after 558 usecs`, then nothing. |
+| r10 | r9 with `smp2p-adsp`, `smp2p-cdsp`, `smp2p-slpi` disabled | Back in Android after 56 s; no USB gadget. Panel not yet reported. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -95,10 +99,22 @@ high-speed peripheral mode on the HS PHY alone.
   reconfigures the display PLLs that the bootloader left running, which stops
   the pixel clock. A diagnostic image must keep `dispcc` disabled until native
   DSI is ready to take over.
-- **Inferred from timing only:** the reset time follows `panic=` (none with
+- **Superseded by r7 (kept for the record), inferred from timing only:** the reset time follows `panic=` (none with
   `panic=0`, short with 10, about 30 s longer with 30), which fits a kernel
   panic shortly after the last photographed line rather than an early hang.
   The photograph does not show a panic line, so this is not confirmed.
+- **Observed (r7):** the reset comes about 35–40 s after the kernel starts
+  whatever `panic=` says, and the kernel never reaches `/init`. This replaces
+  the earlier inference of a panic: the boot **hangs** and something resets
+  the device. **Inferred:** a watchdog left armed by the bootloader.
+- **Observed (r9):** the hang is inside `deferred_probe_initcall`, in the
+  device probed after `smem`. Kernel timestamps on the last lines are near
+  2.47 s with `initcall_debug`.
+- **Observed (r8):** `fw_devlink=permissive` is not the cause.
+- fbcon on the full 2944x1840 firmware framebuffer scrolls too slowly for
+  `initcall_debug`: the device resets before the log reaches late initcalls.
+  Declaring only the top 320 rows in the `simple-framebuffer` node makes the
+  console fast enough and keeps the last lines on the panel.
 - The USB serial gadget in r1/r2 could not have appeared: the HS PHY driver is
   a module that was never loaded and the controller was in OTG role-switch
   mode.
