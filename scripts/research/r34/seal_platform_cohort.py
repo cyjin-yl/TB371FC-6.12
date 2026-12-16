@@ -24,6 +24,7 @@ EXTRA_ROOTS = {
     "lmh",                   # limits management hardware
     "hci_uart", "btqca", "bluetooth",  # QCA6390 Bluetooth over UART
     "qcom_pm8150b_charger",  # PM8150B battery charger (charger@1000)
+    "qcom_refgen_regulator",  # DSI PHY PLL bias reference (regulator@88e7000)
 }
 
 

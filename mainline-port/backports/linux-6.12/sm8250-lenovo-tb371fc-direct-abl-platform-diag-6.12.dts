@@ -87,3 +87,25 @@
 &uart6 {
 	status = "okay";
 };
+
+/*
+ * The DSI PHY PLLs take their bias reference from REFGEN. Without a vote the
+ * reference only stays up while another PHY happens to keep it on; once the
+ * rest of the system idles the PLL unlocks, the pixel clock stops and the
+ * panel goes black (r36, GNOME: dsi_err_worker status 0x25, vblank timeouts).
+ * Mainline sm8250.dtsi wires this the same way.
+ */
+&soc {
+	refgen: regulator@88e7000 {
+		compatible = "qcom,sm8250-refgen-regulator";
+		reg = <0x0 0x088e7000 0x0 0x84>;
+	};
+};
+
+&mdss_dsi0 {
+	refgen-supply = <&refgen>;
+};
+
+&mdss_dsi1 {
+	refgen-supply = <&refgen>;
+};
