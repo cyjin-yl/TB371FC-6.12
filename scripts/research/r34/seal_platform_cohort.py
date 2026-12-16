@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seal the R34 signed cohort with the Wi-Fi roots plus RTC, PMIC, charger, Bluetooth and audio modules.
+"""Seal the R34 signed cohort with the Wi-Fi roots plus RTC, PMIC, charger and Bluetooth modules.
 
 Reuses the pinned Wi-Fi seal script; the list of root modules grows and the
 producer commit it accepts is replaced by the one given on the command line.
@@ -25,17 +25,6 @@ EXTRA_ROOTS = {
     "hci_uart", "btqca", "bluetooth",  # QCA6390 Bluetooth over UART
     "qcom_pm8150b_charger",  # PM8150B battery charger (charger@1000)
     "qcom_refgen_regulator",  # DSI PHY PLL bias reference (regulator@88e7000)
-    # Speaker path, docs/research/audio-speaker-prep-20261216.md. Each of these
-    # binds on its own alias, so none is pulled in by another one's dependencies.
-    # snd_soc_tfa98xx is already in the baseline module list.
-    "qcom_q6v5_pas",         # ADSP loader (remoteproc@17300000)
-    "qcom_pd_mapper",        # in-kernel protection-domain mapper
-    "qrtr_smd",              # QRTR over the ADSP GLINK edge
-    "apr",                   # APR bus for the q6 audio services
-    "q6core", "q6afe", "q6afe_dai", "q6afe_clocks",
-    "q6asm", "q6asm_dai", "q6adm", "q6routing",
-    "pinctrl_sm8250_lpass_lpi",  # holds the LPASS hardware votes
-    "snd_soc_sm8250",        # sound card (needs backport 0031 for the TDM port)
 }
 
 
