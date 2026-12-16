@@ -9,6 +9,13 @@ Everything below is observed unless marked otherwise.
 
 ## The tablet right now
 
+> **Superseded on 2026-12-16 20:17 UTC.** According to the other operator's
+> handoff (not re-checked from this session, which did not touch the tablet
+> afterwards), `recovery_a` was rewritten with a Wi-Fi candidate image
+> (19,230,720 bytes, SHA-256 prefix `fc43e21e`, TB371FC-6.12 PR #157), after
+> a full-partition backup of the r34 state. The r34 description below is the
+> state this session left; check the partition before relying on either.
+
 - **`recovery_a` holds the r34 test image, not stock recovery.** SHA-256 over
   the first 17,608,704 bytes:
   `67e28329440f62a18325a8148f58f4c4d8c3331e01c0abebcd80c460721b1adc`. The
