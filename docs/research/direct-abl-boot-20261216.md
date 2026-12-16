@@ -499,6 +499,50 @@ moment the IOMMU domain is attached (inferred from the address; not otherwise
 verified). This hand-over is also the leading candidate for the dark first
 enable above.
 
+## kexec from the direct-ABL kernel (r30, observed)
+
+The CI kernel has `CONFIG_KEXEC=y` and `CONFIG_KEXEC_FILE=y`, and
+`/sys/kernel/kexec_loaded` exists. ABL has no `fastboot boot`, so kexec is the
+only RAM-only way to start another payload. Tool: `kexec-tools` 2.0.30 from
+Alpine 3.21 aarch64 (with its musl loader, `liblzma.so.5`, `libz.so.1`), sent
+over the ACM shell together with the same CI `Image`, the r30 initramfs and
+`r30.dtb`. No partition was written.
+
+Attempt 1 (after the display/GPU tests, msm DRM loaded, governor `schedutil`):
+
+```
+kexec_core: Starting new kernel
+psci: CPU1 killed (polled 0 ms)   … CPU2–CPU6 likewise
+Failed to offline CPU7 - error=-16
+kernel BUG at kernel/cpu.c:1564!
+pc : smp_shutdown_nonboot_cpus+0xfc/0x120
+```
+
+The `kexec` process died and the old kernel kept running on CPU0/CPU7 with
+devices already shut down. A later write to the cpufreq governor files in
+that state hung the only shell; the operator force-rebooted
+(Power+VolDown). Lesson: after a failed `kexec -e` the system is not
+reusable — reboot, do not continue experiments on it.
+
+Attempt 2 (fresh r30 boot, no DRM modules):
+
+- With `schedutil` there are 3 `sugov` kthreads. Offlining CPU7 alone
+  succeeds; the failure above only occurs when CPU7 is the last non-boot CPU
+  to go.
+- `echo performance > …/policy*/scaling_governor` (0 `sugov` threads left),
+  then `kexec -l Image --initrd … --dtb r30.dtb --command-line "… tb371fc.kexec=1"`
+  and `kexec -e`.
+- The second kernel came up: `/proc/cmdline` carries `tb371fc.kexec=1`,
+  `CPU: All CPU(s) started at EL1`, CPUs `0-7` online, simplefb registered at
+  0x9c000000, USB ACM gadget re-enumerated on the workstation.
+- Difference seen in the kexec'd kernel: `/dev/mmcblk0p1` was absent (microSD
+  not re-detected). Not investigated.
+
+Inference, not verified in source: the `-EBUSY` is the SCHED_DEADLINE
+bandwidth check refusing to take down the last CPU that still carries a
+`sugov` deadline kthread. The observed fact is only that switching all
+policies to `performance` first makes `kexec -e` succeed.
+
 ## Reading memory from stock Android without `/dev/mem`
 
 The stock 4.19 kernel has no `/dev/mem`, `/proc/kcore`, pstore, kexec or
