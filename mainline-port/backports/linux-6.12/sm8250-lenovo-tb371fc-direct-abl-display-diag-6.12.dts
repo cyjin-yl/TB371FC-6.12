@@ -46,6 +46,11 @@
 &pm8150b_typec { status = "disabled"; };
 &pm8150b_vbus { status = "disabled"; };
 &usb_1_qmpphy { status = "disabled"; };
+/*
+ * DisplayPort takes its clocks from the combo PHY disabled above; left
+ * enabled it fails to probe (-ENOENT, r29) and the MDSS master never binds.
+ */
+&mdss_dp { status = "disabled"; };
 
 &usb_1 {
 	qcom,select-utmi-as-pipe-clk;
