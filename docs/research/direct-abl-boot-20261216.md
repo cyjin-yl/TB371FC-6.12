@@ -175,6 +175,8 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r28 | r24 DT + `regulator-always-on` on `vreg_l5a_0p88` and `vreg_l9a_1p2` (UFS PHY supplies), default power management | Errors continue (bursts logged at 197, 201, 214, 218, 231 s; reads stall the shell). Keeping the PHY supplies on is not sufficient. |
 | r29 | Source-built DT `sm8250-lenovo-tb371fc-direct-abl-display-diag-6.12.dts` (display/input/HWEN profile + r1–r28 findings), UFS off; modules loaded by hand | Boots with `dispcc` and `mdss` enabled; both KTZ8866 halves initialise. `msm-dp-display … failed with error -2` (combo PHY disabled) keeps the MDSS master from binding; no DRM card. |
 | r30 | r29 with `&mdss_dp` disabled | DRM binds: `card0`, `card0-DSI-1` `connected`/`enabled` `2944x1840`, DSC PPS logged, `Console: switching to colour frame buffer device 184x57`, `fb0: msmdrmfb`. See "Native display on hardware". |
+| r32 | r30 + UFS nodes `okay` | UFS error burst at 2.68 s, error handler stuck; shell blocked on UFS sysfs; self-reboot. |
+| r33 | r32 + init sets `clkgate_enable=0`, rpm `on` at 0.69 s | UFS clean for 190 s, also after restoring gating and runtime PM. See "UFS: the errors belong to the first seconds of boot". |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -411,6 +413,59 @@ goes through a source patch and the CI bundle. Until then a root filesystem
 on UFS would need the three knobs above turned off from early userspace. Do
 not read the UFS host's sysfs attributes from the only shell while the error
 handler is running; it blocks for about a minute.
+
+### UFS: the errors belong to the first seconds of boot (r32–r33, observed)
+
+Both runs use the r30 kernel and initramfs and the display-diag DT with
+`&ufs_mem_hc` / `&ufs_mem_phy` set back to `okay` (`r32.dtb`).
+
+**r32** (no knob changes). From the dmesg the init saved to the microSD:
+LUN scan at 0.44–0.47 s, then at 2.68 s
+`ufshcd_err_handler started; HBA state eh_non_fatal; saved_err = 4;
+saved_uic_err = 64`, `pa_err` 0x80000010 ×4 (2.682–2.778 s), `dl_err`
+0x80008008 / 0x80008000 / 0x80000001, `Clk gate=1`,
+`last_hibern8_exit_tstamp at 2777548 us, hibern8_exit_cnt=3`. A second
+`ufshcd_err_handler started` at 3.03 s has no matching `finished` up to the
+last saved line (73 s). Writing the UFS sysfs knobs from the shell after that
+blocked the shell; the init's 100 s timer rebooted the tablet.
+
+**r33** = r32 plus three lines at the top of the init, run at 0.69 s:
+`echo 0 > …/1d84000.ufshc/clkgate_enable; echo on > …/power/control`
+(`auto_hibern8` left at its default 150000 µs).
+
+| Phase (same boot) | Settings | Load | Result |
+| --- | --- | --- | --- |
+| 0.7–114 s | clkgate 0, rpm `on`, AH8 150 ms | 4 × 256 MiB reads of `sda` with 2 s idle gaps (same sha256 prefix each time) | 0 `err_handler`, 0 `pa_err`; debugfs `stats`: all error counters 0, incl. "Auto-hibernate errors" |
+| 124–147 s | clkgate **1** (delay 150 ms), rpm `on` | idle 4 s + read, then 3 × (3 s idle + 4 MiB read) | 0 errors |
+| 147–190 s | clkgate 1, rpm **`auto`** | 8 s idle + read, then 5 × (5 s idle, `runtime_status` = `suspended` each time, 4 MiB read) | 0 errors; `runtime_suspended_time` rose 12987 → 29411 ms |
+
+What this establishes:
+
+- Auto-hibern8 on its own is clean on this board.
+- After the early window, clock gating and runtime suspend/resume with the
+  default settings are also clean, for the ~65 s they were exercised.
+- The failure in r32 (and the first burst in r24–r28) happens within the
+  first ~3 s, at a hibern8 exit with clock gating active. Holding gating and
+  runtime PM off from 0.69 s avoids it.
+
+This narrows but does not explain the cause, and it corrects the earlier
+statement in this section that the link is clean *only* with gating,
+auto-hibern8 and runtime PM all off. Not yet separated: whether it is the
+first PHY power cycle after the bootloader hand-over, gating racing the
+initial LUN scan / power-mode change, or something that settles later in
+boot (the later bursts in r24–r28 were not re-examined against this).
+
+A source comparison with a vendor msm-4.19 kona tree (LineageOS
+`android_kernel_xiaomi_sm8250`, a proxy — not Lenovo's tree) and with current
+upstream found, on the gate/ungate path: mainline 6.12
+`phy-qcom-qmp-ufs.c` maps `power_off`/`power_on` to the full
+`qmp_ufs_disable`/`qmp_ufs_enable` (SW reset, SerDes stop, full table
+reprogramming, PCS ready poll), called from `ufs-qcom` on every gate and
+runtime suspend, while the vendor driver only toggles the power-down control
+and calibrates once, and newer upstream has split `power_on` from
+`calibrate` the same way. That difference is verified in source; that it
+causes the early failure here is **not** demonstrated — the r33 table shows
+the 6.12 gate path working repeatedly once past early boot.
 
 ## Native display on hardware (r29–r30, observed over the USB shell)
 
