@@ -55,6 +55,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PRODUCER_BASE"
           git am -q ../platform/scripts/research/r34/icc-producer-pm8150b.mbox
+          git rev-parse HEAD; git cat-file -p HEAD | sed -n 1,6p; git --version; git status --porcelain | head
           test "$(git rev-parse HEAD)" = "$PRODUCER_COMMIT"
           test -z "$(git status --porcelain --untracked-files=normal)"
       - name: Validate Wi-Fi cohort guards
