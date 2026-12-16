@@ -164,6 +164,9 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r18 | r17 without `maxcpus=1`; `smp2p-*`, crypto BAM, crypto engine and the three GENI QUP wrappers re-enabled; `gpio-reserved-ranges = <28 4>` only; `gpu` and `gmu` enabled | Userspace and USB shell up. All 8 CPUs online (`0x51df805e` x4, `0x411fd0d0` x4). The re-enabled groups probe. The DRM and `msm` modules load and `adreno` binds `3d00000.gpu`, but no DRM device appears: the DT lacks `tb371fc,headless-gpu`, which the headless patch requires. |
 | r19 | r18 with `tb371fc,headless-gpu` on the GPU node | `msm msm: bound 3d00000.gpu`, `[drm] Initialized msm 1.12.0`, `/dev/dri/card0` and `renderD128` exist. First open of the render node: see "A650 on hardware" below. |
 | r20 | r19 with correct GPU firmware in the initramfs, one module load, one open | A650 initialises: `gpu-initialized: 1`, `revision: 650 (6.5.0.2)`, no error in dmesg. |
+| r21 | r20 + `mmc@8804000` enabled: `vmmc` L9C, `vqmmc` L6C, `cd-gpios` GPIO 14 active-high, no pin configuration | Controller probes (`mmc0: SDHCI controller … using ADMA 64-bit`), no card. GPIO 14 reads low with the boot-time pull-down, GPIO 75 is an input. |
+| r22 | r21 + GPIO 14 pull-up, `cd-gpios` active-low, GPIO 75 hogged output-high | No card; GPIO 14 reads high with the card inserted. Then a runtime `devmem` write to the GPIO 14 TLMM config register was followed by a hung shell and a kernel panic seen on the panel (text not captured). |
+| r23 | r22 with `cd-gpios` active-high | `mmc0: new ultra high speed SDR104 SDXC card`, `mmcblk0: p1 p2 p3`; the init script mounted p1 and wrote its log at 2 s. No panic. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -284,6 +287,45 @@ name and continues.
 
 Captured logs are on the test host under `r19-capture/` (`dmesg-all.txt`,
 SHA-256 prefix `f1ac1f2e`) and `r20-capture/`. They are not in the repository.
+
+## microSD on hardware (r21–r23, observed)
+
+Stock device tree, `sdhci@8804000`: `vdd-supply` PM8150A L9 (2.704–2.96 V),
+`vdd-io-supply` PM8150A L6 (1.8–2.96 V), `cd-gpios = <tlmm 14 0>`,
+`pwr-gpios = <tlmm 75 0>`, 4-bit bus. PM8150A is `pm8150l` (`…c` regulators)
+in the mainline tree.
+
+What works in r23, as decompiled-DTS edits on the diagnostic DT:
+
+```dts
+&sdhc_2 {
+	status = "okay";
+	vmmc-supply = <&vreg_l9c_2p7>;
+	vqmmc-supply = <&vreg_l6c_2p9>;
+	bus-width = <4>;
+	cd-gpios = <&tlmm 14 GPIO_ACTIVE_HIGH>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&sd_cd_state>;	/* gpio14, function gpio, bias-pull-up */
+	no-sdio;
+	no-mmc;
+};
+/* in &tlmm */
+sd-pwr-hog { gpio-hog; gpios = <75 GPIO_ACTIVE_HIGH>; output-high; };
+```
+
+- The card-detect line follows its pull with a card inserted (low with
+  pull-down, high with pull-up), so it needs the pull-up and is active-high.
+- **Not isolated:** whether the GPIO 75 hog is required. r21 had neither the
+  hog nor a working card detect, so the two were never tested apart.
+- No `sd-uhs-*` property was set and the card still came up as SDR104.
+- Do not poke TLMM config registers through `/dev/mem` on a running system:
+  the one attempt (r22) ended in a panic. Whether the write itself or the
+  card-detect edge it caused was at fault was not determined; r23 detects the
+  card through the normal path without a panic.
+
+With the card working, the diagnostic init writes `dmesg` to
+`tb371fc-log/` on the card's first partition, which gives a log that survives
+a reset.
 
 ## Reading memory from stock Android without `/dev/mem`
 
