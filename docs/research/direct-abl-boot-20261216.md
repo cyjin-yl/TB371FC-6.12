@@ -168,6 +168,7 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r21 | r20 + `mmc@8804000` enabled: `vmmc` L9C, `vqmmc` L6C, `cd-gpios` GPIO 14 active-high, no pin configuration | Controller probes (`mmc0: SDHCI controller … using ADMA 64-bit`), no card. GPIO 14 reads low with the boot-time pull-down, GPIO 75 is an input. |
 | r22 | r21 + GPIO 14 pull-up, `cd-gpios` active-low, GPIO 75 hogged output-high | No card; GPIO 14 reads high with the card inserted. Then a runtime `devmem` write to the GPIO 14 TLMM config register was followed by a hung shell and a kernel panic seen on the panel (text not captured). |
 | r23 | r22 with `cd-gpios` active-high | `mmc0: new ultra high speed SDR104 SDXC card`, `mmcblk0: p1 p2 p3`; the init script mounted p1 and wrote its log at 2 s. No panic. |
+| r24 | r23 + `ufshc@1d84000` and `phy@1d87000` enabled (nothing mounted) | UFS enumerates: SAMSUNG KLUDG4UHGC-B0E1, LUNs 0–5 as `sda`–`sdf` with their partition tables; reads work. The link logs recoverable errors, see "UFS on hardware". |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -327,6 +328,33 @@ sd-pwr-hog { gpio-hog; gpios = <75 GPIO_ACTIVE_HIGH>; output-high; };
 With the card working, the diagnostic init writes `dmesg` to
 `tb371fc-log/` on the card's first partition, which gives a log that survives
 a reset.
+
+## UFS on hardware (r24, observed; read-only)
+
+The board DTS supplies were compared with the stock device tree before
+enabling anything and match it: `vcc` PM8150 L17 (2.496–3.008 V), `vccq`
+PM8150 L6 (1.2 V), `vccq2` PM8150 S4 (1.8–1.92 V), PHY `vdda-phy` PM8150 L5
+(0.88 V), `vdda-pll` PM8150 L9 (1.2 V). The board DTS has no `reset-gpios`
+on the host controller. Nothing on UFS was mounted or written.
+
+- 0.90 s `scsi host0: ufshcd`; 0.93–1.01 s three well-known LUNs and
+  `0:0:0:0`–`0:0:0:5` as `SAMSUNG KLUDG4UHGC-B0E1 rev 1001`; by 1.18 s
+  `sda` (15 partitions), `sdb` (2), `sdc` (2), `sdd` (4), `sde` (40+),
+  `sdf` (9). `/proc/partitions` has 103 lines.
+- `power_info/rate` reads `HS_RATE_B`.
+- Reading 64 MiB from `sda` (offset 1 GiB) and 64 MiB from `sde` completes.
+- **Link errors, recovered each time.** At 3.2–3.8 s and again at 44 s (on the
+  first read after idle) `ufshcd_err_handler` runs:
+  `saved_err 0x4 saved_uic_err 0x42`, `pa_err 0x80000010` ×4,
+  `dl_err 0x80008008 / 0x80008000 / 0x80000001`, five outstanding requests
+  completed with `OCS invalid from controller`, then
+  `ufshcd_err_handler finished; HBA state operational`. `hibern8_exit_cnt=3`
+  at the first dump. Six handler runs were logged in the first 45 s.
+
+**Inferred, not tested:** the errors follow a hibern8 exit (both bursts come
+after an idle period). Not yet tried: `reset-gpios`, disabling clock gating or
+auto-hibern8, a lower gear. UFS is therefore usable for reading but not yet
+clean enough to trust for a root filesystem.
 
 ## Reading memory from stock Android without `/dev/mem`
 
