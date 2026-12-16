@@ -49,6 +49,23 @@ by disabling TLMM altogether.
 time whatever `panic=` was set to, and it stopped once userspace fed
 `/dev/watchdog`. **Inferred:** the bootloader leaves the APSS watchdog armed.
 
+### Board DTS follow-up (not changed yet)
+
+`mainline-port/.../sm8250-lenovo-tb371fc.dts` still carries
+`gpio-reserved-ranges = <40 4>;`. Two things are known about it:
+
+- GPIO 28–31 must be added (this run).
+- GPIO 40–43 are the touch controller's SPI pins (`qup14`), which stock
+  Android drives from the non-secure world. The existing
+  `pon_pshold_dtb_closure` contract already treats `<40 4>` as a stale donor
+  value and deletes it in its derived DTB, because it makes
+  `880000.spi` fail with `pin-40 … -EINVAL`.
+
+So the expected final value is `<28 4>` alone. That has **not** been booted on
+hardware: r16 reserved both ranges. The DTS is SHA-anchored by several CI
+contract validators, so the edit has to land together with the anchor updates,
+after a hardware run with `<28 4>` only.
+
 ### Open after this run
 
 - The panel went black as the remaining probes ran, with the system alive.
