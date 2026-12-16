@@ -171,6 +171,8 @@ loglevel=7 clk_ignore_unused pd_ignore_unused fw_devlink=permissive`.
 | r24 | r23 + `ufshc@1d84000` and `phy@1d87000` enabled (nothing mounted) | UFS enumerates: SAMSUNG KLUDG4UHGC-B0E1, LUNs 0–5 as `sda`–`sdf` with their partition tables; reads work. The link logs recoverable errors, see "UFS on hardware". |
 | r25 | r24 + `reset-gpios = <&tlmm 180 GPIO_ACTIVE_LOW>` on the UFS host | `dev_reset: total cnt=1`, same `pa_err` ×4 / `dl_err` ×3 burst at about 3.2 s. The device reset does not change the link errors. |
 | r26 | r24 DT with a **one-off binary edit** of the CI Image (the `hs_rate` word of the `ufshcd_init_host_params()` table, 2 → 1). Throwaway hypothesis check, not a reproducible artifact | `power_info`: `HS_GEAR4`, `HS_RATE_A`. Same `pa_err` ×4 / `dl_err` ×3 burst at 3.27 s; `pa_err: total cnt=32`, `host_reset: total cnt=14` by 186 s. Rate-B is not the cause. |
+| r27 | r24 DT, unmodified CI kernel; init writes `clkscale_enable=0` at 1.12 s | Same burst at 3.27 s, so clock scaling is not the cause. Then, at runtime: runtime PM `on` alone → count still rises 1 → 6 over idle/read cycles; adding `clkgate_enable=0` and `auto_hibern8=0` → `link_state ACTIVE`, count stays 6 over five cycles, 1 GiB read from `sda` in 9.8 s and a read after 20 s idle add no error. |
+| r28 | r24 DT + `regulator-always-on` on `vreg_l5a_0p88` and `vreg_l9a_1p2` (UFS PHY supplies), default power management | Errors continue (bursts logged at 197, 201, 214, 218, 231 s; reads stall the shell). Keeping the PHY supplies on is not sufficient. |
 
 r3 overlay: adds a ramoops region; disables `adsp`, `cdsp`, `slpi`, `gmu`,
 `gpu`, `mdss`, `dispcc`, `pcie1`, UFS, six I2C buses, `spi14`, `uart6`, the
@@ -392,12 +394,21 @@ Side note for microSD: the repository already carries
 GPIO 75 (`pwr-gpios` in the stock DT) is that redriver supply. r23 drove it
 with a plain GPIO hog instead.
 
-**Inferred, not tested:** the errors follow a hibern8 exit (the first bursts
-come after idle periods). `reset-gpios` was tried in r25 and changes nothing. Not yet tried:
-disabling clock gating or auto-hibern8 from the device tree, a lower gear. UFS enumerates and can be
-read, but in this configuration it is not usable as a root filesystem. Do not
-read the UFS host's sysfs attributes from the only shell while the link is in
-this state.
+**Where this stands (observed):** the link is clean as long as it never
+enters hibern8 (r27: clock gating off, auto-hibern8 off, runtime PM `on`);
+with any of the three left enabled the error bursts return. Rejected as
+causes: HS Rate-B (r26), the missing device reset (r25), clock scaling (r27),
+PHY supplies being switched off (r28). In r27 `vreg_l5a_0p88` already had a
+second consumer (the USB HS PHY) and `vreg_l9a_1p2` had only the UFS PHY.
+
+**Open:** why hibern8 entry/exit breaks the link on this board. Next step is
+a source comparison of the hibern8 path against the vendor `ufs-qcom` driver
+(PHY power-down, device reference-clock gating, `PA_Hibern8Time` /
+`PA_TActivate` handling for this Samsung part); any resulting kernel change
+goes through a source patch and the CI bundle. Until then a root filesystem
+on UFS would need the three knobs above turned off from early userspace. Do
+not read the UFS host's sysfs attributes from the only shell while the error
+handler is running; it blocks for about a minute.
 
 ## Reading memory from stock Android without `/dev/mem`
 
