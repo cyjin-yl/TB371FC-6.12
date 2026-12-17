@@ -107,6 +107,56 @@ module paths are preserved. A safe later hardware admission design
 would need to establish muted startup/failure and genuine output limits
 independently, not work around these gates.
 
+## Archived calibration evidence audit
+
+Follow-up, 2026-12-17 UTC. This is a scoped negative result, not an
+exhaustive search of private storage. The public project receipts below
+were checked. The known owner QS artifact was already validated by this
+PR's exact offline parser. Other workstation archives were **not**
+searched in this pass: the authorized capture directory is outside the
+subagent's file scope and the workstation was in use. Do not infer their
+contents, probe the tablet, or broaden access to find a result.
+
+| Project evidence checked | What it can establish | What it cannot establish |
+| --- | --- | --- |
+| [Stock-firmware manifest](2026-11-23/evidence/stock-firmware-bundle.json), 118 archived entries; only two TFA members, QS and YC | The exact candidate parameter files existed on the owner unit | No per-amp register report or measured coil impedance in those TFA files |
+| [Cached TFA metadata](2026-11-23/evidence/tfa9894-cached-metadata.json), three strings totalling 45 bytes including newlines | The actual OEM module and kernel's audited cache path recorded a shared QS request name | No I²C reads, actual revision, usable per-device calibration, successful DSP load or power state |
+| [Round 7 stock trace](2026-12-08/README-round7-stock-dt-driver-analysis.md) and [audio contract](../../scripts/research/system-kernel/research7-rpmh-clock/tb371fc_live_audio_kbd_rtc_gpu_contract.json) | Four SE15 addresses, GPIO assignment and QRD selector labels | The contract's 0x1a94 is a QEMU model value. It records GPIO_ACTIVE_HIGH as a configuration declaration, not a measured reset level/sequence; no TFA supply or individual IRQ value is recorded |
+| [Original peripheral inventory](2026-11-23/evidence/android-peripheral-inventory.json), [Round 15](2026-12-08/README-round15-wireless-rproc-thermal-audio.md) and [module prototype](2026-11-23/tfa-module-prototype.md) | Bounded inventory, topology and source/build receipts | No same-unit, per-address TFA calibration record; a source warning or a script mentioning MTP is not a measurement |
+
+| Existing lane identity | Existing reset assignment | Still missing for this unit |
+| --- | ---: | --- |
+| SE15 `0x34`, `pri_l` | TLMM 115 | Measured revision, reset/power/IRQ behavior and MTPOTC/MTPEX/R25C |
+| SE15 `0x37`, `pri_r` | TLMM 116 | Measured revision, reset/power/IRQ behavior and MTPOTC/MTPEX/R25C |
+| SE15 `0x36`, `sec_l` | TLMM 118 | Measured revision, reset/power/IRQ behavior and MTPOTC/MTPEX/R25C |
+| SE15 `0x35`, `sec_r` | TLMM 117 | Measured revision, reset/power/IRQ behavior and MTPOTC/MTPEX/R25C |
+
+The smallest useful next check uses an **already generated** owner-unit
+factory/service report or passive OEM trace. Match the stock build and
+SE15 controller (another controller also has address 0x34); record UTC,
+source digest and seven-bit address. Keep the raw record and unit identity
+private. For each row, distinguish measured revision from expected revision,
+record the provenance of reset polarity/idle state, rail/IRQ facts, and
+require explicit stored MTPOTC/MTPEX with an R25C value, units and the
+revision-appropriate OEM interpretation/bounds. An already stored raw
+word can be decoded offline only with the applicable silicon field map.
+The imported N1/N2 maps describe MTPOTC and MTPEX as distinct fields in
+register F0 and R25C in F5. These are **offline locators**, not instructions
+to access registers. If the exact stock policy derives R25 from the DSP
+rather than persistent MTP, do not interpret an MTP value as that result.
+
+If no such record exists, the least invasive attended escalation is a
+separately approved OEM service readout of a **cached, pre-existing** record,
+after verifying that its exact getter is passive. Do not start a vendor
+calibration, bind a codec, issue an I²C transaction, or change any mixer.
+If a future session instead observes normal stock traffic externally, it
+must be separately approved and set up by someone qualified to verify tap
+loading and signal/voltage compatibility; the observer must not drive the
+bus or request a transaction. Only naturally observed, attributable
+readback would count. Do not proceed if those conditions cannot be met.
+Even four valid records would not prove preload/failure remains muted;
+the current `blocked` result and #163 guard are unchanged.
+
 Source interpretation: the exact imported
 [tfa98xx patch](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch)
 contains the packed layouts, driver flow and N1/N2 field definitions.
