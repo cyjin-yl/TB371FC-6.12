@@ -270,3 +270,43 @@ parser that accepts hand-entered booleans would certify neither capture
 provenance nor an untouched bus. Keep the existing offline QS inspector
 and its fail-closed result unchanged; validate a normalized export only
 once its actual source/format can be reviewed.
+
+## Same tablet: stock binding and calibration getter audit
+
+2026-12-17 UTC. A later owner-approved stock Android session verified
+that all four SE15 I2C devices in the table above exist and are bound to
+`tfa98xx` from `tfa98xx_dlkm`. Each exposes its own matching `reg` and
+`compatible = "tfa,tfa98xx"` declaration. All four live DT
+`reset-gpio` cells match the table, with the same controller phandle and
+a final cell of zero. The scoped four nodes have no `interrupt*`,
+`*-supply`, or `pinctrl*` properties; their runtime PM status is
+reported as `unsupported`. This confirms the exact driver binding and
+reset-line declarations, **not** the electrical reset polarity/levels,
+absence of rails or IRQ wires, inactive amplifiers, or working playback.
+The scoped normal vendor/persist audio files and retained logs did not
+provide the four measured revisions or calibration records.
+
+The existing stock `audio_tfa98xx.ko` was inspected statically, not
+invoked for acquisition. SHA-256:
+`94ec336cab4e1aa338e93ac7a8a9f4671b6c3dbfc7109b0530f2318910a89f37`.
+In this exact ELF, `tfa98xx_get_cal_ctl` at `0x169e8` walks
+the device list under locks, calls `tfa_dev_mtp_get(dev, 3)`, and stores
+the result by device index into the ALSA control return. The dispatch at
+`0x8b18` (jump table `.rodata+0x16d`) sends item 3 to `0x8b5c`.
+For family 2, low revision bytes 0x13/0x88 select F4, and the TFA9894
+branch selects F5; the legacy-family branch selects 0x83. The indirect
+slot at +0x68 resolves to the driver 16-bit register read and
+`regmap_read`. These are ELF-analysis locations, not instructions to
+read hardware. This is **live R25C**, not a cached factory export, and
+does not include MTPOTC/MTPEX validity. The same binary's separate
+`tfa9894_get_mtpb` passes `0x1070` and can clear adjacent sticky
+status on that word; the item-3 path itself does not call it. Neither
+finding authorizes accessing a mixer control or a raw register.
+
+The new evidence closes only same-unit identity and the question of
+whether this specific getter is a cached export. The four-channel
+power/calibration and muted-startup gates remain blocked. The mic-only
+test may keep its WCD938x/ADSP route independent, with all speaker nodes
+and the TFA98xx driver still disabled. No raw registers, ALSA controls,
+DSP action, calibration, or speaker power were used to acquire this
+evidence.
