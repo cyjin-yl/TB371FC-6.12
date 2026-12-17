@@ -21,11 +21,11 @@ done
 # (cargo build --release --target aarch64-unknown-linux-musl in tools/tb-bootmenu)
 install -m 755 "$(dirname "$0")/init" $X/init
 install -D -m 755 ${BOOTMENU:-$(dirname "$0")/../tb-bootmenu/target/aarch64-unknown-linux-musl/release/tb-bootmenu} $X/bin/tb-bootmenu
-# the image's own cmdline, so the stock recovery entry can tell the bootloader's additions apart
+# the image's own cmdline, so a kexec'd boot image gets only what the bootloader added
 install -D -m 644 $CMD $X/etc/tb-image-cmdline
 # device-local: the stock recovery (prepare-stock-recovery.py). Never commit or publish an image built with it.
 if [ -n "${STOCK_RECOVERY:-}" ]; then
-  for f in Image initrd dtb cmdline; do install -D -m 644 $STOCK_RECOVERY/$f $X/stock-recovery/$f; done
+  for f in recovery.img fdt; do install -D -m 644 $STOCK_RECOVERY/$f $X/stock-recovery/$f; done
 fi
 /sbin/depmod -b $X $REL
 echo "modules in ramdisk: $n"

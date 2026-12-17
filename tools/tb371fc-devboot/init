@@ -64,13 +64,22 @@ i=0
 while [ $i -lt 15 ]; do usb_up && break; i=$((i+1)); sleep 1; done
 echo "usb tries=$i udc=$(ls /sys/class/udc 2>&1)" > /run/usb.log
 say "TB371FC-R38B $(cat /run/usb.log)"
-# Display, touch and Wi-Fi modules start only once Linux is chosen: the boot
-# menu draws on the bootloader's simplefb, and a kexec into a vendor kernel
-# wants that hardware left as the bootloader set it.
+# Display and touch start under the menu, so it can be tapped: the touch
+# panel is a DRM panel follower and needs the msm display driver, which takes
+# fb0 over from simplefb (the menu follows the switch). Wi-Fi waits until a
+# Linux system is chosen. Open on the device: whether a vendor kernel started
+# with kexec copes with a display msm already drove, and whether the blank
+# cycle below (needed on r38) still is; it blanks the menu for about 2 s.
+load_display_bg() {
+[ -e /run/display.started ] && return 0
+touch /run/display.started
+( cd /lib/modules; for m in qcom-refgen-regulator drm_panel_orientation_quirks drm drm_kms_helper drm_display_helper drm_dp_aux_bus drm_exec gpu-sched mdt_loader aux-bridge aux-hpd-bridge tb371fc-ktz8866 panel-novatek-nt36523 msm; do insmod $(find . -name $m.ko) 2>/dev/null; done; sleep 4; say "TB371FC-R38B EARLY DISPLAY PRIME BEGIN"; echo 4 > /sys/class/graphics/fb0/blank; z=$?; sleep 2; echo 0 > /sys/class/graphics/fb0/blank; w=$?; say "TB371FC-R38B EARLY DISPLAY PRIME END off=$z on=$w"; sleep 1; insmod $(find . -name nt36523_ts.ko); echo "TB371FC-R38B display+touch modules loaded" > /dev/kmsg; touch /run/display.done ) &
+}
 load_modules_bg() {
 [ -e /run/modules.started ] && return 0
 touch /run/modules.started
-( cd /lib/modules; for m in qcom-refgen-regulator drm_panel_orientation_quirks drm drm_kms_helper drm_display_helper drm_dp_aux_bus drm_exec gpu-sched mdt_loader aux-bridge aux-hpd-bridge tb371fc-ktz8866 panel-novatek-nt36523 msm; do insmod $(find . -name $m.ko) 2>/dev/null; done; sleep 4; say "TB371FC-R38B EARLY DISPLAY PRIME BEGIN"; echo 4 > /sys/class/graphics/fb0/blank; z=$?; sleep 2; echo 0 > /sys/class/graphics/fb0/blank; w=$?; say "TB371FC-R38B EARLY DISPLAY PRIME END off=$z on=$w"; sleep 1; insmod $(find . -name nt36523_ts.ko); echo "TB371FC-R38B display+touch modules loaded" > /dev/kmsg; while read p; do insmod $p >> /run/wifi.log 2>&1; echo "$p rc=$?" >> /run/wifi.log; done < /wifi-load.paths; echo "TB371FC-R38B wifi modules: $(grep -c rc=0 /run/wifi.log) ok of $(grep -c rc= /run/wifi.log)" > /dev/kmsg; touch /run/modules.done ) &
+load_display_bg
+( while [ ! -e /run/display.done ]; do sleep 0.2; done; while read p; do insmod $p >> /run/wifi.log 2>&1; echo "$p rc=$?" >> /run/wifi.log; done < /wifi-load.paths; echo "TB371FC-R38B wifi modules: $(grep -c rc=0 /run/wifi.log) ok of $(grep -c rc= /run/wifi.log)" > /dev/kmsg; touch /run/modules.done ) &
 }
 # Power key and Vol- (pon children) and reboot modes (bootloader) need qcom-pon.
 modprobe qcom-pon 2>/dev/null || insmod $(find /lib/modules -name qcom-pon.ko) 2>/dev/null
@@ -140,10 +149,12 @@ rootboot() {
 
 # ---- boot menu -------------------------------------------------------------
 # tb-bootmenu shows the systems the card offers (tb371fc-linux/entries/*.conf)
-# and the tablet's own (Android, stock recovery, fastboot, shell, power off).
+# and every Android boot image in tb371fc-linux/images, plus the tablet's own
+# (Android, stock recovery, fastboot, shell, power off).
 # Its settings live on the tablet, in the last 4 KiB of recovery_a. It performs
 # kexec itself and prints the other choices as TB_* assignments.
 mount_sd || say "TB371FC-R38B no exFAT microSD partition"
+load_display_bg
 TB_ACTION=shell
 eval "$(/bin/tb-bootmenu menu --card $L 2>/run/bootmenu.log)"
 say "TB371FC-R38B boot menu: $TB_ACTION ${TB_TITLE:-} ${TB_ERROR:-}"
