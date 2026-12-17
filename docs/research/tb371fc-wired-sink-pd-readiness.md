@@ -24,3 +24,17 @@ Pinned Lenovo Android downstream source: [7709a49f1a5db75b68ea8b35f6d46e0d945c57
 - [SMB1398 driver OF match](https://github.com/tb371fc-desktop/linux-android-msm-lenovo-p12/blob/7709a49f1a5db75b68ea8b35f6d46e0d945c572d/drivers/power/supply/qcom/smb1398-charger.c#L2824-L2833) binds the stock SMB1396-compatible master. Its `CP_DISABLE` vote controls the switcher and rejects unavailable/suspended dependencies (L1310–L1335); low input-limit votes can stop CP (L1401–L1451); IIO die temperature is read via the stock channel and error propagation (L518–L538). Selection is distinct from switcher-active telemetry.
 
 Live stock showed USB_PD rev 3 at about 6.59 V with pd_active=2. It establishes a negotiated above-5 V PD path and matches the PPS-capable-source software path, but there is no captured selected PDO/RDO or pump-active evidence; the pump's observed supply type was Nothing attached. Do not use this sample as an APDO, CP-active, or Linux enablement pass.
+
+
+## Read-only GENI51 device-tree baseline (2026-12-17 04:42 UTC)
+
+The physical Linux boot exported flattened-DT SHA-256 `1788fe9020434bdfb65cabb7565ae6233546ea40a45380009a083da9abfd529b`. This is the running FDT, not a claim about unmodified bytes in a packed DTB. Reading the configuration did not enable any device or request a contract.
+
+| Edge | Observed in the running Linux tree |
+|---|---|
+| PM8150B CC and PDPHY | `typec@1500` is disabled, with windows `0x1500/0x1700` and 16 named interrupts. PHY supply resolves to RPMh LDO2; VBUS supply resolves to explicitly disabled `usb-vbus-regulator@1100`. `charger@1000` is also explicitly disabled. |
+| Connector policy | Power and data roles are both `dual`; one source PDO, two sink PDOs and one operating-power cell exist. This is **not** #164's inactive sink-only staging contract. Changing only the controller's status would expose a different policy, not implement the proposed sink-only stage. |
+| Data path | Connector EP0 and primary DWC3 EP0 resolve reciprocally. The DWC3 wrapper is enabled, but the inner node has no `usb-role-switch` bool. |
+| SuperSpeed and SBU paths | EP1 resolves reciprocally to the `onnn,nb7vpq904m` endpoint on I²C `884000` (then to the SS PHY); EP2 resolves reciprocally to `fcs,fsa4480` on I²C `894000`. **Both bus parents are disabled.** These are structural edges, not proven hardware matches or active routes. Reconcile both with the stock PS5169 evidence; do not infer fitting from aliases or compiled modules. |
+
+The same boot showed no enumerated Type-C port or USB-role endpoint. The gauge labeled the battery Charging at 65%, 29.7 °C, 3.963 V, but reported 0 µA at the observation. There was no observed input-current increase, accepted PDO, or active pump. An exact follow-up starts with the above disabled baseline and checks the specific CC/PDPHY and role/connector routes against stock evidence before designing an inactive sink-only overlay. Do not enable either mux parent, the VBUS source, or the charge pump by treating the graph readback as electrical validation.
