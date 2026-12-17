@@ -1,0 +1,49 @@
+Subject: [PATCH] Input: nt36523: reject impossible TB371FC tip pressures
+
+Stack after 0033 from #158 on the pinned Linux 6.12.114 ICC source.
+Stock advertises 0..4095; input core does not enforce that range. Preserve
+the entire valid big-endian value. Reject invalid pressure with a release
+rather than masking the high bits or creating a full-pressure touch.
+Other boards and firmware command selection are unchanged. Log the
+result of the existing explicit-generation opt-in command, not
+sample coordinates or buttons. This patch is not added to an image recipe.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1389,6 +1389,14 @@
+ 					pen_y -= 1;
+ 				}
+ 				pen_pressure = (uint32_t)(point_data[71] << 8) + (uint32_t)(point_data[72]);
++				/* Do not turn a malformed sample into a full-pressure tap. */
++				if (ts->tb371fc_pen && pen_pressure > PEN_PRESSURE_MAX) {
++					dev_warn_ratelimited(&ts->client->dev,
++							     "out-of-range pen pressure: %u\n",
++							     pen_pressure);
++					release_pen_event();
++					goto XFER_ERROR;
++				}
+ 				/* Stock FW encodes tilt X/Y as signed two's-complement int8 (-60..+60 deg). */
+ 				pen_tilt_x = (int8_t)point_data[73];
+ 				pen_tilt_y = (int8_t)point_data[74];
+@@ -1506,10 +1514,17 @@
+ 		ret = CTP_SPI_READ(ts->client, status, sizeof(status));
+ 		if (ret)
+ 			return ret;
+-		if (!status[1])
++		if (!status[1]) {
++			dev_info(&ts->client->dev,
++				 "TB371FC pen ACK support=%d generation=%d\n",
++				 !disable, disable ? 0 : tb371fc_pen_version);
+ 			return 0;
+-	}
+-
++		}
++	}
++
++	dev_warn_ratelimited(&ts->client->dev,
++			     "TB371FC pen ACK timeout support=%d generation=%d\n",
++			     !disable, disable ? 0 : tb371fc_pen_version);
+ 	return -ETIMEDOUT;
+ }
+ 

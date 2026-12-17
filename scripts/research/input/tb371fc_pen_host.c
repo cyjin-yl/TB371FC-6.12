@@ -26,15 +26,28 @@ static struct {
 static struct map map = { 0x24000 };
 static u8 report[109], last[4];
 static int writes, reads, pages, waits, cmd_len, busy, error;
-static int releases, controls, bad_controls, syncs, touches, locked;
-static int keys[KEY_MAX + 1], axes[ABS_MAX + 1], battery;
+enum { FINGER = 1, PEN = 2 };
+static int controls, bad_controls, bad_pressure, ack_timeouts, acks, touches, locked;
+static int keys[3][KEY_MAX + 1], axes[3][ABS_MAX + 1], syncs[3], battery;
 static int reloads, resets, fw_error, reset_error;
 static bool bTouchIsAwake, watchdog, esd_check;
 static unsigned int irq_timer, jiffies, esd_retry;
 
 #define NVT_ERR(...) ((void)0)
 #define NVT_LOG(...) ((void)0)
-#define dev_warn_ratelimited(...) (++bad_controls)
+#define dev_warn_ratelimited(dev, fmt, ...) do {	\
+	if (strstr(fmt, "pressure"))		\
+		bad_pressure++;			\
+	else if (strstr(fmt, "ACK timeout"))	\
+		ack_timeouts++;			\
+	else					\
+		bad_controls++;			\
+} while (0)
+#define dev_info(dev, fmt, support, version) do {	\
+	assert((support) == last[2]);			\
+	assert((version) == last[3]);			\
+	acks++;						\
+} while (0)
 #define dev_info_ratelimited(...) (++controls)
 #define mutex_lock(p) do { assert(!locked); locked = 1; } while (0)
 #define mutex_unlock(p) do { assert(locked); locked = 0; } while (0)
@@ -44,15 +57,14 @@ static unsigned int irq_timer, jiffies, esd_retry;
 #define nvt_wdt_fw_recovery(buf) watchdog
 #define nvt_dump_fw_history() 0
 #define nvt_esd_check_enable(b) (esd_check = (b))
-#define release_pen_event() (++releases)
 #define nvt_pen_update_battery(dev, val) (battery = (val))
 #define nvt_update_firmware(name) (assert(locked), ++reloads, fw_error)
 #define nvt_check_fw_reset_state(s) (assert((s) == RESET_STATE_REK), ++resets, reset_error)
 #define input_mt_slot(...) ((void)0)
 #define input_mt_report_slot_state(dev, tool, active) (touches += !!(active))
-#define input_report_key(dev, code, val) (keys[code] = (val))
-#define input_report_abs(dev, code, val) (axes[code] = (val))
-#define input_sync(dev) (++syncs)
+#define input_report_key(dev, code, val) (keys[dev][code] = !!(val))
+#define input_report_abs(dev, code, val) (axes[dev][code] = (val))
+#define input_sync(dev) (++syncs[dev])
 
 static int nvt_set_page(unsigned int address)
 {
@@ -107,7 +119,7 @@ static void commands(void)
 {
 	assert(tb371fc_pen_version == -1);
 	assert(!disable_pen_input_device(false) && !pages && !writes);
-	assert(!disable_pen_input_device(true) && !pages && !writes);
+	assert(!disable_pen_input_device(true) && !pages && !writes && !acks);
 	for (int version = 0; version <= 1; version++) {
 		reset_bus();
 		tb371fc_pen_version = version;
@@ -126,7 +138,7 @@ static void commands(void)
 	reset_bus();
 	busy = 5;
 	assert(disable_pen_input_device(false) == -ETIMEDOUT);
-	assert(writes == 5 && reads == 5);
+	assert(writes == 5 && reads == 5 && ack_timeouts == 1 && acks == 5);
 	for (int i = 1; i <= 3; i++) {
 		reset_bus();
 		error = i;
@@ -157,7 +169,8 @@ static void frames(void)
 	}
 	report[3] = 1; /* wrong checksum */
 	nvt_ts_work_func(0, NULL);
-	assert(controls == 3 && bad_controls == 2 && !axes[ABS_PRESSURE] && !syncs && !releases);
+	assert(controls == 3 && bad_controls == 2 && !axes[PEN][ABS_PRESSURE]);
+	assert(!syncs[FINGER] && !syncs[PEN]);
 	assert(!locked && !writes);
 	/* Other function pages must not enter the DPR path. */
 	report[2] = 4;
@@ -165,13 +178,81 @@ static void frames(void)
 	report[2] = 5;
 	report[1] = 9; /* normal finger plus pen */
 	nvt_ts_work_func(0, NULL);
-	assert(touches == 1 && syncs == 2 && axes[ABS_PRESSURE] == 42);
-	assert(keys[BTN_STYLUS] && keys[BTN_STYLUS2] && keys[BTN_TOOL_PEN]);
-	assert(axes[ABS_TILT_X] == -23 && axes[ABS_TILT_Y] == 17 && battery == 88);
+	assert(touches == 1 && syncs[FINGER] == 1 && syncs[PEN] == 1);
+	assert(axes[PEN][ABS_PRESSURE] == 42);
+	assert(keys[PEN][BTN_STYLUS] && keys[PEN][BTN_STYLUS2] && keys[PEN][BTN_TOOL_PEN]);
+	assert(axes[PEN][ABS_TILT_X] == -23 && axes[PEN][ABS_TILT_Y] == 17 && battery == 88);
 	report[1] = 0;
 	report[66] = 0xff;
 	nvt_ts_work_func(0, NULL);
-	assert(releases == 1 && syncs == 3);
+	assert(syncs[PEN] == 2 && !axes[PEN][ABS_PRESSURE]);
+}
+
+static void pen_sample(unsigned int pressure, u8 distance, u8 buttons)
+{
+	report[66] = 1;
+	report[71] = pressure >> 8;
+	report[72] = pressure & 0xff;
+	report[73] = (u8)-60;
+	report[74] = 60;
+	report[75] = 0;
+	report[76] = distance;
+	report[77] = buttons;
+	nvt_ts_work_func(0, NULL);
+	assert(!locked);
+}
+
+static void expect_released(void)
+{
+	assert(!keys[PEN][BTN_TOUCH] && !keys[PEN][BTN_TOOL_PEN]);
+	assert(!keys[PEN][BTN_STYLUS] && !keys[PEN][BTN_STYLUS2]);
+	assert(!axes[PEN][ABS_PRESSURE] && !axes[PEN][ABS_DISTANCE]);
+	assert(!axes[PEN][ABS_TILT_X] && !axes[PEN][ABS_TILT_Y]);
+}
+
+static void proximity_and_pressure(void)
+{
+	static const unsigned int valid[] = {1, 0x0123, PEN_PRESSURE_MAX};
+	int pen_syncs = syncs[PEN];
+
+	reset_bus();
+	memset(report, 0, sizeof(report));
+	for (u8 buttons = 0; buttons < 4; buttons++) {
+		pen_sample(0, 1, buttons);
+		assert(!keys[PEN][BTN_TOUCH] && !keys[FINGER][BTN_TOUCH]);
+		assert(keys[PEN][BTN_TOOL_PEN] && axes[PEN][ABS_DISTANCE] == 1);
+		assert(!axes[PEN][ABS_PRESSURE]);
+		assert(keys[PEN][BTN_STYLUS] == !!(buttons & 1));
+		assert(keys[PEN][BTN_STYLUS2] == !!(buttons & 2));
+		assert(axes[PEN][ABS_TILT_X] == -60 && axes[PEN][ABS_TILT_Y] == 60);
+	}
+	for (unsigned int i = 0; i < sizeof(valid) / sizeof(valid[0]); i++) {
+		pen_sample(valid[i], 0, 3);
+		assert(keys[PEN][BTN_TOUCH] && keys[PEN][BTN_TOOL_PEN]);
+		assert(!axes[PEN][ABS_DISTANCE] && axes[PEN][ABS_PRESSURE] == valid[i]);
+	}
+	pen_sample(0, 1, 3);
+	assert(!keys[PEN][BTN_TOUCH] && axes[PEN][ABS_PRESSURE] == 0);
+	assert(keys[PEN][BTN_TOOL_PEN] && keys[PEN][BTN_STYLUS] && keys[PEN][BTN_STYLUS2]);
+
+	/* A no-pen frame must ignore old button, tilt and contact bytes. */
+	report[66] = 0xff;
+	nvt_ts_work_func(0, NULL);
+	expect_released();
+	assert(syncs[PEN] == pen_syncs + 9);
+
+	pen_sample(42, 0, 3);
+	pen_sample(PEN_PRESSURE_MAX + 1, 0, 3);
+	expect_released();
+	pen_sample(0xffff, 0, 3);
+	expect_released();
+	assert(bad_pressure == 2 && !writes && !reads);
+
+	/* Compatibility lane: never assume the donor's bound is TB371FC's. */
+	ts->tb371fc_pen = false;
+	pen_sample(PEN_PRESSURE_MAX + 1, 0, 1);
+	assert(keys[PEN][BTN_TOUCH] && axes[PEN][ABS_PRESSURE] == PEN_PRESSURE_MAX + 1);
+	ts->tb371fc_pen = true;
 }
 
 static void faults(void)
@@ -207,6 +288,8 @@ static void faults(void)
 int main(void)
 {
 	ts->mmap = &map;
+	ts->input_dev = FINGER;
+	ts->pen_input_dev = PEN;
 	bTouchIsAwake = ts->pen_support = ts->pen_input_dev_enable = ts->tb371fc_pen = true;
 	ts->super_resolution = 10;
 	ts->abs_x_max = 1840;
@@ -214,7 +297,8 @@ int main(void)
 	ts->max_touch_num = 10;
 	commands();
 	frames();
+	proximity_and_pressure();
 	faults();
-	puts("PASS: command/ACK, IRQ routing, WDT and ESD recovery (host only)");
+	puts("PASS: command/ACK, pressure, hover, both buttons, release, WDT and ESD (host only)");
 	return 0;
 }

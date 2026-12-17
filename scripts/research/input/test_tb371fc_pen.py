@@ -23,6 +23,7 @@ INPUTS = (
     PATCHES / "round13/0001-input-nt36523-stylus-battery-power-supply.patch",
 )
 CANDIDATE = BACKPORTS / "0033-input-nt36523-tb371fc-pen-protocol.patch"
+PRESSURE_CANDIDATE = PATCHES / "followup/0001-input-nt36523-pen-pressure-contract.patch"
 PREIMAGE = {
     "nt36xxx.c": "b6fedb380cb94244de1a72b15ef239f7c87adb2be53901ebe24699d25590d727",
     "nt36xxx.h": "3f57f40557df4988308d2dc15658214dba2a52928aec3d6a494266ce374da0c6",
@@ -38,7 +39,7 @@ def extract(source, pattern):
 
 def run(work):
     def apply(patch):
-        ws = "error" if patch == CANDIDATE else "nowarn"
+        ws = "error" if patch in (CANDIDATE, PRESSURE_CANDIDATE) else "nowarn"
         subprocess.run(["git", "apply", f"--whitespace={ws}",
                         f"--include={DRIVER}/*", str(patch)], cwd=work, check=True)
 
@@ -48,15 +49,16 @@ def run(work):
         if sha256((work / DRIVER / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"not the ICC input: {name}")
     apply(CANDIDATE)
+    apply(PRESSURE_CANDIDATE)
     c = (work / DRIVER / "nt36xxx.c").read_text()
     h = (work / DRIVER / "nt36xxx.h").read_text()
     parts = [extract(c, r"^static int tb371fc_pen_version = [^;]*;")]
     for name in ("POINT_DATA_LEN", "LEGACY_POINT_DATA_LEN", "PEN_DATA_LEN",
                  "DUMMY_BYTES", "NVT_TOUCH_ESD_PROTECT", "NVT_TOUCH_WDT_RECOVERY",
                  "TOUCH_MAX_FINGER_NUM", "TOUCH_FORCE_NUM", "MT_PROTOCOL_B",
-                 "TOUCH_KEY_NUM", "NVT_TOUCH_ESD_CHECK_PERIOD"):
+                 "TOUCH_KEY_NUM", "NVT_TOUCH_ESD_CHECK_PERIOD", "PEN_PRESSURE_MAX"):
         parts.append(extract(c + h, rf"^#define {name}\s+[^\n]+"))
-    for name in ("nvt_tb371fc_pen_command", "disable_pen_input_device",
+    for name in ("release_pen_event", "nvt_tb371fc_pen_command", "disable_pen_input_device",
                  "nvt_tb371fc_pen_control", "nvt_recover_after_fault",
                  "nvt_fw_recovery", "nvt_esd_check_func", "nvt_ts_work_func"):
         parts.append(extract(c, rf"^static [^\n;]+ {name}\([^\n;]*\)\s*\{{.*?^\}}"))
