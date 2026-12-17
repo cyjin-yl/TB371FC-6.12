@@ -7,7 +7,7 @@ tools/tb371fc-camx-regs.py. Applies on top of round13 patch 0003.
 
 ---
 diff --git a/drivers/media/i2c/hi1339.c b/drivers/media/i2c/hi1339.c
-index 9abda9ab4..12142dd58 100644
+index 9abda9a..7988b17 100644
 --- a/drivers/media/i2c/hi1339.c
 +++ b/drivers/media/i2c/hi1339.c
 @@ -1,154 +1,309 @@
@@ -61,7 +61,7 @@ index 9abda9ab4..12142dd58 100644
 -#define HI1339_CHIP_ID			0x1339
 -#define HI1339_NATIVE_WIDTH		4208
 -#define HI1339_NATIVE_HEIGHT		3120
-+#define HI1339_LINK_FREQ		(624 * HZ_PER_MHZ)
++#define HI1339_LINK_FREQ		(624ULL * HZ_PER_MHZ)
 +/* 10-bit pixels over four lanes, double data rate */
 +#define HI1339_PIXEL_RATE		(HI1339_LINK_FREQ * 2 * 4 / 10)
  #define HI1339_DATA_LANES		4
@@ -396,7 +396,7 @@ index 9abda9ab4..12142dd58 100644
  	return 0;
  }
  
-@@ -156,134 +305,281 @@ static int hi1339_enum_frame_size(struct v4l2_subdev *sd,
+@@ -156,134 +305,290 @@ static int hi1339_enum_frame_size(struct v4l2_subdev *sd,
  				  struct v4l2_subdev_state *state,
  				  struct v4l2_subdev_frame_size_enum *fse)
  {
@@ -419,7 +419,16 @@ index 9abda9ab4..12142dd58 100644
 +				struct v4l2_subdev_selection *sel)
 +{
 +	switch (sel->target) {
-+	case V4L2_SEL_TGT_CROP:
++	case V4L2_SEL_TGT_CROP: {
++		const struct v4l2_mbus_framefmt *fmt =
++			v4l2_subdev_state_get_format(state, 0);
++
++		sel->r.left = (4208 - fmt->width) / 2;
++		sel->r.top = (3120 - fmt->height) / 2;
++		sel->r.width = fmt->width;
++		sel->r.height = fmt->height;
++		return 0;
++	}
 +	case V4L2_SEL_TGT_CROP_DEFAULT:
 +	case V4L2_SEL_TGT_CROP_BOUNDS:
 +	case V4L2_SEL_TGT_NATIVE_SIZE:
@@ -741,7 +750,7 @@ index 9abda9ab4..12142dd58 100644
  	return ret;
  }
  
-@@ -292,17 +588,20 @@ static void hi1339_remove(struct i2c_client *client)
+@@ -292,17 +597,20 @@ static void hi1339_remove(struct i2c_client *client)
  	struct v4l2_subdev *sd = i2c_get_clientdata(client);
  	struct hi1339 *sensor = to_hi1339(sd);
  
@@ -771,7 +780,7 @@ index 9abda9ab4..12142dd58 100644
  
  static const struct of_device_id hi1339_of_match[] = {
  	{ .compatible = "hynix,hi1339" },
-@@ -313,13 +612,14 @@ MODULE_DEVICE_TABLE(of, hi1339_of_match);
+@@ -313,13 +621,14 @@ MODULE_DEVICE_TABLE(of, hi1339_of_match);
  static struct i2c_driver hi1339_i2c_driver = {
  	.driver = {
  		.name = "hi1339",
@@ -790,7 +799,7 @@ index 9abda9ab4..12142dd58 100644
  MODULE_LICENSE("GPL");
 diff --git a/drivers/media/i2c/hi1339_regs.h b/drivers/media/i2c/hi1339_regs.h
 new file mode 100644
-index 000000000..d43846269
+index 0000000..d438462
 --- /dev/null
 +++ b/drivers/media/i2c/hi1339_regs.h
 @@ -0,0 +1,107 @@

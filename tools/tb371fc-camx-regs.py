@@ -2,6 +2,8 @@
 # Extract register sequences from a CamX sensormodule .bin (device-local use).
 # Usage: tb371fc-camx-regs.py MODULE.bin [--init-bin OUT]
 import struct,sys
+if len(sys.argv) < 2:
+    sys.exit('usage: tb371fc-camx-regs.py MODULE.bin [--init-bin OUT]')
 d=open(sys.argv[1],'rb').read()
 q=lambda o: struct.unpack_from('<Q',d,o)[0]
 n=len(d)//8
@@ -24,6 +26,8 @@ print('records',len(recs),'blocks',len(blocks))
 for b in blocks: print(' block @%#x n=%d first=%#x'%(b[0][0],len(b),b[0][2]))
 for bi,b in enumerate(blocks):
     p=b[-1][0]+80-8
+    if p + 16 * len(b) > len(d):
+        continue
     vals=[struct.unpack_from('<Q',d,p+16*k)[0] for k in range(len(b))]
     print('== block %d @%#x n=%d'%(bi,b[0][0],len(b)))
     print('   '+' '.join('%04x=%02x%s'%(r[2],v,('/d%d'%r[7]) if r[7] else '') for r,v in zip(b,vals)))
@@ -33,6 +37,8 @@ if len(sys.argv) > 3 and sys.argv[2] == '--init-bin':
     for b in blocks:
         if b[0][2] == 0x0790:
             p = b[-1][0] + 80 - 8
+            if p + 16 * len(b) > len(d):
+                sys.exit('truncated value table for 0x0790 block')
             out = b''.join(struct.pack('<HH', r[2], struct.unpack_from('<Q', d, p + 16 * k)[0] & 0xffff)
                            for k, r in enumerate(b))
             open(sys.argv[3], 'wb').write(out)

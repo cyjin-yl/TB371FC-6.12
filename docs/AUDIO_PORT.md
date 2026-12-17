@@ -1,5 +1,10 @@
 # TFA9894 speaker port
 
+> **For the current diagnostics:** Do not follow the historical no-container,
+> zero-volume or register-dump probe steps below. See the
+> [passive-only speaker evidence checklist](research/tfa9894-offline-speaker-qualification-20261217.md#passive-only-evidence-intake-follow-up-2026-12-17-utc).
+> The default speaker gate remains blocked.
+
 The TB371FC has four NXP/Goodix TFA9894 N1A1 smart amplifiers. This file
 records the evidence needed to bring them up without loading the wrong speaker
 calibration or writing amplifier MTP.
