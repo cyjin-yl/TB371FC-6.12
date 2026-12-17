@@ -40,10 +40,11 @@ def classify(row, relay_units):
     return next((event for event, pattern in rules if re.search(pattern, msg, re.I)), None)
 
 
-def timeline(lines, relay_units):
+def timeline(lines, relay_units, health=()):
     boot_slots = {}
     count = dropped = ambiguous = 0
     last_clock = {}
+    first_clock = {}
     invocations = {}
     unit_slots = {}
     for line in lines:
@@ -61,6 +62,7 @@ def timeline(lines, relay_units):
         if clock < last_clock.get(boot, -1):
             ambiguous += 1
             continue
+        first_clock.setdefault(boot, clock)
         last_clock[boot] = clock
         event = classify(row, relay_units)
         if not event:
@@ -87,6 +89,25 @@ def timeline(lines, relay_units):
                     yield {**out, "event": "relay_new_service_invocation"}
                 invocations[key] = (invocation, clock)
         yield out
+    # Observations are emitted separately; never compare different boot clocks.
+    labels = {"power_present", "power_absent", "carrier_up", "carrier_down",
+              "relay_request_ok", "relay_request_failed"}
+    previous_health = set()
+    for line in health:
+        try:
+            item = json.loads(line)
+            if not isinstance(item, dict) or item.keys() != {"boot_id", "monotonic_us", "event"}:
+                raise ValueError
+            boot, clock, label = item["boot_id"], item["monotonic_us"], item["event"]
+            if (type(boot) is not str or type(clock) is not int or type(label) is not str or
+                    boot not in first_clock or not first_clock[boot] <= clock <= last_clock[boot] or
+                    label not in labels or (boot, clock, label.split("_")[0]) in previous_health):
+                raise ValueError
+        except (ValueError, TypeError, KeyError):
+            ambiguous += 1
+            continue
+        previous_health.add((boot, clock, label.split("_")[0]))
+        yield {"boot": boot_slots[boot], "boot_ms": clock // 1000, "observation": label}
     yield {"input_rows": count, "unusable_rows": dropped,
            "ambiguous_rows": ambiguous, "boots_observed": len(boot_slots)}
 
@@ -133,11 +154,24 @@ class TestOffline(unittest.TestCase):
                           x.get("event") == "relay_new_service_invocation"], [5])
         self.assertNotIn("hidden", json.dumps(out))
 
+    def test_health_joins_exact_covered_boot_only(self):
+        rows = [json.dumps(dict(_BOOT_ID="a" * 32, __MONOTONIC_TIMESTAMP=clock))
+                for clock in (1000, 3000)]
+        samples = [json.dumps(dict(boot_id=boot * 32, monotonic_us=clock, event=event))
+                   for boot, clock, event in (
+                       ("a", 2000, "carrier_up"), ("b", 2000, "carrier_down"),
+                       ("a", 9000, "carrier_down"), ("a", 2000, "carrier_down"))]
+        out = list(timeline(rows, {"relay.service"}, samples))
+        self.assertEqual(out[0], {"boot": 1, "boot_ms": 2, "observation": "carrier_up"})
+        self.assertEqual(out[1]["ambiguous_rows"], 3)
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--relay-unit", action="append", default=[],
                    help="exact verified systemd Relay unit name; repeat as needed")
+    p.add_argument("--health", type=argparse.FileType("r"),
+                   help="private JSONL with exact boot_id, monotonic_us and allowlisted event")
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args()
     if args.self_test:
@@ -145,7 +179,7 @@ def main():
             unittest.defaultTestLoader.loadTestsFromTestCase(TestOffline)).wasSuccessful())
     if not args.relay_unit or sys.stdin.isatty():
         p.error("pass the confirmed Relay unit and a private offline journal JSONL on stdin")
-    for row in timeline(sys.stdin, set(args.relay_unit)):
+    for row in timeline(sys.stdin, set(args.relay_unit), args.health or ()):
         print(json.dumps(row, sort_keys=True))
     return 0
 
