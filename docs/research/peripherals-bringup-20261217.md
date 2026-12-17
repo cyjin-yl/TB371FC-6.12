@@ -25,9 +25,10 @@ stay on the device.
 | Microphone | works | 20 dB more ADC gain gives 10x RMS; GNOME shows the source |
 | Speakers (4 x TFA9894) | work | the tablet's own microphone records the 1 kHz test tone from each of the four slots; user heard it |
 | Power key = screen off/on | works (remote test) | `tb-powerkey` toggles Mutter `PowerSaveMode`; CRTC off/on no longer aborts on the r40 build |
-| Touch after screen off/on and mode switch | works | r40 touch driver follows the panel and downloads the firmware again; user confirmed touch at 144 Hz |
-| 144 Hz | picture and touch work; pen needs 120 Hz | stock drops to 120 Hz as well when a pen appears, seamlessly; ours flickers (section 7) |
-| 60 / 30 Hz | **untested** | modes are in the r40 driver with the stock timings |
+| Touch after screen off/on | works | touch driver follows the panel and downloads the firmware again (r40) |
+| 120 / 144 / 60 / 30 Hz | work, switch without a flash | r45: porch-only switches at one DSI pixel clock, as stock; measured with vblank timing; user confirmed (section 10) |
+| Pen at any selected rate | works | r45: the kernel runs the panel at 120 Hz while a pen is near, as stock does, and restores the selected rate (section 10) |
+| Flash LED | class devices present | r42 DTB: `white:flash-0/1`; not lit yet |
 | Cover-close (lid) signal | **open** | stock: BU52053 hall sensor behind the sensor hub; nothing reaches Linux yet (section 8) |
 
 ## 1. Pen
@@ -387,14 +388,13 @@ charger the stock driver sends the pen-enable command `7B 01 01`.
   user's rate 20 s after the last pen input event. `monitors.xml` is not
   touched.
 
-### Still wrong
+### Superseded
 
-Our mode switch is a full modeset: the panel is reset, the screen goes
-black for about half a second and the touch firmware is downloaded
-again. User verdict: not acceptable, stock does not flicker. The fix is
-seamless switching between the four modes (same link clock, only
-porches differ) in the DPU/DSI and panel drivers. That is also what the
-power policy needs for 60/30 Hz.
+`tb-refresh` switched rates as a temporary Mutter configuration. User
+verdict: the screen flashed, it did not notice a rate chosen in Settings
+while the pen was near, and such state belongs in the kernel. It was
+disabled on the tablet and is not part of the overlay. Section 10 is the
+replacement: seamless switching and the pen rule inside the kernel.
 
 ## 8. Cover-close signal
 
@@ -424,7 +424,7 @@ the kernel is built from source on the workstation:
    build takes about 4 minutes, an incremental `modules` about 1.
    Build `modules`, not a single `.ko` target: a single target fails in
    modpost.
-2. The tree is the CI-prepared 6.12.114 tree plus patches 0035 and 0036.
+2. The tree is the CI-prepared 6.12.114 tree plus patches 0035 to 0038.
    `LOCALVERSION=` on the make line keeps the release
    `6.12.114-tb371fc-icc1` even though the tree is a git checkout.
 3. `scripts/research/r40/pack-image.sh NAME DTB CMDLINE` installs the
@@ -434,6 +434,87 @@ the kernel is built from source on the workstation:
    rejected. The signing key stays on the build host.
 4. Hot-swapping one module for a test: strip debug info, sign it with
    `scripts/sign-file` and the same key, copy it over, `rmmod`/`insmod`.
+
+## 10. Seamless refresh and the pen rule in the kernel (r43–r45)
+
+### How stock switches without a flash
+
+Read on stock Android (`/proc/device-tree`, panel node
+`qcom,mdss_dsi_panel_spinel_tianma_nt36532_dsc_3k_video`): there is a
+single `timing@0` (per link 1472x1840, HFP 201, HPW 12, HBP 60, VFP 26,
+VPW 2, VBP 182, 120 Hz, `qcom,mdss-dsi-panel-clockrate` 1.13 Gbps), plus
+`qcom,dsi-supported-dfps-list` 120/144/60/30 and
+`qcom,mdss-dsi-pan-fps-update = "dfps_immediate_porch_mode_vfp"`.
+
+With DSC 8 bpp a DSI link carries `DIV_ROUND_UP(1472 * 8, 24) = 491`
+pixels of active line, so the 120 Hz line is 491+201+12+60 = 764 DSI
+pixels. Shortening HFP to 73 gives 636; 764/636 = 1.20 = 144/120. So stock
+never changes the clock:
+
+- 144 Hz: shorter horizontal front porch (201 -> 73 per link).
+- 60 / 30 Hz: longer vertical front porch (vtotal 4100 / 8200).
+- Active area, sync widths and back porches never change, so only the
+  line and frame totals move, at a frame boundary.
+
+That matches the stock mode list in section 6.
+
+### What did not work, and why
+
+- r43: all four modes on the 144 Hz line timing, only VFP differing. The
+  switches were seamless, but the in-cell touch controller follows the
+  line timing: running 120 Hz on the 144 Hz line while telling it "120"
+  (`B3=0x40`) makes its firmware reset over and over (`Recover for fw
+  reset, FD`, about every 0.35 s). The reload storm also disturbs the
+  display IC it shares, and the screen went garbled. The `B3` byte is the
+  stock `qcom,mdss-dsi-dispparam-pen-<rate>hz-command`, the pen scan rate.
+- r43, first boot: the panel init timed out (`wait for video done timed
+  out`, -110). The bootloader's splash timing engine was still running
+  with the stock 120 Hz timing, which no longer matched the DSI timing.
+  r44 stops leftover interface timing engines when the DPU starts.
+- r44: the touch driver retried its fault recovery forever. Each retry
+  downloads 240 KiB of firmware into the shared IC.
+
+### What r45 does (patch 0038)
+
+- Panel modes are the stock porches. The mode clocks are chosen so that
+  `dsi_adjust_pclk_for_compression()` gives the same DSI pixel clock for
+  all four (375888 kHz). 144 Hz comes out as 144.15 Hz, as on stock.
+- DPU `atomic_check` keeps a porch-only change (same active area, sync
+  widths, back porches and DSI pixel clock within 0.1%) out of the
+  modeset path. In `atomic_flush` the interface timing generator is
+  rewritten (enable bit untouched) together with the prefetch, and the
+  INTF flush bit latches it at the next vsync.
+- DSI: only `DSI_TOTAL` changes, through the timing double buffer
+  (`TIMING_DB_MODE`/`TIMING_FLUSH`, stock offsets 0x1e8/0x1e4, 0x1e4/0x1e0
+  with the upstream 6G register shift). The panel gets the stock `B3` byte
+  via a new `drm_panel_set_refresh()`.
+- Pen rule: the touch driver, a panel follower, calls
+  `drm_panel_lock_refresh(panel, 120)` when the controller reports a pen
+  (states 1 or 2) and releases it when the pen leaves or the panel powers
+  down. The DPU picks the panel's own 120 Hz mode from
+  `drm_panel.refresh_modes` and applies it with an empty atomic commit.
+  The user's mode is unchanged; a rate chosen in Settings while the pen is
+  near is applied as soon as the pen leaves.
+- Touch fault recovery stops after 5 attempts within 10 s and re-arms at
+  the next panel prepare.
+
+Observed on r45 (user at 144 Hz, pen brought near several times):
+
+```
+19:44:22 pen=left     144.13 Hz
+19:46:08 pen=detected 119.98 Hz
+19:46:10 pen=entered  119.98 Hz
+19:46:20 pen=left     144.12 Hz
+```
+
+Mode switches 144/60/30/120 from GNOME measured 144.07 / 59.97 / 29.99 /
+119.97 Hz with nothing in the kernel log (no modeset, no touch firmware
+reload). The user confirmed that everything works.
+
+Rates are measured with `DRM_IOCTL_WAIT_VBLANK` over 60 frames.
+
+Still open: lowering the rate when idle, for power. It can use the same
+lock mechanism with a lower rate.
 
 ## Images of the day
 
@@ -446,6 +527,16 @@ the kernel is built from source on the workstation:
 | `tb371fc-r40.img` | `6b7f8fd1d56041d7f76371319cef51d685b54a6a067ace31f53b0eb58d3ea499` | source build with patches 0035 and 0036; all modules from that build; DTB: touch `panel` phandle |
 
 | `tb371fc-r41.img` | `72bf93d7d41c625312869fa6aad74befa89d507767b065132de9360e8c90f96f` | corrected patch 0036 in the ramdisk; config: `HIDRAW`, `LEDS_QCOM_FLASH`, `LEDS_CLASS_FLASH`, `V4L2_FLASH_LED_CLASS`, `DMABUF_HEAPS_SYSTEM` |
+
+| `tb371fc-r42.img` | `a627d4d9…` | DTB: flash LED controller `led-controller@d300` enabled, two flash LEDs (300 mA torch, 1 A flash, 1.28 s timeout); `EXTRA_MODS` adds the flash LED modules |
+
+| `tb371fc-r43.img` | `0e837f02…` | first kernel refresh switch (one pclk, 144 timing for all rates) — failed: panel init -110, touch resets |
+
+| `tb371fc-r44.img` | `83e4c832…` | stops the bootloader's display timing engine at KMS init (boot clean); 120 on the 144 line still made the touch firmware reset |
+
+| `tb371fc-r45.img` | `22cfb605…` | stock porches at one DSI pclk (patch 0038): 120/144/60/30 seamless, pen holds 120; bounded touch recovery |
+
+| `tb371fc-r46.img` | `2c51ca9e9f197fb24cfd424668c1059117c43eeb152e8f17bc42a4b4636d3f52` | r45 with the experiment code removed; this is exactly patch 0038 |
 
 The r40 ramdisk holds the first version of patch 0036, which still sent
 the pen-disable and sleep commands at unpreparing (-110). The patch in

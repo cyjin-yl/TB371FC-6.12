@@ -14,10 +14,12 @@ $HERE/devbuild.sh modules_install INSTALL_MOD_PATH=/work/run/build/inst-$NAME IN
 ( cd $X && zcat $B/kb1/ramdisk | cpio -id 2>/dev/null )
 M=$X/lib/modules/$REL; I=$INST/lib/modules/$REL
 n=0
+# EXTRA_MODS: more modules to add from the build, e.g. the flash LED set
+# ("led-class-flash leds-qcom-flash v4l2-flash-led-class").
 # Every module must come from this build: the kernel only accepts its own signing key.
 while read -r f; do r=${f#$M/}; test -f $I/$r || { echo "missing $r"; exit 1; }; cp $I/$r $f; n=$((n+1)); done < <(find $M -name '*.ko')
 for m in qcom_q6v5_pas soundwire-qcom snd-soc-lpass-rx-macro snd-soc-lpass-tx-macro snd-soc-lpass-va-macro \
-         snd-soc-wcd938x snd-soc-wcd938x-sdw snd-soc-sm8250 snd-soc-tfa98xx; do
+         snd-soc-wcd938x snd-soc-wcd938x-sdw snd-soc-sm8250 snd-soc-tfa98xx ${EXTRA_MODS:-}; do
   f=$(find $I -name "$m.ko" | head -1); test -n "$f"; r=${f#$I/}; install -D -m 644 $f $M/$r; n=$((n+1))
 done
 /sbin/depmod -b $X $REL
