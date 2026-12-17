@@ -21,10 +21,20 @@ static void test_proof (void) {
   g_assert_false (tb371fc_proof_matches (s, strlen(s)+1, b));
   g_assert_false (tb371fc_proof_matches ("", 0, b));
 }
+static void test_opt_in (void) {
+  g_autoptr(GVariant) yes = g_variant_ref_sink (g_variant_new_string ("suspend"));
+  g_autoptr(GVariant) nothing = g_variant_ref_sink (g_variant_new_string ("nothing"));
+  g_autoptr(GVariant) mistyped = g_variant_ref_sink (g_variant_new_int32 (1));
+  g_assert_true (tb371fc_user_selected_suspend (yes));
+  g_assert_false (tb371fc_user_selected_suspend (NULL));
+  g_assert_false (tb371fc_user_selected_suspend (nothing));
+  g_assert_false (tb371fc_user_selected_suspend (mistyped));
+}
 int main (int argc, char **argv) {
   g_test_init (&argc, &argv, NULL);
   g_test_add_func ("/policy/compatible", test_board);
   g_test_add_func ("/policy/selected-s2idle", test_modes);
   g_test_add_func ("/policy/same-boot-proof", test_proof);
+  g_test_add_func ("/policy/explicit-user-opt-in", test_opt_in);
   return g_test_run();
 }

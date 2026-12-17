@@ -1,5 +1,5 @@
 diff --git a/plugins/media-keys/gsd-media-keys-manager.c b/plugins/media-keys/gsd-media-keys-manager.c
-index 3fafb4d..3be24f5 100644
+index 3fafb4d..a5fe58e 100644
 --- a/plugins/media-keys/gsd-media-keys-manager.c
 +++ b/plugins/media-keys/gsd-media-keys-manager.c
 @@ -34,6 +34,7 @@
@@ -10,12 +10,16 @@ index 3fafb4d..3be24f5 100644
  #include <gdk/gdk.h>
  #include <gtk/gtk.h>
  #include <gio/gdesktopappinfo.h>
-@@ -2131,6 +2132,15 @@ do_config_power_button_action (GsdMediaKeysManager *manager,
+@@ -2131,6 +2132,19 @@ do_config_power_button_action (GsdMediaKeysManager *manager,
                  return;
  
          action_type = g_settings_get_enum (priv->power_settings, "power-button-action");
 +        if (tb371fc_power_panel ()) {
++                g_autoptr(GVariant) choice =
++                        g_settings_get_user_value (priv->power_settings, "power-button-action");
++
 +                if (action_type == GSD_POWER_BUTTON_ACTION_SUSPEND &&
++                    tb371fc_user_selected_suspend (choice) &&
 +                    tb371fc_suspend_proven () &&
 +                    supports_power_action (manager, GSD_POWER_ACTION_SUSPEND))
 +                        do_config_power_action (manager, GSD_POWER_ACTION_SUSPEND, in_lock_screen);
@@ -28,10 +32,10 @@ index 3fafb4d..3be24f5 100644
                  g_warning_once ("Virtual machines only honor the 'nothing' power-button-action, and will shutdown otherwise");
 diff --git a/plugins/media-keys/tb371fc-power-policy.h b/plugins/media-keys/tb371fc-power-policy.h
 new file mode 100644
-index 0000000..61cfb2d
+index 0000000..5fb76d6
 --- /dev/null
 +++ b/plugins/media-keys/tb371fc-power-policy.h
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,101 @@
 +/* SPDX-License-Identifier: GPL-2.0-or-later */
 +#pragma once
 +
@@ -70,6 +74,15 @@ index 0000000..61cfb2d
 +{
 +  g_auto(GStrv) modes = g_strsplit_set (mem_sleep, " \t\r\n", -1);
 +  return g_strv_contains ((const char * const *) modes, "[s2idle]");
++}
++
++/* GNOME 48.1 defaults the enum to Suspend. That is not user opt-in. */
++static inline gboolean
++tb371fc_user_selected_suspend (GVariant *user_value)
++{
++  return user_value != NULL &&
++         g_variant_is_of_type (user_value, G_VARIANT_TYPE_STRING) &&
++         g_str_equal (g_variant_get_string (user_value, NULL), "suspend");
 +}
 +
 +static inline gboolean

@@ -1,5 +1,5 @@
 diff --git a/panels/power/cc-power-panel.c b/panels/power/cc-power-panel.c
-index 102cd52..d7c943a 100644
+index 102cd52..c394b6e 100644
 --- a/panels/power/cc-power-panel.c
 +++ b/panels/power/cc-power-panel.c
 @@ -23,6 +23,7 @@
@@ -31,7 +31,7 @@ index 102cd52..d7c943a 100644
        if (!can_suspend && value == GSD_POWER_BUTTON_ACTION_SUSPEND)
          continue;
  
-@@ -1196,26 +1202,70 @@ switch_to_single_page_layout (CcPowerPanel *self)
+@@ -1196,26 +1202,73 @@ switch_to_single_page_layout (CcPowerPanel *self)
    ensure_power_saving_title (self);
  }
  
@@ -55,8 +55,11 @@ index 102cd52..d7c943a 100644
 +tb371fc_power_row_sync (GSettings *settings, const char *key, CcPowerPanel *self)
 +{
 +  AdwComboRow *row = ADW_COMBO_ROW (self->power_button_row);
++  g_autoptr(GVariant) choice = g_settings_get_user_value (settings, key);
 +  int value = g_settings_get_enum (settings, key);
 +  guint pos;
++  if (!tb371fc_user_selected_suspend (choice) || !tb371fc_suspend_proven ())
++    value = GSD_POWER_BUTTON_ACTION_NOTHING;
 +  if (!cc_number_row_has_value (self->power_button_row, value, &pos) &&
 +      !cc_number_row_has_value (self->power_button_row, GSD_POWER_BUTTON_ACTION_NOTHING, &pos))
 +    return;
@@ -109,10 +112,10 @@ index 102cd52..d7c943a 100644
      }
 diff --git a/panels/power/tb371fc-power-policy.h b/panels/power/tb371fc-power-policy.h
 new file mode 100644
-index 0000000..61cfb2d
+index 0000000..5fb76d6
 --- /dev/null
 +++ b/panels/power/tb371fc-power-policy.h
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,101 @@
 +/* SPDX-License-Identifier: GPL-2.0-or-later */
 +#pragma once
 +
@@ -151,6 +154,15 @@ index 0000000..61cfb2d
 +{
 +  g_auto(GStrv) modes = g_strsplit_set (mem_sleep, " \t\r\n", -1);
 +  return g_strv_contains ((const char * const *) modes, "[s2idle]");
++}
++
++/* GNOME 48.1 defaults the enum to Suspend. That is not user opt-in. */
++static inline gboolean
++tb371fc_user_selected_suspend (GVariant *user_value)
++{
++  return user_value != NULL &&
++         g_variant_is_of_type (user_value, G_VARIANT_TYPE_STRING) &&
++         g_str_equal (g_variant_get_string (user_value, NULL), "suspend");
 +}
 +
 +static inline gboolean
