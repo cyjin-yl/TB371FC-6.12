@@ -1,0 +1,207 @@
+diff --git a/panels/power/cc-power-panel.c b/panels/power/cc-power-panel.c
+index 102cd52..d7c943a 100644
+--- a/panels/power/cc-power-panel.c
++++ b/panels/power/cc-power-panel.c
+@@ -23,6 +23,7 @@
+ 
+ #include <libupower-glib/upower.h>
+ #include <glib/gi18n.h>
++#include "tb371fc-power-policy.h"
+ #include <gnome-settings-daemon/gsd-enums.h>
+ #include <gio/gdesktopappinfo.h>
+ 
+@@ -540,7 +541,8 @@ set_sleep_type (const GValue       *value,
+ static void
+ populate_power_button_row (CcNumberRow *row,
+                            gboolean     can_suspend,
+-                           gboolean     can_hibernate)
++                           gboolean     can_hibernate,
++                           gboolean     tablet_safe_policy)
+ {
+   static const struct {
+     char *name;
+@@ -558,6 +560,10 @@ populate_power_button_row (CcNumberRow *row,
+       const char *name = actions[i].name;
+       const int value = actions[i].value;
+ 
++      if (tablet_safe_policy && value != GSD_POWER_BUTTON_ACTION_SUSPEND &&
++          value != GSD_POWER_BUTTON_ACTION_NOTHING)
++        continue;
++
+       if (!can_suspend && value == GSD_POWER_BUTTON_ACTION_SUSPEND)
+         continue;
+ 
+@@ -1196,26 +1202,70 @@ switch_to_single_page_layout (CcPowerPanel *self)
+   ensure_power_saving_title (self);
+ }
+ 
++/* Unlike cc_number_row_bind_settings(), do not add an unavailable value
++ * from an old setting, including hibernate or the upstream interactive default. */
++static void
++tb371fc_power_row_selected (AdwComboRow *row, GParamSpec *pspec, CcPowerPanel *self)
++{
++  guint pos = adw_combo_row_get_selected (row);
++  int value;
++  (void) pspec;
++  if (pos == GTK_INVALID_LIST_POSITION)
++    return;
++  value = cc_number_row_get_value (self->power_button_row, pos);
++  if (value == GSD_POWER_BUTTON_ACTION_NOTHING ||
++      (value == GSD_POWER_BUTTON_ACTION_SUSPEND && tb371fc_suspend_proven ()))
++    g_settings_set_enum (self->gsd_settings, "power-button-action", value);
++}
++
++static void
++tb371fc_power_row_sync (GSettings *settings, const char *key, CcPowerPanel *self)
++{
++  AdwComboRow *row = ADW_COMBO_ROW (self->power_button_row);
++  int value = g_settings_get_enum (settings, key);
++  guint pos;
++  if (!cc_number_row_has_value (self->power_button_row, value, &pos) &&
++      !cc_number_row_has_value (self->power_button_row, GSD_POWER_BUTTON_ACTION_NOTHING, &pos))
++    return;
++  g_signal_handlers_block_by_func (row, G_CALLBACK (tb371fc_power_row_selected), self);
++  adw_combo_row_set_selected (row, pos);
++  g_signal_handlers_unblock_by_func (row, G_CALLBACK (tb371fc_power_row_selected), self);
++}
++
+ static void
+ setup_general_section (CcPowerPanel *self)
+ {
+   gboolean can_suspend, can_hibernate, show_section = FALSE;
+ 
++  gboolean tablet_safe_policy = tb371fc_power_panel ();
++
+   can_suspend = can_suspend_or_hibernate (self, "CanSuspend");
+   can_hibernate = can_suspend_or_hibernate (self, "CanHibernate");
+ 
+-  if ((can_hibernate || can_suspend) &&
++  if (tablet_safe_policy || ((can_hibernate || can_suspend) &&
+       g_strcmp0 (self->chassis_type, "vm") != 0 &&
+       g_strcmp0 (self->chassis_type, "tablet") != 0 &&
+-      g_strcmp0 (self->chassis_type, "handset") != 0)
++      g_strcmp0 (self->chassis_type, "handset") != 0))
+     {
+       gtk_widget_set_visible (GTK_WIDGET (self->power_button_row), TRUE);
+ 
+       populate_power_button_row (self->power_button_row,
+-                                 can_suspend,
+-                                 can_hibernate);
++                                 can_suspend && (!tablet_safe_policy || tb371fc_suspend_proven ()),
++                                 can_hibernate,
++                                 tablet_safe_policy);
+ 
+-      cc_number_row_bind_settings (self->power_button_row, self->gsd_settings, "power-button-action");
++      if (tablet_safe_policy)
++        {
++          g_signal_connect_object (self->gsd_settings, "changed::power-button-action",
++                                   G_CALLBACK (tb371fc_power_row_sync), self, 0);
++          g_signal_connect (self->power_button_row, "notify::selected",
++                            G_CALLBACK (tb371fc_power_row_selected), self);
++          g_settings_bind_writable (self->gsd_settings, "power-button-action",
++                                    self->power_button_row, "sensitive", FALSE);
++          tb371fc_power_row_sync (self->gsd_settings, "power-button-action", self);
++        }
++      else
++        cc_number_row_bind_settings (self->power_button_row, self->gsd_settings, "power-button-action");
+ 
+       show_section = TRUE;
+     }
+diff --git a/panels/power/tb371fc-power-policy.h b/panels/power/tb371fc-power-policy.h
+new file mode 100644
+index 0000000..61cfb2d
+--- /dev/null
++++ b/panels/power/tb371fc-power-policy.h
+@@ -0,0 +1,92 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++#pragma once
++
++#include <glib.h>
++#include <fcntl.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++static inline gboolean
++tb371fc_dt_match (const char *buf, gsize len)
++{
++  const char *end = buf + len;
++  const char *nul;
++  while (buf < end && (nul = memchr (buf, '\0', end - buf)))
++    {
++      if ((gsize) (nul - buf) == sizeof ("lenovo,tb371fc") - 1 &&
++          memcmp (buf, "lenovo,tb371fc", sizeof ("lenovo,tb371fc") - 1) == 0)
++        return TRUE;
++      buf = nul + 1;
++    }
++  return FALSE;
++}
++
++static inline gboolean
++tb371fc_power_panel (void)
++{
++  g_autofree char *buf = NULL;
++  gsize len = 0;
++  return g_file_get_contents ("/sys/firmware/devicetree/base/compatible", &buf, &len, NULL) &&
++         tb371fc_dt_match (buf, len);
++}
++
++static inline gboolean
++tb371fc_mode_is_s2idle (const char *mem_sleep)
++{
++  g_auto(GStrv) modes = g_strsplit_set (mem_sleep, " \t\r\n", -1);
++  return g_strv_contains ((const char * const *) modes, "[s2idle]");
++}
++
++static inline gboolean
++tb371fc_proof_matches (const char *proof, gsize n, const char *boot_id)
++{
++  g_autofree char *expected = g_strdup_printf ("tb371fc-gnome-s2idle-v1 %s\n", boot_id);
++  return strlen (expected) == n && memcmp (proof, expected, n) == 0;
++}
++
++/* A root verifier must create the private directory and publish the
++ * per-boot token, not the Settings application or a GSettings value.
++ * Open the approved paths without following a symlink. Check the object
++ * after opening it, before reading. A missing proof is ordinary.
++ */
++static inline gboolean
++tb371fc_suspend_proven (void)
++{
++  g_autofree char *boot = NULL;
++  g_autofree char *mem = NULL;
++  char proof[96];
++  struct stat st;
++  ssize_t got;
++  int dir, fd;
++
++  if (!g_file_get_contents ("/sys/power/mem_sleep", &mem, NULL, NULL) ||
++      !tb371fc_mode_is_s2idle (mem) ||
++      !g_file_get_contents ("/proc/sys/kernel/random/boot_id", &boot, NULL, NULL))
++    return FALSE;
++  g_strchomp (boot);
++  if (!g_uuid_string_is_valid (boot))
++    return FALSE;
++
++  dir = open ("/run/tb371fc-power", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++  if (dir < 0)
++    return FALSE;
++  if (fstat (dir, &st) || st.st_uid != 0 || (st.st_mode & 0022))
++    {
++      close (dir);
++      return FALSE;
++    }
++  fd = openat (dir, "s2idle-proof", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
++  close (dir);
++  if (fd < 0)
++    return FALSE;
++  if (fstat (fd, &st) || !S_ISREG (st.st_mode) || st.st_uid != 0 ||
++      (st.st_mode & 0022) || st.st_size <= 0 || (gsize) st.st_size >= sizeof proof)
++    {
++      close (fd);
++      return FALSE;
++    }
++  got = read (fd, proof, sizeof proof);
++  close (fd);
++  return got == st.st_size && tb371fc_proof_matches (proof, got, boot);
++}
