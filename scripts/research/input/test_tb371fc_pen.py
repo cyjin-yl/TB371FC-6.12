@@ -26,6 +26,7 @@ INPUTS = (
 CANDIDATE = BACKPORTS / "0033-input-nt36523-tb371fc-pen-protocol.patch"
 PRESSURE_CANDIDATE = PATCHES / "followup/0001-input-nt36523-pen-pressure-contract.patch"
 PILOT = PATCHES / "followup/0002-input-nt36523-isolate-cold-boot-pen-trial.patch"
+FINGER_RESET = ROOT / "mainline-port/patches/followup/0003-input-nt36523-clear-finger-slots-on-firmware-reload.patch"
 # Published source cohorts, not guesses from the presence of a log string.
 # Mic52/Mic54 are not aliases: an assembled tree must match both driver files.
 SOURCE_HASHES = {
@@ -33,6 +34,7 @@ SOURCE_HASHES = {
     "legacy-pilot": "089c7cc2bdfae540cbab73fff5bee15085d46ea422b5af39e85479304d9eebdc",
     "pressure": "e481ac8c99a2743945ac022fba1e78198cdc14af339939347088f7774a297472",
     "pressure-pilot": "9af4f3571dfcc3ee9b44c57d1674cb73146b32a64a529f5672de90c44016026c",
+    "legacy-pilot-finger-reset": "f2f5291d879bce02ca4ee6df6218b9dc5241a479fd8f5fdaf881b9c9d555f0f8",
 }
 SOURCE_HEADER_SHA256 = "c6ee62aed31f1a5cf3969f5cea8c1ee5bbe8b4232a6e83fd19a0a646a303797f"
 PREIMAGE = {
@@ -60,12 +62,15 @@ def read_sources(tree, cohort):
     return tuple(sources)
 
 
-def run(work, pilot=False, legacy=False, source_tree=None):
+def run(work, pilot=False, legacy=False, source_tree=None, finger_reset=False):
+    if finger_reset and not (legacy and pilot):
+        raise ValueError("the finger-reset follow-up is pinned to --legacy --pilot")
     base_cohort = "legacy" if legacy else "pressure"
     cohort = base_cohort + ("-pilot" if pilot else "")
+    final_cohort = cohort + ("-finger-reset" if finger_reset else "")
     if source_tree is None:
         def apply(patch):
-            ws = "error" if patch in (CANDIDATE, PRESSURE_CANDIDATE, PILOT) else "nowarn"
+            ws = "error" if patch in (CANDIDATE, PRESSURE_CANDIDATE, PILOT, FINGER_RESET) else "nowarn"
             subprocess.run(["git", "apply", f"--whitespace={ws}",
                             f"--include={DRIVER}/*", str(patch)], cwd=work, check=True)
 
@@ -80,8 +85,11 @@ def run(work, pilot=False, legacy=False, source_tree=None):
         if pilot:
             read_sources(work, base_cohort)
             apply(PILOT)
-    c, h = read_sources(work if source_tree is None else source_tree, cohort)
-    print(f"source: {cohort}, c={SOURCE_HASHES[cohort]}, h={SOURCE_HEADER_SHA256}",
+        if finger_reset:
+            read_sources(work, cohort)
+            apply(FINGER_RESET)
+    c, h = read_sources(work if source_tree is None else source_tree, final_cohort)
+    print(f"source: {final_cohort}, c={SOURCE_HASHES[final_cohort]}, h={SOURCE_HEADER_SHA256}",
           flush=True)
     if pilot:
         # Check this real probe's control flow, not a mock probe. The fixture
@@ -113,6 +121,12 @@ def run(work, pilot=False, legacy=False, source_tree=None):
         for name in ("spi_read_write", "nvt_tb371fc_pen_trial_requested",
                      "nvt_tb371fc_pen_trial_command", "nvt_tb371fc_run_pen_trial"):
             parts.append(extract(c, rf"^static [^\n;]+ {name}\([^\n;]*\)\s*\{{.*?^\}}"))
+    if finger_reset:
+        for name in ("nvt_release_finger_events", "nvt_wdt_fw_recovery"):
+            body = extract(c, rf"^static [^\n;]+ {name}\([^\n;]*\)\s*\{{.*?^\}}")
+            if name == "nvt_wdt_fw_recovery":
+                body = body.replace("nvt_wdt_fw_recovery(", "nvt_wdt_fw_recovery_source(", 1)
+            parts.append(body)
     for name in ("release_pen_event", "nvt_tb371fc_pen_command", "disable_pen_input_device",
                  "nvt_tb371fc_pen_control", "nvt_recover_after_fault",
                  "nvt_fw_recovery", "nvt_esd_check_func", "nvt_ts_work_func"):
@@ -122,6 +136,8 @@ def run(work, pilot=False, legacy=False, source_tree=None):
                f"-DTB371FC_EXPECT_PRESSURE_GUARD={int(not legacy)}"]
     if pilot:
         defines.append("-DTB371FC_TEST_PEN_TRIAL")
+    if finger_reset:
+        defines.append("-DTB371FC_TEST_FINGER_RESET")
     subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Werror", *defines, "-I", str(work),
                     str(Path(__file__).with_name("tb371fc_pen_host.c").resolve()),
                     "-o", "pen-host"], cwd=work, check=True)
@@ -136,6 +152,11 @@ if __name__ == "__main__":
                         help="use the 0033 baseline without the pressure/ACK logging patch")
     parser.add_argument("--source-tree", type=Path,
                         help="read an assembled source tree; match both pinned hashes first")
+    parser.add_argument("--finger-reset", action="store_true",
+                        help="exercise the exact --legacy --pilot finger-release follow-up")
     opts = parser.parse_args()
+    if opts.finger_reset and not (opts.legacy and opts.pilot):
+        parser.error("--finger-reset requires --legacy --pilot")
     with tempfile.TemporaryDirectory(prefix="tb371fc-pen-") as directory:
-        run(Path(directory), pilot=opts.pilot, legacy=opts.legacy, source_tree=opts.source_tree)
+        run(Path(directory), pilot=opts.pilot, legacy=opts.legacy,
+            source_tree=opts.source_tree, finger_reset=opts.finger_reset)

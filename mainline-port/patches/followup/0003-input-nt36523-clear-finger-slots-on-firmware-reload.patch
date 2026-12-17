@@ -1,0 +1,86 @@
+Subject: [PATCH] Input: nt36523: release TB371FC finger slots before fault reload
+
+In the exact legacy pen/pilot cohort, a confirmed WDT or ESD recovery
+restarts the controller and its tracking IDs, but leaves old finger
+contacts outstanding until a later valid frame. Reuse the driver's
+suspend-slot release and send one finger synchronization at recovery.
+Do not release on an ordinary failed SPI read. This changes no reset,
+modeset, IRQ or pen command and is not a diagnosis of a live stall.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+index 5ae66fc..eb6542f 100644
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -789,6 +789,27 @@ info_retry:
+ 	return ret;
+ }
+ 
++static void nvt_release_finger_events(void)
++{
++#if MT_PROTOCOL_B
++	uint32_t i = 0;
++#endif
++
++#if MT_PROTOCOL_B
++	for (i = 0; i < ts->max_touch_num; i++) {
++		input_mt_slot(ts->input_dev, i);
++		input_report_abs(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0);
++		input_report_abs(ts->input_dev, ABS_MT_PRESSURE, 0);
++		input_mt_report_slot_state(ts->input_dev, MT_TOOL_FINGER, 0);
++	}
++#endif
++	input_report_key(ts->input_dev, BTN_TOUCH, 0);
++#if !MT_PROTOCOL_B
++	input_mt_sync(ts->input_dev);
++#endif
++	input_sync(ts->input_dev);
++}
++
+ static void release_pen_event(void) {
+ 	if (ts && ts->pen_input_dev) {
+ 		input_report_abs(ts->pen_input_dev, ABS_X, 0);
+@@ -1021,8 +1042,11 @@ static void nvt_recover_after_fault(void)
+ {
+ 	int ret;
+ 
+-	if (ts->tb371fc_pen)
++	if (ts->tb371fc_pen) {
++		/* Firmware restart invalidates the existing tracking IDs. */
++		nvt_release_finger_events();
+ 		release_pen_event();
++	}
+ 	ret = nvt_update_firmware(ts->fw_name);
+ 	if (!ret && bTouchIsAwake && ts->tb371fc_pen &&
+ 	    !nvt_tb371fc_pen_trial_requested() && tb371fc_pen_version >= 0) {
+@@ -2143,9 +2167,6 @@ static int32_t nvt_ts_suspend(struct device *dev)
+ 	uint8_t buf[4] = {0};
+ 	int ret;
+ 	bool pen_disabled = false;
+-#if MT_PROTOCOL_B
+-	uint32_t i = 0;
+-#endif
+ 
+ 	if (!bTouchIsAwake)
+ 		return 0;
+@@ -2185,20 +2206,7 @@ static int32_t nvt_ts_suspend(struct device *dev)
+ 	ts->ic_state = NVT_IC_SUSPEND_OUT;
+ 	mutex_unlock(&ts->lock);
+ 
+-	/* release all touches */
+-#if MT_PROTOCOL_B
+-	for (i = 0; i < ts->max_touch_num; i++) {
+-		input_mt_slot(ts->input_dev, i);
+-		input_report_abs(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0);
+-		input_report_abs(ts->input_dev, ABS_MT_PRESSURE, 0);
+-		input_mt_report_slot_state(ts->input_dev, MT_TOOL_FINGER, 0);
+-	}
+-#endif
+-	input_report_key(ts->input_dev, BTN_TOUCH, 0);
+-#if !MT_PROTOCOL_B
+-	input_mt_sync(ts->input_dev);
+-#endif
+-	input_sync(ts->input_dev);
++	nvt_release_finger_events();
+ 	msleep(50);
+ 	release_pen_event();
+ 	if (ts->irq_wake_enabled)

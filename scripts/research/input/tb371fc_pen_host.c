@@ -63,6 +63,60 @@ static int reloads, resets, fw_error, reset_error;
 static bool bTouchIsAwake, watchdog, esd_check;
 static unsigned int irq_timer, jiffies, esd_retry;
 
+#ifdef TB371FC_TEST_FINGER_RESET
+static int slot_index, finger_slot_releases, finger_io_error;
+static int reload_finger_sync;
+static unsigned int committed_slots, reload_slots;
+static int slot_pressure[10];
+static bool slot_active[10], real_wdt;
+static u8 recovery_cnt;
+
+static unsigned int slot_mask(void)
+{
+	unsigned int mask = 0;
+
+	for (unsigned int i = 0; i < sizeof(slot_active) / sizeof(slot_active[0]); i++)
+		if (slot_active[i])
+			mask |= 1U << i;
+	return mask;
+}
+
+static void record_reload(void)
+{
+	assert(locked);
+	reload_finger_sync = syncs[FINGER];
+	reload_slots = committed_slots;
+}
+
+static void host_slot(int dev, int slot)
+{
+	assert(dev == FINGER && slot >= 0 && slot < 10);
+	slot_index = slot;
+}
+
+static void host_slot_state(int dev, bool active)
+{
+	assert(dev == FINGER);
+	finger_slot_releases += slot_active[slot_index] && !active;
+	slot_active[slot_index] = active;
+	touches += active;
+}
+
+static void host_abs(int dev, int code, int value)
+{
+	axes[dev][code] = value;
+	if (dev == FINGER && code == ABS_MT_PRESSURE)
+		slot_pressure[slot_index] = value;
+}
+
+static void host_sync(int dev)
+{
+	if (dev == FINGER)
+		committed_slots = slot_mask();
+	syncs[dev]++;
+}
+#endif
+
 #ifdef TB371FC_TEST_PEN_TRIAL
 static int pilot_acks, pilot_failures, pilot_skips, pilot_error, direct_writes, xbuf_locked;
 static struct spi_device mock_spi;
@@ -161,17 +215,32 @@ static int spi_sync(struct spi_device *client, const struct spi_message *msg)
 #define wait_for_completion_timeout(...) 1
 #define jiffies_to_msecs(t) (t)
 #define queue_delayed_work(...) ((void)0)
+#ifdef TB371FC_TEST_FINGER_RESET
+#define nvt_wdt_fw_recovery(buf) (real_wdt ? nvt_wdt_fw_recovery_source(buf) : watchdog)
+#else
 #define nvt_wdt_fw_recovery(buf) watchdog
+#endif
 #define nvt_dump_fw_history() 0
 #define nvt_esd_check_enable(b) (esd_check = (b))
 #define nvt_pen_update_battery(dev, val) (battery = (val))
+#ifdef TB371FC_TEST_FINGER_RESET
+#define nvt_update_firmware(name) (record_reload(), ++reloads, fw_error)
+#else
 #define nvt_update_firmware(name) (assert(locked), ++reloads, fw_error)
+#endif
 #define nvt_check_fw_reset_state(s) (assert((s) == RESET_STATE_REK), ++resets, reset_error)
+#define input_report_key(dev, code, val) (keys[dev][code] = !!(val))
+#ifdef TB371FC_TEST_FINGER_RESET
+#define input_mt_slot(dev, slot) host_slot(dev, slot)
+#define input_mt_report_slot_state(dev, tool, active) host_slot_state(dev, active)
+#define input_report_abs(dev, code, val) host_abs(dev, code, val)
+#define input_sync(dev) host_sync(dev)
+#else
 #define input_mt_slot(...) ((void)0)
 #define input_mt_report_slot_state(dev, tool, active) (touches += !!(active))
-#define input_report_key(dev, code, val) (keys[dev][code] = !!(val))
 #define input_report_abs(dev, code, val) (axes[dev][code] = (val))
 #define input_sync(dev) (++syncs[dev])
+#endif
 
 static int nvt_set_page(unsigned int address)
 {
@@ -209,6 +278,10 @@ static int CTP_SPI_READ(fixture_client dev, u8 *buf, unsigned int size)
 {
 	if (size == sizeof(report)) {
 		assert(locked);
+#ifdef TB371FC_TEST_FINGER_RESET
+		if (finger_io_error)
+			return -EIO;
+#endif
 		memcpy(buf, report, size);
 		return 0;
 	}
@@ -516,6 +589,100 @@ static void pilot(void)
 }
 #endif
 
+#ifdef TB371FC_TEST_FINGER_RESET
+static void send_contacts(unsigned int contacts)
+{
+	assert(contacts <= TOUCH_MAX_FINGER_NUM && TOUCH_MAX_FINGER_NUM == 10);
+	memset(report, 0, sizeof(report));
+	for (unsigned int i = 0; i < contacts; i++) {
+		unsigned int index = 1 + 6 * i;
+		unsigned int slot = contacts - 1 - i; /* not packet order */
+		report[index] = ((slot + 1) << 3) | 1;
+		report[index + 2] = 40 + i;
+		report[index + 4] = 70 + i;
+		report[index + 5] = 5;
+		report[99 + i] = 50 + i;
+	}
+	report[66] = 0xff;
+	nvt_ts_work_func(0, NULL);
+	assert(!locked);
+	assert(committed_slots == (1U << contacts) - 1);
+	assert(keys[FINGER][BTN_TOUCH] == !!contacts);
+	for (unsigned int i = 0; i < contacts; i++)
+		assert(slot_pressure[contacts - 1 - i] == (int)(50 + i));
+}
+
+static void check_fault_release(int prev_sync, int prev_releases, int prev_reload, int count)
+{
+	assert(reloads == prev_reload + 1);
+	assert(finger_slot_releases == prev_releases + count);
+	assert(syncs[FINGER] == prev_sync + 1);
+	assert(!committed_slots && !keys[FINGER][BTN_TOUCH] && !slot_mask());
+	assert(reload_slots == 0 && reload_finger_sync == syncs[FINGER]);
+	assert(!writes && !pages && !reads && !locked && ts->irq_enabled);
+}
+
+static void finger_reset(void)
+{
+	cold_fixture(-1);
+	real_wdt = true;
+	recovery_cnt = 0;
+	static const unsigned int observed[] = {0, 1, 4, 5, 6, 10};
+	for (unsigned int i = 0; i < sizeof(observed) / sizeof(observed[0]); i++)
+		send_contacts(observed[i]);
+	int prev_releases = finger_slot_releases, prev_sync = syncs[FINGER];
+	send_contacts(0);
+	assert(finger_slot_releases == prev_releases + 10 && syncs[FINGER] == prev_sync + 1);
+
+	/* A transient SPI frame failure preserves all already published slots. */
+	send_contacts(5);
+	prev_sync = syncs[FINGER];
+	prev_releases = finger_slot_releases;
+	int prev_reload = reloads;
+	finger_io_error = 1;
+	nvt_ts_work_func(0, NULL);
+	finger_io_error = 0;
+	assert(committed_slots == 0x1f && slot_mask() == 0x1f && keys[FINGER][BTN_TOUCH]);
+	assert(finger_slot_releases == prev_releases && syncs[FINGER] == prev_sync && reloads == prev_reload);
+
+	/* Exact WDT predicate: first ten samples aren't recovery. The 11th
+	 * enters the real IRQ WDT path. Check that path without an intervening
+	 * normal all-up frame hiding the stale slots.
+	 */
+	memset(report, 0, sizeof(report));
+	memset(report + 1, 0xfe, 6);
+	for (int i = 0; i < 10; i++)
+		assert(!nvt_wdt_fw_recovery_source(report));
+	nvt_ts_work_func(0, NULL);
+	check_fault_release(prev_sync, prev_releases, prev_reload, 5);
+
+	/* Ten contacts, real 0x77 ESD handshake, then a timed recovery. The
+	 * handshake alone must not clear contacts or be reported as a sample.
+	 */
+	for (int failure = 0; failure <= 1; failure++) {
+		send_contacts(10);
+		prev_sync = syncs[FINGER];
+		prev_releases = finger_slot_releases;
+		prev_reload = reloads;
+		esd_check = false;
+		memset(report, 0, sizeof(report));
+		memset(report + 1, 0x77, 6);
+		nvt_ts_work_func(0, NULL);
+		assert(esd_check && committed_slots == 0x3ff && syncs[FINGER] == prev_sync);
+		jiffies = irq_timer + NVT_TOUCH_ESD_CHECK_PERIOD + 1;
+		fw_error = failure ? -EIO : 0;
+		nvt_esd_check_func(NULL);
+		fw_error = 0;
+		check_fault_release(prev_sync, prev_releases, prev_reload, 10);
+	}
+	send_contacts(5);
+	prev_releases = finger_slot_releases;
+	send_contacts(0);
+	assert(finger_slot_releases == prev_releases + 5);
+	puts("PASS: slots 0/1/4/5/6/10; SPI error unchanged; WDT 5/ESD 10 release and sync once before reload");
+}
+#endif
+
 int main(void)
 {
 	ts->mmap = &map;
@@ -532,6 +699,9 @@ int main(void)
 	faults();
 #ifdef TB371FC_TEST_PEN_TRIAL
 	pilot();
+#endif
+#ifdef TB371FC_TEST_FINGER_RESET
+	finger_reset();
 #endif
 	printf("PASS: command/ACK logs=%d, pressure guard=%d, hover, buttons, release, WDT/ESD (host only)\n",
 	       TB371FC_EXPECT_ACK_LOGS, TB371FC_EXPECT_PRESSURE_GUARD);
