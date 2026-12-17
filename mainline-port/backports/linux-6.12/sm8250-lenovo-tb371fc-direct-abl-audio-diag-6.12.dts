@@ -3,8 +3,9 @@
  * Direct-ABL diagnostic with the internal speaker path described on top of
  * the platform diagnostic. PREPARATION ONLY: compiled, never booted.
  * Sources, the observed/inferred split and the bring-up order are in
- * docs/research/audio-speaker-prep-20261216.md. Read its safety section
- * before loading snd-soc-tfa98xx on hardware.
+ * docs/research/audio-speaker-prep-20261216.md. This variant describes
+ * the topology without enabling ADSP, the sound card, or any amplifier.
+ * Do not use it to probe or play. See audio-speaker-gates-20261217.md.
  *
  * - ADSP (remoteproc@17300000): firmware is the stock image, staged outside
  *   this repository as qcom/sm8250/lenovo/tb371fc/adsp.mbn.
@@ -28,15 +29,16 @@
 
 / {
 	model = "Lenovo TB371FC (Linux 6.12 direct-ABL audio diagnostic)";
+	compatible = "lenovo,tb371fc-audio-diagnostic", "lenovo,tb371fc", "qcom,sm8250";
 };
 
 &adsp {
-	status = "okay";
+	status = "disabled";
 	firmware-name = "qcom/sm8250/lenovo/tb371fc/adsp.mbn";
 };
 
 &i2c15 {
-	status = "okay";
+	status = "disabled";
 
 	/* Unbound on stock Android (no driver for "onnn,redriver" there). */
 	typec-mux@1c {
@@ -51,21 +53,21 @@
  * speaker each address drives has not been confirmed by listening.
  */
 &tfa9894_pri_l {
-	status = "okay";
+	status = "disabled";
 };
 
 &tfa9894_pri_r {
 	sound-name-prefix = "Secondary Right";
-	status = "okay";
+	status = "disabled";
 };
 
 &tfa9894_sec_l {
-	status = "okay";
+	status = "disabled";
 };
 
 &tfa9894_sec_r {
 	sound-name-prefix = "Primary Right";
-	status = "okay";
+	status = "disabled";
 };
 
 &tlmm {
@@ -123,6 +125,7 @@
 };
 
 &sound {
+	status = "disabled";
 	compatible = "qcom,sm8250-sndcard";
 	model = "Lenovo-TB371FC";
 	pinctrl-names = "default";
