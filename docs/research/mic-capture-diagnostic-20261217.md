@@ -145,8 +145,9 @@ the separate speaker lane and preserve its power-off guard.
 
 The exact same-run ADSP-only image was rebuilt from a verified delta in the
 tablet's tmpfs. Its entire hash matched the host-verified signed pack.
-The same GENI51 boot and whole unchanged recovery partition were read back
-before/after RAM work; the staged candidate was not flashed or booted.
+The GENI51 boot ID and whole recovery partition were checked before RAM
+reconstruction; the boot ID was rechecked afterward. The staged candidate
+was not flashed or booted.
 Do not infer a startup test from this. A subsequent reset will discard
 the RAM candidate; after a disconnect, resumption first checks boot ID
 and reads back the staged hash rather than writing anything.
