@@ -73,9 +73,9 @@ jobs:
           set -euo pipefail
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
-            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --rebuilt-baseline --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
             --output "$RUNNER_TEMP/adc5-28-declarations-build"
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py check \
-            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --rebuilt-baseline --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
             --dtb "$RUNNER_TEMP/adc5-28-declarations-build/declarations.dtb" \
             --output "$RUNNER_TEMP/adc5-28-declarations-contract.json"

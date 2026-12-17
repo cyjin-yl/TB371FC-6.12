@@ -8,6 +8,7 @@ entry point does not add a runtime profile or relax mm8013_ktz_consumer.py.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -140,19 +141,15 @@ def check_nodes(before, after):
     }
 
 
-def parse_make_dependencies(text):
-    """Parse the single GCC/CPP Make rule used for -MD/-MF dependencies.
-
-    CPP emits Make syntax, not shell syntax: single quotes are literal, dollars
-    are doubled, and Make-special whitespace/#/colon/backslash are escaped.
-    """
-    text = text.replace("\\\r\n", " ").replace("\\\n", " ")
-    make_special = " \t#:\\%"
+def parse_make_dependencies(raw_text):
+    """Parse a single CPP -MD/-MF Make dependency rule without shell or Unicode whitespace splitting."""
+    text = raw_text.replace("\\\n", " ").rstrip("\r\n")
+    target_escapes = " \t#:\\"
 
     def find_rule_colon(value):
         index = 0
         while index < len(value):
-            if value[index] == "\\" and index + 1 < len(value) and value[index + 1] in make_special:
+            if value[index] == "\\" and index + 1 < len(value) and value[index + 1] in target_escapes:
                 index += 2
                 continue
             if value[index] == ":":
@@ -161,30 +158,51 @@ def parse_make_dependencies(text):
         return None
 
     colon = find_rule_colon(text)
-    require(colon is not None, "missing CPP dependency target")
+    require(colon is not None and "\n" not in text, "missing or multi-rule CPP dependency target")
 
+    body = text[colon + 1:]
     words, current = [], []
-    index = colon + 1
-    while index < len(text):
-        char = text[index]
-        if char == "\\" and index + 1 < len(text) and text[index + 1] in make_special:
-            current.append(text[index + 1])
-            index += 2
-            continue
-        if char == "$" and current and current[-1] == "$":
-            current[-1] = "$"
-        elif char.isspace():
+    index = 0
+    while index < len(body):
+        char = body[index]
+        if char in (" ", "\t"):
             if current:
                 words.append("".join(current))
                 current = []
+            index += 1
+        elif char == "$":
+            require(body[index:index + 2] == "$$", "unexpected unescaped $ in CPP dependency rule")
+            current.append("$")
+            index += 2
+        elif char == "\\":
+            end = index
+            while end < len(body) and body[end] == "\\":
+                end += 1
+            count = end - index
+            following = body[end:end + 1]
+            if following in (" ", "\t"):
+                current.append("\\" * (count // 2))
+                if count % 2 == 1:
+                    current.append(following)
+                    end += 1
+            elif following == "#":
+                current.append("\\" * (count - 1) + "#")
+                end += 1
+            else:
+                require(following != "", "trailing escape in CPP dependencies")
+                current.append("\\" * count)
+            index = end
         else:
+            require(char != "#", "unquoted comment in CPP dependency rule")
             current.append(char)
-        index += 1
-    require(not text.endswith("\\"), "trailing escape in CPP dependencies")
+            index += 1
     if current:
         words.append("".join(current))
     require(words, "empty CPP dependency list")
     return words
+
+
+cpp_dependencies = parse_make_dependencies
 
 
 def read_fdt_snapshot(data):
@@ -204,11 +222,14 @@ def read_fdt_snapshot(data):
     require(off_strings + size_strings <= total, "FDT string block outside file")
     require(size_struct % 4 == 0, "FDT structure block is not word-aligned")
 
+    blocks = ((off_struct, off_struct + size_struct), (off_strings, off_strings + size_strings))
     reservations = []
     offset = off_reservations
     while True:
         require(offset + 16 <= total, "unterminated FDT reservation map")
-        address, size = struct.unpack_from(">2I", data, offset)
+        require(all(offset + 16 <= start or offset >= end for start, end in blocks),
+                "FDT reservation map overlaps structure or string block")
+        address, size = struct.unpack_from(">2Q", data, offset)
         offset += 16
         if address == 0 and size == 0:
             break
@@ -226,7 +247,12 @@ def read_fdt_snapshot(data):
             require(end >= 0, "unterminated FDT node name")
             name = data[offset:end].decode("ascii")
             offset = (end + 4) & ~3
-            node = (stack[-1].rstrip("/") + "/" + name) if stack else "/"
+            if not stack:
+                require(name == "", "FDT root node name must be empty")
+                node = "/"
+            else:
+                require(name != "", "FDT child node name must be non-empty")
+                node = stack[-1].rstrip("/") + "/" + name
             require(node not in nodes, f"duplicate FDT node: {node}")
             nodes[node] = {}
             stack.append(node)
@@ -249,8 +275,9 @@ def read_fdt_snapshot(data):
             continue
         elif token == 9:  # FDT_END
             require(not stack, "unclosed FDT node")
-            require(offset <= limit, "FDT end outside structure block")
+            require(offset == limit, "trailing bytes after FDT_END in structure block")
             return {"nodes": nodes, "reservation_map": reservations,
+                    "version": version,
                     "boot_cpuid_phys": boot_cpuid_phys,
                     "last_comp_version": last_comp_version}
         else:
@@ -261,45 +288,102 @@ def read_fdt_snapshot(data):
 def check_fdt_contract(before, after):
     """Require the complete declaration delta, including semantic FDT headers."""
     result = check_nodes(before["nodes"], after["nodes"])
-    for field in ("reservation_map", "boot_cpuid_phys", "last_comp_version"):
+    for field in ("version", "reservation_map", "boot_cpuid_phys", "last_comp_version"):
         require(before[field] == after[field], f"FDT {field} changed")
-    return {**result, "fdt_reservation_map_unchanged": True,
+    return {**result, "fdt_version_unchanged": True,
+            "fdt_reservation_map_unchanged": True,
             "fdt_boot_cpuid_phys_unchanged": True,
             "fdt_last_comp_version_unchanged": True}
 
 
-def read_snapshot(path, *, baseline=False):
+def read_snapshot(path, *, baseline=False, rebuilt_baseline=False):
     with Path(path).open("rb") as stream:
         data = stream.read(DTB_LIMIT + 1)
     require(len(data) <= DTB_LIMIT, "DTB exceeds the bounded static input size")
     ident = identity_bytes(data)
-    if baseline:
+    if baseline and not rebuilt_baseline:
         require(ident == {"bytes": BASE_DTB_BYTES, "sha256": BASE_DTB_SHA256},
                 "baseline DTB identity differs from the frozen multi input")
-    return read_fdt_snapshot(data), ident
+    snapshot = read_fdt_snapshot(data)
+    if baseline and rebuilt_baseline:
+        for sid, channels in OLD_CHANNELS.items():
+            parent = adc_path(sid)
+            require(parent in snapshot["nodes"], f"rebuilt baseline missing {parent}")
+            present = {name for name in snapshot["nodes"] if name.startswith(parent + "/channel@")}
+            expected = {f"{parent}/channel@{ch:x}" for ch in channels}
+            require(present == expected, f"rebuilt baseline SID {sid} channels differ from multi baseline")
+    return snapshot, ident
 
 
-def check_files(baseline, candidate):
-    before, base_identity = read_snapshot(baseline, baseline=True)
+def check_files(baseline, candidate, *, rebuilt_baseline=False):
+    before, base_identity = read_snapshot(baseline, baseline=True, rebuilt_baseline=rebuilt_baseline)
     after, candidate_identity = read_snapshot(candidate)
     return {**check_fdt_contract(before, after), "baseline_dtb": base_identity,
+            "baseline_frozen_identity_enforced": not rebuilt_baseline,
             "declaration_dtb": candidate_identity}
+
+
+def resolve_tool_executable(spec):
+    """Resolve the exact tool path used for both identity recording and subprocess execution."""
+    raw = str(spec)
+    if os.sep in raw or (os.altsep and os.altsep in raw):
+        candidate = Path(raw).resolve()
+        if not candidate.exists():
+            raise FileNotFoundError(f"tool path does not exist: {raw}")
+        if candidate.is_dir():
+            raise IsADirectoryError(f"tool path is a directory: {raw}")
+        return candidate
+    path_env = os.environ.get("PATH", "")
+    found = shutil.which(raw, path=path_env)
+    if found is None:
+        raise FileNotFoundError(f"executable not found in PATH: {raw}")
+    return Path(found).resolve()
+
+
+def write_receipt_atomic(target, record):
+    payload = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    tmp = target.parent / f".{target.name}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    try:
+        written = 0
+        while written < len(payload):
+            n = os.write(fd, payload[written:])
+            if n <= 0:
+                raise OSError("short write while persisting build receipt")
+            written += n
+        os.fsync(fd)
+    except Exception:
+        try:
+            os.close(fd)
+        finally:
+            try:
+                os.replace(tmp, tmp)  # no-op check
+                tmp.unlink()
+            except OSError:
+                pass
+        raise
+    os.close(fd)
+    os.replace(tmp, target)
 
 
 def build(args):
     # Check before creating anything, and never rebuild the comparison profile.
-    before, baseline_identity = read_snapshot(args.baseline_dtb, baseline=True)
+    rebuilt_baseline = bool(getattr(args, "rebuilt_baseline", False))
+    before, baseline_identity = read_snapshot(
+        args.baseline_dtb, baseline=True, rebuilt_baseline=rebuilt_baseline)
     source = args.linux_source.resolve()
     header = source / "include/dt-bindings/iio/qcom,spmi-vadc.h"
     require(identity(header)["sha256"] == ADC5_BINDING_HEADER_SHA256,
             "ADC channel header differs from Linux v6.12.114")
     out = args.output.resolve()
-    tools = {"cpp": identity(Path(shutil.which(str(args.cpp)) or args.cpp).resolve()),
-             "dtc": identity(args.dtc.resolve())}
+    cpp_path = resolve_tool_executable(args.cpp)
+    dtc_path = resolve_tool_executable(args.dtc)
+    tools = {"cpp": identity(cpp_path), "dtc": identity(dtc_path)}
     record = {"schema": "tb371fc-adc5-28-declarations-build-v1", "declarations_only": True,
               "build_completed": False, "guest_started": False, "runtime_qualified": False,
               "kernel_init_or_modules_built": False, "old_profiles_rebuilt": False,
               "baseline_dtb": {"path": str(args.baseline_dtb.resolve()), **baseline_identity},
+              "baseline_frozen_identity_enforced": not rebuilt_baseline,
               "static_builder": identity(Path(__file__).resolve()),
               "existing_consumer_helper": identity(HERE / "mm8013_ktz_consumer.py"),
               "tools": tools, "commands": []}
@@ -316,6 +400,7 @@ def build(args):
                                    "log": identity(log)})
         require(result.returncode == 0, f"{name} failed; see {log}")
 
+    primary_exc = None
     try:
         overlay = out / "overlay"
         overlay.mkdir()
@@ -324,8 +409,8 @@ def build(args):
         for path in originals:
             shutil.copyfile(path, overlay / path.name)
         consumer.normalize_overlay(overlay)
-        run("preprocess-dtb", [args.cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
-                               "-MD", "-MF", out / "declarations.d",
+        run("preprocess-dtb", [cpp_path, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
+                               "-MD", "-MF", out / "declarations.d", "-MT", "tb371fc-adc5-declarations",
                                "-I" + str(source / "scripts/dtc/include-prefixes"),
                                "-I" + str(source / "include"),
                                "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
@@ -333,20 +418,24 @@ def build(args):
         dependencies = (out / "declarations.d").read_text()
         record["preprocessor_dependencies"] = [identity(Path(path))
                                                 for path in parse_make_dependencies(dependencies)]
-        run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o",
+        run("compile-dtb", [dtc_path, "-I", "dts", "-O", "dtb", "-o",
                             out / "declarations.dtb", out / "declarations.dts.pp"])
         after, new_identity = read_snapshot(out / "declarations.dtb")
         record["dt_contract"] = {**check_fdt_contract(before, after), "baseline_dtb": baseline_identity,
+                                 "baseline_frozen_identity_enforced": not rebuilt_baseline,
                                  "declaration_dtb": new_identity}
         record["declaration_dtb"] = {"path": str(out / "declarations.dtb"), **new_identity}
         record["build_completed"] = True
     except Exception as exc:
+        primary_exc = exc
         record["error"] = f"{type(exc).__name__}: {exc}"
         raise
     finally:
-        with (out / "build.json").open("x") as stream:
-            json.dump(record, stream, indent=2, sort_keys=True)
-            stream.write("\n")
+        try:
+            write_receipt_atomic(out / "build.json", record)
+        except OSError:
+            if primary_exc is None:
+                raise
     print(json.dumps({"build_completed": True, "declarations_only": True,
                       "runtime_qualified": False, "output": str(out)}))
 
@@ -359,21 +448,24 @@ def main():
     build_parser.add_argument("--dtc", type=Path, required=True)
     build_parser.add_argument("--cpp", default="cpp")
     build_parser.add_argument("--baseline-dtb", type=Path, required=True)
+    build_parser.add_argument("--rebuilt-baseline", action="store_true",
+                              help="validate freshly compiled baseline DTB semantics instead of frozen binary SHA256")
     build_parser.add_argument("--output", type=Path, required=True)
-    check_parser = commands.add_parser("check", help="compare an already compiled DT to the frozen baseline")
+    check_parser = commands.add_parser("check", help="compare a candidate declaration DTB with the multi baseline")
     check_parser.add_argument("--baseline-dtb", type=Path, required=True)
+    check_parser.add_argument("--rebuilt-baseline", action="store_true",
+                              help="validate freshly compiled baseline DTB semantics instead of frozen binary SHA256")
     check_parser.add_argument("--dtb", type=Path, required=True)
-    check_parser.add_argument("--output", type=Path, required=True)
+    check_parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.command == "build":
         build(args)
-    else:
-        result = check_files(args.baseline_dtb, args.dtb)
-        with args.output.open("x") as stream:
-            json.dump(result, stream, indent=2, sort_keys=True)
-            stream.write("\n")
-        print(json.dumps({"static_contract_passed": True, "runtime_qualified": False,
-                          "output": str(args.output)}))
+        return
+    result = check_files(args.baseline_dtb, args.dtb, rebuilt_baseline=args.rebuilt_baseline)
+    encoded = json.dumps(result, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.write_text(encoded)
+    print(encoded, end="")
 
 
 if __name__ == "__main__":

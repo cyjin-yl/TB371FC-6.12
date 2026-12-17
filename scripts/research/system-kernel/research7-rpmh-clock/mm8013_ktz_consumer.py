@@ -2368,13 +2368,13 @@ def verify_built_initramfs_contract(raw_gz, build_record):
     require(isinstance(inputs, dict), "build.json inputs must be an object")
     require(inputs.get("round17_kernel") == IMAGE_SHA and
             inputs.get("round17_initramfs") == INITRD_SHA and
-            inputs.get("ktz_module") == MODULE_SHA,
+            inputs.get("ktz_module") == KTZ_SHA,
             "build.json pinned Round 17 kernel/initramfs/module digests differ")
     archive = gzip.decompress(raw_gz)
     entries = dict(parse_newc(archive))
     require("init" in entries and "lib/modules/tb371fc-ktz8866.ko" in entries,
             "initramfs lacks init or pinned KTZ module entry")
-    require(sha(entries["lib/modules/tb371fc-ktz8866.ko"][1]) == MODULE_SHA,
+    require(sha(entries["lib/modules/tb371fc-ktz8866.ko"][1]) == KTZ_SHA,
             "initramfs KTZ module digest differs from pinned checkpoint")
 
 

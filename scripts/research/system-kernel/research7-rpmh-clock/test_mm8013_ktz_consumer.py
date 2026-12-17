@@ -1528,9 +1528,9 @@ int main(void)
                     consumer.validate_pdc_trace(tpath)
 
             tpath.write_text(valid_trace)
-            with self.assertRaisesRegex(ValueError, "PDC markers require profile-aware"):
+            with self.assertRaisesRegex(ValueError, "markers require profile-aware"):
                 consumer.validate_log(self._pdc_serial())
-            with self.assertRaisesRegex(ValueError, "PDC markers require profile-aware"):
+            with self.assertRaisesRegex(ValueError, "markers require profile-aware"):
                 consumer.validate_profile_run(self._pdc_serial(), consumer.PROFILE)
 
             extra = [f"{consumer.PDC_MARKER}step={name} actual={value} expected={value}"
@@ -1622,7 +1622,7 @@ int main(void)
             args.output = root / "run2"
             tampered["inputs"] = {"round17_kernel": consumer.sha(b"Image"),
                                   "round17_initramfs": consumer.INITRD_SHA,
-                                  "ktz_module": consumer.MODULE_SHA}
+                                  "ktz_module": consumer.KTZ_SHA}
             (args.artifacts / "build.json").write_text(json.dumps(tampered))
             with mock.patch.object(consumer, "IMAGE_SHA", consumer.sha(b"Image")), \
                  self.assertRaises((OSError, ValueError)):
