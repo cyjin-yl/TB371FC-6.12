@@ -120,7 +120,63 @@ def timeline(lines, relay_units, health=()):
            "ambiguous_rows": ambiguous, "boots_observed": len(boot_slots)}
 
 
+def from_newest_first(lines, limit=4096):
+    """Reverse only one explicitly bounded, consistently newest-first boot."""
+    rows = []
+    boot = None
+    previous = None
+    for line in lines:
+        if len(rows) >= limit:
+            raise ValueError("newest-first input exceeds row limit")
+        try:
+            item = json.loads(line)
+            ident = item["_BOOT_ID"]
+            stamp = item["__MONOTONIC_TIMESTAMP"]
+            if (not isinstance(ident, str) or not re.fullmatch("[0-9a-f]{32}", ident)
+                    or isinstance(stamp, bool)
+                    or not isinstance(stamp, (str, int))
+                    or not str(stamp).isascii() or not str(stamp).isdecimal()):
+                raise ValueError("invalid journal clock")
+            clock = int(stamp)
+        except (TypeError, KeyError, ValueError) as exc:
+            raise ValueError("unusable newest-first journal row") from exc
+        if boot is not None and ident != boot:
+            raise ValueError("newest-first input contains multiple boots")
+        if previous is not None and clock > previous:
+            raise ValueError("newest-first input has inconsistent clock order")
+        boot, previous = ident, clock
+        rows.append(line)
+    return reversed(rows)
+
+
 class TestOffline(unittest.TestCase):
+    def test_newest_first_preserves_one_boot_invocation_order(self):
+        def row(clock, identifier):
+            return json.dumps(dict(_BOOT_ID="a" * 32, __MONOTONIC_TIMESTAMP=clock,
+                                   _SYSTEMD_UNIT="relay.service",
+                                   _SYSTEMD_INVOCATION_ID=identifier * 32,
+                                   MESSAGE="relay registered device private"))
+        r = [row(2000, "c"), row(1000, "b")]
+        got = list(timeline(from_newest_first(r), {"relay.service"}))
+        self.assertEqual([a.get("event") for a in got],
+                         ["relay_registered", "relay_new_service_invocation", "relay_registered", None])
+        self.assertEqual(got[-1]["ambiguous_rows"], 0)
+        self.assertNotIn("private", json.dumps(got))
+
+    def test_newest_first_fails_closed(self):
+        def row(clock, boot="a"):
+            return json.dumps({"_BOOT_ID": boot * 32, "__MONOTONIC_TIMESTAMP": clock})
+        for rows, limit in (([row(2), row(1), row(3)], 3),
+                            ([row(2), row(1, "b")], 3),
+                            ([row(2), row(1)], 1),
+                            ([row(2), row(True)], 3),
+                            ([row(2), "["], 3)):
+            with self.subTest(rows=rows, limit=limit):
+                with self.assertRaises(ValueError):
+                    from_newest_first(rows, limit)
+
+
+
     def test_redaction_and_separate_clocks(self):
         rows = [
             {"MESSAGE": "relay registered device private-slug", "_SYSTEMD_UNIT": "relay.service"},
@@ -181,6 +237,8 @@ def main():
                    help="exact verified systemd Relay unit name; repeat as needed")
     p.add_argument("--health", type=argparse.FileType("r"),
                    help="private JSONL with exact boot_id, monotonic_us and allowlisted event")
+    p.add_argument("--newest-first", action="store_true",
+                   help="reverse only one verified monotonic boot (max 4096 input rows)")
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args()
     if args.self_test:
@@ -188,7 +246,11 @@ def main():
             unittest.defaultTestLoader.loadTestsFromTestCase(TestOffline)).wasSuccessful())
     if not args.relay_unit or sys.stdin.isatty():
         p.error("pass the confirmed Relay unit and a private offline journal JSONL on stdin")
-    for row in timeline(sys.stdin, set(args.relay_unit), args.health or ()):
+    try:
+        lines = from_newest_first(sys.stdin) if args.newest_first else sys.stdin
+    except ValueError as exc:
+        p.error(str(exc))
+    for row in timeline(lines, set(args.relay_unit), args.health or ()):
         print(json.dumps(row, sort_keys=True))
     return 0
 
