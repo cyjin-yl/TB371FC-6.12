@@ -163,3 +163,110 @@ contains the packed layouts, driver flow and N1/N2 field definitions.
 The [Goodix TFA9894 datasheet](https://www.goodix.com/en/docview/TFA9894%20SDS_Rev.4.1?objectId=51&objectType=document&version=269)
 describes separate DSP protection, boost and Class-D stages. Neither
 source identifies the live state of this unit's four amplifiers.
+
+## Passive-only evidence intake (follow-up, 2026-12-17 UTC)
+
+A second check of the recorded Round 5/7 stock readback and
+[Round 13 UCM2 and stock partition receipt](https://github.com/cyjin-yl/TB371FC-6.12/pull/73)
+did not uncover a same-unit, per-amplifier service or calibration export.
+Those records establish topology, software configuration, or partition
+identity. They do not contain a schema with measured revision, stored
+impedance, rail, reset and IRQ state, or inactivity across an observation
+window. No private capture or device was opened for this follow-up.
+
+Other apparent candidates are not passive receipts:
+
+- The [QEMU model](https://github.com/cyjin-yl/qemu-tb371fc/pull/118) labels
+  its revision and R25C defaults synthetic. The model's register reset
+  values and interrupt behavior are neither reference measurements nor
+  permissible substitutes for a missing factory record.
+- [R161 status](../../scripts/r161-tfa-status.sh) inspects boot messages,
+  mixer names and a current profile. It does not export four amplifier
+  revisions or calibration pairs. The code's TFA9894 detection message
+  only identifies the low revision byte.
+- [R161 stock recon](../../scripts/r161-419-recon.sh) is labelled
+  read-only but attempts to mount debugfs and can write GPIO export and
+  unexport. Do not run it for passive evidence. [R163](../../scripts/r163-config/r163-audio.sh)
+  and [the R191 wrapper](../../scripts/r191-config/tb371fc-audio.sh) can
+  load the codec, change DAPM routing, restart PipeWire, or restore mixer
+  state. Their descriptions and configuration are not inactivity receipts.
+
+### Why a read of status is not sound evidence
+
+The imported [TFA regmap configuration](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L15705-L15732)
+treats every address as readable and volatile, uses no cache, and provides
+no precious-register filter. [Linux 6.12.114 regmap debugfs](https://github.com/gregkh/linux/blob/v6.12.114/drivers/base/regmap/regmap-debugfs.c#L80-L89)
+[reads printable registers](https://github.com/gregkh/linux/blob/v6.12.114/drivers/base/regmap/regmap-debugfs.c#L242-L263);
+the [I2C backend](https://github.com/gregkh/linux/blob/v6.12.114/drivers/base/regmap/regmap-i2c.c#L172-L194)
+can issue a register-pointer write phase before a read. More importantly,
+both the [N1](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L10821-L10839)
+and [N2](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L11910-L11928)
+field maps document clear-on-read bits in the same status words as the
+amplifier/boost state, including OCP and DC/DC sticky bits. Even trying to
+read just the neighboring enable flag through a field accessor would read
+the whole word; regmap debugfs is not a cached or non-destructive source.
+
+The code's similarly tempting [Calibration mixer get](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L14547-L14561)
+would perform MTP register reads rather than return an exported report.
+It is [conditionally registered](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L14688-L14705)
+and the [TFA9894 probe case](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L15920-L15924)
+does not select it. Do not add or invoke this control to fill an evidence
+gap. Likewise do not substitute a debugfs/regmap dump, I2C scan or singled-out
+register access, ALSA control dump/restore, a vendor service menu or a
+silent/zero-volume stream. The [reset before read](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L15844-L15872)
+and [asynchronous preload](../../mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch#L15181-L15205)
+are active even without a user-selected playback stream.
+
+### Future acceptance checklist (not an instruction to run a hardware test)
+
+1. **Choose an existing artifact first.** An OEM factory/service export is
+   useful only if the actual format and producer are known; a PDF label or
+   a memory blob is not sufficient. An independently recorded passive trace
+   can also count. Use the exact owner unit under stock software; record
+   the acquisition interval in UTC, full stock build, provenance and
+   SHA-256 of each source, plus an owner-local unit match and stable
+   controller/lane identities from the table above. Do not publish the
+   unit ID, raw captures, component media, or factory data.
+2. **Prove observation did not touch the hardware.** A reader of an
+   already materialized immutable export is preferred. To consider a
+   later, separately approved OEM service getter, independently trace the
+   exact version's handler and cache-miss/error paths through all service
+   calls, driver hooks and queued work. It must return only pre-existing
+   data, including on failures: no codec bind/reset, runtime-PM wake,
+   rail/pinctrl/IRQ changes, I2C transaction (including a pointer write),
+   DSP/APR request, IRQ acknowledgment, calibration, audio route/PCM,
+   or ALSA state replay. An opaque provider or a getter that refreshes
+   telemetry is ineligible. A separately approved external trace needs a
+   qualified passive setup and evidence of its isolation/voltage/loading;
+   it must neither supply, drive, acknowledge nor initiate bus traffic.
+3. **Distinguish inactivity from absence of a log entry.** Provide an
+   attributable externally observed window with a stable baseline and
+   coverage for the amplifier/boost state or independent validated
+   current/voltage evidence, power-rail, reset and IRQ levels, and the
+   TDM/output path. Record time resolution, gaps and background traffic.
+   No requested PCM is not proof of quiet preload; no IRQ seen is not
+   proof of no IRQ wire; a shared powered rail does not prove any one amp
+   is active or inactive. Background writes, uncertain state, an unobserved
+   channel or trace gaps make the inactivity claim *unproven*. No behavior
+   from outside that window is certified.
+4. **Attribute the fields independently.** In each lane retain one
+   reference for the full silicon revision and applicable field map, and
+   one for the recorded MTPOTC/MTPEX/R25C interpretation (persistent vs.
+   DSP-derived, measurement units and OEM variant-specific bounds).
+   Reject sentinels, missing bounds, preset/nominal substitutions and
+   cross-unit or unverifiable copies. Retain another reference for the PCB net
+   or independently observed supply/reset/IRQ mapping. Classify each
+   field as a *declaration*, *observed* or *unknown*; a silent trace can
+   support a sampled state, but not connectivity to a physical speaker.
+5. **Report evidence only.** Keep one row per previously established lane
+   and record its receipt digest/offset, observation method/window, items
+   supported, and residual gaps. If only metadata or incomplete rows are
+   available, keep the hardware gate blocked. Even a complete passive
+   receipt cannot authorize a future PCM test or prove the imported
+   driver's startup and failure behavior, analog gain or output routing.
+
+There is no known qualifying machine export schema to validate yet. A
+parser that accepts hand-entered booleans would certify neither capture
+provenance nor an untouched bus. Keep the existing offline QS inspector
+and its fail-closed result unchanged; validate a normalized export only
+once its actual source/format can be reviewed.
