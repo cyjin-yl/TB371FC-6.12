@@ -26,9 +26,9 @@ stay on the device.
 | Speakers (4 x TFA9894) | work | the tablet's own microphone records the 1 kHz test tone from each of the four slots; user heard it |
 | Power key = screen off/on | works (remote test) | `tb-powerkey` toggles Mutter `PowerSaveMode`; CRTC off/on no longer aborts on the r40 build |
 | Touch after screen off/on and mode switch | works | r40 touch driver follows the panel and downloads the firmware again; user confirmed touch at 144 Hz |
-| 144 Hz | picture and touch work; **pen open** | stock timing applied; at 144 Hz the controller reports "detected pen" but never "entered pen mode" (section 7) |
+| 144 Hz | picture and touch work; pen needs 120 Hz | stock drops to 120 Hz as well when a pen appears, seamlessly; ours flickers (section 7) |
 | 60 / 30 Hz | **untested** | modes are in the r40 driver with the stock timings |
-| Cover-close (lid) signal | **open** | not on TLMM 158 or 175, not on PM8150 GPIO4 (section 8) |
+| Cover-close (lid) signal | **open** | stock: BU52053 hall sensor behind the sensor hub; nothing reaches Linux yet (section 8) |
 
 ## 1. Pen
 
@@ -346,34 +346,73 @@ service, in the overlay) toggles Mutter's `PowerSaveMode` between 0 and
 3 on a short press. Remote test on r40: off then on, no abort, touch
 firmware downloaded again. Real suspend is still open.
 
-## 7. Pen and refresh rate (open)
+## 7. Pen and refresh rate
 
-Observed: at 144 Hz, after an unblank, the driver enables the pen
-without error, and the controller then sends "detected pen" (control
-packet page 5, state 1) repeatedly but never "entered pen mode"
-(state 2). The pen does not draw.
+### What stock does (observed on stock Android, 144 Hz selected)
 
-The stock driver (`NVT_DPR_SWITCH`) answers state 1 by sending key 606
-(`KEY_SKIN_STYLUS`) to Android. Inference, not yet confirmed: Android
-then changes the display rate, and only then does the controller enter
-pen mode. The planned fix is to pass "pen detected" to userspace and
-let the refresh policy leave 144 Hz while the pen is in use. A pen test
-at 120 Hz after an unblank is the missing evidence.
+Kernel log and SurfaceFlinger sampled together while the pen was used:
 
-## 8. Cover-close signal (open)
+```
+278.400  ctn730: check_pen_lost: pen_lost :open pen mode
+278.424  [NVT-ts] nvt_support_pen_set: send Cmd 0x7B 0x01 0x01 success
+279.620  [NVT-ts] nvt_check_stylus_state: Detect stylus mode
+279.643  [drm:dsi_panel_match_fps_pen_setting] refresh_rate[120]
+281.974  [NVT-ts] Leave PEN mode
+284.420  [NVT-ts] Enter PEN mode        (and so on)
+```
 
-Wanted: closing the keyboard cover turns the screen off.
+SurfaceFlinger `activeMode` went from 144.00 Hz to 120.00 Hz at the same
+moment. So stock also does **not** use the pen at 144 Hz: about 20 ms
+after the controller reports a pen it drops the panel to 120 Hz, and
+only then does the controller enter pen mode. The switch is invisible
+because all four stock modes are in one mode group (seamless switching,
+no panel reset). The public Lenovo source pin has no
+`dsi_panel_match_fps_pen_setting`; the shipping kernel is newer.
 
-Checked while the user closed and opened the cover twice:
+The `ctn730` line is the pen-charging/NFC chip: when the pen leaves the
+charger the stock driver sends the pen-enable command `7B 01 01`.
+
+### What Linux does now
+
+- On r40/r41 the controller behaves the same: at 144 Hz it sends "detected
+  pen" (page 5, state 1) repeatedly and never enters pen mode. After a
+  switch to 120 Hz the pen works, including after screen off/on.
+- After "detected" the controller sends no "left" if it never entered pen
+  mode, so the state alone cannot end the override.
+- Patch `0037-input-nt36523-expose-pen-control-state.patch` exposes the
+  state as `/sys/bus/spi/devices/spi14.0/pen_mode` (`left`, `detected`,
+  `entered`; pollable with `POLLPRI`).
+- `tb-refresh` (user service, overlay) drops a 144 Hz output to 120 Hz as a
+  temporary Mutter configuration when the pen is near, and restores the
+  user's rate 20 s after the last pen input event. `monitors.xml` is not
+  touched.
+
+### Still wrong
+
+Our mode switch is a full modeset: the panel is reset, the screen goes
+black for about half a second and the touch firmware is downloaded
+again. User verdict: not acceptable, stock does not flicker. The fix is
+seamless switching between the four modes (same link clock, only
+porches differ) in the DPU/DSI and panel drivers. That is also what the
+power policy needs for 60/30 Hz.
+
+## 8. Cover-close signal
+
+Stock Android: the cover is sensed by the ROHM BU52053NVX hall sensor
+behind the ADSP sensor hub (`dumpsys sensorservice`, type
+`qti.sensor.hall_effect`). Observed while the user closed and opened the
+cover: value 0 when closed, 1 when open.
+
+On Linux nothing reaches the application processor:
 
 - TLMM 158 (stock DT `isentek,OCH8801` hall IRQ, unbound in stock) and
   TLMM 175: no change.
 - PM8150 GPIO4 toggles on its own; it is floating, not a lid signal.
-- The cover's three input devices sent no event.
+- The cover's HID (`/dev/hidraw0` on r41) and its three input devices
+  sent nothing.
 
-Remaining candidates: a vendor HID report from the cover (needs
-`CONFIG_HIDRAW`, off in this build), or the hall sensor behind the ADSP
-sensor hub (stock sensor list has ROHM BU52053NVX).
+Next: the sensor hub path (SSC on the ADSP, QMI sensor protocol) to read
+the hall sensor and report `SW_LID`.
 
 ## 9. Building the kernel from source (reproduce)
 
@@ -405,6 +444,8 @@ the kernel is built from source on the workstation:
 | `tb371fc-spk1.img` | `7a625c6aabc211297674be6a869380188687980dba7b4ef712c27f2a9ad221c6` | DTB: speakers; command line: pen generation |
 
 | `tb371fc-r40.img` | `6b7f8fd1d56041d7f76371319cef51d685b54a6a067ace31f53b0eb58d3ea499` | source build with patches 0035 and 0036; all modules from that build; DTB: touch `panel` phandle |
+
+| `tb371fc-r41.img` | `72bf93d7d41c625312869fa6aad74befa89d507767b065132de9360e8c90f96f` | corrected patch 0036 in the ramdisk; config: `HIDRAW`, `LEDS_QCOM_FLASH`, `LEDS_CLASS_FLASH`, `V4L2_FLASH_LED_CLASS`, `DMABUF_HEAPS_SYSTEM` |
 
 The r40 ramdisk holds the first version of patch 0036, which still sent
 the pen-disable and sleep commands at unpreparing (-110). The patch in
