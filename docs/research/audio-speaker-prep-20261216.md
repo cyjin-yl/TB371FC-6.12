@@ -1,5 +1,10 @@
 # Speaker bring-up preparation for the direct-ABL 6.12 kernel (2026-12-16)
 
+> **Historical plan, not an approved bring-up procedure.** The later
+> [passive-only evidence checklist](tfa9894-offline-speaker-qualification-20261217.md#passive-only-evidence-intake-follow-up-2026-12-17-utc)
+> supersedes the no-container probe, regmap reads and low-level tone below.
+> None proves a non-energizing or non-destructive path.
+
 **Nothing in this note was run on the tablet.** It is desk work: reading the
 repository's evidence and Linux 6.12.114, writing a device-tree layer and two
 kernel patches, and compiling them. Each statement is tagged:
