@@ -609,12 +609,47 @@ cam -c1 -C30 -s role=viewfinder,width=1632,height=1224
 ffmpeg's `h264_v4l2m2m` encoder segfaulted on the first frame; GStreamer
 works. Firefox ESR decodes in software through `libavcodec61`.
 
+### Front camera HI-1339 (r49)
+
+The driver in `mainline-port/drivers/media/i2c/hi1339.c` carries the two
+4-lane modes (4208x3120 and 4208x2368, RAW10, 30 fps, link 624 MHz) in
+`hi1339_regs.h`. The sensor also needs a 1984-write init sequence. Most of
+that sequence is code for the sensor's own MCU (0x2000–0x2dxx), so it is a
+firmware blob: the driver loads it with
+`request_firmware("hi1339/tb371fc-init.bin")` and the repo does not carry it.
+
+Extract it on your own tablet:
+
+```sh
+# Android (root): copy the vendor module description
+cp /vendor/lib64/camera/com.qti.sensormodule.AX6637_txd_hi1339_front.bin /sdcard/
+# any machine with Python 3
+python3 tools/tb371fc-camx-regs.py com.qti.sensormodule.AX6637_txd_hi1339_front.bin --init-bin tb371fc-init.bin
+# expect: 1984 entries, 7936 bytes
+# Linux on the tablet
+sudo install -D -m 644 tb371fc-init.bin /lib/firmware/hi1339/tb371fc-init.bin
+```
+
+The same tool prints every register block in a CamX `sensormodule` .bin;
+its output matched the mainline S5K4H7 tables exactly.
+
+Observed on r49 (2026-12-17):
+
+- Both cameras are listed by `cam -l` and stream at 30 fps; the rear one no
+  longer needs `--orientation` now that its rotation is 90.
+- Front frames through the libcamera soft ISP are almost all white (mean
+  255/252/255). Raw RAW10 samples sit at mean 670 and 875 for the two
+  column phases with many pixels at 1023, so the sensor delivers data but
+  is overexposed or the pattern is wrong. The sensor reports pixel rate
+  499.2 MHz and HBLANK 784. Next: set exposure low by hand on
+  `/dev/v4l-subdev25` and capture raw from `/dev/video3`
+  (`msm_vfe1_video0`, links csiphy1 → csid1 → vfe1_rdi0) to see whether
+  the level follows; then confirm the Bayer order (driver says SGRBG10).
+
 ### Still to do
 
-- HI-1339: the driver stops at the chip ID; it needs the PLL and mode
-  register sequence for one 4-lane mode.
-- libcamera tuning file for S5K4H7 (colours), and the rear rotation 90 in
-  the next DTB.
+- HI-1339 exposure and Bayer order (above).
+- libcamera tuning file for S5K4H7 (colours).
 - Rear focus actuator (GT9772 at 2.8 V on L7C) and the flash LED as torch.
 
 ## Images of the day
@@ -642,6 +677,8 @@ works. Firefox ESR decodes in software through `libavcodec61`.
 | `tb371fc-r47.img` | `1b951b602350cbfe86bd0351bd151f582ae1ef2c1b002b6cb8fa71874c70fe31` | DTB: Venus, CCI, camss, sensors (`dtb_media.py`); media modules in the ramdisk |
 
 | `tb371fc-r48.img` | `03487ba04a7f4facc40a68e08ba96f9dd4521a4d997a269c9d9d46fd3e5fe97d` | DTB: camcc `okay` as well (cameras probe) |
+
+| `tb371fc-r49.img` | `84e69cebd093f5cfe40cf629da9111c9b453f0589c82ca190fc550bfd66fa911` | full HI-1339 driver; DTB: rear rotation 90, front `link-frequencies` 624 MHz |
 
 The r40 ramdisk holds the first version of patch 0036, which still sent
 the pen-disable and sleep commands at unpreparing (-110). The patch in

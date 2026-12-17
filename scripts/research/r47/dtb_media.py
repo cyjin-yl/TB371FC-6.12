@@ -63,6 +63,7 @@ front='''
 					port {
 						tb_front_ep: endpoint {
 							data-lanes = <1 2 3 4>;
+							link-frequencies = /bits/ 64 <624000000>;
 							remote-endpoint = <&tb_csiphy1_ep>;
 						};
 					};
