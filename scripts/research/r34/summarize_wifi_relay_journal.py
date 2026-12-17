@@ -40,6 +40,15 @@ def classify(row, relay_units):
     return next((event for event, pattern in rules if re.search(pattern, msg, re.I)), None)
 
 
+def parse_monotonic_clock(stamp):
+    if (isinstance(stamp, bool)
+            or not isinstance(stamp, (str, int))
+            or not str(stamp).isascii()
+            or not str(stamp).isdecimal()):
+        raise ValueError("invalid journal clock")
+    return int(stamp)
+
+
 def timeline(lines, relay_units, health=()):
     boot_slots = {}
     count = dropped = ambiguous = 0
@@ -51,9 +60,11 @@ def timeline(lines, relay_units, health=()):
         count += 1
         try:
             row = json.loads(line)
-            clock = int(row["__MONOTONIC_TIMESTAMP"])
+            if not isinstance(row, dict):
+                raise ValueError
+            clock = parse_monotonic_clock(row["__MONOTONIC_TIMESTAMP"])
             boot = row["_BOOT_ID"]
-            if clock < 0 or not isinstance(boot, str) or not re.fullmatch("[0-9a-f]{32}", boot):
+            if not isinstance(boot, str) or not re.fullmatch("[0-9a-f]{32}", boot):
                 raise ValueError
         except (ValueError, TypeError, KeyError):
             dropped += 1
@@ -130,14 +141,12 @@ def from_newest_first(lines, limit=4096):
             raise ValueError("newest-first input exceeds row limit")
         try:
             item = json.loads(line)
+            if not isinstance(item, dict):
+                raise ValueError("invalid journal row")
             ident = item["_BOOT_ID"]
-            stamp = item["__MONOTONIC_TIMESTAMP"]
-            if (not isinstance(ident, str) or not re.fullmatch("[0-9a-f]{32}", ident)
-                    or isinstance(stamp, bool)
-                    or not isinstance(stamp, (str, int))
-                    or not str(stamp).isascii() or not str(stamp).isdecimal()):
-                raise ValueError("invalid journal clock")
-            clock = int(stamp)
+            if not isinstance(ident, str) or not re.fullmatch("[0-9a-f]{32}", ident):
+                raise ValueError("invalid journal boot id")
+            clock = parse_monotonic_clock(item["__MONOTONIC_TIMESTAMP"])
         except (TypeError, KeyError, ValueError) as exc:
             raise ValueError("unusable newest-first journal row") from exc
         if boot is not None and ident != boot:
@@ -217,6 +226,24 @@ class TestOffline(unittest.TestCase):
         self.assertEqual([x["boot_ms"] for x in out if
                           x.get("event") == "relay_new_service_invocation"], [5])
         self.assertNotIn("hidden", json.dumps(out))
+
+    def test_timeline_rejects_noncanonical_monotonic_timestamps(self):
+        def row(clock):
+            return json.dumps(dict(_BOOT_ID="a" * 32, __MONOTONIC_TIMESTAMP=clock,
+                                   _SYSTEMD_UNIT="relay.service",
+                                   MESSAGE="relay registered device hidden"))
+        bad = [row(False), row(True), row(1.5), row(" 1000 "), row("+1000"),
+               row("-1"), row("١٠٠٠"), "[]"]
+        good = [row(2000), row("3000")]
+        samples = [json.dumps(dict(boot_id="a" * 32, monotonic_us=500, event="carrier_up")),
+                   json.dumps(dict(boot_id="a" * 32, monotonic_us=2500, event="carrier_up"))]
+        out = list(timeline(bad + good, {"relay.service"}, samples))
+        self.assertEqual(out, [
+            {"boot": 1, "boot_ms": 2, "event": "relay_registered", "service": 1},
+            {"boot": 1, "boot_ms": 3, "event": "relay_registered", "service": 1},
+            {"boot": 1, "boot_ms": 2, "observation": "carrier_up"},
+            {"input_rows": 10, "unusable_rows": 8, "ambiguous_rows": 1, "boots_observed": 1},
+        ])
 
     def test_health_joins_exact_covered_boot_only(self):
         rows = [json.dumps(dict(_BOOT_ID="a" * 32, __MONOTONIC_TIMESTAMP=clock))
