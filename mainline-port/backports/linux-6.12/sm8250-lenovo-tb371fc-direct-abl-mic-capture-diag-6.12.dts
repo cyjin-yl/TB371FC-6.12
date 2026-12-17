@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Separate, attended WCD938x internal mic diagnostic. This does not belong
+ * in the default or speaker DTBs. Only AMIC1/ADC1 is routed.
+ */
+#include <dt-bindings/sound/qcom,q6afe.h>
+#include <dt-bindings/sound/qcom,q6asm.h>
+#include "sm8250-lenovo-tb371fc-direct-abl-adsp-only-diag-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (internal microphone diagnostic)";
+	compatible = "lenovo,tb371fc-mic-diagnostic", "lenovo,tb371fc", "qcom,sm8250";
+
+	mic_wcd938x: audio-codec {
+		compatible = "qcom,wcd9380-codec";
+		pinctrl-names = "default";
+		pinctrl-0 = <&mic_wcd938x_reset>;
+		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
+		vdd-buck-supply = <&vreg_s4a_1p8>;
+		vdd-rxtx-supply = <&vreg_s4a_1p8>;
+		vdd-io-supply = <&vreg_s4a_1p8>;
+		vdd-mic-bias-supply = <&vreg_bob>;
+		qcom,micbias1-microvolt = <1800000>;
+		qcom,micbias2-microvolt = <1800000>;
+		qcom,micbias3-microvolt = <1800000>;
+		qcom,micbias4-microvolt = <1800000>;
+		qcom,rx-device = <&mic_wcd_rx>;
+		qcom,tx-device = <&mic_wcd_tx>;
+		#sound-dai-cells = <1>;
+	};
+};
+
+&tlmm {
+	mic_wcd938x_reset: wcd938x-reset-state {
+		pins = "gpio32";
+		function = "gpio";
+		drive-strength = <16>;
+		bias-disable;
+		/* The driver asserts and releases reset after enabling the rails. */
+	};
+};
+
+/* VA is a clock supplier only. RX is needed for WCD component bind only. */
+&vamacro { status = "okay"; };
+&rxmacro { status = "okay"; };
+&txmacro { status = "okay"; };
+&swr1 {
+	status = "okay";
+
+	mic_wcd_rx: codec@0,4 {
+		compatible = "sdw20217010d00";
+		reg = <0 4>;
+		qcom,rx-port-mapping = <1 2 3 4 5>;
+	};
+};
+
+&swr2 {
+	status = "okay";
+
+	mic_wcd_tx: codec@0,3 {
+		compatible = "sdw20217010d00";
+		reg = <0 3>;
+		qcom,tx-port-mapping = <2 3 4 5>;
+	};
+};
+
+&q6asmdai {
+	dai@1 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA2>;
+		direction = <Q6ASM_DAI_TX>;
+	};
+};
+
+&sound {
+	compatible = "qcom,sm8250-sndcard";
+	model = "TB371FCMic";
+	status = "okay";
+	audio-routing = "AMIC1", "MIC BIAS1",
+			"TX SWR_ADC0", "ADC1_OUTPUT";
+
+	mm2-dai-link {
+		link-name = "MultiMedia2";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>;
+		};
+	};
+
+	mic-capture-dai-link {
+		link-name = "WCD Internal Mic";
+
+		cpu {
+			sound-dai = <&q6afedai TX_CODEC_DMA_TX_3>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+
+		codec {
+			sound-dai = <&mic_wcd938x 1>, <&swr2 0>, <&txmacro 0>;
+		};
+	};
+};
+
+/* No playback, speaker amp bus, USB-C analog mux or charge experiment. */
+&swr0 { status = "disabled"; };
+&i2c15 { status = "disabled"; };
+&i2c19 { status = "disabled"; };
+&tfa9894_pri_l { status = "disabled"; };
+&tfa9894_pri_r { status = "disabled"; };
+&tfa9894_sec_l { status = "disabled"; };
+&tfa9894_sec_r { status = "disabled"; };
+&pm8150b_charger { status = "disabled"; };
