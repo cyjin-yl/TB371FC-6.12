@@ -1,0 +1,104 @@
+Subject: [PATCH] ASoC: qcom: sm8250: configure the primary TDM playback back end
+
+The Lenovo TB371FC feeds its four TFA9894 speaker amplifiers from the
+q6afe PRIMARY_TDM_RX_0 port. The Linux 6.12 SM8250 machine driver only
+sets up PRIMARY_MI2S_RX and TERTIARY_MI2S_RX; for any other q6afe port it
+leaves the bit clock unrequested and the port without a slot layout, and
+its back-end fixup forces two channels.
+
+For PRIMARY_TDM_RX_0 only:
+
+- request Q6AFE_LPASS_CLK_ID_PRI_TDM_IBIT at 6.144 MHz
+  (48 kHz x 4 slots x 32 bits) at startup and fail the stream if the
+  DSP refuses it;
+- declare four 32-bit slots, all active, with one channel at byte
+  offsets 0, 4, 8 and 12;
+- fix the back end to four channels. The sample format stays S16_LE as
+  for the other back ends: q6routing in this kernel records a sample
+  width for S16_LE and S24_LE only, so 16-bit samples travel in the
+  32-bit slots. The stock system runs this port as S32_LE.
+
+The values are those of the earlier out-of-tree TB371FC machine driver
+(scripts/r160-sound/make-tb371fc-sndcard.py), which was generated from an
+older 6.12 copy of this file; this is the same change as a patch against
+6.12.114. No other back end changes behaviour, and no board in Linux 6.12
+uses PRIMARY_TDM_RX_0 with this driver.
+
+The bit clock is not released when the stream closes, as with the MI2S
+back ends of this driver.
+
+Compiled for arm64 against Linux 6.12.114; not run on hardware.
+
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -17,6 +17,13 @@
+ 
+ #define DRIVER_NAME		"sm8250"
+ #define MI2S_BCLK_RATE		1536000
++/* Primary TDM back end: four 32-bit slots at 48 kHz, one channel per slot. */
++#define TDM_SLOTS		4
++#define TDM_SLOT_WIDTH		32
++#define TDM_BCLK_RATE		(48000 * TDM_SLOTS * TDM_SLOT_WIDTH)
++
++/* Byte offset of each channel in the TDM frame. */
++static const unsigned int sm8250_tdm_slot_offset[TDM_SLOTS] = { 0, 4, 8, 12 };
+ 
+ struct sm8250_snd_data {
+ 	bool stream_prepared[AFE_PORT_MAX];
+@@ -41,9 +48,12 @@
+ 	struct snd_interval *channels = hw_param_interval(params,
+ 					SNDRV_PCM_HW_PARAM_CHANNELS);
+ 	struct snd_mask *fmt = hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT);
++	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+ 
+ 	rate->min = rate->max = 48000;
+ 	channels->min = channels->max = 2;
++	if (cpu_dai->id == PRIMARY_TDM_RX_0)
++		channels->min = channels->max = TDM_SLOTS;
+ 	snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
+ 
+ 	return 0;
+@@ -56,6 +66,7 @@
+ 	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
+ 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+ 	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
++	int ret;
+ 
+ 	switch (cpu_dai->id) {
+ 	case PRIMARY_MI2S_RX:
+@@ -74,6 +85,14 @@
+ 		snd_soc_dai_set_fmt(cpu_dai, fmt);
+ 		snd_soc_dai_set_fmt(codec_dai, codec_dai_fmt);
+ 		break;
++	case PRIMARY_TDM_RX_0:
++		/* The codecs take their TDM format from their own setup. */
++		ret = snd_soc_dai_set_sysclk(cpu_dai,
++			Q6AFE_LPASS_CLK_ID_PRI_TDM_IBIT,
++			TDM_BCLK_RATE, SNDRV_PCM_STREAM_PLAYBACK);
++		if (ret)
++			return ret;
++		break;
+ 	default:
+ 		break;
+ 	}
+@@ -98,6 +117,19 @@
+ 	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
+ 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
+ 	struct sm8250_snd_data *pdata = snd_soc_card_get_drvdata(rtd->card);
++	int ret;
++
++	if (cpu_dai->id == PRIMARY_TDM_RX_0) {
++		ret = snd_soc_dai_set_tdm_slot(cpu_dai, 0, GENMASK(TDM_SLOTS - 1, 0),
++					       TDM_SLOTS, TDM_SLOT_WIDTH);
++		if (ret)
++			return ret;
++
++		ret = snd_soc_dai_set_channel_map(cpu_dai, 0, NULL, TDM_SLOTS,
++						  sm8250_tdm_slot_offset);
++		if (ret)
++			return ret;
++	}
+ 
+ 	return qcom_snd_sdw_hw_params(substream, params, &pdata->sruntime[cpu_dai->id]);
+ }

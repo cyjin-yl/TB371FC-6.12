@@ -4,6 +4,15 @@ The TB371FC has four NXP/Goodix TFA9894 N1A1 smart amplifiers. This file
 records the evidence needed to bring them up without loading the wrong speaker
 calibration or writing amplifier MTP.
 
+## Direct-ABL Linux 6.12 status (2026-12-16)
+
+No sound card yet on `6.12.114-tb371fc-icc1`. The device-tree layer, the
+machine-driver and MTP-guard patches, the module list and the ordered plan are
+in [research/audio-speaker-prep-20261216.md](research/audio-speaker-prep-20261216.md).
+That note also supersedes two statements below: the speaker-ID GPIO has been
+mapped (vendor 1171 = TLMM 71) and the stock containers assign 0x37, not 0x35,
+to the primary right channel.
+
 ## Runtime status on V56.3
 
 The 2026-08-15 hardware check on the working `4.19.157-perf-v56.3+`
