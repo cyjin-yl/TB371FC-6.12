@@ -34,6 +34,6 @@ gzip -9 -c $W/out/arch/arm64/boot/Image > $O/kernel
 python3 ${PACK:-$(dirname "$0")/../../mainline-port/scripts/pack-tb371fc-boot-v2.py} pack --kernel $O/kernel --ramdisk $O/ramdisk --dtb $DTB \
   --cmdline "$(tr -d '\n' < $CMD)" --output $O/tb371fc-$NAME.img | grep -E "image_bytes|image_sha256"
 sha256sum $O/tb371fc-$NAME.img
-# recovery_a is 100 MiB and its last 4 KiB hold the boot menu settings; leave 1 MiB
+# recovery_a is 100 MiB and its last 8 KiB hold the boot menu settings and the AVB footer; leave 1 MiB
 sz=$(stat -c %s $O/tb371fc-$NAME.img)
 [ $sz -le $((99 * 1024 * 1024)) ] || { echo "image is $sz bytes: too large for recovery_a"; exit 1; }

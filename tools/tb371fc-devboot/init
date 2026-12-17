@@ -151,7 +151,7 @@ rootboot() {
 # tb-bootmenu shows the systems the card offers (tb371fc-linux/entries/*.conf)
 # and every Android boot image in tb371fc-linux/images, plus the tablet's own
 # (Android, stock recovery, fastboot, shell, power off).
-# Its settings live on the tablet, in the last 4 KiB of recovery_a. It performs
+# Its settings live on the tablet, in the 4 KiB before recovery_a's last (AVB footer) block. It performs
 # kexec itself and prints the other choices as TB_* assignments.
 mount_sd || say "TB371FC-R38B no exFAT microSD partition"
 load_display_bg
