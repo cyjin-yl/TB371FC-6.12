@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Direct-ABL diagnostic with UFS re-enabled on top of the display diagnostic
+ * (hardware runs r32 and r33, docs/research/direct-abl-boot-20261216.md).
+ * Diagnostic only: UFS is read, never mounted or written.
+ */
+#include "sm8250-lenovo-tb371fc-direct-abl-display-diag-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 direct-ABL UFS diagnostic)";
+};
+
+&ufs_mem_hc {
+	status = "okay";
+};
+
+&ufs_mem_phy {
+	status = "okay";
+};
