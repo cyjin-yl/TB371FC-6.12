@@ -171,9 +171,10 @@ class ConsumerAcceptanceTests(unittest.TestCase):
                 with self.assertRaises(OSError) as caught:
                     os.ftruncate(fd, grown)
                 self.assertEqual(caught.exception.errno, errno.EPERM)
-        with self.assertRaises(OSError) as shrunk:
-            os.ftruncate(fd, 1)
-        self.assertEqual(shrunk.exception.errno, errno.EPERM)
+        if len(before) > 1:
+            with self.assertRaises(OSError) as shrunk:
+                os.ftruncate(fd, 1)
+            self.assertEqual(shrunk.exception.errno, errno.EPERM)
         self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), before)
         self.assertEqual(consumer.fd_bytes(fd), before)
 
@@ -293,7 +294,8 @@ class ConsumerAcceptanceTests(unittest.TestCase):
             out.mkdir()
             expected = {}
             for name in ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"):
-                (artifacts / name).write_bytes(name.encode())
+                payload = (b"dtb-" * 1024) if name == "consumer.dtb" else name.encode()
+                (artifacts / name).write_bytes(payload)
                 expected[name] = consumer.identity(artifacts / name)
             snapshots = consumer.snapshot_artifacts(artifacts, out, expected)
             try:
@@ -321,17 +323,7 @@ class ConsumerAcceptanceTests(unittest.TestCase):
                 try:
                     self.assertEqual(tuple(seals), EXPECTED_SEAL_LABELS)
                     self.assertEqual(fcntl.fcntl(fd, fcntl.F_GET_SEALS), EXPECTED_SEAL_MASK)
-                    before = os.pread(fd, os.fstat(fd).st_size, 0)
-                    self.assertEqual(before, content)
-                    for grown in (len(before) + 1, max(len(before) + 1, 4097)):
-                        self.assertGreater(grown, len(before))
-                        with self.subTest(grown=grown):
-                            with self.assertRaises(OSError) as caught:
-                                os.ftruncate(fd, grown)
-                            self.assertEqual(caught.exception.errno, errno.EPERM)
-                            # The refused growth must not have changed a byte.
-                            self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), before)
-                    self.assertEqual(consumer.fd_bytes(fd), before)
+                    self._assert_immutable_execution_bytes(fd, content)
                 finally:
                     os.close(fd)
 
