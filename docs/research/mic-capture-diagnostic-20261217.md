@@ -185,3 +185,19 @@ segment, and file size greater than memory size. Do not mix firmware from
 another unit/profile or resize an adjacent reserved region. This proves
 only offline segment coverage and sizing. It does not authenticate PAS,
 prove the reservation's runtime usability, or qualify sound hardware.
+
+
+### Independent comparison of the two signed DTB variants
+
+Read back both exact signed images, then parsed their embedded DTBs rather
+than inferring status from the patch text. ADSP-only enables the ADSP PAS
+node, leaves all three SoundWire controllers disabled, and does not expose
+the `TB371FCMic` card. In Mic-capture only, the RX and TX SoundWire
+controllers, codec and diagnostic sound card are enabled; the third
+SoundWire controller remains disabled. The `TB371FCMic` card has just the
+MultiMedia2 front end (DAI ID 1) and the capture backing link (AFE DT DAI
+ID 120). WCD reset resolves to GPIO32 active low; IO/RXTX/buck resolve to
+SMPS4 and mic bias to BOB. Four TFA speaker nodes and the charger remain
+disabled in both signed variants. These are static bindings and node
+statuses, not current measurements, runtime rail ownership, PCM
+registration or actual microphone capture.
