@@ -1,0 +1,688 @@
+From 93a5f64f80160f1b0237ddf80a2b8616f0f5972f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 22:53:39 +0000
+Subject: [PATCH] ICC producer: optional NT36523 Lenovo pen patch as operation
+ 46
+
+Add the default-off selector --nt36523-lenovo-pen. On top of
+--pm8150b-charger it appends one recipe-owned patch (operation 46) to the
+Novatek touchscreen driver: the Lenovo pen support command
+0x7B <state> <version> selected by the device tree property
+lenovo,pen-version, the pen state after a firmware reload, the firmware's
+pen mode packets and the pen tilt resolution. No configuration value
+changes; nt36523_ts is already a sealed module. Without the selector every
+existing contract, receipt and test is unchanged; the recipe JSON is not
+edited.
+
+Checked here: 169 host tests in normal and optimized mode, a local
+source-check applying all 46 operations, and a W=1 compile of the two
+changed files against the assembled source with a distribution compiler.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016M13J1pNT4QhHQpAWsQDx6
+---
+ .../0010-input-nt36523-lenovo-pen.patch       | 352 ++++++++++++++++++
+ .../build/README-icc-kernel-bundle.md         |  33 ++
+ scripts/research/build/icc_kernel_bundle.py   |  77 +++-
+ .../research/build/test_icc_kernel_bundle.py  |  68 ++++
+ 4 files changed, 526 insertions(+), 4 deletions(-)
+ create mode 100644 mainline-port/backports/linux-6.12/icc-bundle/0010-input-nt36523-lenovo-pen.patch
+
+diff --git a/mainline-port/backports/linux-6.12/icc-bundle/0010-input-nt36523-lenovo-pen.patch b/mainline-port/backports/linux-6.12/icc-bundle/0010-input-nt36523-lenovo-pen.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..227d8dde2668d6987b6f06610f31867d9263e1e9
+--- /dev/null
++++ b/mainline-port/backports/linux-6.12/icc-bundle/0010-input-nt36523-lenovo-pen.patch
+@@ -0,0 +1,352 @@
++Subject: [PATCH] Input: nt36523: Lenovo pen support command and firmware pen mode
++
++One recipe-owned patch for the ICC bundle, the sum of the four reviewed
++changes kept separately as 0031-0034 in mainline-port/backports/linux-6.12
++on the platform branch:
++
++- send the Lenovo host command 0x7B <state> <version> with its
++  acknowledge when the device tree has lenovo,pen-version; the Xiaomi
++  form 0x7B <disable> stays the default. On TB371FC the Xiaomi enable
++  (0x7B 0x00) means "no pen" to the firmware;
++- send the pen state again after a watchdog or ESD firmware reload;
++- recognize the firmware's pen mode function packets (touch ID 30, page
++  5), log the transitions and skip report parsing for them;
++- declare the pen tilt resolution (57 units per radian).
++
++Adds the pen_version and fw_pen_state attributes to the SPI device. No
++configuration symbol changes; nt36523_ts stays the module it already is.
++Not exercised on hardware.
++
++Prepared targets, after operations 7, 13, 18-21, 28 and 30:
++drivers/input/touchscreen/nt36523/nt36xxx.c
++Before: 56760 bytes, SHA256 b6fedb380cb94244de1a72b15ef239f7c87adb2be53901ebe24699d25590d727
++After: 61648 bytes, SHA256 8d7b5b7951b01f51858284fa78e1f7d2a2c36d81ffd9f3c79197980cdf6bfd85
++drivers/input/touchscreen/nt36523/nt36xxx.h
++Before: 7008 bytes, SHA256 3f57f40557df4988308d2dc15658214dba2a52928aec3d6a494266ce374da0c6
++After: 7466 bytes, SHA256 fd2ad1c7dfe628a42a6001ff046fd801e2f55c7caa4a048ecadf0d502306fe8e
++
++diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
++--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
+++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
++@@ -45,6 +45,7 @@
++ 
++ static int32_t nvt_ts_suspend(struct device *dev);
++ static int32_t nvt_ts_resume(struct device *dev);
+++static int32_t disable_pen_input_device(bool disable);
++ 
++ uint32_t ENG_RST_ADDR  = 0x7FFF80;
++ uint32_t SWRST_N8_ADDR = 0; //read from dtsi
++@@ -833,6 +834,7 @@
++ static int32_t nvt_parse_dt(struct device *dev)
++ {
++ 	struct device_node *np = dev->of_node;
+++	u32 pen_version;
++ 	int32_t ret = 0;
++ 
++ 	ts->pen_support = of_property_read_bool(np, "novatek,pen-support");
++@@ -855,6 +857,21 @@
++ 				     "invalid novatek,super-resolution\n");
++ 	NVT_LOG("novatek,super-resolution=%u\n", ts->super_resolution);
++ 
+++	/*
+++	 * Presence selects the Lenovo pen command; the value is its version
+++	 * byte (stock interface: 0 "old pen", 1 "new pen").
+++	 */
+++	ret = of_property_read_u32(np, "lenovo,pen-version", &pen_version);
+++	if (!ret) {
+++		if (pen_version > 1)
+++			return dev_err_probe(dev, -EINVAL,
+++					     "invalid lenovo,pen-version\n");
+++		ts->pen_state_cmd = true;
+++		ts->pen_version = pen_version;
+++	}
+++	NVT_LOG("lenovo,pen-version=%d\n",
+++		ts->pen_state_cmd ? ts->pen_version : -1);
+++
++ 	ret = of_property_read_u32(np, "novatek,swrst-n8-addr", &SWRST_N8_ADDR);
++ 	if (ret) {
++ 		NVT_ERR("error reading novatek,swrst-n8-addr. ret=%d\n", ret);
++@@ -974,6 +991,22 @@
++ 	return detected;
++ }
++ 
+++/*
+++ * A reloaded firmware starts without the host's pen command, so a recovery
+++ * would otherwise leave the pen off until the next resume. Wait for the same
+++ * reset state as probe and resume do. Called with ts->lock held.
+++ */
+++static void nvt_restore_pen_after_reload(void)
+++{
+++	if (!ts->pen_support || !bTouchIsAwake)
+++		return;
+++
+++	ts->fw_pen_state = 0;
+++	if (nvt_check_fw_reset_state(RESET_STATE_REK) ||
+++	    disable_pen_input_device(false))
+++		NVT_ERR("pen state not restored after firmware reload\n");
+++}
+++
++ void nvt_set_dbgfw_status(bool enable)
++ {
++ 	ts->fw_debug = enable;
++@@ -1005,7 +1038,8 @@
++ 		mutex_lock(&ts->lock);
++ 		NVT_ERR("do ESD recovery, timer = %d, retry = %d\n", timer, esd_retry);
++ 		/* do esd recovery, reload fw */
++-		nvt_update_firmware(ts->fw_name);
+++		if (!nvt_update_firmware(ts->fw_name))
+++			nvt_restore_pen_after_reload();
++ 		mutex_unlock(&ts->lock);
++ 		/* update interrupt timer */
++ 		irq_timer = jiffies;
++@@ -1045,6 +1079,43 @@
++ }
++ #endif	/* #if NVT_TOUCH_WDT_RECOVERY */
++ 
+++/*
+++ * The Lenovo firmware announces that it saw a pen and when it switches its
+++ * scan between finger and pen mode. Stock turns the first into a key for
+++ * user space; here the transitions are only logged and kept for sysfs, which
+++ * is enough to tell "firmware never saw the pen" from "saw it, no samples".
+++ * Such a packet carries no contacts and no pen sample.
+++ */
+++static bool nvt_stylus_mode_event(const uint8_t *point_data)
+++{
+++	u8 state;
+++
+++	if ((point_data[1] >> 3) != NVT_DATA_PROTOCOL ||
+++	    point_data[2] != FUNCPAGE_STYLUS)
+++		return false;
+++
+++	switch (point_data[3]) {
+++	case STYLUS_DETECT_PEN:
+++		dev_info_ratelimited(&ts->client->dev,
+++				     "firmware detected a stylus\n");
+++		break;
+++	case STYLUS_LEAVE_PEN_MODE:
+++	case STYLUS_ENTER_PEN_MODE:
+++		state = point_data[3] == STYLUS_ENTER_PEN_MODE;
+++		if (state != ts->fw_pen_state)
+++			dev_info(&ts->client->dev, "firmware %s pen mode\n",
+++				 state ? "entered" : "left");
+++		ts->fw_pen_state = state;
+++		break;
+++	default:
+++		dev_warn_ratelimited(&ts->client->dev,
+++				     "unknown stylus mode %u\n", point_data[3]);
+++		break;
+++	}
+++
+++	return true;
+++}
+++
++ #define PEN_DATA_LEN 14
++ #define FW_HISTORY_SIZE 128
++ static int nvt_dump_fw_history(void)
++@@ -1174,7 +1245,8 @@
++ 			if (ret)
++ 				NVT_ERR("FW history unavailable: %d\n", ret);
++ 		}
++-		nvt_update_firmware(ts->fw_name);
+++		if (!nvt_update_firmware(ts->fw_name))
+++			nvt_restore_pen_after_reload();
++ 		goto XFER_ERROR;
++ 	}
++ #endif /* #if NVT_TOUCH_WDT_RECOVERY */
++@@ -1187,6 +1259,9 @@
++ 		goto XFER_ERROR;
++ 	}
++ 
+++	if (ts->pen_state_cmd && nvt_stylus_mode_event(point_data))
+++		goto XFER_ERROR;
+++
++ 	finger_cnt = 0;
++ 
++ 	for (i = 0; i < ts->max_touch_num; i++) {
++@@ -1411,6 +1486,50 @@
++ 	return -ENODEV;
++ }
++ 
+++/*
+++ * The Lenovo TB371FC firmware does not use the Xiaomi "disable" flag: its
+++ * host command is 0x7B <state> <version>, state 1 meaning "pen supported",
+++ * and it clears the command byte once the command is taken. Sending the
+++ * Xiaomi enable (0x7B 0x00) tells this firmware that there is no pen.
+++ *
+++ * A missing acknowledge leaves the pen unavailable but must not take the
+++ * touchscreen down with it, so only bus errors are returned.
+++ */
+++static int nvt_pen_state_cmd(bool enable)
+++{
+++	u8 version = enable ? ts->pen_version : 0;
+++	uint8_t buf[4];
+++	int ret;
+++	int i;
+++
+++	for (i = 0; i < 5; i++) {
+++		buf[0] = EVENT_MAP_HOST_CMD;
+++		buf[1] = 0x7B;
+++		buf[2] = enable;
+++		buf[3] = version;
+++		ret = CTP_SPI_WRITE(ts->client, buf, 4);
+++		if (ret < 0)
+++			return ret;
+++
+++		msleep(20);
+++
+++		buf[0] = EVENT_MAP_HOST_CMD;
+++		buf[1] = 0xFF;
+++		ret = CTP_SPI_READ(ts->client, buf, 2);
+++		if (ret < 0)
+++			return ret;
+++		if (buf[1] == 0x00) {
+++			NVT_LOG("pen state %d version %d taken after %d retries\n",
+++				enable, version, i);
+++			return 0;
+++		}
+++	}
+++
+++	NVT_ERR("pen state %d version %d not acknowledged, cmd=0x%02X\n",
+++		enable, version, buf[1]);
+++	return 0;
+++}
+++
++ static int32_t disable_pen_input_device(bool disable) {
++ 	uint8_t buf[8] = {0};
++ 	int32_t ret = 0;
++@@ -1431,10 +1550,14 @@
++ 		goto nvt_set_pen_enable_out;
++ 	}
++ 
++-	buf[0] = EVENT_MAP_HOST_CMD;
++-	buf[1] = 0x7B;
++-	buf[2] = !!disable;
++-	ret = CTP_SPI_WRITE(ts->client, buf, 3);
+++	if (ts->pen_state_cmd) {
+++		ret = nvt_pen_state_cmd(!disable);
+++	} else {
+++		buf[0] = EVENT_MAP_HOST_CMD;
+++		buf[1] = 0x7B;
+++		buf[2] = !!disable;
+++		ret = CTP_SPI_WRITE(ts->client, buf, 3);
+++	}
++ 	if (ret < 0) {
++ 		NVT_ERR("set pen %s failed!\n", disable ? "DISABLE" : "ENABLE");
++ 		goto nvt_set_pen_enable_out;
++@@ -1689,6 +1812,9 @@
++ 		input_set_abs_params(ts->pen_input_dev, ABS_DISTANCE, 0, PEN_DISTANCE_MAX, 0, 0);
++ 		input_set_abs_params(ts->pen_input_dev, ABS_TILT_X, PEN_TILT_MIN, PEN_TILT_MAX, 0, 0);
++ 		input_set_abs_params(ts->pen_input_dev, ABS_TILT_Y, PEN_TILT_MIN, PEN_TILT_MAX, 0, 0);
+++		/* Tilt is reported in degrees; the input ABI wants units per radian. */
+++		input_abs_set_res(ts->pen_input_dev, ABS_TILT_X, PEN_TILT_RES);
+++		input_abs_set_res(ts->pen_input_dev, ABS_TILT_Y, PEN_TILT_RES);
++ 
++ 		sprintf(ts->pen_phys, "input/pen");
++ 		ts->pen_input_dev->name = NVT_PEN_NAME;
++@@ -2051,6 +2177,7 @@
++ 
++ 	/* The pen helper requires an awake controller; roll back on failure. */
++ 	bTouchIsAwake = 1;
+++	ts->fw_pen_state = 0;
++ 	if (ts->pen_support) {
++ 		ret = disable_pen_input_device(false);
++ 		if (ret)
++@@ -2110,6 +2237,54 @@
++ 	return nvt_ts_resume(dev);
++ }
++ 
+++static ssize_t pen_version_show(struct device *dev,
+++				struct device_attribute *attr, char *buf)
+++{
+++	if (!ts->pen_state_cmd)
+++		return -EOPNOTSUPP;
+++
+++	return sysfs_emit(buf, "%u\n", ts->pen_version);
+++}
+++
+++/* Select the other pen generation without rebuilding the device tree. */
+++static ssize_t pen_version_store(struct device *dev,
+++				 struct device_attribute *attr,
+++				 const char *buf, size_t count)
+++{
+++	u8 version;
+++	int ret;
+++
+++	if (!ts->pen_support || !ts->pen_state_cmd)
+++		return -EOPNOTSUPP;
+++	ret = kstrtou8(buf, 0, &version);
+++	if (ret)
+++		return ret;
+++	if (version > 1)
+++		return -EINVAL;
+++
+++	mutex_lock(&ts->lock);
+++	ts->pen_version = version;
+++	ret = bTouchIsAwake ? disable_pen_input_device(false) : 0;
+++	mutex_unlock(&ts->lock);
+++
+++	return ret < 0 ? ret : count;
+++}
+++static DEVICE_ATTR_RW(pen_version);
+++
+++static ssize_t fw_pen_state_show(struct device *dev,
+++				 struct device_attribute *attr, char *buf)
+++{
+++	return sysfs_emit(buf, "%u\n", ts->fw_pen_state);
+++}
+++static DEVICE_ATTR_RO(fw_pen_state);
+++
+++static struct attribute *nvt_attrs[] = {
+++	&dev_attr_pen_version.attr,
+++	&dev_attr_fw_pen_state.attr,
+++	NULL
+++};
+++ATTRIBUTE_GROUPS(nvt);
+++
++ static const struct dev_pm_ops nvt_dev_pm_ops = {
++ 	.suspend = nvt_pm_suspend,
++ 	.resume = nvt_pm_resume,
++@@ -2137,6 +2312,7 @@
++ 	.driver = {
++ 		.name	= NVT_SPI_NAME,
++ 		.owner	= THIS_MODULE,
+++		.dev_groups = nvt_groups,
++ #ifdef CONFIG_PM
++ 		.pm = &nvt_dev_pm_ops,
++ #endif
++diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
++--- a/drivers/input/touchscreen/nt36523/nt36xxx.h
+++++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
++@@ -72,6 +72,7 @@
++ #define PEN_DISTANCE_MAX (1)
++ #define PEN_TILT_MIN (-60)
++ #define PEN_TILT_MAX (60)
+++#define PEN_TILT_RES (57)	/* round(180 / pi) */
++ /* Enable only when module have tp reset pin and connected to host */
++ #define NVT_TOUCH_SUPPORT_HW_RST 1
++ 
++@@ -82,6 +83,12 @@
++ #define FUNCPAGE_PALM 4
++ #define PACKET_PALM_ON 3
++ #define PACKET_PALM_OFF 4
+++/* Function packets use touch ID 30; page 5 carries the firmware pen mode. */
+++#define NVT_DATA_PROTOCOL 30
+++#define FUNCPAGE_STYLUS 5
+++#define STYLUS_LEAVE_PEN_MODE 0
+++#define STYLUS_DETECT_PEN 1
+++#define STYLUS_ENTER_PEN_MODE 2
++ 
++ #define BOOT_UPDATE_FIRMWARE 1
++ #define DEFAULT_BOOT_UPDATE_FIRMWARE_NAME "novatek/nt36523.bin"
++@@ -155,6 +162,11 @@
++ 	bool pen_support;
++ 	bool wgp_stylus;
++ 	bool stylus_resol_double;
+++	/* Lenovo firmware: host command 0x7B takes <state> <version>. */
+++	bool pen_state_cmd;
+++	u8 pen_version;
+++	/* Last pen mode the firmware announced: 0 finger, 1 pen. */
+++	u8 fw_pen_state;
++ 	u32 super_resolution;
++ 	u32 width_mm;
++ 	u32 height_mm;
+diff --git a/scripts/research/build/README-icc-kernel-bundle.md b/scripts/research/build/README-icc-kernel-bundle.md
+index 73a2cfa56b46352a050c6c159e46bad874062c6e..bd4660accdd8aca22f313fc29d2708262087d805 100644
+--- a/scripts/research/build/README-icc-kernel-bundle.md
++++ b/scripts/research/build/README-icc-kernel-bundle.md
+@@ -1860,3 +1860,36 @@ pinned-toolchain build, the configuration qualification inside it, the
+ module build and signature, and any behavior on hardware are not yet
+ observed. The driver itself was compiled separately against plain Linux
+ 6.12.114 with W=1.
++
++## Explicit NT36523 Lenovo pen selection
++
++`--nt36523-lenovo-pen` is a separate, default-off selector for `source-check`
++and `build`. It requires `--pm8150b-charger` and therefore everything that
++selector requires. Without it the 45-operation charger contract, every
++requested configuration value, every receipt field and the 168 previous host
++tests are unchanged.
++
++With it, the helper appends exactly one more recipe-owned patch as
++operation 46,
++[0010-input-nt36523-lenovo-pen.patch](../../../mainline-port/backports/linux-6.12/icc-bundle/0010-input-nt36523-lenovo-pen.patch),
++bound by byte count and SHA256 in `NT36523_PEN_OPERATION`. It changes only
++`drivers/input/touchscreen/nt36523/nt36xxx.c` and `nt36xxx.h`, on top of
++operations 7, 13, 18-21, 28 and 30: the Lenovo pen support command
++`0x7B <state> <version>` behind the device tree property
++`lenovo,pen-version`, the pen state after a firmware reload, the firmware's
++pen mode packets and the pen tilt resolution. The patch header lists the
++complete before and after identities of both targets.
++
++No configuration value is requested: `CONFIG_TOUCHSCREEN_NT36523_SPI=m` and
++`nt36523_ts.ko` in the sealed module list are already part of the recipe.
++The source-only receipt and the build receipt carry
++`pen_profile: nt36523-lenovo-pen-v1`; a receipt with that field cannot enter
++an unselected build and the reverse.
++
++State when this selector was authored: the one new host test and the 168
++previous ones pass in normal and optimized mode; a local `source-check` with
++the three selectors applied all 46 operations to Linux 6.12.114 and produced
++the two target identities in the patch header; the two changed files compile
++without new W=1 warnings against that assembled source with the distribution
++aarch64 GCC 13.3 and the sealed baseline configuration after `olddefconfig`.
++Behavior on hardware is not observed.
+diff --git a/scripts/research/build/icc_kernel_bundle.py b/scripts/research/build/icc_kernel_bundle.py
+index c25ffd38b8e982cc394867ea4503aeaa18158d3d..7d5c54b19cdf00cc28c5541e56a6465fb93dcaca 100644
+--- a/scripts/research/build/icc_kernel_bundle.py
++++ b/scripts/research/build/icc_kernel_bundle.py
+@@ -51,6 +51,8 @@ SOURCE_FILES = (
+     "0008-interconnect-snapshot-l3-init-floor.patch",
+     "mainline-port/backports/linux-6.12/icc-bundle/"
+     "0009-power-supply-qcom-pm8150b-charger.patch",
++    "mainline-port/backports/linux-6.12/icc-bundle/"
++    "0010-input-nt36523-lenovo-pen.patch",
+ )
+ L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+ L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
+@@ -116,6 +118,16 @@ PM8150B_CHARGER_OPERATION = {
+ }
+ PM8150B_CHARGER_CONFIG = {"CONFIG_CHARGER_QCOM_PM8150B": {"from": None, "to": "m"}}
+ PM8150B_CHARGER_MODULE = "kernel/drivers/power/supply/qcom_pm8150b_charger.ko"
++NT36523_PEN_PROFILE = "nt36523-lenovo-pen-v1"
++NT36523_PEN_OPERATION = {
++    "sequence": 46, "op": "patch",
++    "input": {
++        "path": "mainline-port/backports/linux-6.12/icc-bundle/"
++                "0010-input-nt36523-lenovo-pen.patch",
++        "kind": "recipe", "bytes": 11003,
++        "sha256": "eaed2081e6f4a0fc3d9cf7be541e186cfd3c280ac3abb3dc312d725647a9da2a"},
++    "header_map": {}, "exclude": [],
++}
+ L3_TRACE_EVENTS_PROFILE = "icc-l3-trace-events-v1"
+ L3_TRACE_EVENTS_FIELD = "l3_icc_trace_events_inputs"
+ L3_TRACE_EVENTS_PROFILE_SHA256 = (
+@@ -1075,15 +1087,42 @@ def l3_diagnostic_recipe(recipe, *, memory_snapshot=False):
+     return selected
+ 
+ 
++def nt36523_pen_selected(recipe):
++    """Recognize only the charger contract's 45 operations plus the fixed operation 46."""
++    if "pen_profile" not in recipe:
++        return False
++    operations = recipe.get("operations")
++    require(recipe["pen_profile"] == NT36523_PEN_PROFILE and
++            recipe.get("charger_profile") == PM8150B_CHARGER_PROFILE and
++            isinstance(operations, list) and len(operations) == 46 and
++            operations[45] == NT36523_PEN_OPERATION,
++            "wrong NT36523 pen source contract")
++    return True
++
++
++def nt36523_pen_recipe(recipe):
++    """Append one touchscreen patch after the charger driver; default stays off."""
++    require("pen_profile" not in recipe and pm8150b_charger_selected(recipe),
++            "NT36523 pen requires --pm8150b-charger")
++    selected = json.loads(json.dumps(recipe))
++    selected["operations"].append(json.loads(json.dumps(NT36523_PEN_OPERATION)))
++    selected["pen_profile"] = NT36523_PEN_PROFILE
++    require(nt36523_pen_selected(selected) and pm8150b_charger_selected(selected) and
++            l3_diagnostic_selected(selected), "NT36523 pen selection failed")
++    return selected
++
++
+ def pm8150b_charger_selected(recipe):
+     """Recognize only memory-snapshot operations 1-44 plus the fixed operation 45."""
+     if "charger_profile" not in recipe:
++        require("pen_profile" not in recipe, "NT36523 pen source without the charger contract")
+         return False
+     operations = recipe.get("operations")
+     require(recipe["charger_profile"] == PM8150B_CHARGER_PROFILE and
+             recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE and
+             "trace_events_profile" not in recipe and
+-            isinstance(operations, list) and len(operations) == 45 and
++            isinstance(operations, list) and
++            len(operations) == (46 if nt36523_pen_selected(recipe) else 45) and
+             operations[44] == PM8150B_CHARGER_OPERATION,
+             "wrong PM8150B charger source contract")
+     return True
+@@ -1091,7 +1130,8 @@ def pm8150b_charger_selected(recipe):
+ 
+ def pm8150b_charger_recipe(recipe):
+     """Append one driver patch after the unchanged 43 plus 0008; default stays off."""
+-    require("charger_profile" not in recipe and "trace_events_profile" not in recipe and
++    require("charger_profile" not in recipe and "pen_profile" not in recipe and
++            "trace_events_profile" not in recipe and
+             l3_diagnostic_selected(recipe) and
+             recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE,
+             "PM8150B charger requires --l3-icc-memory-snapshot without trace-events")
+@@ -1678,6 +1718,8 @@ def prepare(recipe, archive, root, full, commands):
+         record["trace_events_profile"] = L3_TRACE_EVENTS_PROFILE
+     if pm8150b_charger_selected(recipe):
+         record["charger_profile"] = PM8150B_CHARGER_PROFILE
++    if nt36523_pen_selected(recipe):
++        record["pen_profile"] = NT36523_PEN_PROFILE
+     path = root / "prepared-source.json"
+     try:
+         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
+@@ -2100,20 +2142,24 @@ def source_check(recipe, archive, output):
+                          if "diagnostic_profile" in record else {}),
+                       **({"charger_profile": record["charger_profile"]}
+                          if "charger_profile" in record else {}),
++                      **({"pen_profile": record["pen_profile"]}
++                         if "pen_profile" in record else {}),
+                       **({"trace_events_profile": record["trace_events_profile"],
+                           L3_TRACE_EVENTS_FIELD: record[L3_TRACE_EVENTS_FIELD]}
+                          if "trace_events_profile" in record else {})}))
+ 
+ 
+ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False,
+-                        trace_events=None, pm8150b_charger=False):
++                        trace_events=None, pm8150b_charger=False, nt36523_pen=False):
+     require(type(l3_diagnostic) is bool and type(l3_memory_snapshot) is bool and
+             not (l3_diagnostic and l3_memory_snapshot),
+             "L3 transport selection must be boolean and mutually exclusive")
+     require(type(pm8150b_charger) is bool and
+             (not pm8150b_charger or (l3_memory_snapshot and trace_events is None)),
+             "PM8150B charger preflight requires the memory snapshot without trace-events")
+-    count = 45 if pm8150b_charger else 44
++    require(type(nt36523_pen) is bool and (not nt36523_pen or pm8150b_charger),
++            "NT36523 pen preflight requires the PM8150B charger")
++    count = 46 if nt36523_pen else 45 if pm8150b_charger else 44
+     data = regular_bytes(path, 16 * 1024 * 1024)
+     value = json.loads(data)
+     require(isinstance(value, dict)
+@@ -2161,6 +2207,17 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
+     else:
+         require("charger_profile" not in value,
+                 "PM8150B charger source cannot enter an unselected build")
++    if nt36523_pen:
++        item = NT36523_PEN_OPERATION["input"]
++        require(value.get("pen_profile") == NT36523_PEN_PROFILE and
++                value["operations"][45] == {
++                    "sequence": 46, "op": "patch", "input": item,
++                    "raw_sha256": item["sha256"], "effective_sha256": item["sha256"],
++                    "completed": True, "header_map": {}, "exclude": []},
++                "NT36523 pen operation receipt differs")
++    else:
++        require("pen_profile" not in value,
++                "NT36523 pen source cannot enter an unselected build")
+     if l3_memory_snapshot:
+         config_path = path.parent / "baseline.config"
+         config = regular_bytes(config_path)
+@@ -2214,6 +2271,10 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
+         configuration_recipe = pm8150b_charger_configuration_recipe(configuration_recipe)
+     # Unselected builds keep the previous call shape.
+     charger_preflight = {"pm8150b_charger": True} if charger else {}
++    # No configuration change: nt36523_ts is already a required module.
++    pen = nt36523_pen_selected(recipe)
++    if pen:
++        charger_preflight["nt36523_pen"] = True
+     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
+     producer = source_identity()
+     require(not producer["tracked_status"], "build producer has tracked edits")
+@@ -2239,6 +2300,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
+         record["trace_events_profile"] = L3_TRACE_EVENTS_PROFILE
+     if charger:
+         record["charger_profile"] = PM8150B_CHARGER_PROFILE
++    if pen:
++        record["pen_profile"] = NT36523_PEN_PROFILE
+     out = output / "out"
+     private_key = out / "certs/signing_key.pem"
+     pending = output / "public.pending"
+@@ -3166,6 +3229,9 @@ def main(argv=None):
+         command.add_argument("--pm8150b-charger", action="store_true",
+                              help="Append the PM8150B charger driver (44 to 45) and request it as a module; "
+                                   "requires memory snapshot and Venus, excludes trace-events")
++        command.add_argument("--nt36523-lenovo-pen", action="store_true",
++                             help="Append the NT36523 Lenovo pen command patch (45 to 46); "
++                                  "requires --pm8150b-charger, changes no configuration")
+         if name == "build":
+             command.add_argument("--toolchain-archive", type=Path, required=True)
+             command.add_argument("--binutils-archive", type=Path, required=True)
+@@ -3202,6 +3268,9 @@ def main(argv=None):
+                 (args.mode == "source-check" or args.venus_core_modules),
+                 "--pm8150b-charger requires memory snapshot and the Venus-core build, without trace-events")
+         recipe = pm8150b_charger_recipe(recipe)
++    if args.nt36523_lenovo_pen:
++        require(args.pm8150b_charger, "--nt36523-lenovo-pen requires --pm8150b-charger")
++        recipe = nt36523_pen_recipe(recipe)
+     archive = args.kernel_archive.resolve(strict=True)
+     output = args.output.resolve()
+     require(not output.exists(), "output must be new; preserve prior failures")
+diff --git a/scripts/research/build/test_icc_kernel_bundle.py b/scripts/research/build/test_icc_kernel_bundle.py
+index bfd1cc07662071d631235374819946fae38c4a61..863dc205dbe314b5e4273b62855ebbf5faf0d528 100644
+--- a/scripts/research/build/test_icc_kernel_bundle.py
++++ b/scripts/research/build/test_icc_kernel_bundle.py
+@@ -6058,5 +6058,73 @@ class Pm8150bChargerTests(unittest.TestCase):
+             bundle.pm8150b_charger_configuration_recipe(configured)
+ 
+ 
++class Nt36523PenTests(unittest.TestCase):
++    """Selection only; no build, module or hardware claim."""
++
++    def test_selection_is_explicit_appends_only_operation46_after_the_charger(self):
++        memory = bundle.l3_diagnostic_recipe(bundle.load_recipe(), memory_snapshot=True)
++        charger = bundle.pm8150b_charger_recipe(memory)
++        before = copy.deepcopy(charger)
++        selected = bundle.nt36523_pen_recipe(charger)
++        self.assertEqual(charger, before)
++        self.assertFalse(bundle.nt36523_pen_selected(charger))
++        self.assertEqual(selected["operations"][:45], charger["operations"])
++        self.assertEqual(selected["operations"][45], bundle.NT36523_PEN_OPERATION)
++        self.assertEqual(selected["config"], charger["config"])
++        self.assertTrue(bundle.nt36523_pen_selected(selected))
++        self.assertTrue(bundle.pm8150b_charger_selected(selected))
++        self.assertTrue(bundle.l3_diagnostic_selected(selected))
++        # The charger's configuration request is unchanged by the pen patch.
++        self.assertEqual(
++            bundle.pm8150b_charger_configuration_recipe(bundle.venus_core_recipe(selected))["config"],
++            bundle.pm8150b_charger_configuration_recipe(bundle.venus_core_recipe(charger))["config"])
++        item = bundle.NT36523_PEN_OPERATION["input"]
++        self.assertIn(item["path"], bundle.SOURCE_FILES)
++        data = bundle.regular_bytes(bundle.REPO / item["path"])
++        bundle.check_bytes(data, item, "NT36523 pen patch")
++        self.assertEqual(bundle.patch_paths(data), [
++            "drivers/input/touchscreen/nt36523/nt36xxx.c",
++            "drivers/input/touchscreen/nt36523/nt36xxx.h"])
++        for recipe in (bundle.load_recipe(), memory, bundle.trace_events_recipe(memory), selected):
++            with self.assertRaises(bundle.ContractError):
++                bundle.nt36523_pen_recipe(recipe)
++        for kind in ("profile", "no-charger", "short", "extra", "patch", "charger-patch"):
++            bad = copy.deepcopy(selected)
++            if kind == "profile":
++                bad["pen_profile"] = "other-pen"
++            elif kind == "no-charger":
++                del bad["charger_profile"]
++            elif kind == "short":
++                bad["operations"].pop()
++            elif kind == "extra":
++                bad["operations"].append(copy.deepcopy(bad["operations"][-1]))
++            elif kind == "patch":
++                bad["operations"][45]["input"]["sha256"] = "0" * 64
++            else:
++                bad["operations"][44]["input"]["sha256"] = "0" * 64
++            with self.subTest(kind=kind), self.assertRaises(bundle.ContractError):
++                bundle.l3_diagnostic_selected(bad)
++        archive = Path(__file__)
++        base = ["source-check", "--l3-icc-memory-snapshot"]
++        for argv, calls in (([*base, "--pm8150b-charger", "--nt36523-lenovo-pen"], 1),
++                            ([*base, "--pm8150b-charger"], 1),
++                            ([*base, "--nt36523-lenovo-pen"], 0),
++                            (["source-check", "--nt36523-lenovo-pen"], 0),
++                            ([*base, "--l3-icc-trace-events", "--nt36523-lenovo-pen"], 0)):
++            with self.subTest(argv=argv), tempfile.TemporaryDirectory() as directory, \
++                 patch.object(bundle, "source_check") as check:
++                arguments = [*argv, "--kernel-archive", str(archive),
++                             "--output", str(Path(directory) / "new")]
++                if calls:
++                    self.assertEqual(bundle.main(arguments), 0)
++                    self.assertEqual("pen_profile" in check.call_args.args[0],
++                                     "--nt36523-lenovo-pen" in argv)
++                    self.assertIn("charger_profile", check.call_args.args[0])
++                else:
++                    with self.assertRaises(bundle.ContractError):
++                        bundle.main(arguments)
++                self.assertEqual(check.call_count, calls)
++
++
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)
+-- 
+2.43.0
+

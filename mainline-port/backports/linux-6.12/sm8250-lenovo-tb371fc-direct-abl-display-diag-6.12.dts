@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * TB371FC direct-ABL diagnostic profile with the native display enabled.
+ *
+ * Used for the hardware runs recorded in
+ * docs/research/direct-abl-boot-20261216.md (r29 onwards). It layers the
+ * findings of r1-r28 on the retained Linux 6.12 display/input/HWEN profile:
+ *
+ *  - TLMM GPIO 28-31 are reserved (probing them hangs the SoC, r15/r16);
+ *  - no fw_devlink=permissive, which let sync_state() drop the boot display
+ *    votes (r17);
+ *  - microSD as verified in r23;
+ *  - USB 2.0 peripheral only, for the ACM diagnostic shell;
+ *  - remoteprocs, PCIe, Type-C, UFS and unused buses stay off to keep the
+ *    number of variables small. UFS is off because its link is not clean
+ *    across hibern8 yet (r24-r28).
+ *
+ * This is a diagnostic source, not the board DTS: the board DTS is anchored
+ * by the CI contract validators and is changed separately.
+ */
+
+#include "sm8250-lenovo-tb371fc-display-hwen-test-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 direct-ABL display diagnostic)";
+
+	chosen {
+		bootargs = "clk_ignore_unused pd_ignore_unused";
+	};
+};
+
+&adsp { status = "disabled"; };
+&cdsp { status = "disabled"; };
+&slpi { status = "disabled"; };
+&pcie1 { status = "disabled"; };
+&ufs_mem_hc { status = "disabled"; };
+&ufs_mem_phy { status = "disabled"; };
+&i2c1 { status = "disabled"; };
+&i2c3 { status = "disabled"; };
+&i2c4 { status = "disabled"; };
+&i2c13 { status = "disabled"; };
+&i2c15 { status = "disabled"; };
+&i2c19 { status = "disabled"; };
+&spi14 { status = "disabled"; };
+&uart6 { status = "disabled"; };
+&pm8150b_typec { status = "disabled"; };
+&pm8150b_vbus { status = "disabled"; };
+&usb_1_qmpphy { status = "disabled"; };
+/*
+ * DisplayPort takes its clocks from the combo PHY disabled above; left
+ * enabled it fails to probe (-ENOENT, r29) and the MDSS master never binds.
+ */
+&mdss_dp { status = "disabled"; };
+
+&usb_1 {
+	qcom,select-utmi-as-pipe-clk;
+};
+
+&usb_1_dwc3 {
+	dr_mode = "peripheral";
+	/delete-property/ usb-role-switch;
+	maximum-speed = "high-speed";
+	phys = <&usb_1_hsphy>;
+	phy-names = "usb2-phy";
+};
+
+&tlmm {
+	gpio-reserved-ranges = <28 4>;
+
+	/* microSD redriver supply; pwr-gpios in the stock device tree. */
+	sd-pwr-hog {
+		gpio-hog;
+		gpios = <75 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "sd-pwr";
+	};
+
+	sd_cd_state: sd-cd-state {
+		pins = "gpio14";
+		function = "gpio";
+		bias-pull-up;
+	};
+};
+
+&sdhc_2 {
+	status = "okay";
+	vmmc-supply = <&vreg_l9c_2p7>;
+	vqmmc-supply = <&vreg_l6c_2p9>;
+	bus-width = <4>;
+	cd-gpios = <&tlmm 14 GPIO_ACTIVE_HIGH>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&sd_cd_state>;
+	no-sdio;
+	no-mmc;
+};

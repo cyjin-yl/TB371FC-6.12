@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import fcntl
 import gzip
 import hashlib
 import importlib.util
@@ -545,13 +546,15 @@ def expected_steps():
     return rows + [("mm-still-unknown", -6)] + batid + [("complete", 0)]
 
 
-def validate_log(text):
+def validate_log(text, *, allow_extended_profiles=False):
+    if not allow_extended_profiles:
+        require(PDC_MARKER not in text,
+                "PDC markers require profile-aware run validation with same-run MMIO trace")
     rows = []
     for line in text.splitlines():
         if MARKER not in line:
             continue
-        tail = line.split(MARKER, 1)[1]
-        match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", tail)
+        match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)", line.split(MARKER, 1)[1])
         require(match is not None, "malformed or failing guest marker")
         name, actual, expected = match.groups()
         require(int(actual) == int(expected), f"guest failed at {name}: {actual} != {expected}")
@@ -567,10 +570,10 @@ def validate_log(text):
             "reset_or_suspend_verified": False, "panel_optical_output_verified": False}
 
 
-def validate_run_log(text):
+def validate_run_log(text, *, allow_extended_profiles=False):
     """Only a real boot banner plus the complete marker stream is a run pass."""
     require(BOOT_BANNER in text, "Linux boot banner not observed; marker-only logs are parser fixtures")
-    return validate_log(text)
+    return validate_log(text, allow_extended_profiles=allow_extended_profiles)
 
 
 def pdc_expected_steps():
@@ -580,7 +583,19 @@ def pdc_expected_steps():
 
 def validate_pdc_log(text):
     rows = []
-    for line in text.splitlines():
+    pdc_lines = []
+    boot_line = profile_line = model_line = main_complete_line = None
+    for idx, line in enumerate(text.splitlines(), 1):
+        if boot_line is None and BOOT_BANNER in line:
+            boot_line = idx
+        if MARKER in line:
+            tail = line.split(MARKER, 1)[1]
+            if tail.startswith("step=qemu-profile "):
+                profile_line = idx
+            elif tail.startswith("step=qemu-model "):
+                model_line = idx
+            elif tail.startswith("step=complete "):
+                main_complete_line = idx
         if PDC_MARKER not in line:
             continue
         match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)",
@@ -589,39 +604,85 @@ def validate_pdc_log(text):
         name, actual, expected = match.groups()
         require(int(actual) == int(expected), "PDC guest observation failed: " + name)
         rows.append((name, int(actual)))
+        pdc_lines.append(idx)
     require(rows == pdc_expected_steps(), "missing, duplicated or reordered PDC observations")
+    if boot_line is not None and profile_line is not None and model_line is not None and main_complete_line is not None:
+        require(boot_line < profile_line < model_line < pdc_lines[0] and pdc_lines[-1] < main_complete_line,
+                "PDC markers are out of order relative to boot banner, DT identity or main completion")
     return {"pdc_link_checks": 4, "pdc_metadata_checks": 1, "pdc_checks": len(rows),
             "pdc_links_observed": True, "pdc_irq_delivery_verified": False,
             "physical_pdc_wake_verified": False}
 
 
-def read_pdc_trace(path):
-    """Bound reads and describe the whole trace, including a failed run's log."""
+NON_LF_LINE_SEPARATORS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
+
+
+def split_lf_trace_lines(raw):
+    decoded = raw.decode("utf-8", errors="strict")
+    require(not any(sep in decoded for sep in NON_LF_LINE_SEPARATORS),
+            "trace contains non-LF line separators")
+    return decoded[:-1].split("\n")
+
+
+def observation_identity(raw, maximum):
+    require(type(raw) is bytes, "observation snapshot must be immutable bytes")
+    return {"sha256": sha(raw), "bytes": len(raw),
+            "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
+            "ends_with_newline": raw.endswith(b"\n"), "max_bytes": maximum}
+
+
+def read_observation_snapshot(path, maximum, label):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
-        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "PDC trace must be a regular file")
-        raw = stream.read(PDC_TRACE_MAX_BYTES + 1)
-    require(len(raw) <= PDC_TRACE_MAX_BYTES, "PDC trace exceeds the file budget")
-    return raw, {"sha256": sha(raw), "bytes": len(raw),
-                 "line_count": raw.count(b"\n") + int(bool(raw) and not raw.endswith(b"\n")),
-                 "ends_with_newline": raw.endswith(b"\n"), "max_bytes": PDC_TRACE_MAX_BYTES}
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode), label + " must be a regular file")
+        require(0 <= before.st_size <= maximum, label + " exceeds the file budget")
+        raw = stream.read(maximum + 1)
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, name) == getattr(after, name) for name in fields) and len(raw) == after.st_size,
+            label + " changed while its snapshot was read")
+    require(len(raw) <= maximum, label + " exceeds the file budget")
+    return raw, observation_identity(raw, maximum)
 
 
-def validate_pdc_trace(path, file_limit=None):
+def verify_retained_observation(path, snapshot, maximum, label):
+    """A second read can only reject change, never replace qualified bytes."""
+    current, _ = read_observation_snapshot(path, maximum, label)
+    require(current == snapshot, label + " retained artifact changed after snapshot validation")
+
+
+def read_pdc_trace(path):
+    """Read one immutable bounded snapshot; domain validators share these bytes."""
+    return read_observation_snapshot(path, PDC_TRACE_MAX_BYTES, "PDC trace")
+
+
+def qualified_trace_snapshot(path, file_limit=None, snapshot=None):
+    raw = read_pdc_trace(path)[0] if snapshot is None else snapshot
+    require(type(raw) is bytes, "trace snapshot must be immutable bytes")
+    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
+    require(0 < len(raw) < limit and raw.endswith(b"\n"), "PDC trace missing, empty or size-limited")
+    lines = split_lf_trace_lines(raw)
+    term_lines = [line for line in lines if "qemu_system_shutdown_request" in line]
+    require(term_lines == ["qemu_system_shutdown_request reason=6"] and
+            lines[-1] == "qemu_system_shutdown_request reason=6",
+            "trace requires one terminal guest-shutdown record; no post-shutdown guest events are accepted")
+    return raw, observation_identity(raw, PDC_TRACE_MAX_BYTES), limit
+
+
+def validate_pdc_trace(path, file_limit=None, *, snapshot=None):
     """Verify the current model/6.12 legacy access contract, not silicon wake.
 
     Trace writes precede the callback's return; this result is accepted only
     together with the same successful guest's links, boot and 184 checks.
     """
-    raw, trace_identity = read_pdc_trace(path)
-    limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
-    require(0 < len(raw) < limit, "PDC trace missing, empty or size-limited")
-    require(raw.endswith(b"\n"), "PDC trace has an incomplete final line")
-    events, shutdown_lines = [], []
+    raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
+    lines = split_lf_trace_lines(raw)
+    events, term_line_nums = [], []
     pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
                          r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) "
                          r"name 'qcom-pdc-registers'")
-    for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+    for number, line in enumerate(lines, 1):
         require(len(line) <= 4096, "PDC trace line exceeds the bounded format")
         require("qcom-pdc:" not in line, "PDC model reported an unsupported access")
         require("name 'qcom-pdc-spi-config'" not in line,
@@ -629,7 +690,7 @@ def validate_pdc_trace(path, file_limit=None):
         if "qemu_system_shutdown_request" in line:
             require(line == "qemu_system_shutdown_request reason=6",
                     "PDC trace must end in a guest-shutdown request")
-            shutdown_lines.append(number)
+            term_line_nums.append(number)
         if "name 'qcom-pdc-registers'" not in line:
             continue
         match = pattern.fullmatch(line)
@@ -644,40 +705,47 @@ def validate_pdc_trace(path, file_limit=None):
     require(len(events) >= 277, "PDC initialization trace is incomplete")
     require(events[0][0] == "read" and events[0][2:4] == (0x0b221000, PDC_REFERENCE_VERSION),
             "PDC reference VERSION read is absent or incorrect")
-    # Fresh legacy-model reset clears banks. Mainline disables each mapped pin.
     for pin in range(138):
         read, write = events[1 + pin * 2:3 + pin * 2]
         address = 0x0b220010 + (pin // 32) * 4
         require(read[0] == "read" and write[0] == "write" and read[1] == write[1] and
                 read[2:4] == write[2:4] == (address, 0),
                 "PDC initial legacy-bank disable sequence differs at pin " + str(pin))
+    shadow = {0x0b220010 + bank * 4: 0 for bank in range(5)}
+    shadow.update({0x0b220110 + pin * 4: 0 for pin in range(138)})
     reads, type_line, enable_line = {}, None, None
     for op, cpu, address, value, line in events[277:]:
         offset = address - 0x0b220000
         if offset == 0x1000:
             require(op == "read" and value == PDC_REFERENCE_VERSION, "unexpected PDC VERSION access")
+            continue
         elif 0x10 <= offset <= 0x20:
             require(offset != 0x20 or not value & ~0x3ff, "out-of-range PDC enable bits")
         elif 0x110 <= offset <= 0x334:
             require(value in (0, 2, 4, 6, 7), "unsupported PDC trigger encoding")
         else:
             raise ValueError("unexpected PDC register offset in trace")
+        require(address in shadow, "unexpected PDC register address outside modeled banks")
         if op == "read":
+            require((cpu, address) not in reads, "unpaired PDC read before RMW write")
+            require(value == shadow[address], "PDC read value differs from modeled register state")
             reads[(cpu, address)] = value
             continue
         previous = reads.pop((cpu, address), None)
         require(previous is not None, "PDC write lacks its guest read/modify/write observation")
+        shadow[address] = value
         if address == 0x0b220114 and value == ((previous & ~7) | 4):
             type_line = line
         if (address == 0x0b220010 and type_line is not None and
                 not previous & 2 and value == (previous | 2)):
             enable_line = line
+    require(not reads, "PDC trace ends with an unpaired RMW read")
     require(type_line is not None and enable_line is not None,
             "SPMI PDC pin1 type/enable transition was not observed")
-    require(len(shutdown_lines) == 1 and shutdown_lines[0] > events[-1][4],
-            "PDC trace lacks a unique guest-shutdown tail after its final PDC access")
+    require(len(term_line_nums) == 1 and term_line_nums[0] == len(lines) and term_line_nums[0] > events[-1][4],
+            "PDC trace lacks a unique terminal guest-shutdown tail after its final PDC access")
     return {"trace": trace_identity, "pdc_mmio_events": len(events),
-            "guest_shutdown_trace_line": shutdown_lines[0], "trace_file_limit_bytes": limit,
+            "guest_shutdown_trace_line": term_line_nums[0], "trace_file_limit_bytes": limit,
             "pdc_initial_disable_pins": 138, "pdc_reference_version": PDC_REFERENCE_VERSION,
             "pdc_version_observed_on_physical_device": False,
             "spmi_pin1_type_line": type_line, "spmi_pin1_enable_line": enable_line,
@@ -685,16 +753,17 @@ def validate_pdc_trace(path, file_limit=None):
             "pdc_spi_type_window_consumed": False, "pdc_irq_delivery_verified": False}
 
 
-def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None):
+def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
-    result = validate_run_log(text)
+    result = validate_run_log(text, allow_extended_profiles=(profile not in (PROFILE, COMPONENT_PROFILE)))
     if profile == PDC_PROFILE:
         links = validate_pdc_log(text)
         require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
-        trace = validate_pdc_trace(pdc_trace, pdc_trace_limit)
+        if trace_snapshot is None:
+            trace_snapshot = read_pdc_trace(pdc_trace)[0]
+        trace = validate_pdc_trace(pdc_trace, pdc_trace_limit, snapshot=trace_snapshot)
         result.update(links, pdc_mmio=trace, pdc_ram_shim_retained=False)
     return result
-
 
 def pdc_trace_file_limit():
     soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
@@ -728,13 +797,23 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
             "canonical model-only guard digest differs from pinned checkpoint")
     require(identities["qemu_board_source"]["sha256"] == board_sha,
             "QEMU TB371FC board source differs from pinned checkpoint")
+    board_path = qemu_source / "hw/arm/lenovo-tb371fc.c"
     commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
                             check=True, capture_output=True, text=True, timeout=10).stdout.strip()
     require(commit == source_commit, "QEMU source commit differs from pinned checkpoint")
     if selected:
-        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD^{tree}"],
+        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", f"{commit}^{{tree}}"],
                               check=True, capture_output=True, text=True, timeout=10).stdout.strip()
         require(tree == selected["source_tree"], "QEMU source tree differs from selected contract")
+        committed_board = subprocess.run(
+            ["git", "-C", str(qemu_source), "cat-file", "blob", f"{commit}:hw/arm/lenovo-tb371fc.c"],
+            check=True, capture_output=True, timeout=10).stdout
+        require(committed_board == board_raw,
+                "QEMU TB371FC board source differs from committed source snapshot")
+        after_commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
+                                      check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+        require(after_commit == commit and read_verified_bytes(board_path) == board_raw,
+                "QEMU source checkout changed during identity verification")
         identities.update(qemu_source_tree=tree, qemu_artifact_contract=artifact_contract)
     return dict(identities, qemu_source_commit=commit)
 
@@ -743,37 +822,82 @@ def descriptor_path(fd):
     return f"/proc/self/fd/{fd}"
 
 
+EXECUTION_SEALS = (
+    ("F_SEAL_WRITE", fcntl.F_SEAL_WRITE),
+    ("F_SEAL_GROW", fcntl.F_SEAL_GROW),
+    ("F_SEAL_SHRINK", fcntl.F_SEAL_SHRINK),
+    ("F_SEAL_SEAL", fcntl.F_SEAL_SEAL),
+)
+EXECUTION_SEAL_MASK = sum(value for _, value in EXECUTION_SEALS)
+
+
 def fd_bytes(fd):
     with os.fdopen(os.dup(fd), "rb") as stream:
         stream.seek(0)
         return stream.read()
 
 
-def snapshot_file(source, target, mode):
-    """Copy one source into a private target and retain its no-follow fd."""
-    with source.open("rb") as src, target.open("xb") as dst:
-        shutil.copyfileobj(src, dst)
-    target.chmod(mode)
-    return os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+def sealed_memfd(name, raw):
+    """Return a memfd whose bytes cannot be changed by this UID after sealing."""
+    fd = os.memfd_create(name, os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
+    try:
+        view = memoryview(raw)
+        while view:
+            written = os.write(fd, view)
+            require(written > 0, "short memfd write")
+            view = view[written:]
+        os.lseek(fd, 0, os.SEEK_SET)
+        fcntl.fcntl(fd, fcntl.F_ADD_SEALS, EXECUTION_SEAL_MASK)
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        require(seals & EXECUTION_SEAL_MASK == EXECUTION_SEAL_MASK,
+                "memfd execution seals were not retained")
+        return fd, [label for label, value in EXECUTION_SEALS if seals & value]
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def verify_execution_seals(fd):
+    seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+    require(seals & EXECUTION_SEAL_MASK == EXECUTION_SEAL_MASK,
+            "execution descriptor lacks required memfd seals")
+    return [label for label, value in EXECUTION_SEALS if seals & value]
+
+
+def snapshot_bytes(raw, target, mode):
+    """Create a sealed execution fd plus a regular copy for guard validation.
+
+    The regular path exists only because the canonical model-only guard rejects
+    /proc paths.  QEMU never executes or reads it; the inherited memfd is the
+    immutable execution object.
+    """
+    fd, seals = sealed_memfd(target.name, raw)
+    try:
+        with target.open("xb") as stream:
+            stream.write(raw)
+        target.chmod(mode)
+        st = target.stat(follow_symlinks=False)
+        return {"path": target, "path_identity": (st.st_dev, st.st_ino),
+                "fd": fd, "seals": seals, "descriptor": descriptor_path(fd),
+                "identity": {"sha256": sha(raw), "bytes": len(raw)}}
+    except Exception:
+        os.close(fd)
+        raise
 
 
 def snapshot_artifacts(source, out, expected):
-    """Copy launch inputs into a run-private directory and retain stable fds.
-
-    QEMU opens descriptor paths, not these mutable directory entries.  The
-    descriptors therefore bind execution and later checks to the copied inodes
-    even if a path is replaced and restored around the subprocess boundary.
-    """
+    """Seal launch inputs into memfds and retain guard-only regular copies."""
     launch = out / "launch-artifacts"
     launch.mkdir(mode=0o700)
     snapshots = {}
     try:
         for name, wanted in expected.items():
-            require(identity(source / name) == wanted, "build artifact changed: " + name)
-            target = launch / name
-            fd = snapshot_file(source / name, target, 0o400)
-            snapshots[name] = {"path": target, "fd": fd, "expected": wanted,
-                               "identity": os.fstat(fd)}
+            raw = read_verified_bytes(source / name)
+            actual = {"sha256": sha(raw), "bytes": len(raw)}
+            require(actual == wanted, "build artifact changed: " + name)
+            item = snapshot_bytes(raw, launch / name, 0o400)
+            item["expected"] = wanted
+            snapshots[name] = item
     except Exception:
         for item in snapshots.values():
             os.close(item["fd"])
@@ -782,25 +906,25 @@ def snapshot_artifacts(source, out, expected):
 
 
 def snapshot_qemu(source, out):
-    """Privately copy the executable before validating and executing those bytes."""
+    """Seal the executable bytes before identity validation and execution."""
     executable_dir = out / "executable"
     executable_dir.mkdir(mode=0o700)
-    target = executable_dir / "qemu"
-    fd = snapshot_file(source, target, 0o500)
-    return {"path": target, "fd": fd, "identity": os.fstat(fd)}
+    return snapshot_bytes(read_verified_bytes(source), executable_dir / "qemu", 0o500)
 
 
 def verify_snapshots(snapshots):
     for name, item in snapshots.items():
         path, fd = item["path"], item["fd"]
         st = path.stat(follow_symlinks=False)
-        opened = os.fstat(fd)
-        require((st.st_dev, st.st_ino) == (opened.st_dev, opened.st_ino),
+        require((st.st_dev, st.st_ino) == item["path_identity"],
                 "snapshot path was replaced: " + name)
+        guard_raw = read_verified_bytes(path)
         raw = fd_bytes(fd)
+        require(guard_raw == raw, "guard copy differs from sealed execution bytes: " + name)
         item["identity"] = {"sha256": sha(raw), "bytes": len(raw)}
-        require(item["identity"]["sha256"] == item["expected"]["sha256"],
+        require(item["identity"] == item["expected"],
                 "launch artifact bytes changed: " + name)
+        item["seals"] = verify_execution_seals(fd)
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None):
@@ -860,6 +984,7 @@ def run_guest(args):
     snapshots = {}
     executable = None
     pdc_trace = None
+    observations = {}
     try:
         contract_path = getattr(args, "qemu_contract", None)
         contract_sha = getattr(args, "qemu_contract_sha256", None)
@@ -877,7 +1002,7 @@ def run_guest(args):
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
         require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
 
-        # Copy first, then validate and execute only the retained private fd.
+        # Seal first, then validate and execute only the retained memfd bytes.
         executable = snapshot_qemu(args.qemu.resolve(), out)
         qemu_raw = fd_bytes(executable["fd"])
         qemu_source = args.qemu_source.resolve()
@@ -907,10 +1032,16 @@ def run_guest(args):
         record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
                       launch_fds={name: item["fd"] for name, item in snapshots.items()},
-                      qemu_fd=executable["fd"],
-                      launch_binding=("QEMU executable and launch artifacts execute through "
-                                      "/proc/self/fd descriptors passed with pass_fds; "
-                                      "run-private copies retain the verified inodes"))
+                      launch_descriptors={name: item["descriptor"] for name, item in snapshots.items()},
+                      launch_seals={name: item["seals"] for name, item in snapshots.items()},
+                      qemu_fd=executable["fd"], qemu_descriptor=executable["descriptor"],
+                      qemu_seals=executable["seals"], pass_fds=list(inherited_fds),
+                      guard_path_role=("run-private regular files are used only for canonical guard "
+                                       "path/argument validation; actual execution bytes come from sealed memfds"),
+                      launch_binding=("QEMU executable, kernel, initramfs and DTBs are executed or read "
+                                      "through sealed memfd /proc/self/fd descriptors inherited with "
+                                      "pass_fds; F_SEAL_WRITE|F_SEAL_GROW|F_SEAL_SHRINK|F_SEAL_SEAL "
+                                      "reject same-inode mutation by the executing UID"))
         process_options = {}
         if profile == PDC_PROFILE:
             limit = pdc_trace_file_limit()
@@ -929,8 +1060,21 @@ def run_guest(args):
         require(record["qemu_binary_unchanged"], "QEMU executable changed during the run; repeat with an immutable copy")
         verify_snapshots(snapshots)
         require(result.returncode == 0, "QEMU exited unsuccessfully; see serial.log")
-        record.update(validate_profile_run((out / "serial.log").read_text(errors="replace"), profile, pdc_trace,
-                                           record.get("pdc_trace_file_limit_bytes")))
+        observations["serial"] = read_observation_snapshot(out / "serial.log", PDC_TRACE_MAX_BYTES, "serial log")
+        if pdc_trace is not None:
+            observations["trace"] = read_pdc_trace(pdc_trace)
+        serial_raw = observations["serial"][0]
+        trace_raw = observations["trace"][0] if "trace" in observations else None
+        qualified = validate_profile_run(serial_raw.decode("utf-8", errors="strict"), profile, pdc_trace,
+                                         record.get("pdc_trace_file_limit_bytes"), trace_snapshot=trace_raw)
+        verify_retained_observation(out / "serial.log", serial_raw, PDC_TRACE_MAX_BYTES, "serial log")
+        if pdc_trace is not None:
+            verify_retained_observation(pdc_trace, trace_raw, PDC_TRACE_MAX_BYTES, "PDC trace")
+        record.update(qualified)
+        record["serial"] = observations["serial"][1]
+        if pdc_trace is not None:
+            record["pdc_trace_artifact"] = observations["trace"][1]
+        record["observation_artifacts_verified_unchanged"] = True
     except subprocess.TimeoutExpired as exc:
         record["error"] = f"QEMU deadline exceeded after {args.timeout} seconds; no completion accepted"
         raise ValueError(record["error"]) from exc
@@ -938,16 +1082,28 @@ def run_guest(args):
         record["error"] = str(exc)
         raise
     finally:
-        if pdc_trace is not None:
-            try:
-                _, record["pdc_trace_artifact"] = read_pdc_trace(pdc_trace)
-            except (OSError, ValueError) as exc:
-                record["pdc_trace_artifact"] = {"error": str(exc)}
-        if (out / "serial.log").exists():
-            record["serial"] = identity(out / "serial.log")
-            serial = (out / "serial.log").read_text(errors="replace")
-            record["guest_kernel_boot_observed"] = BOOT_BANNER in serial
-            record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in serial
+        record["observation_snapshot_identities"] = {name: item[1] for name, item in observations.items()}
+        if not record["guest_checks_completed"]:
+            diagnostics = {}
+            for name, path in (("serial", out / "serial.log"), ("trace", pdc_trace)):
+                if path is None:
+                    continue
+                try:
+                    raw, ident = read_observation_snapshot(path, PDC_TRACE_MAX_BYTES, name)
+                    diagnostics[name] = {"qualified": False, **ident}
+                    if name == "serial" and name not in observations:
+                        observations[name] = (raw, ident)
+                except (OSError, ValueError) as exc:
+                    diagnostics[name] = {"qualified": False, "error": str(exc)}
+            record["failure_observation_artifacts"] = diagnostics
+            if "serial" in diagnostics:
+                record["serial"] = diagnostics["serial"]
+            if "trace" in diagnostics:
+                record["pdc_trace_artifact"] = diagnostics["trace"]
+        if "serial" in observations:
+            observed_serial = observations["serial"][0].decode("utf-8", errors="replace")
+            record["guest_kernel_boot_observed"] = BOOT_BANNER in observed_serial
+            record["guest_pid1_observed"] = MARKER + "step=pid1 actual=1 expected=1" in observed_serial
         for item in snapshots.values():
             os.close(item["fd"])
         if executable is not None:
