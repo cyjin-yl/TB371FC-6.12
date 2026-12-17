@@ -101,9 +101,7 @@ def diagnostic_manifest(icc, stage, manifest):
     return result
 
 
-def seal(root, wifi_seal, receipt, build, output):
-    check_tree(root, PRODUCER_TREE)
-    require(not output.exists() and not output.is_symlink(), "output already exists")
+def load_sealers(root, wifi_seal):
     require(hashlib.sha256(wifi_seal.read_bytes()).hexdigest() == WIFI_SEAL_SHA256,
             "unexpected Wi-Fi sealer")
     spec = importlib.util.spec_from_file_location("wifi_seal", wifi_seal)
@@ -111,7 +109,13 @@ def seal(root, wifi_seal, receipt, build, output):
     spec.loader.exec_module(wifi)
     wifi.PRODUCER = git(root, "rev-parse", "HEAD")
     wifi.ROOTS = wifi.ROOTS | EXTRA_ROOTS | AUDIO_ROOTS
-    icc = wifi.load_producer(root)
+    return wifi, wifi.load_producer(root)
+
+
+def seal(root, wifi_seal, receipt, build, output):
+    check_tree(root, PRODUCER_TREE)
+    require(not output.exists() and not output.is_symlink(), "output already exists")
+    wifi, icc = load_sealers(root, wifi_seal)
     record = json.loads(icc.regular_bytes(build / "public/bundle.json"))
     verify_inputs(icc, record, receipt)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
