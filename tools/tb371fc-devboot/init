@@ -141,6 +141,8 @@ rootboot() {
 	say "TB371FC-R38B SAFE RAM MODULES READY"
 	say "TB371FC-R38B switching to $1"
 	touch /run/stay
+	# the initramfs logs (menu, USB, Wi-Fi) would vanish with its /run: keep the last boot's on the card
+	mkdir -p $L/logs && cp /run/*.log $L/logs/ 2>/dev/null
 	if [ -d /newroot/mnt/sd ]; then mount --move /sd /newroot/mnt/sd; else umount /sd; fi
 	kill -9 -1
 	sleep 1
