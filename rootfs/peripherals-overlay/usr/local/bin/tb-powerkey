@@ -1,29 +1,87 @@
 #!/usr/bin/env python3
 # Short press of the power key toggles the screen (Mutter PowerSaveMode).
 # Stopgap until suspend works; GNOME itself is set to do nothing on the key.
-import struct, time, glob
+import glob
+import struct
+import time
 from gi.repository import Gio, GLib
-DEV = glob.glob("/dev/input/by-path/*pwrkey-event")[0]
+
+EVENT_FMT = "qqHHi"
+EVENT_LEN = struct.calcsize(EVENT_FMT)
+ARGS = (
+    "org.gnome.Mutter.DisplayConfig",
+    "/org/gnome/Mutter/DisplayConfig",
+    "org.freedesktop.DBus.Properties",
+)
+
 bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-ARGS = ("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.freedesktop.DBus.Properties")
+
+
 def get():
-    r = bus.call_sync(*ARGS, "Get", GLib.Variant("(ss)", ("org.gnome.Mutter.DisplayConfig", "PowerSaveMode")), None, 0, 2000, None)
+    r = bus.call_sync(
+        *ARGS,
+        "Get",
+        GLib.Variant("(ss)", ("org.gnome.Mutter.DisplayConfig", "PowerSaveMode")),
+        None,
+        0,
+        2000,
+        None,
+    )
     return r.unpack()[0]
+
+
 def put(v):
-    bus.call_sync(*ARGS, "Set", GLib.Variant("(ssv)", ("org.gnome.Mutter.DisplayConfig", "PowerSaveMode", GLib.Variant("i", v))), None, 0, 5000, None)
-down = None
-with open(DEV, "rb", buffering=0) as f:
+    bus.call_sync(
+        *ARGS,
+        "Set",
+        GLib.Variant(
+            "(ssv)",
+            ("org.gnome.Mutter.DisplayConfig", "PowerSaveMode", GLib.Variant("i", v)),
+        ),
+        None,
+        0,
+        5000,
+        None,
+    )
+
+
+def wait_for_device():
+    warned = False
     while True:
-        sec, usec, typ, code, val = struct.unpack("qqHHi", f.read(24))
-        if typ != 1 or code != 116:
-            continue
-        t = sec + usec / 1e6
-        if val == 1:
-            down = t
-        elif val == 0 and down is not None:
-            if t - down < 1.5:
-                try:
-                    put(3 if get() == 0 else 0)
-                except Exception as e:
-                    print("toggle failed:", e, flush=True)
-            down = None
+        matches = sorted(glob.glob("/dev/input/by-path/*pwrkey-event"))
+        if matches:
+            return matches[0]
+        if not warned:
+            print("waiting for /dev/input/by-path/*pwrkey-event...", flush=True)
+            warned = True
+        time.sleep(1.0)
+
+
+while True:
+    dev = wait_for_device()
+    down = None
+    try:
+        with open(dev, "rb", buffering=0) as f:
+            while True:
+                buf = bytearray()
+                while len(buf) < EVENT_LEN:
+                    chunk = f.read(EVENT_LEN - len(buf))
+                    if not chunk:
+                        raise EOFError("power-key input node reached EOF")
+                    buf.extend(chunk)
+                sec, usec, typ, code, val = struct.unpack(EVENT_FMT, buf)
+                if typ != 1 or code != 116:
+                    continue
+                t = sec + usec / 1e6
+                if val == 1:
+                    down = t
+                elif val == 0 and down is not None:
+                    if 0 <= t - down < 1.5:
+                        try:
+                            put(3 if get() == 0 else 0)
+                        except Exception as e:
+                            print("toggle failed:", e, flush=True)
+                    down = None
+    except (EOFError, OSError) as e:
+        print(f"powerkey read ended ({e}); reopening...", flush=True)
+        time.sleep(1.0)

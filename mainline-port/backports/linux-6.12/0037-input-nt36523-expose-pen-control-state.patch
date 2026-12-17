@@ -8,12 +8,15 @@ pollable sysfs attribute so the refresh-rate policy can do the same.
 
 See docs/research/peripherals-bringup-20261217.md section 7.
 
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+index a573c93..6139e88 100644
 --- a/drivers/input/touchscreen/nt36523/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
-@@ -1137,6 +1137,26 @@
+@@ -1137,6 +1137,29 @@ exit_nvt_dump_fw_history:
+ #define POINT_DATA_LEN 108
  #define LEGACY_POINT_DATA_LEN 65
  
- /*
++/*
 + * Pen state for the refresh-rate policy. At 144 Hz the controller reports a
 + * pen (1) but does not enter pen mode (2) until the frame rate drops; stock
 + * forwards state 1 to Android for that switch (NVT_DPR_SWITCH). Pollable.
@@ -22,8 +25,11 @@ See docs/research/peripherals-bringup-20261217.md section 7.
 +			     char *buf)
 +{
 +	static const char * const names[] = { "left", "detected", "entered" };
++	u8 mode = READ_ONCE(ts->tb371fc_pen_mode);
 +
-+	return sysfs_emit(buf, "%s\n", names[READ_ONCE(ts->tb371fc_pen_mode)]);
++	if (mode >= ARRAY_SIZE(names))
++		mode = 0;
++	return sysfs_emit(buf, "%s\n", names[mode]);
 +}
 +static DEVICE_ATTR_RO(pen_mode);
 +
@@ -33,23 +39,22 @@ See docs/research/peripherals-bringup-20261217.md section 7.
 +};
 +ATTRIBUTE_GROUPS(nvt_tb371fc);
 +
-+/*
+ /*
   * Lenovo NVT_DPR_SWITCH: these are control messages, not empty contacts.
   * Dropping out before the slot loop also avoids parsing stale pen bytes.
-  * Only the first 65 data bytes are covered by the stock point checksum.
-@@ -1156,6 +1176,11 @@
+@@ -1157,6 +1180,11 @@ static bool nvt_tb371fc_pen_control(const u8 *report)
  		return true;
  	}
  
-+	if (report[3] <= 2 && report[3] != ts->tb371fc_pen_mode) {
-+		ts->tb371fc_pen_mode = report[3];
++	if (report[3] <= 2 && report[3] != READ_ONCE(ts->tb371fc_pen_mode)) {
++		WRITE_ONCE(ts->tb371fc_pen_mode, report[3]);
 +		sysfs_notify(&ts->client->dev.kobj, NULL, "pen_mode");
 +	}
 +
  	switch (report[3]) {
  	case 0:
  		dev_info_ratelimited(&ts->client->dev, "left pen mode\n");
-@@ -2306,6 +2331,7 @@
+@@ -2320,6 +2348,7 @@ static struct spi_driver nvt_spi_driver = {
  	.driver = {
  		.name	= NVT_SPI_NAME,
  		.owner	= THIS_MODULE,
@@ -57,9 +62,11 @@ See docs/research/peripherals-bringup-20261217.md section 7.
  #ifdef CONFIG_PM
  		.pm = &nvt_dev_pm_ops,
  #endif
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
+index 0c3a16f..29946b4 100644
 --- a/drivers/input/touchscreen/nt36523/nt36xxx.h
 +++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
-@@ -155,6 +155,8 @@
+@@ -155,6 +155,8 @@ struct nvt_ts_data {
  	uint8_t cascade;
  	bool pen_support;
  	bool tb371fc_pen;

@@ -1,9 +1,29 @@
 #!/bin/sh
-# Give the QCA6390 controller this tablet own factory address (kept only in /etc, root-readable).
-# btmgmt needs a terminal, so run it under script(1).
-A=$(tr -d " \n\r" < /etc/tb371fc-bt-address)
-m() { timeout 15 script -qec "btmgmt --index 0 $*" /dev/null; }
-m public-addr "$A" >/dev/null 2>&1
+# Give the QCA6390 controller this tablet's factory address (kept only in /etc, root-readable).
+# btmgmt needs a terminal, so run it under script(1) with strict address validation.
+set -eu
+
+ADDR_FILE="/etc/tb371fc-bt-address"
+if [ ! -r "$ADDR_FILE" ]; then
+  echo "tb-bt-address: $ADDR_FILE not readable" >&2
+  exit 1
+fi
+
+A="$(tr -d ' \t\n\r' < "$ADDR_FILE")"
+if ! printf '%s\n' "$A" | grep -Eq '^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$'; then
+  echo "tb-bt-address: invalid Bluetooth MAC format in $ADDR_FILE" >&2
+  exit 1
+fi
+
+run_btmgmt() {
+  cmd="$1"
+  out="$(timeout 15 script -qec "$cmd" /dev/null 2>&1)" || {
+    rc=$?
+    printf 'tb-bt-address: command failed (%s, rc=%d): %s\n' "$cmd" "$rc" "$out" >&2
+    return "$rc"
+  }
+}
+
+run_btmgmt "btmgmt --index 0 public-addr $A"
 sleep 3
-m power on >/dev/null 2>&1
-exit 0
+run_btmgmt "btmgmt --index 0 power on"

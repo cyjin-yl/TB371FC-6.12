@@ -10,10 +10,18 @@ phandle on the touch node.
 See docs/research/peripherals-bringup-20261217.md (touch after blank).
 
 diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
-index 9e455aef0..cdbbf870c 100644
+index 9e455ae..a573c93 100644
 --- a/drivers/input/touchscreen/nt36523/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
-@@ -1576,6 +1576,43 @@ static void nvt_resume_work(struct work_struct *work)
+@@ -44,6 +44,7 @@ uint8_t esd_retry = 0;
+ 
+ struct nvt_ts_data *ts;
+ 
++static int32_t nvt_ts_suspend_common(struct device *dev, bool panel_going_down);
+ static int32_t nvt_ts_suspend(struct device *dev);
+ static int32_t nvt_ts_resume(struct device *dev);
+ static int32_t disable_pen_input_device(bool disable);
+@@ -1576,6 +1577,44 @@ static void nvt_resume_work(struct work_struct *work)
  		NVT_ERR("asynchronous resume failed: %d\n", ret);
  }
  
@@ -37,15 +45,16 @@ index 9e455aef0..cdbbf870c 100644
 +{
 +	struct nvt_ts_data *ts_core = container_of(follower, struct nvt_ts_data,
 +						   panel_follower);
++	int ret;
 +
 +	if (ts_core->event_wq) {
-+		/* Let a queued resume finish before the flag changes its meaning. */
++		/* Drain pending work so panel_going_down suspend cannot race normal suspend/resume. */
 +		flush_work(&ts_core->resume_work);
-+		ts_core->panel_going_down = true;
-+		queue_work(ts_core->event_wq, &ts_core->suspend_work);
 +		flush_work(&ts_core->suspend_work);
-+		ts_core->panel_going_down = false;
 +	}
++	ret = nvt_ts_suspend_common(&ts_core->client->dev, true);
++	if (ret)
++		NVT_ERR("panel unprepare suspend failed: %d\n", ret);
 +	return 0;
 +}
 +
@@ -57,7 +66,7 @@ index 9e455aef0..cdbbf870c 100644
  /*******************************************************
  Description:
  	Novatek touchscreen driver probe function.
-@@ -1893,6 +1930,15 @@ static int32_t nvt_ts_probe(struct spi_device *client)
+@@ -1893,6 +1932,15 @@ static int32_t nvt_ts_probe(struct spi_device *client)
  	nvt_irq_enable(true);
  	pm_relax(&client->dev);
  
@@ -73,7 +82,7 @@ index 9e455aef0..cdbbf870c 100644
  	return 0;
  err_alloc_work_thread_failed:
  
-@@ -1965,6 +2011,11 @@ static void nvt_ts_remove(struct spi_device *client)
+@@ -1965,6 +2013,11 @@ static void nvt_ts_remove(struct spi_device *client)
  {
  	NVT_LOG("Removing driver...\n");
  
@@ -85,13 +94,40 @@ index 9e455aef0..cdbbf870c 100644
  	/* Drain event work before it can re-enable IRQs or requeue ESD work. */
  	if (ts->event_wq) {
  		destroy_workqueue(ts->event_wq);
-@@ -2064,14 +2115,22 @@ static int32_t nvt_ts_suspend(struct device *dev)
+@@ -2042,7 +2095,7 @@ Description:
+ return:
+ 	Executive outcomes. 0---succeed.
+ *******************************************************/
+-static int32_t nvt_ts_suspend(struct device *dev)
++static int32_t nvt_ts_suspend_common(struct device *dev, bool panel_going_down)
+ {
+ 	uint8_t buf[4] = {0};
+ 	int ret;
+@@ -2051,7 +2104,7 @@ static int32_t nvt_ts_suspend(struct device *dev)
+ 	uint32_t i = 0;
+ #endif
+ 
+-	if (!bTouchIsAwake)
++	if (!READ_ONCE(bTouchIsAwake))
+ 		return 0;
+ 
+ 	pm_stay_awake(dev);
+@@ -2062,16 +2115,31 @@ static int32_t nvt_ts_suspend(struct device *dev)
+ 	nvt_esd_check_enable(false);
+ #endif
  	mutex_lock(&ts->lock);
++	if (!bTouchIsAwake) {
++		mutex_unlock(&ts->lock);
++		if (ts->irq_wake_enabled)
++			nvt_irq_enable(true);
++		pm_relax(dev);
++		return 0;
++	}
  	ts->ic_state = NVT_IC_SUSPEND_IN;
  
 -	if (ts->pen_support && ts->pen_input_dev_enable) {
 +	if (ts->pen_support && ts->pen_input_dev_enable &&
-+	    !ts->panel_going_down) {
++	    !panel_going_down) {
  		pen_disabled = true;
  		ret = disable_pen_input_device(true);
  		if (ret)
@@ -99,7 +135,7 @@ index 9e455aef0..cdbbf870c 100644
  	}
  
 -	if (ts->db_wakeup) {
-+	if (ts->panel_going_down) {
++	if (panel_going_down) {
 +		/*
 +		 * Panel followers are told after the panel's display-off and
 +		 * sleep-in, when the in-cell controller no longer answers. The
@@ -110,8 +146,20 @@ index 9e455aef0..cdbbf870c 100644
  		/* Gesture entry is still a display-side protocol prerequisite. */
  		ret = nvt_irq_set_wake(true);
  	} else {
+@@ -2125,6 +2193,11 @@ rollback:
+ 	return ret;
+ }
+ 
++static int32_t nvt_ts_suspend(struct device *dev)
++{
++	return nvt_ts_suspend_common(dev, false);
++}
++
+ /*******************************************************
+ Description:
+ 	Novatek touchscreen driver resume function.
 diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
-index e318c3337..b58a55084 100644
+index e318c33..0c3a16f 100644
 --- a/drivers/input/touchscreen/nt36523/nt36xxx.h
 +++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
 @@ -20,6 +20,7 @@
@@ -122,14 +170,12 @@ index e318c3337..b58a55084 100644
  #include <linux/gpio/consumer.h>
  #include <linux/input.h>
  #include <linux/of.h>
-@@ -171,6 +172,10 @@ struct nvt_ts_data {
+@@ -171,6 +172,8 @@ struct nvt_ts_data {
  	struct workqueue_struct *event_wq;
  	struct work_struct suspend_work;
  	struct work_struct resume_work;
 +	struct drm_panel_follower panel_follower;
 +	bool is_panel_follower;
-+	/* The panel is already asleep: quiesce without talking to the IC. */
-+	bool panel_going_down;
  	int result_type;
  	int panel_index;
  	uint32_t spi_max_freq;
