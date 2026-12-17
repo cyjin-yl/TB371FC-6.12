@@ -170,3 +170,18 @@ maintenance session for actual PAS/Q6/APR. Only a clean running ADSP
 and received APR audio services without restart qualifies this checkpoint.
 A firmware read, a reported remoteproc device, or signed-module admission
 by itself is not a pass. The follow-on capture-only image stays separate.
+
+### Signed ADSP-only DTB and OEM segment bounds
+
+An independent offline check on 2026-12-17 at 06:22 UTC parsed the
+memory-region phandle from the signed ADSP-only DTB and checked all 20
+OEM ELF32 program headers against the
+[Linux v6.12.114 MDT loader](https://github.com/gregkh/linux/blob/v6.12.114/drivers/soc/qcom/mdt_loader.c#L315-L405).
+The exact private split set has 18 loadable segments, 17 requiring files.
+The relocatable footprint and the DT reservation both equal 30,408,704
+bytes (29 MiB), including the loader's page-aligned high address: **zero
+headroom**. The check rejected each of an undersized reservation, a missing
+segment, and file size greater than memory size. Do not mix firmware from
+another unit/profile or resize an adjacent reserved region. This proves
+only offline segment coverage and sizing. It does not authenticate PAS,
+prove the reservation's runtime usability, or qualify sound hardware.
