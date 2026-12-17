@@ -1,0 +1,20 @@
+#!/bin/sh
+# The signed module tree is a read-only tmpfs filled by the initramfs. Add the audio
+# modules that belong to the same kernel build (the kernel rejects any other signature),
+# then bring the audio stack up in dependency order.
+K=/lib/modules/$(uname -r); X=/usr/local/lib/tb371fc-audio-modules
+if mount -o remount,rw $K 2>/dev/null; then
+  (cd $X && find kernel -name "*.ko" | while read f; do install -D -m 644 $f $K/$f; done)
+  depmod -a
+  mount -o remount,ro $K
+fi
+modprobe qcom_q6v5_pas || exit 0
+for i in $(seq 1 40); do grep -q running /sys/class/remoteproc/remoteproc*/state 2>/dev/null && break; sleep 0.5; done
+for i in $(seq 1 40); do ls /sys/bus/apr/devices 2>/dev/null | grep -q . && break; sleep 0.5; done
+sleep 1
+for m in q6core q6afe q6adm q6afe_clocks q6afe_dai q6asm q6routing q6asm_dai pinctrl_sm8250_lpass_lpi \
+         snd_soc_lpass_va_macro snd_soc_lpass_rx_macro snd_soc_lpass_tx_macro; do modprobe $m; done
+sleep 1
+[ -f /lib/firmware/tfa98xx.cnt ] && modprobe snd_soc_tfa98xx
+for m in soundwire_qcom snd_soc_wcd938x_sdw snd_soc_wcd938x snd_soc_sm8250; do modprobe $m; sleep 0.5; done
+exit 0
