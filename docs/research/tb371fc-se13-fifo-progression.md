@@ -36,6 +36,65 @@ it. Empty FIFO with no consumed byte cannot distinguish absent wire progress
 from a controller/handshake issue; nonempty FIFO or positive consumed bytes are
 evidence of RX progress, not proof of clean STOP or good interrupt delivery.
 
+## Wake and rail evidence (2026-12-17 UTC)
+
+- **Same-unit original Android:** The stock FDT's SE13 HID child directly
+  names TLMM GPIO108 in `mcu_resume_gpio` and GPIO114 in `mcu_rst_gpio`.
+  GPIO line-information metadata from the working stock boot confirmed
+  those two consumer names as outputs and GPIO110 as the interrupt input.
+  A pair of stock camera pinctrl definitions also mentions GPIO108, but
+  neither is selected by a pinctrl reference in the captured tree. There
+  is no GPIO108 hog or cover-child `vdd-supply`, `vddl-supply` or
+  `enable-gpios`. Neither DT GPIO flags nor line-information metadata
+  establish a stock waveform or voltage.
+- **Same-unit GENI51 boot:** The exact live child has `wake-gpios` GPIO108
+  (active high) and `reset-gpios` GPIO114 (active low), alongside IRQ110
+  level low, 100 ms post-power and 120 ms post-reset delays. The earlier
+  apparent absence was a lookup of the different property name
+  `wakeup-gpios`. Linux already requests wake through the `wake`
+  descriptor and its OF power-up calls wake asserted before reset release.
+  Unclaimed GPIOs after the failed probe do not distinguish probe-time
+  acquisition from later resource cleanup.
+- **Same-board reconstructed reference, not the shipping binary:** the
+  [Spinel donor's cold MCU path](https://github.com/smith-dog/kernel-tb371fc/blob/2cfbbd1af698d0dbc5f4fb50943dc3f86e5c62d1/drivers/hid/i2c-hid/i2c-hid-core.c#L1591-L1635)
+  waits before requesting wake/reset, sets reset raw high, and only
+  samples wake in that helper. Its [probe applies the DT delay afterward](https://github.com/smith-dog/kernel-tb371fc/blob/2cfbbd1af698d0dbc5f4fb50943dc3f86e5c62d1/drivers/hid/i2c-hid/i2c-hid-core.c#L1694-L1702),
+  and its [descriptor loop still issues a byte presence read](https://github.com/smith-dog/kernel-tb371fc/blob/2cfbbd1af698d0dbc5f4fb50943dc3f86e5c62d1/drivers/hid/i2c-hid/i2c-hid-core.c#L1230-L1249).
+  This is a different **source ordering**, not a measured OEM sequence;
+  don't substitute it or skip the existing address check.
+- **Specific rail policy delta:** the stock DT's global regulator named
+  `pm8150a_l10` is attached to RPMh resource **`ldoc10`** and is declared
+  always-on at 3.312 V. The [Spinel donor looks up that alias after HID
+  registration and only disables it in charger mode](https://github.com/smith-dog/kernel-tb371fc/blob/2cfbbd1af698d0dbc5f4fb50943dc3f86e5c62d1/drivers/hid/i2c-hid/i2c-hid-core.c#L1835-L1860).
+  The corresponding Linux node is PMIC **c**, `vreg_l10c_3p0`, with a
+  3.000–3.312 V range and no always-on constraint. Don't confuse it
+  with the separate PMIC **a** `vreg_l10a_1p8` / `ldoa10`; Linux
+  derives the resource from its [LDO table and PMIC ID](https://github.com/gregkh/linux/blob/v6.12.114/drivers/regulator/qcom-rpmh-regulator.c#L416-L442).
+  On the Linux boot the exact regulator's software readback was
+  3.000 V, zero users, state unknown. This does not prove physical
+  voltage, whether the rail is off, or whether it powers the cover on
+  this board. Do not map a child supply or force a rail from this alone.
+
+To cross-check the narrow static topology using the approved local stock
+archive and the exact 400 kHz + 100 ms host DTB (no hardware or output
+files), pass an independently pinned archive digest:
+
+```sh
+python3 -B scripts/research/r34/check_keyboard_se13_stock_wake.py \
+  "$STOCK_DTB" --stock-sha256 "$STOCK_DTB_SHA256" "$LINUX_400KHZ_100MS_DTB"
+```
+
+Prefer passive capture of known SCL/SDA/wake/reset pads and the identified
+rail, if safely accessible, during the existing cold probe on both boots.
+If a later combined diagnostic build needs a software timeline, keep a
+separate default-off board/address-scoped hook in I²C-HID OF: record bounded
+timestamps for the existing GPIO acquisition, power-delay completion,
+wake/reset requests and entry to the first presence read; emit after probe
+returns. Record requested states, not claimed line readings. It must add
+no GPIO or I²C access, write, delay or retry, and must not duplicate the
+GENI FIFO observation in this PR. No selector or power change is proposed
+by this evidence update.
+
 ## Recovery-neutral host review
 
 Use Linux 6.12.114 at the exact per-file hashes below. Only one source file is
