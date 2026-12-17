@@ -545,9 +545,16 @@ class ConsumerAcceptanceTests(unittest.TestCase):
                 path.write_bytes(raw)
                 selected = consumer.read_qemu_contract(path, consumer.sha(raw))
                 def git_revision(argv, **kwargs):
-                    self.assertEqual(argv[:4], ["git", "-C", str(source), "rev-parse"])
-                    return SimpleNamespace(stdout=contract["source_tree" if argv[-1] == "HEAD^{tree}" else
-                                                           "source_commit"] + "\n")
+                    self.assertEqual(argv[:3], ["git", "-C", str(source)])
+                    if argv[3:5] == ["cat-file", "blob"]:
+                        self.assertEqual(argv[5], f"{contract['source_commit']}:hw/arm/lenovo-tb371fc.c")
+                        return SimpleNamespace(stdout=b"new-board")
+                    self.assertEqual(argv[3], "rev-parse")
+                    if argv[4].endswith("^{tree}"):
+                        self.assertEqual(argv[4], f"{contract['source_commit']}^{{tree}}")
+                        return SimpleNamespace(stdout=contract["source_tree"] + "\n")
+                    self.assertEqual(argv[4], "HEAD")
+                    return SimpleNamespace(stdout=contract["source_commit"] + "\n")
                 with mock.patch.object(consumer.subprocess, "run", side_effect=git_revision):
                     result = consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
                     self.assertEqual(result["qemu_source_tree"], contract["source_tree"])
@@ -591,6 +598,107 @@ class ConsumerAcceptanceTests(unittest.TestCase):
         component[parent]["status"] = b"disabled\0"
         self.assertEqual(consumer.check_profile_identity(component, strings, consumer.COMPONENT_PROFILE),
                          (consumer.COMPONENT_PROFILE, True))
+
+    def _init_qemu_git_repo(self, source, guard_bytes=b"from pathlib import Path\ndef validate_command(argv):\n    pass\n"):
+        import subprocess
+        guard = source / "tb371fc/scripts/model_only.py"
+        board = source / "hw/arm/lenovo-tb371fc.c"
+        guard.parent.mkdir(parents=True, exist_ok=True)
+        board.parent.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e")
+        subprocess.run(["git", "init", "-q"], cwd=source, check=True, env=env)
+        guard.write_bytes(guard_bytes)
+        board.write_bytes(b"board-commit-a")
+        subprocess.run(["git", "add", "."], cwd=source, check=True, env=env)
+        subprocess.run(["git", "commit", "-q", "-m", "commit-a"], cwd=source, check=True, env=env)
+        commit_a = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+        tree_a = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=source, text=True).strip()
+        board.write_bytes(b"board-commit-b")
+        subprocess.run(["git", "commit", "-q", "-am", "commit-b"], cwd=source, check=True, env=env)
+        commit_b = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+        tree_b = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=source, text=True).strip()
+        subprocess.run(["git", "checkout", "-q", commit_a], cwd=source, check=True, env=env)
+        return (guard, board), (commit_a, tree_a), (commit_b, tree_b)
+
+    def test_verify_qemu_identity_rejects_head_switch_between_git_queries(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            qemu, source = root / "qemu", root / "source"
+            qemu.write_bytes(b"new-qemu")
+            (guard, _), (commit_a, _), (commit_b, tree_b) = self._init_qemu_git_repo(source)
+            with mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.sha(guard.read_bytes())):
+                # Chimera contract: commit A paired with tree B
+                chimera = {"schema": consumer.QEMU_CONTRACT_SCHEMA, "repository": "cyjin-yl/qemu-tb371fc",
+                           "source_commit": commit_a, "source_tree": tree_b,
+                           "qemu_sha256": consumer.sha(b"new-qemu"), "qemu_bytes": 8,
+                           "board_sha256": consumer.sha(b"board-commit-a"),
+                           "model_only_sha256": consumer.MODEL_ONLY_SHA}
+                raw = json.dumps(chimera).encode()
+                cpath = root / "chimera.json"
+                cpath.write_bytes(raw)
+                selected = consumer.read_qemu_contract(cpath, consumer.sha(raw))
+                real_run = subprocess.run
+                calls = 0
+                def switching_run(argv, **kwargs):
+                    nonlocal calls
+                    res = real_run(argv, **kwargs)
+                    if argv[:4] == ["git", "-C", str(source), "rev-parse"] and argv[4] == "HEAD":
+                        calls += 1
+                        if calls == 1:
+                            real_run(["git", "-C", str(source), "checkout", "-q", commit_b], check=True)
+                    return res
+                with mock.patch.object(consumer.subprocess, "run", side_effect=switching_run), \
+                     self.assertRaisesRegex(ValueError, "source tree differs|checkout changed"):
+                    consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
+
+    def test_run_guest_forwards_explicit_artifact_contract_end_to_end(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts, source, run_out = root / "artifacts", root / "source", root / "run"
+            artifacts.mkdir()
+            qemu = root / "qemu-system-aarch64"
+            qemu.write_bytes(b"selected-qemu-elf")
+            (guard, board), (commit_a, tree_a), _ = self._init_qemu_git_repo(source)
+            names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+            for name in names:
+                (artifacts / name).write_bytes(name.encode())
+            (artifacts / "build.json").write_text(json.dumps({
+                "build_completed": True, "profile": consumer.PROFILE,
+                "artifacts": {name: consumer.identity(artifacts / name) for name in names},
+            }))
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            real_run = subprocess.run
+            def selective_run(argv, **kwargs):
+                if argv and argv[0] == "git":
+                    return real_run(argv, **kwargs)
+                kwargs["stdout"].write(serial)
+                return SimpleNamespace(returncode=0)
+            with mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.sha(guard.read_bytes())), \
+                 mock.patch.object(consumer, "IMAGE_SHA", consumer.sha(b"Image")), \
+                 mock.patch.object(consumer, "check_dtb", return_value={}), \
+                 mock.patch.object(consumer.subprocess, "run", side_effect=selective_run):
+                contract = {"schema": consumer.QEMU_CONTRACT_SCHEMA, "repository": "cyjin-yl/qemu-tb371fc",
+                            "source_commit": commit_a, "source_tree": tree_a,
+                            "qemu_sha256": consumer.sha(b"selected-qemu-elf"),
+                            "qemu_bytes": len(b"selected-qemu-elf"),
+                            "board_sha256": consumer.sha(board.read_bytes()),
+                            "model_only_sha256": consumer.MODEL_ONLY_SHA}
+                cpath = root / "contract.json"
+                craw = json.dumps(contract).encode()
+                cpath.write_bytes(craw)
+                args = SimpleNamespace(output=run_out, artifacts=artifacts, qemu=qemu,
+                                       qemu_source=source, qemu_contract=cpath,
+                                       qemu_contract_sha256=consumer.sha(craw),
+                                       timeout=5, diagnostics=False)
+                consumer.run_guest(args)
+                receipt = json.loads((run_out / "run.json").read_text())
+                self.assertTrue(receipt["guest_checks_completed"])
+                self.assertEqual(receipt["qemu_source_commit"], commit_a)
+                self.assertEqual(receipt["qemu_source_tree"], tree_a)
+                self.assertEqual(receipt["qemu_artifact_contract"]["sha256"], consumer.sha(craw))
 
 
 if __name__ == "__main__":

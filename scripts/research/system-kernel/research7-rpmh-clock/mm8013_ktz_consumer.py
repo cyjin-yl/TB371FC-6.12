@@ -496,13 +496,23 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
             "canonical model-only guard digest differs from pinned checkpoint")
     require(identities["qemu_board_source"]["sha256"] == board_sha,
             "QEMU TB371FC board source differs from pinned checkpoint")
+    board_path = qemu_source / "hw/arm/lenovo-tb371fc.c"
     commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
                             check=True, capture_output=True, text=True, timeout=10).stdout.strip()
     require(commit == source_commit, "QEMU source commit differs from pinned checkpoint")
     if selected:
-        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD^{tree}"],
+        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", f"{commit}^{{tree}}"],
                               check=True, capture_output=True, text=True, timeout=10).stdout.strip()
         require(tree == selected["source_tree"], "QEMU source tree differs from selected contract")
+        committed_board = subprocess.run(
+            ["git", "-C", str(qemu_source), "cat-file", "blob", f"{commit}:hw/arm/lenovo-tb371fc.c"],
+            check=True, capture_output=True, timeout=10).stdout
+        require(committed_board == board_raw,
+                "QEMU TB371FC board source differs from committed source snapshot")
+        after_commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
+                                      check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+        require(after_commit == commit and read_verified_bytes(board_path) == board_raw,
+                "QEMU source checkout changed during identity verification")
         identities.update(qemu_source_tree=tree, qemu_artifact_contract=artifact_contract)
     return dict(identities, qemu_source_commit=commit)
 
