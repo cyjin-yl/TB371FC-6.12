@@ -10,7 +10,7 @@ diff --git a/drivers/media/i2c/hi1339.c b/drivers/media/i2c/hi1339.c
 index 9abda9ab4..12142dd58 100644
 --- a/drivers/media/i2c/hi1339.c
 +++ b/drivers/media/i2c/hi1339.c
-@@ -1,154 +1,303 @@
+@@ -1,154 +1,309 @@
  // SPDX-License-Identifier: GPL-2.0-only
  /*
 - * SK Hynix HI-1339 13 MP (4208x3120) MIPI CSI-2 image sensor probe/subdev skeleton.
@@ -83,11 +83,17 @@ index 9abda9ab4..12142dd58 100644
 +#define HI1339_EXPOSURE_MIN		4
 +#define HI1339_EXPOSURE_MARGIN		4
 +#define HI1339_EXPOSURE_DEFAULT		0x0d00
-+/* gain = 1 + code / 16, up to 16x */
-+#define HI1339_REG_ANALOG_GAIN		CCI_REG16(0x0212)
-+#define HI1339_ANALOG_GAIN_MIN		0
-+#define HI1339_ANALOG_GAIN_MAX		240
-+#define HI1339_ANALOG_GAIN_DEFAULT	0
++/*
++ * Analogue gain is the low byte of 0x0204 (the mode tables write 0x00c0
++ * there; 0x0212 has no effect, measured on the TB371FC 2026-12-17).
++ * Hynix sensors use gain = 1 + code / 16, up to 16x at code 0xf0. The
++ * control is exposed as 16 * gain (16..256) so that it is linear in the
++ * gain, which is what libcamera assumes for a sensor without a helper.
++ */
++#define HI1339_REG_ANALOG_GAIN		CCI_REG16(0x0204)
++#define HI1339_ANALOG_GAIN_MIN		16
++#define HI1339_ANALOG_GAIN_MAX		256
++#define HI1339_ANALOG_GAIN_DEFAULT	16
 +
 +#define HI1339_INIT_FW			"hi1339/tb371fc-init.bin"
 +#define HI1339_INIT_MAX			4096
@@ -238,7 +244,7 @@ index 9abda9ab4..12142dd58 100644
 +	switch (ctrl->id) {
 +	case V4L2_CID_ANALOGUE_GAIN:
 +		ret = cci_write(sensor->regmap, HI1339_REG_ANALOG_GAIN,
-+				ctrl->val, NULL);
++				ctrl->val - HI1339_ANALOG_GAIN_MIN, NULL);
 +		break;
 +	case V4L2_CID_EXPOSURE:
 +		ret = cci_write(sensor->regmap, HI1339_REG_EXPOSURE,
