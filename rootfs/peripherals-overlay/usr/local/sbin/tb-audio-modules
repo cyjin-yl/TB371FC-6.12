@@ -4,7 +4,9 @@
 # then bring the audio stack up in dependency order.
 K=/lib/modules/$(uname -r); X=/usr/local/lib/tb371fc-audio-modules
 if mount -o remount,rw $K 2>/dev/null; then
-  (cd $X && find kernel -name "*.ko" | while read f; do install -D -m 644 $f $K/$f; done)
+  # Images that ship the audio modules in the initramfs already have them here;
+  # only fill in what is missing (a stale copy would fail the signature check).
+  (cd $X && find kernel -name "*.ko" | while read f; do find $K -name "$(basename $f)" | grep -q . || install -D -m 644 $f $K/$f; done)
   depmod -a
   mount -o remount,ro $K
 fi

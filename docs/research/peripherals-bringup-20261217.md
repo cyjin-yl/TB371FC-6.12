@@ -24,8 +24,11 @@ stay on the device.
 | Bluetooth | works | controller powered with the factory address; user connected a device |
 | Microphone | works | 20 dB more ADC gain gives 10x RMS; GNOME shows the source |
 | Speakers (4 x TFA9894) | work | the tablet's own microphone records the 1 kHz test tone from each of the four slots; user heard it |
-| Power key = screen off | **open** | blocked on the DPU CRTC-disable abort |
-| 30/60/144 Hz | **open** | switching away from 120 Hz corrupts the picture and loses touch (user report) |
+| Power key = screen off/on | works (remote test) | `tb-powerkey` toggles Mutter `PowerSaveMode`; CRTC off/on no longer aborts on the r40 build |
+| Touch after screen off/on and mode switch | works | r40 touch driver follows the panel and downloads the firmware again; user confirmed touch at 144 Hz |
+| 144 Hz | picture and touch work; **pen open** | stock timing applied; at 144 Hz the controller reports "detected pen" but never "entered pen mode" (section 7) |
+| 60 / 30 Hz | **untested** | modes are in the r40 driver with the stock timings |
+| Cover-close (lid) signal | **open** | not on TLMM 158 or 175, not on PM8150 GPIO4 (section 8) |
 
 ## 1. Pen
 
@@ -285,15 +288,113 @@ speakers without anyone listening. Start at -40 dBFS.
 The relay service for user `tablet` had `NoNewPrivileges=yes`, which
 blocks sudo. It is now `no`; `sudo -n` works from the relay.
 
-## 6. Display notes
+## 6. Display: refresh rates and screen off (r40)
 
-- GNOME stores the chosen mode in `~/.config/monitors.xml`. After a
-  switch to 144 Hz the file kept `<rate>144.000</rate>`; it was moved
-  away so the next login returns to 120 Hz.
-- 30/60/144 Hz are to be **fixed**, not removed, and are meant to become
-  part of the kernel's power policy (refresh rate following load and
-  power state). That work, and the CRTC-disable abort behind the power
-  key and suspend problems, needs the integrated source build.
+### Stock timings (extract)
+
+Stock runs one timing with a constant DSI link clock (1.13 Gbps, DSC
+8 bpp) and changes only porches. Mode list read on stock Android with
+`DRM_IOCTL_MODE_GETCONNECTOR` (a small Python script under Termux with
+root; the stock kernel has no debugfs):
+
+| Hz | h: display / sync start / sync end / total | v: display / sync start / sync end / total |
+| --- | --- | --- |
+| 120 | 2944 / 3346 / 3370 / 3490 | 1840 / 1866 / 1868 / 2050 |
+| 144 | 2944 / 3090 / 3114 / 3234 | 1840 / 1866 / 1868 / 2050 |
+| 60 | 2944 / 3346 / 3370 / 3490 | 1840 / 3916 / 3918 / 4100 |
+| 30 | 2944 / 3346 / 3370 / 3490 | 1840 / 8016 / 8018 / 8200 |
+
+The stock panel node also sends, per rate, `FF=10, FB=01, B3=0x00`
+(144 Hz) or `B3=0x40` (all others). That tells the panel IC, and the
+in-cell touch and pen behind it, the frame rate.
+
+The earlier 144 Hz mode kept the 120 Hz porches and raised the clock.
+That is why the picture broke and touch stopped. Patch
+`0035-drm-panel-nt36523-tb371fc-stock-refresh-timings.patch` uses the
+table above and makes `prepare` read the mode from the CRTC state, so
+the right `B3` is sent.
+
+Observed on r40: `mode: 144 954676 2944 3090 3114 3234 1840 1866 1868
+2050`; the user reports normal touch at 144 Hz. 60 and 30 Hz have not
+been tried yet. They are kept as low-power modes; the refresh rate is
+meant to follow load and power state.
+
+GNOME stores the chosen mode in `~/.config/monitors.xml`; a saved 144 Hz
+entry is applied at the next login.
+
+### Touch firmware is lost with every panel reset
+
+The touch firmware runs from the panel IC's RAM. Screen off/on and every
+mode switch reset the panel, after which touch and pen are dead until
+the firmware is downloaded again. Patch
+`0036-input-nt36523-panel-follower-firmware-reload.patch` registers the
+touch driver as a DRM panel follower. It needs a `panel = <&panel>`
+phandle on the touch node (r40 adds it by DTB edit).
+
+Trap: `panel_unpreparing` runs after the panel's display-off and
+sleep-in. The controller no longer answers, so the pen-disable and sleep
+commands fail with -110 there. The patch skips them on that path.
+
+The first stopgap was a service that watched the kernel log and
+reloaded the module after each panel prepare. It is superseded and must
+be disabled on images that carry patch 0036.
+
+### Power key
+
+GNOME's own power-key action stays `nothing`. `tb-powerkey` (user
+service, in the overlay) toggles Mutter's `PowerSaveMode` between 0 and
+3 on a short press. Remote test on r40: off then on, no abort, touch
+firmware downloaded again. Real suspend is still open.
+
+## 7. Pen and refresh rate (open)
+
+Observed: at 144 Hz, after an unblank, the driver enables the pen
+without error, and the controller then sends "detected pen" (control
+packet page 5, state 1) repeatedly but never "entered pen mode"
+(state 2). The pen does not draw.
+
+The stock driver (`NVT_DPR_SWITCH`) answers state 1 by sending key 606
+(`KEY_SKIN_STYLUS`) to Android. Inference, not yet confirmed: Android
+then changes the display rate, and only then does the controller enter
+pen mode. The planned fix is to pass "pen detected" to userspace and
+let the refresh policy leave 144 Hz while the pen is in use. A pen test
+at 120 Hz after an unblank is the missing evidence.
+
+## 8. Cover-close signal (open)
+
+Wanted: closing the keyboard cover turns the screen off.
+
+Checked while the user closed and opened the cover twice:
+
+- TLMM 158 (stock DT `isentek,OCH8801` hall IRQ, unbound in stock) and
+  TLMM 175: no change.
+- PM8150 GPIO4 toggles on its own; it is floating, not a lid signal.
+- The cover's three input devices sent no event.
+
+Remaining candidates: a vendor HID report from the cover (needs
+`CONFIG_HIDRAW`, off in this build), or the hall sensor behind the ADSP
+sensor hub (stock sensor list has ROHM BU52053NVX).
+
+## 9. Building the kernel from source (reproduce)
+
+DTB edits of a signed diagnostic image were enough up to spk1. From r40
+the kernel is built from source on the workstation:
+
+1. `scripts/research/r40/devbuild.sh [targets]` builds in the pinned
+   container (gcc 14.2, binutils 2.44) with the shared ccache. A full
+   build takes about 4 minutes, an incremental `modules` about 1.
+   Build `modules`, not a single `.ko` target: a single target fails in
+   modpost.
+2. The tree is the CI-prepared 6.12.114 tree plus patches 0035 and 0036.
+   `LOCALVERSION=` on the make line keeps the release
+   `6.12.114-tb371fc-icc1` even though the tree is a git checkout.
+3. `scripts/research/r40/pack-image.sh NAME DTB CMDLINE` installs the
+   modules, replaces every module in the ramdisk with the one from this
+   build, adds the nine audio modules, and packs the boot image. The
+   kernel enforces module signatures, so modules from another build are
+   rejected. The signing key stays on the build host.
+4. Hot-swapping one module for a test: strip debug info, sign it with
+   `scripts/sign-file` and the same key, copy it over, `rmmod`/`insmod`.
 
 ## Images of the day
 
@@ -303,6 +404,13 @@ blocks sudo. It is now `no`; `sudo -n` works from the relay.
 | `tb371fc-kb1.img` | `73695eb95852540f6cea0854179164051da511ff7d90d98b5665709b1305b38a` | DTB: three rails always on |
 | `tb371fc-spk1.img` | `7a625c6aabc211297674be6a869380188687980dba7b4ef712c27f2a9ad221c6` | DTB: speakers; command line: pen generation |
 
-Kernel and ramdisk are identical in all three. These are DTB and
+| `tb371fc-r40.img` | `6b7f8fd1d56041d7f76371319cef51d685b54a6a067ace31f53b0eb58d3ea499` | source build with patches 0035 and 0036; all modules from that build; DTB: touch `panel` phandle |
+
+The r40 ramdisk holds the first version of patch 0036, which still sent
+the pen-disable and sleep commands at unpreparing (-110). The patch in
+this repository is the corrected one; it was tested as a hot-loaded
+module and goes into the next image.
+
+Kernel and ramdisk are identical in the first three. Those are DTB and
 command-line edits of a signed diagnostic build. The same content still
 has to go into the DTS layers and a normal source build.

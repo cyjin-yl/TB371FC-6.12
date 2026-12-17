@@ -1,0 +1,135 @@
+Subject: [PATCH] Input: nt36523: follow the panel and reload firmware
+
+The touch firmware runs from the panel IC's RAM and is lost with every
+panel reset (screen off/on, mode switch). Register as a DRM panel follower:
+quiesce before the panel goes down and download the firmware again after
+the panel is prepared. At unpreparing the controller is already asleep, so
+the pen-disable and sleep commands are skipped there. Needs a `panel`
+phandle on the touch node.
+
+See docs/research/peripherals-bringup-20261217.md (touch after blank).
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+index 9e455aef0..cdbbf870c 100644
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1576,6 +1576,43 @@ static void nvt_resume_work(struct work_struct *work)
+ 		NVT_ERR("asynchronous resume failed: %d\n", ret);
+ }
+ 
++/*
++ * The touch firmware runs from the panel IC's RAM and is lost with every
++ * panel reset (screen off/on, mode switch). As a panel follower the driver
++ * quiesces before the panel goes down and downloads the firmware again once
++ * the panel has been initialised.
++ */
++static int nvt_panel_prepared(struct drm_panel_follower *follower)
++{
++	struct nvt_ts_data *ts_core = container_of(follower, struct nvt_ts_data,
++						   panel_follower);
++
++	if (ts_core->event_wq)
++		queue_work(ts_core->event_wq, &ts_core->resume_work);
++	return 0;
++}
++
++static int nvt_panel_unpreparing(struct drm_panel_follower *follower)
++{
++	struct nvt_ts_data *ts_core = container_of(follower, struct nvt_ts_data,
++						   panel_follower);
++
++	if (ts_core->event_wq) {
++		/* Let a queued resume finish before the flag changes its meaning. */
++		flush_work(&ts_core->resume_work);
++		ts_core->panel_going_down = true;
++		queue_work(ts_core->event_wq, &ts_core->suspend_work);
++		flush_work(&ts_core->suspend_work);
++		ts_core->panel_going_down = false;
++	}
++	return 0;
++}
++
++static const struct drm_panel_follower_funcs nvt_panel_follower_funcs = {
++	.panel_prepared = nvt_panel_prepared,
++	.panel_unpreparing = nvt_panel_unpreparing,
++};
++
+ /*******************************************************
+ Description:
+ 	Novatek touchscreen driver probe function.
+@@ -1893,6 +1930,15 @@ static int32_t nvt_ts_probe(struct spi_device *client)
+ 	nvt_irq_enable(true);
+ 	pm_relax(&client->dev);
+ 
++	if (drm_is_panel_follower(&client->dev)) {
++		ts->panel_follower.funcs = &nvt_panel_follower_funcs;
++		ret = drm_panel_add_follower(&client->dev, &ts->panel_follower);
++		if (ret)
++			NVT_ERR("panel follower registration failed: %d\n", ret);
++		else
++			ts->is_panel_follower = true;
++	}
++
+ 	return 0;
+ err_alloc_work_thread_failed:
+ 
+@@ -1965,6 +2011,11 @@ static void nvt_ts_remove(struct spi_device *client)
+ {
+ 	NVT_LOG("Removing driver...\n");
+ 
++	if (ts->is_panel_follower) {
++		drm_panel_remove_follower(&ts->panel_follower);
++		ts->is_panel_follower = false;
++	}
++
+ 	/* Drain event work before it can re-enable IRQs or requeue ESD work. */
+ 	if (ts->event_wq) {
+ 		destroy_workqueue(ts->event_wq);
+@@ -2064,14 +2115,22 @@ static int32_t nvt_ts_suspend(struct device *dev)
+ 	mutex_lock(&ts->lock);
+ 	ts->ic_state = NVT_IC_SUSPEND_IN;
+ 
+-	if (ts->pen_support && ts->pen_input_dev_enable) {
++	if (ts->pen_support && ts->pen_input_dev_enable &&
++	    !ts->panel_going_down) {
+ 		pen_disabled = true;
+ 		ret = disable_pen_input_device(true);
+ 		if (ret)
+ 			goto rollback;
+ 	}
+ 
+-	if (ts->db_wakeup) {
++	if (ts->panel_going_down) {
++		/*
++		 * Panel followers are told after the panel's display-off and
++		 * sleep-in, when the in-cell controller no longer answers. The
++		 * reset that follows discards its state anyway.
++		 */
++		ret = 0;
++	} else if (ts->db_wakeup) {
+ 		/* Gesture entry is still a display-side protocol prerequisite. */
+ 		ret = nvt_irq_set_wake(true);
+ 	} else {
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
+index e318c3337..b58a55084 100644
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.h
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
+@@ -20,6 +20,7 @@
+ #define		_LINUX_NVT_TOUCH_H
+ 
+ #include <linux/delay.h>
++#include <drm/drm_panel.h>
+ #include <linux/gpio/consumer.h>
+ #include <linux/input.h>
+ #include <linux/of.h>
+@@ -171,6 +172,10 @@ struct nvt_ts_data {
+ 	struct workqueue_struct *event_wq;
+ 	struct work_struct suspend_work;
+ 	struct work_struct resume_work;
++	struct drm_panel_follower panel_follower;
++	bool is_panel_follower;
++	/* The panel is already asleep: quiesce without talking to the IC. */
++	bool panel_going_down;
+ 	int result_type;
+ 	int panel_index;
+ 	uint32_t spi_max_freq;

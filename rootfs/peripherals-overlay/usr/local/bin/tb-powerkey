@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+# Short press of the power key toggles the screen (Mutter PowerSaveMode).
+# Stopgap until suspend works; GNOME itself is set to do nothing on the key.
+import struct, time, glob
+from gi.repository import Gio, GLib
+DEV = glob.glob("/dev/input/by-path/*pwrkey-event")[0]
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+ARGS = ("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.freedesktop.DBus.Properties")
+def get():
+    r = bus.call_sync(*ARGS, "Get", GLib.Variant("(ss)", ("org.gnome.Mutter.DisplayConfig", "PowerSaveMode")), None, 0, 2000, None)
+    return r.unpack()[0]
+def put(v):
+    bus.call_sync(*ARGS, "Set", GLib.Variant("(ssv)", ("org.gnome.Mutter.DisplayConfig", "PowerSaveMode", GLib.Variant("i", v))), None, 0, 5000, None)
+down = None
+with open(DEV, "rb", buffering=0) as f:
+    while True:
+        sec, usec, typ, code, val = struct.unpack("qqHHi", f.read(24))
+        if typ != 1 or code != 116:
+            continue
+        t = sec + usec / 1e6
+        if val == 1:
+            down = t
+        elif val == 0 and down is not None:
+            if t - down < 1.5:
+                try:
+                    put(3 if get() == 0 else 0)
+                except Exception as e:
+                    print("toggle failed:", e, flush=True)
+            down = None
