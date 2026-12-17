@@ -1,0 +1,13 @@
+--- a/r49.dts
++++ b/r50.dts
+@@ -5060,7 +5060,9 @@
+ 					reg = <0x1000>;
+ 					monitored-battery = <0xf7>;
+ 					qcom,fuel-gauge = <0xf8>;
+-					status = "disabled";
++					interrupts = <0x02 0x13 0x04 0x03 0x02 0x13 0x06 0x01>;
++					interrupt-names = "usbin-plugin", "usbin-src-change";
++					status = "okay";
+ 					phandle = <0x1de>;
+ 				};
+ 			};

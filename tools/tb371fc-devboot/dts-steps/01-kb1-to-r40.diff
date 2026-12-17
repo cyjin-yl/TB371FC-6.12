@@ -1,0 +1,178 @@
+--- a/kb1.dts
++++ b/r40.dts
+@@ -5,7 +5,7 @@
+ 	#address-cells = <0x02>;
+ 	#size-cells = <0x02>;
+ 	model = "Lenovo TB371FC (internal microphone diagnostic)";
+-	compatible = "lenovo,tb371fc-mic-diagnostic", "lenovo,tb371fc", "qcom,sm8250";
++	compatible = "lenovo,tb371fc", "qcom,sm8250";
+ 	chassis-type = "tablet";
+ 	qcom,msm-id = <0x164 0x20001>;
+ 	qcom,board-id = <0x00 0x00>;
+@@ -1175,6 +1175,7 @@
+ 
+ 				touchscreen@0 {
+ 					compatible = "novatek,NVT-ts-spi";
++					panel = <0x1d4>;
+ 					reg = <0x00>;
+ 					spi-max-frequency = <0x927c00>;
+ 					reset-gpios = <0x3c 0x38 0x01>;
+@@ -1206,11 +1207,12 @@
+ 				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <0x01>;
+ 				#size-cells = <0x00>;
+-				status = "disabled";
++				status = "okay";
+ 				clock-frequency = <0x61a80>;
+ 				phandle = <0x180>;
+ 
+ 				typec-mux@1c {
++					status = "disabled";
+ 					compatible = "onnn,nb7vpq904m";
+ 					reg = <0x1c>;
+ 					vcc-supply = <0x3e>;
+@@ -1249,7 +1251,7 @@
+ 					reset-gpios = <0x3c 0x73 0x00>;
+ 					reset-polarity = <0x01>;
+ 					sound-name-prefix = "Primary Left";
+-					status = "disabled";
++					status = "okay";
+ 					phandle = <0x181>;
+ 				};
+ 
+@@ -1259,8 +1261,8 @@
+ 					#sound-dai-cells = <0x01>;
+ 					reset-gpios = <0x3c 0x75 0x00>;
+ 					reset-polarity = <0x01>;
+-					sound-name-prefix = "Primary Right";
+-					status = "disabled";
++					sound-name-prefix = "Secondary Right";
++					status = "okay";
+ 					phandle = <0x182>;
+ 				};
+ 
+@@ -1271,7 +1273,7 @@
+ 					reset-gpios = <0x3c 0x76 0x00>;
+ 					reset-polarity = <0x01>;
+ 					sound-name-prefix = "Secondary Left";
+-					status = "disabled";
++					status = "okay";
+ 					phandle = <0x183>;
+ 				};
+ 
+@@ -1281,8 +1283,8 @@
+ 					#sound-dai-cells = <0x01>;
+ 					reset-gpios = <0x3c 0x74 0x00>;
+ 					reset-polarity = <0x01>;
+-					sound-name-prefix = "Secondary Right";
+-					status = "disabled";
++					sound-name-prefix = "Primary Right";
++					status = "okay";
+ 					phandle = <0x184>;
+ 				};
+ 			};
+@@ -5176,6 +5178,38 @@
+ 			gpio-reserved-ranges = <0x1c 0x04>;
+ 			phandle = <0x3c>;
+ 
++			pri-tdm-active-state {
++				phandle = <0x2f0>;
++
++				sck-pins {
++					pins = "gpio138";
++					function = "mi2s0_sck";
++					drive-strength = <0x08>;
++					bias-disable;
++				};
++
++				data0-pins {
++					pins = "gpio139";
++					function = "mi2s0_data0";
++					drive-strength = <0x08>;
++					bias-disable;
++				};
++
++				data1-pins {
++					pins = "gpio140";
++					function = "mi2s0_data1";
++					drive-strength = <0x08>;
++					bias-disable;
++				};
++
++				ws-pins {
++					pins = "gpio141";
++					function = "mi2s0_ws";
++					drive-strength = <0x08>;
++					bias-disable;
++				};
++			};
++
+ 			cam2-default-state {
+ 				phandle = <0x1e5>;
+ 
+@@ -6131,6 +6165,16 @@
+ 							#size-cells = <0x00>;
+ 							#sound-dai-cells = <0x01>;
+ 							phandle = <0x108>;
++
++							dai@18 {
++								reg = <0x18>;
++								qcom,tdm-sync-mode = <0x01>;
++								qcom,tdm-sync-src = <0x01>;
++								qcom,tdm-data-out = <0x00>;
++								qcom,tdm-invert-sync = <0x01>;
++								qcom,tdm-data-delay = <0x01>;
++								qcom,tdm-data-align = <0x00>;
++							};
+ 						};
+ 
+ 						clock-controller {
+@@ -6154,6 +6198,10 @@
+ 							iommus = <0x32 0x1801 0x00>;
+ 							phandle = <0x107>;
+ 
++							dai@0 {
++								reg = <0x00>;
++							};
++
+ 							dai@1 {
+ 								reg = <0x01>;
+ 								direction = <0x01>;
+@@ -6777,10 +6825,36 @@
+ 	sound {
+ 		status = "okay";
+ 		compatible = "qcom,sm8250-sndcard";
+-		model = "TB371FCMic";
++		model = "TB371FC";
++		pinctrl-names = "default";
++		pinctrl-0 = <0x2f0>;
+ 		audio-routing = "AMIC1", "MIC BIAS1", "TX SWR_ADC0", "ADC1_OUTPUT";
+ 		phandle = <0x251>;
+ 
++		mm1-dai-link {
++			link-name = "MultiMedia1";
++
++			cpu {
++				sound-dai = <0x107 0x00>;
++			};
++		};
++
++		speaker-dai-link {
++			link-name = "Speaker Playback";
++
++			cpu {
++				sound-dai = <0x108 0x18>;
++			};
++
++			platform {
++				sound-dai = <0x109>;
++			};
++
++			codec {
++				sound-dai = <0x181 0x00 0x184 0x00 0x183 0x00 0x182 0x00>;
++			};
++		};
++
+ 		mm2-dai-link {
+ 			link-name = "MultiMedia2";
+ 
