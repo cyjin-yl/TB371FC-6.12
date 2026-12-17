@@ -29,6 +29,9 @@ stay on the device.
 | 120 / 144 / 60 / 30 Hz | work, switch without a flash | r45: porch-only switches at one DSI pixel clock, as stock; measured with vblank timing; user confirmed (section 10) |
 | Pen at any selected rate | works | r45: the kernel runs the panel at 120 Hz while a pen is near, as stock does, and restores the selected rate (section 10) |
 | Flash LED | class devices present | r42 DTB: `white:flash-0/1`; not lit yet |
+| Video codec (Venus) | works | r47: H.264 1080p hardware decode 150 frames in 0.49 s, encode 150 frames in 0.69 s (GStreamer `v4l2h264dec` / `v4l2h264enc`); firmware read from the modem partition (section 11) |
+| Rear camera (S5K4H7, 8 MP) | streams | r48: raw 3264x2448 and libcamera soft-ISP 1632x1224 at 30.07 fps; colours uncalibrated (section 11) |
+| Front camera (HI-1339, 13 MP) | probes only | r48: chip ID 0x1339 read over CCI1; the driver has no mode registers yet (section 11) |
 | Cover-close (lid) signal | **open** | stock: BU52053 hall sensor behind the sensor hub; nothing reaches Linux yet (section 8) |
 
 ## 1. Pen
@@ -542,6 +545,78 @@ Rates are measured with `DRM_IOCTL_WAIT_VBLANK` over 60 frames.
 Still open: lowering the rate when idle, for power. It can use the same
 lock mechanism with a lower rate.
 
+## 11. Video codec and cameras (r47, r48)
+
+### Facts from stock (observed on Android)
+
+- Venus firmware: `/vendor/firmware_mnt/image/venus.mdt` and `venus.b00`
+  to `b10`, `b19`, on the `modem_a` partition (vfat). Stock reserved
+  memory `pil_video_region@86e00000` matches mainline `video_mem`.
+- Fitted sensors (`persist.vendor.camera.main` / `.front`): rear
+  `ofilm_s5k4h7_rear_i`, front `txd_hi1339_front_i`. The GC08A3 rear
+  second source is not fitted on this unit.
+- Rear: CCI0 bus 0, address 0x10, CSIPHY0, MCLK0 (camcc 73) 24 MHz on
+  GPIO 94, reset GPIO 93, rails 1.8 V (L5C), 2.8 V (L13A), 1.2 V (L3C);
+  `sensor-position-roll` 90, `yaw` 180 (= rear facing).
+- Front: CCI1 bus 0, address 0x20, CSIPHY1, MCLK1 (camcc 75) on GPIO 95,
+  reset GPIO 92, rails 1.8 V (L5C), 2.8 V (L4C), 1.1 V (L2C); roll 270.
+
+### Device tree (`scripts/research/r47/dtb_media.py`)
+
+Applied to the decompiled r42 DTS: Venus `okay` with
+`firmware-name = "qcom/sm8250/lenovo/tb371fc/venus.mdt"`; camcc, both
+CCIs and camss `okay`; the two sensor nodes with endpoints to camss ports
+0 and 1; the five camera rails pinned to the stock voltages (the mainline
+board defaults would have given 3.0 V analog and 0.8 V digital); two
+`cam_mclk` pin states. r47 left camcc disabled: camss then waits for its
+power domains (-517) until the deferred-probe timeout (-110).
+
+`rotation` must follow the stock *roll* (90 rear, 270 front). With 180,
+libcamera compensates with H+V flip, the sensor's Bayer order changes
+from GRBG to GBRG and stream start fails with EPIPE (libcamera 0.4 simple
+pipeline). `cam --orientation=rot180` showed the same and streamed.
+
+### Firmware stays on the device
+
+`tb-venus.service` mounts `modem_a` read-only at `/run/tb-modem` and then
+loads `venus-core`, `venus-dec`, `venus-enc` (the driver loads its
+firmware at probe, so it must not autoload first:
+`/etc/modprobe.d/tb371fc-venus.conf`). The firmware path is a set of
+symlinks `/usr/lib/firmware/qcom/sm8250/lenovo/tb371fc/venus.*` into that
+mount. Nothing is copied off the partition.
+
+### Modules (ramdisk)
+
+`EXTRA_MODS` for `pack-image.sh`: `videobuf2-common videobuf2-v4l2
+videobuf2-memops videobuf2-dma-contig videobuf2-dma-sg v4l2-mem2mem
+v4l2-cci venus-core venus-dec venus-enc qcom-camss i2c-qcom-cci
+camcc-sm8250 s5k4h7 hi1339 gc08a3` (plus the flash LED set).
+
+### Checks
+
+```sh
+# codec
+gst-launch-1.0 filesrc location=x.mp4 ! qtdemux ! h264parse ! v4l2h264dec ! fakesink sync=false
+gst-launch-1.0 videotestsrc num-buffers=150 ! video/x-raw,width=1920,height=1080,format=NV12 ! v4l2h264enc ! h264parse ! mp4mux ! filesink location=hw.mp4
+# rear camera, raw
+media-ctl -l '"msm_csiphy0":1->"msm_csid0":0[1],"msm_csid0":1->"msm_vfe0_rdi0":0[1]'
+media-ctl -V '"msm_csiphy0":0[fmt:SGRBG10_1X10/3264x2448],"msm_csid0":0[fmt:SGRBG10_1X10/3264x2448],"msm_vfe0_rdi0":0[fmt:SGRBG10_1X10/3264x2448]'
+v4l2-ctl -d /dev/video0 --set-fmt-video=width=3264,height=2448,pixelformat=pgAA --stream-mmap --stream-count=5 --stream-to=raw.bin
+# rear camera through libcamera (needs libcamera-ipa and the dma-heap udev rule)
+cam -c1 -C30 -s role=viewfinder,width=1632,height=1224
+```
+
+ffmpeg's `h264_v4l2m2m` encoder segfaulted on the first frame; GStreamer
+works. Firefox ESR decodes in software through `libavcodec61`.
+
+### Still to do
+
+- HI-1339: the driver stops at the chip ID; it needs the PLL and mode
+  register sequence for one 4-lane mode.
+- libcamera tuning file for S5K4H7 (colours), and the rear rotation 90 in
+  the next DTB.
+- Rear focus actuator (GT9772 at 2.8 V on L7C) and the flash LED as torch.
+
 ## Images of the day
 
 | Image | SHA-256 | Change against the previous one |
@@ -563,6 +638,10 @@ lock mechanism with a lower rate.
 | `tb371fc-r45.img` | `22cfb605…` | stock porches at one DSI pclk (patch 0038): 120/144/60/30 seamless, pen holds 120; bounded touch recovery |
 
 | `tb371fc-r46.img` | `2c51ca9e9f197fb24cfd424668c1059117c43eeb152e8f17bc42a4b4636d3f52` | r45 with the experiment code removed; this is exactly patch 0038 |
+
+| `tb371fc-r47.img` | `1b951b602350cbfe86bd0351bd151f582ae1ef2c1b002b6cb8fa71874c70fe31` | DTB: Venus, CCI, camss, sensors (`dtb_media.py`); media modules in the ramdisk |
+
+| `tb371fc-r48.img` | `03487ba04a7f4facc40a68e08ba96f9dd4521a4d997a269c9d9d46fd3e5fe97d` | DTB: camcc `okay` as well (cameras probe) |
 
 The r40 ramdisk holds the first version of patch 0036, which still sent
 the pen-disable and sleep commands at unpreparing (-110). The patch in
