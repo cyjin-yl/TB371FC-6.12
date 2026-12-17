@@ -611,7 +611,8 @@ works. Firefox ESR decodes in software through `libavcodec61`.
 
 ### Front camera HI-1339 (r49)
 
-The driver in `mainline-port/drivers/media/i2c/hi1339.c` carries the two
+Patch `0039-media-i2c-hi1339-tb371fc-streaming-driver.patch` (on top of the
+round13 skeleton `mainline-port/drivers/media/i2c/hi1339.c`) carries the two
 4-lane modes (4208x3120 and 4208x2368, RAW10, 30 fps, link 624 MHz) in
 `hi1339_regs.h`. The sensor also needs a 1984-write init sequence. Most of
 that sequence is code for the sensor's own MCU (0x2000–0x2dxx), so it is a
