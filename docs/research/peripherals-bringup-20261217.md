@@ -22,8 +22,8 @@ stay on the device.
 | Keyboard cover (keys + touchpad) | works | user confirmed; `i2c_hid_of 13-0060` probes, three input devices |
 | Super / Esc on the cover | work | user confirmed after the hwdb remap |
 | Bluetooth | works | controller powered with the factory address; user connected a device |
-| Microphone | works | 20 dB more ADC gain gives 10x RMS; GNOME shows the source |
-| Speakers (4 x TFA9894) | work | the tablet's own microphone records the 1 kHz test tone from each of the four slots; user heard it |
+| Microphone | works, louder | ADC1 20 + TX_DEC0 +12 dB and a mono channel map: about 19 dB more than before (1 kHz component 64 -> 615 at the same tone) |
+| Speakers (4 x TFA9894) | work | the tablet's own microphone records the 1 kHz test tone from each of the four slots; user heard it. GNOME's channel test needs `libcanberra-pulse` (section 4.8) |
 | Power key = screen off/on | works (remote test) | `tb-powerkey` toggles Mutter `PowerSaveMode`; CRTC off/on no longer aborts on the r40 build |
 | Touch after screen off/on | works | touch driver follows the panel and downloads the firmware again (r40) |
 | 120 / 144 / 60 / 30 Hz | work, switch without a flash | r45: porch-only switches at one DSI pixel clock, as stock; measured with vblank timing; user confirmed (section 10) |
@@ -277,12 +277,38 @@ is on channel 0 and channel 1 is silent.
 2. `spa-acp-tool -c 0 -vvvv list` (with WirePlumber stopped) shows why a
    card gets no profile.
 
+- Microphone level: the UCM "Mic" device sets `ADC1 Volume` 20 (was 12)
+  and `TX_DEC0 Volume` 96 (0 dB is 84, one step per dB). Measured with the
+  speaker tone at -40 dBFS: 1 kHz component 64 before, 615 after; the noise
+  floor rose from about 20 to about 110 RMS (-50 dBFS). The capture back end
+  is two channels with the mic on channel 0 only, so WirePlumber marks the
+  node `MONO,AUX0`; without it every mono or stereo consumer averages in the
+  silent channel and loses 6 dB.
+
 ### 4.7 Test tools
 
 `tb-tone OUT.wav DBFS SECONDS CH_MASK [NCH]` writes a 1 kHz tone on the
 chosen channels; `tb-level FILE.wav` prints RMS and the 1 kHz component
 per half second. Together with a simultaneous `arecord` they check the
 speakers without anyone listening. Start at -40 dBFS.
+
+### 4.8 Desktop packages that the hardware needs
+
+| Symptom | Cause | Package |
+| --- | --- | --- |
+| GNOME Settings > Sound > Test: all four channels silent | only `libcanberra-alsa.so` installed; GNOME passes the PipeWire sink name as the canberra device, which the ALSA backend cannot open | `libcanberra-pulse` |
+| Firefox: Bilibili (and other H.264/AAC sites) does not play | Debian's Firefox ESR decodes H.264/AAC/HEVC only through the system FFmpeg | `libavcodec61` (pulled in by `ffmpeg`) |
+| GStreamer apps (GNOME Videos, Camera) | same, for GStreamer | `gstreamer1.0-libav`, `gstreamer1.0-plugins-bad` |
+| camera and codec tests | — | `v4l-utils`, `libcamera-tools`, `gstreamer1.0-libcamera` |
+
+Check of the speaker fix without listening: GSound with
+`canberra.device` set to the sink name and `canberra.force_channel` for
+each of the four positions, recorded by the internal mic: four bursts of
+about 500 RMS over a 120 RMS floor.
+
+The root image was full (3.3 GB) when these went in. It is a file on the
+SD card and grows online: `truncate -s 10G root.img`, `LOOP_SET_CAPACITY`
+(ioctl 0x4C07) on `/dev/loop0`, then `resize2fs /dev/loop0` while mounted.
 
 ## 5. Remote control and sudo
 
