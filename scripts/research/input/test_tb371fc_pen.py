@@ -26,7 +26,15 @@ INPUTS = (
 CANDIDATE = BACKPORTS / "0033-input-nt36523-tb371fc-pen-protocol.patch"
 PRESSURE_CANDIDATE = PATCHES / "followup/0001-input-nt36523-pen-pressure-contract.patch"
 PILOT = PATCHES / "followup/0002-input-nt36523-isolate-cold-boot-pen-trial.patch"
-PILOT_PREIMAGE = "e481ac8c99a2743945ac022fba1e78198cdc14af339939347088f7774a297472"
+# Published source cohorts, not guesses from the presence of a log string.
+# Mic52/Mic54 are not aliases: an assembled tree must match both driver files.
+SOURCE_HASHES = {
+    "legacy": "fe12be11cc4f77b964aede31e62994f3df279c67e7efb531b8e4e9f33f8b0b80",
+    "legacy-pilot": "089c7cc2bdfae540cbab73fff5bee15085d46ea422b5af39e85479304d9eebdc",
+    "pressure": "e481ac8c99a2743945ac022fba1e78198cdc14af339939347088f7774a297472",
+    "pressure-pilot": "9af4f3571dfcc3ee9b44c57d1674cb73146b32a64a529f5672de90c44016026c",
+}
+SOURCE_HEADER_SHA256 = "c6ee62aed31f1a5cf3969f5cea8c1ee5bbe8b4232a6e83fd19a0a646a303797f"
 PREIMAGE = {
     "nt36xxx.c": "b6fedb380cb94244de1a72b15ef239f7c87adb2be53901ebe24699d25590d727",
     "nt36xxx.h": "3f57f40557df4988308d2dc15658214dba2a52928aec3d6a494266ce374da0c6",
@@ -40,25 +48,41 @@ def extract(source, pattern):
     return match.group(0)
 
 
-def run(work, pilot=False):
-    def apply(patch):
-        ws = "error" if patch in (CANDIDATE, PRESSURE_CANDIDATE, PILOT) else "nowarn"
-        subprocess.run(["git", "apply", f"--whitespace={ws}",
-                        f"--include={DRIVER}/*", str(patch)], cwd=work, check=True)
+def read_sources(tree, cohort):
+    sources = []
+    for name, expected in (("nt36xxx.c", SOURCE_HASHES[cohort]),
+                           ("nt36xxx.h", SOURCE_HEADER_SHA256)):
+        raw = (tree / DRIVER / name).read_bytes()
+        actual = sha256(raw).hexdigest()
+        if actual != expected:
+            raise ValueError(f"{cohort}: {name} SHA-256 {actual} != pinned {expected}")
+        sources.append(raw.decode("utf-8"))
+    return tuple(sources)
 
-    for patch in INPUTS:
-        apply(patch)
-    for name, expected in PREIMAGE.items():
-        if sha256((work / DRIVER / name).read_bytes()).hexdigest() != expected:
-            raise ValueError(f"not the ICC input: {name}")
-    apply(CANDIDATE)
-    apply(PRESSURE_CANDIDATE)
-    c_path = work / DRIVER / "nt36xxx.c"
-    if pilot:
-        if sha256(c_path.read_bytes()).hexdigest() != PILOT_PREIMAGE:
-            raise ValueError("not the pressure candidate's exact pen trial input")
-        apply(PILOT)
-    c = c_path.read_text()
+
+def run(work, pilot=False, legacy=False, source_tree=None):
+    base_cohort = "legacy" if legacy else "pressure"
+    cohort = base_cohort + ("-pilot" if pilot else "")
+    if source_tree is None:
+        def apply(patch):
+            ws = "error" if patch in (CANDIDATE, PRESSURE_CANDIDATE, PILOT) else "nowarn"
+            subprocess.run(["git", "apply", f"--whitespace={ws}",
+                            f"--include={DRIVER}/*", str(patch)], cwd=work, check=True)
+
+        for patch in INPUTS:
+            apply(patch)
+        for name, expected in PREIMAGE.items():
+            if sha256((work / DRIVER / name).read_bytes()).hexdigest() != expected:
+                raise ValueError(f"not the ICC input: {name}")
+        apply(CANDIDATE)
+        if not legacy:
+            apply(PRESSURE_CANDIDATE)
+        if pilot:
+            read_sources(work, base_cohort)
+            apply(PILOT)
+    c, h = read_sources(work if source_tree is None else source_tree, cohort)
+    print(f"source: {cohort}, c={SOURCE_HASHES[cohort]}, h={SOURCE_HEADER_SHA256}",
+          flush=True)
     if pilot:
         # Check this real probe's control flow, not a mock probe. The fixture
         # below executes the real command, fault, report and lifecycle helpers.
@@ -73,7 +97,6 @@ def run(work, pilot=False):
             and c.count("nvt_tb371fc_run_pen_trial();") == 1
         ):
             raise ValueError("trial must follow the real initial probe's IRQ enable without error return")
-    h = (work / DRIVER / "nt36xxx.h").read_text()
     parts = [extract(c, r"^static int tb371fc_pen_version = [^;]*;")]
     for name in ("POINT_DATA_LEN", "LEGACY_POINT_DATA_LEN", "PEN_DATA_LEN",
                  "DUMMY_BYTES", "NVT_TOUCH_ESD_PROTECT", "NVT_TOUCH_WDT_RECOVERY",
@@ -95,7 +118,10 @@ def run(work, pilot=False):
                  "nvt_fw_recovery", "nvt_esd_check_func", "nvt_ts_work_func"):
         parts.append(extract(c, rf"^static [^\n;]+ {name}\([^\n;]*\)\s*\{{.*?^\}}"))
     (work / "pen-driver.inc").write_text("\n".join(parts) + "\n")
-    defines = ["-DTB371FC_TEST_PEN_TRIAL"] if pilot else []
+    defines = [f"-DTB371FC_EXPECT_ACK_LOGS={int(not legacy)}",
+               f"-DTB371FC_EXPECT_PRESSURE_GUARD={int(not legacy)}"]
+    if pilot:
+        defines.append("-DTB371FC_TEST_PEN_TRIAL")
     subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Werror", *defines, "-I", str(work),
                     str(Path(__file__).with_name("tb371fc_pen_host.c").resolve()),
                     "-o", "pen-host"], cwd=work, check=True)
@@ -106,6 +132,10 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--pilot", action="store_true",
                         help="also apply the source-only isolated pen trial candidate")
+    parser.add_argument("--legacy", action="store_true",
+                        help="use the 0033 baseline without the pressure/ACK logging patch")
+    parser.add_argument("--source-tree", type=Path,
+                        help="read an assembled source tree; match both pinned hashes first")
     opts = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="tb371fc-pen-") as directory:
-        run(Path(directory), pilot=opts.pilot)
+        run(Path(directory), pilot=opts.pilot, legacy=opts.legacy, source_tree=opts.source_tree)

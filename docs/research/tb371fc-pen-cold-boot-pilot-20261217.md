@@ -112,3 +112,40 @@ one-shot guard failed the compiled fixture. The patch also passed
 read-only inventory passed a shell syntax check and fake sysfs cases
 for missing, matched, malformed and ambiguous nodes. There has been no
 kernel build, CI or on-device test for this draft.
+
+### Host source cohorts
+
+The original 0033 command returns `-ETIMEDOUT` after its five writes,
+waits and reads but has no dedicated ACK logger. The later pressure
+candidate adds ACK/timeout logging and rejects impossible pressure. A
+fixture that expects those messages from 0033 fails even though its
+bus and return behavior is intact. Do not change production logging or
+loosen the common transfer assertions to accommodate the fixture.
+
+The runner pins both assembled driver files before choosing exactly one
+contract: `--legacy` selects 0033 without the pressure patch; its
+absence retains the pressure candidate and its exact logging assertions.
+Both modes can be combined with `--pilot`. The common host checks still
+require the timeout return, five writes/reads/waits and zero pen control
+traffic with the passive default. The pressure cohort also checks actual
+release on out-of-range pressure; the legacy cohort characterizes the
+older unguarded result without endorsing it.
+
+For an existing assembled tree on a permitted local checkout, use
+`--source-tree <path>` with the appropriate flags. For a tree with
+0033 and the pilot but no pressure follow-up, run:
+
+```sh
+python3 -B scripts/research/input/test_tb371fc_pen.py --legacy --pilot --source-tree /path/to/assembled-source
+```
+
+A mismatched source or header hash is a rejection, not evidence of a
+kernel regression. The four pinned public cohorts passed under normal and
+optimized Python (8 runs); exact legacy-pilot external tree readback
+passed and selecting an unmatched pressure cohort failed before compile.
+The unchanged mixed fixture failed the original ACK assertion against the
+pinned legacy source. Mutants reducing the attempt budget, returning the
+wrong timeout value, removing the passive guard, removing required logged
+cohort timeout logging, or removing the pressure guard were all rejected.
+A separately assembled private tree requires its own exact readback;
+none was inferred from these public hashes.

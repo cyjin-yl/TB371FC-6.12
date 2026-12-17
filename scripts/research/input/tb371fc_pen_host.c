@@ -11,6 +11,9 @@
 #ifdef NDEBUG
 #error This host check needs assertions
 #endif
+#if !defined(TB371FC_EXPECT_ACK_LOGS) || !defined(TB371FC_EXPECT_PRESSURE_GUARD)
+#error Choose a pinned source cohort with test_tb371fc_pen.py
+#endif
 
 typedef uint8_t u8;
 typedef int irqreturn_t;
@@ -250,12 +253,19 @@ static void commands(void)
 	reset_bus();
 	busy = 5;
 	assert(disable_pen_input_device(false) == -ETIMEDOUT);
-	assert(writes == 5 && reads == 5 && ack_timeouts == 1 && acks == 5);
+	assert(writes == 5 && reads == 5 && waits == 5 && cmd_len == 4);
+	/* Return and bus assertions are unconditional. Logging is a separate observation
+	 * of the pressure follow-up, not inferred from the source being tested.
+	 */
+	assert(ack_timeouts == TB371FC_EXPECT_ACK_LOGS);
+	assert(acks == 5 * TB371FC_EXPECT_ACK_LOGS);
 	for (int i = 1; i <= 3; i++) {
 		reset_bus();
 		error = i;
 		assert(disable_pen_input_device(false) == -EIO);
 		assert(writes == (i >= 2) && reads == (i == 3));
+		assert(ack_timeouts == TB371FC_EXPECT_ACK_LOGS);
+		assert(acks == 5 * TB371FC_EXPECT_ACK_LOGS);
 	}
 	reset_bus();
 	ts->tb371fc_pen = false;
@@ -354,11 +364,17 @@ static void proximity_and_pressure(void)
 	assert(syncs[PEN] == pen_syncs + 9);
 
 	pen_sample(42, 0, 3);
-	pen_sample(PEN_PRESSURE_MAX + 1, 0, 3);
-	expect_released();
-	pen_sample(0xffff, 0, 3);
-	expect_released();
-	assert(bad_pressure == 2 && !writes && !reads);
+	const unsigned int invalid[] = {PEN_PRESSURE_MAX + 1, 0xffff};
+	for (unsigned int i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
+		pen_sample(invalid[i], 0, 3);
+		if (TB371FC_EXPECT_PRESSURE_GUARD) {
+			expect_released();
+		} else {
+			/* Preserve the old-parser characterization, not an ABI promise. */
+			assert(keys[PEN][BTN_TOUCH] && axes[PEN][ABS_PRESSURE] == invalid[i]);
+		}
+	}
+	assert(bad_pressure == 2 * TB371FC_EXPECT_PRESSURE_GUARD && !writes && !reads);
 
 	/* Compatibility lane: never assume the donor's bound is TB371FC's. */
 	ts->tb371fc_pen = false;
@@ -517,6 +533,7 @@ int main(void)
 #ifdef TB371FC_TEST_PEN_TRIAL
 	pilot();
 #endif
-	puts("PASS: command/ACK, pressure, hover, both buttons, release, WDT and ESD (host only)");
+	printf("PASS: command/ACK logs=%d, pressure guard=%d, hover, buttons, release, WDT/ESD (host only)\n",
+	       TB371FC_EXPECT_ACK_LOGS, TB371FC_EXPECT_PRESSURE_GUARD);
 	return 0;
 }
