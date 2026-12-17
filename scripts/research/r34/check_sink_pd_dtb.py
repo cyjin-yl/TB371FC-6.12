@@ -6,7 +6,7 @@ import subprocess
 import unittest
 
 
-def validate(get, port, vbus, pump=None):
+def validate(get, children, port, vbus, pump=None):
     """Validate only the inactive staging contract, not electrical readiness."""
     def need(condition, description):
         if not condition:
@@ -23,12 +23,16 @@ def validate(get, port, vbus, pump=None):
     need(get(vbus, "status") == "disabled",
          "VBUS source must remain explicitly disabled")
     connector = port + "/connector"
+    need("usb-c-connector" in get(connector, "compatible").split(),
+         "not a USB-C connector")
     need(get(connector, "power-role") == "sink",
          "connector must declare the sink role only")
     need(not get(connector, "source-pdos", "x") and
          not get(connector, "sink-pdos", "x") and
          not get(connector, "op-sink-microwatt", "x"),
          "source/contract limits or PPS values must not be staged")
+    need(not any(name.split('@', 1)[0] == 'capabilities' for name in children(connector)),
+         "nested PD capabilities are forbidden in inactive staging")
     if pump:
         need("qcom,smb1396-div2-cp-master" in get(pump, "compatible").split(),
              "not the known TB371FC charge pump")
@@ -42,6 +46,7 @@ class ContractTests(unittest.TestCase):
             ("p", "reg"): "1500 1700",
             ("p", "status"): "disabled",
             ("p/connector", "power-role"): "sink",
+            ("p/connector", "compatible"): "usb-c-connector",
             ("v", "compatible"): "qcom,pm8150b-vbus-reg",
             ("v", "status"): "disabled",
             ("pump", "compatible"): "qcom,smb1396-div2-cp-master",
@@ -51,14 +56,31 @@ class ContractTests(unittest.TestCase):
     def get(self, node, prop, fmt="s"):
         return self.fields.get((node, prop), "")
 
+    def children(self, node):
+        self.assertEqual(node, "p/connector")
+        return ["ports"]
+
     def test_passive_staging_only(self):
-        validate(self.get, "p", "v", "pump")
+        validate(self.get, self.children, "p", "v", "pump")
+
+    def test_no_nested_pd_capability_policy(self):
+        for node in ("capabilities", "capabilities@0"):
+            with self.subTest(node=node):
+                with self.assertRaisesRegex(ValueError, "nested PD capabilities"):
+                    validate(self.get, lambda _: ["ports", node], "p", "v", "pump")
+
+    def test_failed_child_enumeration_is_not_absence(self):
+        def children(_):
+            raise subprocess.CalledProcessError(1, "fdtget")
+        with self.assertRaises(subprocess.CalledProcessError):
+            validate(self.get, children, "p", "v", "pump")
 
     def test_forbidden_or_missing_values_rejected(self):
         for key, value in (
             (("p", "status"), ""), (("p", "status"), "okay"),
             (("p", "reg"), "1500 1600"), (("v", "status"), "okay"),
             (("p/connector", "power-role"), "dual"),
+            (("p/connector", "compatible"), ""),
             (("p/connector", "source-pdos"), "1"),
             (("p/connector", "sink-pdos"), "1"),
             (("p/connector", "op-sink-microwatt"), "1"),
@@ -68,7 +90,7 @@ class ContractTests(unittest.TestCase):
                 old = self.fields.get(key, "")
                 self.fields[key] = value
                 with self.assertRaises(ValueError):
-                    validate(self.get, "p", "v", "pump")
+                    validate(self.get, self.children, "p", "v", "pump")
                 self.fields[key] = old
 
 
@@ -98,8 +120,12 @@ def main():
         return subprocess.check_output(
             ["fdtget", "-t", fmt, str(args.dtb), node, prop], text=True).strip()
 
+    def children(node):
+        return subprocess.check_output(
+            ["fdtget", "-l", str(args.dtb), node], text=True).split()
+
     try:
-        validate(get, args.port, args.vbus, args.pump)
+        validate(get, children, args.port, args.vbus, args.pump)
     except (ValueError, subprocess.CalledProcessError) as exc:
         cli.error(str(exc))
     print("Inactive sink-only staging contract passed; no runtime support claimed.")
