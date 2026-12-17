@@ -471,6 +471,11 @@ PipeWire then reports "UCM not available" (PB §4.6).
   It only sets the enable bit, never raises FCC or FV, polls every 10 s and
   stops on faults or temperature outside 0..45 C. It has not run on the
   tablet (PWR "PM8150B charger driver").
+- Patch 0041: the charger takes the USBIN interrupts `usbin-plugin`
+  `<2 0x13 4 EDGE_BOTH>` and `usbin-src-change` `<2 0x13 6 EDGE_RISING>`
+  (stock DT, `qcom,usb@1300`), and the MM8013 battery reports the
+  charger's state while it is online instead of the flapping DSG flag
+  (PB §11 "Charging state"). r50 DTB edit: `scripts/research/r50/dtb_charger.py`.
 - RTC: `rtc-pm8xxx` (`qcom,pm8941-rtc`), needs an offset for wall time
   (PWR).
 

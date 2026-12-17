@@ -675,6 +675,27 @@ Observed while the owner played 4K at 2x:
   WebRender itself runs on the GPU (`libgallium` is mapped); its threads
   used about 70% of a core at 2944x1840 during video.
 
+Charging state (owner report 2026-12-17: GNOME shows "charging" on and
+off and notices the charger late, while the level rises):
+
+- Nothing on r49 reports the charger: the PM8150B driver (0030) is
+  blacklisted and its DT node disabled, so GNOME sees only the MM8013
+  battery. mm8013 takes STATUS from the gauge DSG flag, which follows the
+  momentary current; with the screen and CPU load near the charge current
+  it flips. That matches the report; it was not measured (the tablet was
+  offline).
+- Patch 0041 makes the battery report the charger's own state
+  (CHGR_STATUS_1: fast/taper/full/inhibit) while the charger is online,
+  and DISCHARGING while it is not. The charger gets the USBIN
+  `usbin-plugin` and `usbin-src-change` interrupts from the stock DT, so
+  plug and unplug show within about half a second.
+- r50 DTB: `scripts/research/r50/dtb_charger.py` enables `charger@1000`
+  with those interrupts. The overlay still blacklists the module
+  (`tb371fc-charger-manual.conf`); load it by hand for the first attended
+  run, then drop the blacklist. The driver only lowers FCC/FV to the
+  battery node (2 A, 4.4 V) and stops on gauge temperature, BAT_OV or a
+  read error.
+
 HI-1339 gain: 0x0212 has no effect. Writing the low byte of 0x0204 (the
 mode tables put 0x00c0 there) changes the image, so patch 0039 now drives
 0x0204 and exposes the gain as 16 x gain (16..256). The old wrong register
