@@ -62,3 +62,10 @@ sections 4.6–4.8, 10 and 11.
 - **Tests:**
   - Speaker tests run at −40 dBFS for about 1.5 s.
   - No `/dev/mem` register writes.
+
+## CI note
+
+`round13-driver-closure` fails at its `--verify-git-add-only` step, and
+`main` already fails it too: six files modified since the PR #62 anchor.
+The workflow only ran because `hi1339.c` is in its path filter. The
+skeleton is unchanged (the driver is patch 0039). Explained on PR #171.
