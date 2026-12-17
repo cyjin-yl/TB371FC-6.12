@@ -1,0 +1,5 @@
+evdev:name:NVTCapacitivePen:*
+ EVDEV_ABS_00=::108
+ EVDEV_ABS_01=::107
+ EVDEV_ABS_1A=::57
+ EVDEV_ABS_1B=::57

@@ -1,0 +1,106 @@
+Subject: [PATCH] Input: nt36523: mirror direct touch slots to single-touch axes
+
+Initialize slots after setting all MT axes so Linux copies their ranges
+and resolution. Let the MT core select the oldest live contact and clear
+pressure and BTN_TOUCH on the final lift, including suspend. Keep the
+manual slot releases and protocol A behavior.
+
+Apply after 0021 in the Linux 6.12 input series.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1049,9 +1049,10 @@
+ 	uint8_t input_id = 0;
+ #if MT_PROTOCOL_B
+ 	uint8_t press_id[TOUCH_MAX_FINGER_NUM] = {0};
++#else
++	int32_t finger_cnt = 0;
+ #endif /* MT_PROTOCOL_B */
+ 	int32_t i = 0;
+-	int32_t finger_cnt = 0;
+ 	uint8_t pen_format_id = 0;
+ 	uint32_t pen_x = 0;
+ 	uint32_t pen_y = 0;
+@@ -1116,8 +1117,6 @@
+ 		goto XFER_ERROR;
+ 	}
+ 
+-	finger_cnt = 0;
+-
+ 	for (i = 0; i < ts->max_touch_num; i++) {
+ 		position = 1 + 6 * i;
+ 		input_id = (uint8_t)(point_data[position + 0] >> 3);
+@@ -1176,12 +1175,10 @@
+ 			input_report_abs(ts->input_dev, ABS_MT_TOUCH_MAJOR, input_w);
+ 			input_report_abs(ts->input_dev, ABS_MT_PRESSURE, input_p);
+ 
+-#if MT_PROTOCOL_B
+-#else /* MT_PROTOCOL_B */
++#if !MT_PROTOCOL_B
+ 			input_mt_sync(ts->input_dev);
+-#endif /* MT_PROTOCOL_B */
+-
+-			finger_cnt++;
++			finger_cnt++;
++#endif
+ 		}
+ 	}
+ 
+@@ -1194,7 +1191,7 @@
+ 			input_mt_report_slot_state(ts->input_dev, MT_TOOL_FINGER, false);
+ 		}
+ 	}
+-	input_report_key(ts->input_dev, BTN_TOUCH, (finger_cnt > 0));
++	input_mt_sync_frame(ts->input_dev);
+ #else /* MT_PROTOCOL_B */
+ 	if (finger_cnt == 0) {
+ 		input_report_key(ts->input_dev, BTN_TOUCH, 0);
+@@ -1533,12 +1530,6 @@
+ 					ts->fw_ver, ts->x_num, ts->y_num,
+ 					ts->abs_x_max, ts->abs_y_max, ts->max_button_num);
+ 
+-#if MT_PROTOCOL_B
+-	ret = input_mt_init_slots(ts->input_dev, ts->max_touch_num, 0);
+-	if (ret)
+-		goto err_input_register_device_failed;
+-#endif
+-
+ 	input_set_abs_params(ts->input_dev, ABS_MT_PRESSURE, 0, TOUCH_FORCE_NUM, 0, 0);    //pressure = TOUCH_FORCE_NUM
+ 
+ #if TOUCH_MAX_FINGER_NUM > 1
+@@ -1550,13 +1541,19 @@
+ 			     ts->abs_y_max * ts->super_resolution, 0, 0);
+ 	nvt_set_abs_resolution(ts->input_dev, ABS_MT_POSITION_X,
+ 			       ABS_MT_POSITION_Y);
+-#if MT_PROTOCOL_B
+-	// no need to set ABS_MT_TRACKING_ID, input_mt_init_slots() already set it
+-#else
++#if !MT_PROTOCOL_B
+ 	input_set_abs_params(ts->input_dev, ABS_MT_TRACKING_ID, 0, ts->max_touch_num, 0, 0);
+ #endif //MT_PROTOCOL_B
+ #endif //TOUCH_MAX_FINGER_NUM > 1
+ 
++#if MT_PROTOCOL_B
++	/* The input core copies MT axis ranges and resolution here. */
++	ret = input_mt_init_slots(ts->input_dev, ts->max_touch_num,
++				  INPUT_MT_DIRECT);
++	if (ret)
++		goto err_input_register_device_failed;
++#endif
++
+ #if TOUCH_KEY_NUM > 0
+ 	for (retry = 0; retry < ts->max_button_num; retry++) {
+ 		input_set_capability(ts->input_dev, EV_KEY, touch_key_array[retry]);
+@@ -1914,9 +1911,9 @@
+ 		input_report_abs(ts->input_dev, ABS_MT_PRESSURE, 0);
+ 		input_mt_report_slot_state(ts->input_dev, MT_TOOL_FINGER, 0);
+ 	}
+-#endif
++	input_mt_sync_frame(ts->input_dev);
++#else
+ 	input_report_key(ts->input_dev, BTN_TOUCH, 0);
+-#if !MT_PROTOCOL_B
+ 	input_mt_sync(ts->input_dev);
+ #endif
+ 	input_sync(ts->input_dev);

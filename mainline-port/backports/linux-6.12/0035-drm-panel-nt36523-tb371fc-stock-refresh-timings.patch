@@ -1,0 +1,131 @@
+Subject: [PATCH] drm/panel: nt36523: TB371FC stock refresh-rate timings
+
+Stock keeps the DSI link clock constant and derives 144/60/30 Hz from the
+120 Hz timing (144 Hz shortens the horizontal front porch, 60/30 Hz stretch
+the vertical front porch). The earlier 144 Hz mode used the 120 Hz porches
+with a faster clock; the panel showed a broken picture and the in-cell
+touch stopped. Use the mode list read from the stock kernel and track the
+mode a prepare is for, so the init sequence sends the matching B3 value.
+
+See docs/research/peripherals-bringup-20261217.md (refresh rates).
+
+diff --git a/drivers/gpu/drm/panel/panel-novatek-nt36523.c b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+index 0549cf9b6..4f72dae62 100644
+--- a/drivers/gpu/drm/panel/panel-novatek-nt36523.c
++++ b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+@@ -54,6 +54,8 @@ struct panel_info {
+ 	struct backlight_device *backlight;
+ 	struct regulator *vddio;
+ 	unsigned int vrefresh;
++	/* Set in get_modes(); used to learn the mode a prepare is for. */
++	struct drm_connector *connector;
+ };
+ 
+ struct panel_desc {
+@@ -1163,12 +1165,22 @@ static const struct drm_display_mode elish_csot_modes[] = {
+ 	},
+ };
+ 
+-#define TB371FC_MODE(_refresh, _vfp) { \
+-	.clock = (1472 + 201 + 12 + 60) * 2 * (1840 + (_vfp) + 2 + 182) * (_refresh) / 1000, \
++/*
++ * Stock keeps the link clock constant and derives every refresh rate from
++ * the 120 Hz timing: 144 Hz shortens the horizontal front porch (201 -> 73
++ * per link), 60 and 30 Hz stretch the vertical front porch. Values are the
++ * mode list the stock kernel reports (DRM_IOCTL_MODE_GETCONNECTOR):
++ *   120: 2944 3346 3370 3490 / 1840 1866 1868 2050
++ *   144: 2944 3090 3114 3234 / 1840 1866 1868 2050
++ *    60: 2944 3346 3370 3490 / 1840 3916 3918 4100
++ *    30: 2944 3346 3370 3490 / 1840 8016 8018 8200
++ */
++#define TB371FC_MODE(_refresh, _hfp, _vfp) { \
++	.clock = (1472 + (_hfp) + 12 + 60) * 2 * (1840 + (_vfp) + 2 + 182) * (_refresh) / 1000, \
+ 	.hdisplay = 1472 * 2, \
+-	.hsync_start = (1472 + 201) * 2, \
+-	.hsync_end = (1472 + 201 + 12) * 2, \
+-	.htotal = (1472 + 201 + 12 + 60) * 2, \
++	.hsync_start = (1472 + (_hfp)) * 2, \
++	.hsync_end = (1472 + (_hfp) + 12) * 2, \
++	.htotal = (1472 + (_hfp) + 12 + 60) * 2, \
+ 	.vdisplay = 1840, \
+ 	.vsync_start = 1840 + (_vfp), \
+ 	.vsync_end = 1840 + (_vfp) + 2, \
+@@ -1178,22 +1190,22 @@ static const struct drm_display_mode elish_csot_modes[] = {
+ }
+ 
+ static const struct drm_display_mode tb371fc_modes[] = {
+-	TB371FC_MODE(120, 26),
+-	TB371FC_MODE(144, 26),
+-	TB371FC_MODE(60, 2076),
+-	TB371FC_MODE(30, 6176),
++	TB371FC_MODE(120, 201, 26),
++	TB371FC_MODE(144, 73, 26),
++	TB371FC_MODE(60, 201, 2076),
++	TB371FC_MODE(30, 201, 6176),
+ };
+ 
+ /*
+  * Verified against live stock DT node
+  * `qcom,mdss_dsi_panel_spinel_tianma_nt36532_dsc_3k_video` (1472x1840 per link,
+- * hfp=201 hpw=12 hbp=60, vpw=2 vbp=182; 144 Hz vfp=26 -> 1030248 kHz dual pclk).
++ * hfp=201 hpw=12 hbp=60, vpw=2 vbp=182) and the stock mode list above.
+  */
+ static const struct drm_display_mode tb371fc_tianma_modes[] = {
+-	TB371FC_MODE(120, 26),
+-	TB371FC_MODE(144, 26),
+-	TB371FC_MODE(60, 2076),
+-	TB371FC_MODE(30, 6176),
++	TB371FC_MODE(120, 201, 26),
++	TB371FC_MODE(144, 73, 26),
++	TB371FC_MODE(60, 201, 2076),
++	TB371FC_MODE(30, 201, 6176),
+ };
+ 
+ static const struct drm_dsc_config tb371fc_dsc = {
+@@ -1318,11 +1330,37 @@ static void nt36523_reset(struct panel_info *pinfo)
+ 	usleep_range(12000, 13000);
+ }
+ 
++/*
++ * drm_panel has no mode_set hook. By the time prepare runs in an atomic
++ * commit the new state is already installed, so the connector's CRTC state
++ * holds the mode this prepare is for. The Tianma init sequence needs it to
++ * tell the panel IC (and through it the in-cell touch/pen) the frame rate.
++ */
++static void nt36523_track_mode(struct panel_info *pinfo)
++{
++	struct drm_connector *connector = pinfo->connector;
++	const struct drm_crtc_state *crtc_state;
++	int vrefresh;
++
++	if (!connector || !connector->state || !connector->state->crtc)
++		return;
++
++	crtc_state = connector->state->crtc->state;
++	if (!crtc_state || !crtc_state->enable)
++		return;
++
++	vrefresh = drm_mode_vrefresh(&crtc_state->mode);
++	if (vrefresh > 0)
++		pinfo->vrefresh = vrefresh;
++}
++
+ static int nt36523_prepare(struct drm_panel *panel)
+ {
+ 	struct panel_info *pinfo = to_panel_info(panel);
+ 	int ret;
+ 
++	nt36523_track_mode(pinfo);
++
+ 	ret = regulator_enable(pinfo->vddio);
+ 	if (ret) {
+ 		dev_err(panel->dev, "failed to enable vddio regulator: %d\n", ret);
+@@ -1439,6 +1477,8 @@ static int nt36523_get_modes(struct drm_panel *panel,
+ 	struct panel_info *pinfo = to_panel_info(panel);
+ 	int i;
+ 
++	pinfo->connector = connector;
++
+ 	for (i = 0; i < pinfo->desc->num_modes; i++) {
+ 		const struct drm_display_mode *m = &pinfo->desc->modes[i];
+ 		struct drm_display_mode *mode;

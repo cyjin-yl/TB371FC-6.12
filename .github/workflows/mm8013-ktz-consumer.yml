@@ -73,3 +73,14 @@ jobs:
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py build \
             --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc --adc5-28-multi-events \
             --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-multi-build"
+      - name: Build and check the ADC5 declaration-only DT without QEMU
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
+            --rebuilt-baseline --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --output "$RUNNER_TEMP/adc5-28-declarations-build"
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py check \
+            --rebuilt-baseline --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --dtb "$RUNNER_TEMP/adc5-28-declarations-build/declarations.dtb" \
+            --output "$RUNNER_TEMP/adc5-28-declarations-contract.json"
