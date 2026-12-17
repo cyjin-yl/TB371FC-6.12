@@ -5,6 +5,9 @@ front end and one SoundWire capture back end; register neither a playback
 PCM nor start headset detection. Restrict negotiated hardware settings to
 48 kHz, S16_LE, mono for the first analog microphone.
 
+Resolve a sparse diagnostic Q6ASM reg ID by the registered DAI driver ID
+rather than the compacted list index. Other machines retain core lookup.
+
 Apply after the local 0031 TDM patch (also compatible after 0034).
 
 diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
@@ -131,4 +134,49 @@ diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
 +	}
  	return devm_snd_soc_register_card(dev, card);
  }
+
+diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
+--- a/sound/soc/qcom/qdsp6/q6asm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
+@@ -1205,6 +1205,33 @@
+ 	SND_SOC_DAPM_AIF_OUT("MM_UL8", "MultiMedia8 Capture", 0, SND_SOC_NOPM, 0, 0),
+ };
+ 
++/*
++ * A diagnostic DT can register only MultiMedia2 (ID 1). Its
++ * compacted component DAI list then has one entry, at index 0.
++ */
++static int q6asm_fe_dai_of_xlate_name(struct snd_soc_component *component,
++				     const struct of_phandle_args *args,
++				     const char **dai_name)
++{
++	struct snd_soc_dai *dai;
++
++	if (!of_machine_is_compatible("lenovo,tb371fc-mic-diagnostic"))
++		return -ENOTSUPP;
++
++	if (args->args_count != 1 || args->args[0] >= MAX_SESSIONS)
++		return -EINVAL;
++
++	for_each_component_dais(component, dai) {
++		if (dai->driver->id != args->args[0])
++			continue;
++
++		*dai_name = snd_soc_dai_name_get(dai);
++		return 0;
++	}
++
++	return -EINVAL;
++}
++
+ static const struct snd_soc_component_driver q6asm_fe_dai_component = {
+ 	.name			= DRV_NAME,
+ 	.open			= q6asm_dai_open,
+@@ -1217,6 +1244,7 @@
+ 	.compress_ops		= &q6asm_dai_compress_ops,
+ 	.dapm_widgets		= q6asm_dapm_widgets,
+ 	.num_dapm_widgets	= ARRAY_SIZE(q6asm_dapm_widgets),
++	.of_xlate_dai_name	= q6asm_fe_dai_of_xlate_name,
+ 	.legacy_dai_naming	= 1,
+ };
  
