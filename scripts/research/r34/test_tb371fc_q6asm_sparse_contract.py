@@ -4,7 +4,9 @@ import pathlib,re,sys,unittest
 
 patch=pathlib.Path(sys.argv.pop(1)).read_text()
 src=pathlib.Path(sys.argv.pop(1)).read_text()
-plus="\n".join(line[1:] for line in patch.splitlines() if line.startswith("+") and not line.startswith("+++"))
+match=re.search(r"(?ms)^diff --git a/sound/soc/qcom/qdsp6/q6asm-dai\.c b/sound/soc/qcom/qdsp6/q6asm-dai\.c\n(.*?)(?=^diff --git |\Z)",patch)
+if not match: raise AssertionError("missing q6asm-only diff")
+plus="\n".join(line[1:] for line in match.group(1).splitlines() if line.startswith("+") and not line.startswith("+++"))
 def need(ok,msg):
     if not ok: raise AssertionError(msg)
 for marker in ('args->args_count != 1 || args->args[0] >= MAX_SESSIONS',
