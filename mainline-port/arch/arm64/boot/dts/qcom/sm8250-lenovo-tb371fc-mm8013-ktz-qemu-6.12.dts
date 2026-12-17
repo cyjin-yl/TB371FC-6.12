@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Narrow consumer delta on the retained Round 17 diagnostic topology.
+ * The inherited PDC RAM shim and CPU-idle restrictions remain diagnostic
+ * assumptions. This profile does not qualify native interrupts or power.
+ */
+#include "sm8250-lenovo-tb371fc-round17-qemu-full-9-bus-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 QEMU consumer v1";
+
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-v1";
+	};
+
+	/* Stock DT declaration, not a measurement of physical IRQ delivery. */
+	timer {
+		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 12 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>;
+	};
+};
+
+/* Both existing KTZ consumers retain the same genuine GPIO54 supplier. */
+&backlight_hwen {
+	status = "okay";
+};

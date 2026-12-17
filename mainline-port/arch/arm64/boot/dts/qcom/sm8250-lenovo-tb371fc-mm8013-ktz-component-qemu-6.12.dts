@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Component-only control: isolate the unrelated FSA4480 probe, not a fix. */
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 QEMU component control v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-component-v1";
+	};
+};
+
+&i2c19 {
+	typec-mux@42 {
+		status = "disabled";
+	};
+};
