@@ -42,7 +42,10 @@ def classify(row, relay_units):
 
 def timeline(lines, relay_units):
     boot_slots = {}
-    count = dropped = 0
+    count = dropped = ambiguous = 0
+    last_clock = {}
+    invocations = {}
+    unit_slots = {}
     for line in lines:
         count += 1
         try:
@@ -55,10 +58,37 @@ def timeline(lines, relay_units):
             dropped += 1
             continue
         boot_slots.setdefault(boot, len(boot_slots) + 1)
+        if clock < last_clock.get(boot, -1):
+            ambiguous += 1
+            continue
+        last_clock[boot] = clock
         event = classify(row, relay_units)
-        if event:
-            yield {"boot": boot_slots[boot], "boot_ms": clock // 1000, "event": event}
-    yield {"input_rows": count, "unusable_rows": dropped, "boots_observed": len(boot_slots)}
+        if not event:
+            continue
+        out = {"boot": boot_slots[boot], "boot_ms": clock // 1000, "event": event}
+        if event.startswith("relay_"):
+            # Do not pool system and user units even if their names match.
+            field = "_SYSTEMD_USER_UNIT" if isinstance(row.get("_SYSTEMD_USER_UNIT"), str) and row["_SYSTEMD_USER_UNIT"] in relay_units else "_SYSTEMD_UNIT"
+            uid = row.get("_UID")
+            if field == "_SYSTEMD_USER_UNIT" and (not isinstance(uid, str) or not uid.isdecimal()):
+                ambiguous += 1
+                continue
+            service = (field, row[field], uid if field == "_SYSTEMD_USER_UNIT" else None)
+            unit_slots.setdefault(service, len(unit_slots) + 1)
+            out["service"] = unit_slots[service]
+            invocation = row.get("_SYSTEMD_INVOCATION_ID")
+            key = (boot, service)
+            if isinstance(invocation, str) and re.fullmatch("[0-9a-f]{32}", invocation):
+                previous = invocations.get(key)
+                if previous and previous[0] != invocation:
+                    if clock <= previous[1]:
+                        ambiguous += 1
+                        continue
+                    yield {**out, "event": "relay_new_service_invocation"}
+                invocations[key] = (invocation, clock)
+        yield out
+    yield {"input_rows": count, "unusable_rows": dropped,
+           "ambiguous_rows": ambiguous, "boots_observed": len(boot_slots)}
 
 
 class TestOffline(unittest.TestCase):
@@ -81,6 +111,27 @@ class TestOffline(unittest.TestCase):
         self.assertEqual(out[-2]["boot"], 2)
         self.assertEqual(out[-1]["unusable_rows"], 1)
         self.assertNotRegex(json.dumps(out), "private|relay.service|pci-path|[ab]{32}")
+
+    def test_transport_reconnect_is_not_service_invocation(self):
+        def row(clock, invocation, event, **meta):
+            return json.dumps(dict(_BOOT_ID="a" * 32, __MONOTONIC_TIMESTAMP=clock,
+                                   _SYSTEMD_INVOCATION_ID=invocation * 32,
+                                   MESSAGE=event, **meta))
+        system = {"_SYSTEMD_UNIT": "relay.service"}
+        user = {"_SYSTEMD_USER_UNIT": "relay.service", "_UID": "1000"}
+        rows = [row(1000, "b", "relay registered device hidden", **system),
+                row(2000, "b", "relay receive deadline expired", **system),
+                row(3000, "b", "relay registered device hidden", **system),
+                row(4000, "c", "relay registered device hidden", **user),
+                row(4000, "d", "relay registered device hidden", **user),
+                row(3500, "e", "relay registered device hidden", **system),
+                row(5000, "f", "relay registered device hidden", **system)]
+        out = list(timeline(rows, {"relay.service"}))
+        self.assertEqual(out[-1]["ambiguous_rows"], 2)
+        self.assertEqual([x["service"] for x in out[:-1]], [1, 1, 1, 2, 1, 1])
+        self.assertEqual([x["boot_ms"] for x in out if
+                          x.get("event") == "relay_new_service_invocation"], [5])
+        self.assertNotIn("hidden", json.dumps(out))
 
 
 def main():
