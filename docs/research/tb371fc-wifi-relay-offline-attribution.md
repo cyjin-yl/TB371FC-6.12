@@ -1,0 +1,13 @@
+# GENI51/Mic52: offline attribution of Wi-Fi and Relay interruptions
+
+This is a host-only reducer for an already saved, private journal export. It does not touch the tablet, change journald retention, restart a unit, make requests, or read service definitions, credentials or networking configuration. The current boot's charging/network reliability is not established.
+
+- Relay #17 introduced distinct registration and receive deadlines/reconnect logging in `packages/device/src/connection.ts`. The reducer attributes those messages only to an independently confirmed system/user-unit name. Actual running Relay version, service identity, and restart policy on GENI51/Mic52 remain to be read back once a verified boot is available; image naming does not establish any of them.
+- The earlier R34 Wi-Fi recovery is separate: #157 verified passive scan and defined a signed module/firmware repair. Its boot/init evidence cannot certify the GENI51/Mic52 rootfs, Wi-Fi userspace, or service wiring.
+- Run `python3 -B scripts/research/r34/summarize_wifi_relay_journal.py --self-test` on a host. For an already captured JSON-lines export, pass `--relay-unit <verified.service>` and redirect the private file to stdin. The reducer prints only allowlisted event names, boot ordinal and monotonic milliseconds. Never publish the raw journal (it may contain network identities or URLs). No logs or filenames are uploaded by the reducer.
+
+## Next authorized boot acceptance
+
+Save the exact boot image hash and identify the actual running systemd Relay unit/version. Keep one private journal segment before/during/after normal charger attachment, with same-boot monotonic markers for attachment and read-only power/data observations. Record only external-power present/absent and whether it changed; do not infer a specific PD or charging mode from attachment. Record link-state and Relay event chronology without triggering network tests or changing the connection. Existing traffic alone supplies observations; don't label an idle interval a fault.
+
+If the reducer reports a Wi-Fi/PCIe event before a Relay receive deadline in the same boot, that is temporal correlation, not causality. A registration timeout without link evidence instead keeps name resolution, route and Relay server causes open. A register event is recovery of the Relay connection only: establish that the existing Relay session handles a normal authorized request before calling recovery verified. Separate boot ordinals cannot be ordered by monotonic timestamp. Missing logs or inaccessible service leave the result unverified; extend no retention or recovery settings silently.
