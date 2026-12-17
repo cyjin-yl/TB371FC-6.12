@@ -1,0 +1,108 @@
+Subject: [PATCH] drm: observe TB371FC dual-DSI mode provenance
+
+Debug-only, board-scoped receipts at three existing callsites: capture
+MSM's requested/adjusted mode and both host copies' results, the new
+atomic CRTC modes immediately before the panel bridge calls prepare,
+and the Tianma driver's cached selector at prepare entry.
+
+No new API, ABI, mode policy, DSI commands, ordering or clock changes.
+Keep both host copy calls and existing failure behavior unchanged.
+Park this patch outside all build recipes.
+
+diff --git a/drivers/gpu/drm/bridge/panel.c b/drivers/gpu/drm/bridge/panel.c
+index 6e88339..aa9ba87 100644
+--- a/drivers/gpu/drm/bridge/panel.c
++++ b/drivers/gpu/drm/bridge/panel.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/debugfs.h>
++#include <linux/of.h>
+ 
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_bridge.h>
+@@ -125,6 +126,28 @@ static void panel_bridge_atomic_pre_enable(struct drm_bridge *bridge,
+ 	if (old_crtc_state && old_crtc_state->self_refresh_active)
+ 		return;
+ 
++	/* Observe the state at this callsite; the panel API still receives no mode. */
++	if (of_machine_is_compatible("lenovo,tb371fc") &&
++	    of_device_is_compatible(panel_bridge->panel->dev->of_node,
++				    "lenovo,tb371fc-tianma-nt36532")) {
++		const struct drm_crtc_state *new_crtc_state;
++
++		new_crtc_state = drm_atomic_get_new_crtc_state(atomic_state, crtc);
++		if (new_crtc_state) {
++			const struct drm_display_mode *mode = &new_crtc_state->mode;
++			const struct drm_display_mode *adjusted = &new_crtc_state->adjusted_mode;
++
++			dev_dbg(panel_bridge->panel->dev,
++				"TB371FC_MODE_PRE source=new-crtc active=%d enable=%d"
++				 " selected=" DRM_MODE_FMT " skew_scan=%d,%d adjusted=" DRM_MODE_FMT " skew_scan=%d,%d\n",
++				new_crtc_state->active, new_crtc_state->enable,
++				DRM_MODE_ARG(mode), mode->hskew, mode->vscan,
++				DRM_MODE_ARG(adjusted), adjusted->hskew, adjusted->vscan);
++		} else {
++			dev_dbg(panel_bridge->panel->dev, "TB371FC_MODE_PRE source=missing\n");
++		}
++	}
++
+ 	drm_panel_prepare(panel_bridge->panel);
+ }
+ 
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_manager.c b/drivers/gpu/drm/msm/dsi/dsi_manager.c
+index 4fabb01..b9c3751 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_manager.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_manager.c
+@@ -3,6 +3,8 @@
+  * Copyright (c) 2015, The Linux Foundation. All rights reserved.
+  */
+ 
++#include <linux/of.h>
++
+ #include "drm/drm_bridge_connector.h"
+ 
+ #include "msm_kms.h"
+@@ -391,15 +393,25 @@ static void dsi_mgr_bridge_mode_set(struct drm_bridge *bridge,
+ 	struct msm_dsi *other_dsi = dsi_mgr_get_other_dsi(id);
+ 	struct mipi_dsi_host *host = msm_dsi->host;
+ 	bool is_bonded_dsi = IS_BONDED_DSI();
++	int host_ret, peer_ret = -ENODEV;
+ 
+ 	DBG("set mode: " DRM_MODE_FMT, DRM_MODE_ARG(mode));
+ 
+ 	if (is_bonded_dsi && !IS_MASTER_DSI_LINK(id))
+ 		return;
+ 
+-	msm_dsi_host_set_display_mode(host, adjusted_mode);
++	host_ret = msm_dsi_host_set_display_mode(host, adjusted_mode);
+ 	if (is_bonded_dsi && other_dsi)
+-		msm_dsi_host_set_display_mode(other_dsi->host, adjusted_mode);
++		peer_ret = msm_dsi_host_set_display_mode(other_dsi->host, adjusted_mode);
++
++	/* Diagnostics only: keep the legacy void callback's behavior. */
++	if (is_bonded_dsi && of_machine_is_compatible("lenovo,tb371fc"))
++		dev_dbg(&msm_dsi->pdev->dev,
++			"TB371FC_MODE_SET master=%d peer=%d host_rc=%d peer_rc=%d"
++			 " selected=" DRM_MODE_FMT " skew_scan=%d,%d adjusted=" DRM_MODE_FMT " skew_scan=%d,%d\n",
++			id, other_dsi ? (id + 1) % DSI_MAX : -1, host_ret, peer_ret,
++			DRM_MODE_ARG(mode), mode->hskew, mode->vscan,
++			DRM_MODE_ARG(adjusted_mode), adjusted_mode->hskew, adjusted_mode->vscan);
+ }
+ 
+ static enum drm_mode_status dsi_mgr_bridge_mode_valid(struct drm_bridge *bridge,
+diff --git a/drivers/gpu/drm/panel/panel-novatek-nt36523.c b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+index 0549cf9..3674f7b 100644
+--- a/drivers/gpu/drm/panel/panel-novatek-nt36523.c
++++ b/drivers/gpu/drm/panel/panel-novatek-nt36523.c
+@@ -1323,6 +1323,10 @@ static int nt36523_prepare(struct drm_panel *panel)
+ 	struct panel_info *pinfo = to_panel_info(panel);
+ 	int ret;
+ 
++	if (pinfo->desc == &tb371fc_tianma_desc)
++		dev_dbg(panel->dev, "TB371FC_MODE_PANEL origin=probe hz=%u links=%d\n",
++			pinfo->vrefresh, !!pinfo->dsi[0] + !!pinfo->dsi[1]);
++
+ 	ret = regulator_enable(pinfo->vddio);
+ 	if (ret) {
+ 		dev_err(panel->dev, "failed to enable vddio regulator: %d\n", ret);
