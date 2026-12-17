@@ -1,0 +1,57 @@
+Subject: [PATCH] ASoC: tfa98xx: refuse amplifier MTP writes
+
+The downstream-derived TFA98xx driver can write the amplifier's one-time
+programmable memory: tfa98xx_set_mtp() and tfa_dev_mtp_set() store
+calibration state, and tfa98xx_key2() unlocks the MTP key for them and for
+the speaker calibration run. A wrong write is persistent and belongs to the
+amplifier, not to the running system.
+
+Make all three refuse and log instead. Reading MTP is unchanged. This is
+the output of scripts/r160-sound/tfa98xx-mtp-guard.py, unmodified, as a
+patch, so that the module built by the kernel recipe carries the same guard
+as the externally built R161 module. Apply after
+mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch
+and mainline-port/patches/round11/0001-asoc-tfa98xx-linux-6.12-compat.patch.
+
+This does not make the driver unable to change persistent state by every
+route: profile and volume-step selection still write the volatile MTP
+shadow, and a container file can carry arbitrary register writes. It
+removes the paths the driver takes on its own.
+
+Compiled for arm64 against Linux 6.12.114; not run on hardware.
+
+diff --git a/sound/soc/codecs/tfa98xx-downstream/tfa_dsp.c b/sound/soc/codecs/tfa98xx-downstream/tfa_dsp.c
+--- a/sound/soc/codecs/tfa98xx-downstream/tfa_dsp.c
++++ b/sound/soc/codecs/tfa98xx-downstream/tfa_dsp.c
+@@ -766,6 +766,11 @@
+  */
+ void tfa98xx_key2(struct tfa_device *tfa, int lock)
+ {
++	if (!lock) {
++		pr_warn("tfa98xx: R161 MTP guard: KEY2 unlock blocked\n");
++		return;
++	}
++
+ 	/* unhide lock registers */
+ 	tfa_reg_write(tfa, 0x0F, 0x5A6B);
+ 	/* lock/unlock key2 MTPK */
+@@ -814,6 +819,9 @@
+ enum Tfa98xx_Error tfa98xx_set_mtp(struct tfa_device *tfa, uint16_t value,
+ 				   uint16_t mask)
+ {
++	pr_warn("tfa98xx: R161 MTP guard: set_mtp(0x%x, 0x%x) blocked\n", value, mask);
++	return Tfa98xx_Error_Bad_Parameter;
++
+ 	unsigned short mtp_old, mtp_new;
+ 	int loop, status;
+ 	enum Tfa98xx_Error error;
+@@ -3872,6 +3880,9 @@
+ enum tfa_error tfa_dev_mtp_set(struct tfa_device *tfa, enum tfa_mtp item,
+ 			       int value)
+ {
++	pr_warn("tfa98xx: R161 MTP guard: mtp_set(%d, %d) blocked\n", item, value);
++	return tfa_error_bad_param;
++
+ 	enum tfa_error err = tfa_error_ok;
+ 
+ 	switch (item) {

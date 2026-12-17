@@ -1,0 +1,134 @@
+Subject: [PATCH] Input: nt36523: release contacts and pen before recovery
+
+A watchdog reset or an expired ESD timeout can leave reported contacts
+down indefinitely when no release packet follows. Reuse the suspend
+touch release and clear pen state before reloading firmware. Keep the
+suspend delay and do not release on ordinary transfer errors.
+
+Check the ESD timeout with the IRQ mutex held so a fresh touch cannot
+be discarded based on a stale timer sample. Keep the existing watchdog
+threshold and history handling.
+
+Apply after 0026 in the Linux 6.12 input series.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -694,6 +694,25 @@
+ 	return ret;
+ }
+ 
++static void nvt_release_touches(void)
++{
++#if MT_PROTOCOL_B
++	unsigned int i;
++
++	for (i = 0; i < ts->max_touch_num; i++) {
++		input_mt_slot(ts->input_dev, i);
++		input_report_abs(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0);
++		input_report_abs(ts->input_dev, ABS_MT_PRESSURE, 0);
++		input_mt_report_slot_state(ts->input_dev, MT_TOOL_FINGER, 0);
++	}
++	input_mt_sync_frame(ts->input_dev);
++#else
++	input_report_key(ts->input_dev, BTN_TOUCH, 0);
++	input_mt_sync(ts->input_dev);
++#endif
++	input_sync(ts->input_dev);
++}
++
+ static void release_pen_event(void) {
+ 	if (ts && ts->pen_input_dev) {
+ 		input_report_abs(ts->pen_input_dev, ABS_X, 0);
+@@ -913,6 +932,20 @@
+ 	return ts->fw_debug;
+ }
+ 
++#if NVT_TOUCH_ESD_PROTECT || NVT_TOUCH_WDT_RECOVERY
++static void nvt_recover_firmware(void)
++{
++	int ret;
++
++	/* The reset can discard lift reports even if the reload fails. */
++	nvt_release_touches();
++	release_pen_event();
++	ret = nvt_update_firmware(ts->fw_name);
++	if (ret)
++		NVT_ERR("Firmware recovery failed: %d\n", ret);
++}
++#endif
++
+ #if NVT_TOUCH_ESD_PROTECT
+ void nvt_esd_check_enable(uint8_t enable)
+ {
+@@ -926,21 +959,18 @@
+ 
+ static void nvt_esd_check_func(struct work_struct *work)
+ {
+-	unsigned int timer = jiffies_to_msecs(jiffies - irq_timer);
++	unsigned int timer;
+ 
+-	//NVT_LOG("esd_check = %d (retry %d)\n", esd_check, esd_retry);	//DEBUG
+-
+-	if ((timer > NVT_TOUCH_ESD_CHECK_PERIOD) && esd_check) {
+-		mutex_lock(&ts->lock);
+-		NVT_ERR("do ESD recovery, timer = %d, retry = %d\n", timer, esd_retry);
+-		/* do esd recovery, reload fw */
+-		nvt_update_firmware(ts->fw_name);
+-		mutex_unlock(&ts->lock);
+-		/* update interrupt timer */
++	/* An IRQ may have refreshed the timer while we waited for the lock. */
++	mutex_lock(&ts->lock);
++	timer = jiffies_to_msecs(jiffies - irq_timer);
++	if (timer > NVT_TOUCH_ESD_CHECK_PERIOD && esd_check) {
++		NVT_ERR("do ESD recovery, timer = %u, retry = %d\n", timer, esd_retry);
++		nvt_recover_firmware();
+ 		irq_timer = jiffies;
+-		/* update esd_retry counter */
+ 		esd_retry++;
+ 	}
++	mutex_unlock(&ts->lock);
+ 
+ 	queue_delayed_work(nvt_esd_check_wq, &nvt_esd_check_work,
+ 			msecs_to_jiffies(NVT_TOUCH_ESD_CHECK_PERIOD));
+@@ -1104,7 +1134,7 @@
+ 			if (ret)
+ 				NVT_ERR("FW history unavailable: %d\n", ret);
+ 		}
+-		nvt_update_firmware(ts->fw_name);
++		nvt_recover_firmware();
+ 		goto XFER_ERROR;
+ 	}
+ #endif /* #if NVT_TOUCH_WDT_RECOVERY */
+@@ -1861,9 +1891,6 @@
+ 	uint8_t buf[4] = {0};
+ 	int ret;
+ 	bool pen_disabled = false;
+-#if MT_PROTOCOL_B
+-	uint32_t i = 0;
+-#endif
+ 
+ 	if (!bTouchIsAwake)
+ 		return 0;
+@@ -1903,20 +1930,7 @@
+ 	ts->ic_state = NVT_IC_SUSPEND_OUT;
+ 	mutex_unlock(&ts->lock);
+ 
+-	/* release all touches */
+-#if MT_PROTOCOL_B
+-	for (i = 0; i < ts->max_touch_num; i++) {
+-		input_mt_slot(ts->input_dev, i);
+-		input_report_abs(ts->input_dev, ABS_MT_TOUCH_MAJOR, 0);
+-		input_report_abs(ts->input_dev, ABS_MT_PRESSURE, 0);
+-		input_mt_report_slot_state(ts->input_dev, MT_TOOL_FINGER, 0);
+-	}
+-	input_mt_sync_frame(ts->input_dev);
+-#else
+-	input_report_key(ts->input_dev, BTN_TOUCH, 0);
+-	input_mt_sync(ts->input_dev);
+-#endif
+-	input_sync(ts->input_dev);
++	nvt_release_touches();
+ 	msleep(50);
+ 	release_pen_event();
+ 	if (ts->irq_wake_enabled)
