@@ -92,7 +92,8 @@ def timeline(lines, relay_units, health=()):
     # Observations are emitted separately; never compare different boot clocks.
     labels = {"power_present", "power_absent", "carrier_up", "carrier_down",
               "relay_request_ok", "relay_request_failed"}
-    previous_health = set()
+    health_events = {}
+    conflicts = set()
     for line in health:
         try:
             item = json.loads(line)
@@ -101,12 +102,19 @@ def timeline(lines, relay_units, health=()):
             boot, clock, label = item["boot_id"], item["monotonic_us"], item["event"]
             if (type(boot) is not str or type(clock) is not int or type(label) is not str or
                     boot not in first_clock or not first_clock[boot] <= clock <= last_clock[boot] or
-                    label not in labels or (boot, clock, label.split("_")[0]) in previous_health):
+                    label not in labels):
                 raise ValueError
         except (ValueError, TypeError, KeyError):
             ambiguous += 1
             continue
-        previous_health.add((boot, clock, label.split("_")[0]))
+        key = (boot, clock, label.split("_")[0])
+        if key in health_events and health_events[key] != label:
+            conflicts.add(key)
+        health_events[key] = label
+    for (boot, clock, kind), label in health_events.items():
+        if (boot, clock, kind) in conflicts:
+            ambiguous += 1
+            continue
         yield {"boot": boot_slots[boot], "boot_ms": clock // 1000, "observation": label}
     yield {"input_rows": count, "unusable_rows": dropped,
            "ambiguous_rows": ambiguous, "boots_observed": len(boot_slots)}
@@ -160,7 +168,8 @@ class TestOffline(unittest.TestCase):
         samples = [json.dumps(dict(boot_id=boot * 32, monotonic_us=clock, event=event))
                    for boot, clock, event in (
                        ("a", 2000, "carrier_up"), ("b", 2000, "carrier_down"),
-                       ("a", 9000, "carrier_down"), ("a", 2000, "carrier_down"))]
+                       ("a", 9000, "carrier_down"), ("a", 2000, "power_present"),
+                       ("a", 2000, "power_absent"))]
         out = list(timeline(rows, {"relay.service"}, samples))
         self.assertEqual(out[0], {"boot": 1, "boot_ms": 2, "observation": "carrier_up"})
         self.assertEqual(out[1]["ambiguous_rows"], 3)
