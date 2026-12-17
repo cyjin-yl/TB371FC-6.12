@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Direct-ABL diagnostic with the SPI14 Novatek touchscreen enabled on top of
+ * the UFS diagnostic (hardware run r34,
+ * docs/research/direct-abl-boot-20261216.md). The stock touch firmware is
+ * supplied by the test initramfs and is not part of this repository.
+ */
+#include "sm8250-lenovo-tb371fc-direct-abl-ufs-diag-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 direct-ABL touch diagnostic)";
+};
+
+&spi14 {
+	status = "okay";
+};
+
+&touchscreen {
+	status = "okay";
+};
