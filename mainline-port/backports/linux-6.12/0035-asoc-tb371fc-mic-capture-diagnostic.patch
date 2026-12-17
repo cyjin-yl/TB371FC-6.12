@@ -134,7 +134,7 @@ diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
 +	}
  	return devm_snd_soc_register_card(dev, card);
  }
-
+ 
 diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
 --- a/sound/soc/qcom/qdsp6/q6asm-dai.c
 +++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
