@@ -1,0 +1,73 @@
+diff --git a/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-direct-abl-platform-diag-6.12.dts b/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-direct-abl-platform-diag-6.12.dts
+index c4a6651..5ecc20f 100644
+--- a/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-direct-abl-platform-diag-6.12.dts
++++ b/mainline-port/backports/linux-6.12/sm8250-lenovo-tb371fc-direct-abl-platform-diag-6.12.dts
+@@ -15,6 +15,10 @@
+  *
+  * The PM8150 RTC node is already enabled by pm8150.dtsi; it only needs the
+  * rtc-pm8xxx module from the signed cohort.
++ *
++ * - I2C13 with the keyboard cover the board file already describes, and the
++ *   pen command and physical size for the touchscreen
++ *   (docs/research/pen-keyboard-prep-20261216.md). Not yet booted.
+  */
+ #include "sm8250-lenovo-tb371fc-direct-abl-touch-diag-6.12.dts"
+ 
+@@ -47,6 +51,19 @@
+ 	};
+ };
+ 
++/*
++ * Lenovo keyboard cover (I2C-HID 17ef:6175 at 0x60). The board file carries
++ * the node: HID descriptor register 0x1, IRQ GPIO110, reset GPIO114, wake
++ * GPIO108 and the 120 ms settle time; the display diagnostic only switched
++ * the bus off. The stock node names no supply and no pin configuration, so
++ * none is added: the three GPIOs keep the bias the boot firmware left, which
++ * is not known. wake-gpios needs 0017-hid-i2c-add-optional-wake-gpio.patch,
++ * which the ICC bundle applies.
++ */
++&i2c13 {
++	status = "okay";
++};
++
+ &pcie0 {
+ 	status = "okay";
+ };
+@@ -88,6 +105,25 @@
+ 	status = "okay";
+ };
+ 
++&touchscreen {
++	/*
++	 * In-cell sensor: its area is the panel's active area, 274 x 171 mm
++	 * in landscape (12.7 inch at 2944x1840). The touch axes are portrait,
++	 * X across the 1840-pixel side. Gives 108 and 107 units/mm, the values
++	 * the hwdb stopgap used; without them libinput rejects the pen.
++	 */
++	touchscreen-x-mm = <171>;
++	touchscreen-y-mm = <274>;
++
++	/*
++	 * Selects the Lenovo pen command 0x7B <state> <version>
++	 * (0031-input-nt36523-lenovo-pen-support-command.patch). 0 is "old
++	 * pen" in the stock interface; which value the Precision Pen 3 needs
++	 * is not known, the pen_version attribute switches it at run time.
++	 */
++	lenovo,pen-version = <0>;
++};
++
+ /*
+  * The DSI PHY PLLs take their bias reference from REFGEN. Without a vote the
+  * reference only stays up while another PHY happens to keep it on; once the
+diff --git a/scripts/research/r34/seal_platform_cohort.py b/scripts/research/r34/seal_platform_cohort.py
+index 8bb9e24..5be4234 100644
+--- a/scripts/research/r34/seal_platform_cohort.py
++++ b/scripts/research/r34/seal_platform_cohort.py
+@@ -25,6 +25,7 @@ EXTRA_ROOTS = {
+     "hci_uart", "btqca", "bluetooth",  # QCA6390 Bluetooth over UART
+     "qcom_pm8150b_charger",  # PM8150B battery charger (charger@1000)
+     "qcom_refgen_regulator",  # DSI PHY PLL bias reference (regulator@88e7000)
++    "i2c_hid_of",            # keyboard cover (keyboard-cover@60); pulls i2c_hid
+ }
+ 
+ 
