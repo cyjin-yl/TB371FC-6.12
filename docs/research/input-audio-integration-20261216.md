@@ -49,8 +49,17 @@ python3 -B "$S/test_input_audio_cohort.py" "$P" "$R" "$W/dtbs"
 Expected producer tree: `5693894a425758f14628159248d8e3f334cf3a5e`.
 Local source target-inventory SHA-256:
 `d932eb6784fe7449f504af2674ccf5084bcad7191a68dc4b1db32278879a4f3d`.
-DTC 1.7.2 produced input-safe SHA-256 `19177ed24fec8b95cdcfa698fe1a8d45798e5deb643fc1c87e6b75087f494009`
-and ADSP-only SHA-256 `acc3a07e88f253577dc5e04071a203b96ff90493af088fe6b496639ca7df041d`.
+Both DTB SHA-256 values below were produced by the hosted gate, whose
+`device-tree-compiler` is Ubuntu noble apt's `1.7.0-2build1`; the workflow
+installs that package without pinning a version, so a local replay needs
+the same `cpp -nostdinc -undef -D__DTS__` preprocessing and the same dtc
+before a byte mismatch may be read as source drift. input-safe SHA-256
+`19177ed24fec8b95cdcfa698fe1a8d45798e5deb643fc1c87e6b75087f494009`
+(173367 bytes) and ADSP-only SHA-256
+`acc3a07e88f253577dc5e04071a203b96ff90493af088fe6b496639ca7df041d`
+(173363 bytes); each is recorded with its byte count and status policy
+in the code-only artifact's `dtb/dtbs.json`, which the seal step
+re-verifies against the compilation output.
 Decompiled diff: a single status value. The source, keyboard, pen and
 integration checks run both ordinary Python and `-O`; quarantine test
 fixtures are synthetic, not actual signed modules.
