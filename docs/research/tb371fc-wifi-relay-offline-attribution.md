@@ -21,3 +21,32 @@ Optional `--health <private.jsonl>` accepts exactly `boot_id`, integer `monotoni
 Observed on the owner system: both Relay units use Restart=always and reported zero restarts while receive deadlines, socket disconnects and reconnects recurred, often together. NetworkManager and SSH were active; wlp1s0 showed carrier=1 and zero RX/TX errors in the spot snapshot, without recent selected WPA/ath11k fault messages. This supports transport reconnect over a supervisor restart in the observed window. It does not rule out transient Wi-Fi, routing, name resolution, or upstream failure, nor prove charging caused anything.
 
 Two agents on the same WLAN, IP route, and upstream Relay service are not independent access. A backup path needs a separately verified transport/failure domain (for example local USB serial or independent wired/OOB access through an owner-managed route), plus evidence that a normal authorized diagnostic succeeds over that route while the primary path is unavailable. No failover or disruption is performed by this tool.
+
+
+## Bounded same-boot GENI51 readback, 2026-12-17 06:54 UTC
+
+Read-only test of the exact reducer at `390155ad` on one boot after
+06:15 UTC. The bounded `journalctl` selection with a grep returned
+newest-first: 115 strictly decreasing clock steps and no increasing
+steps. The first run correctly refused 170 of 171 rows as out of order.
+For the second run we verified the single boot, proved the sequence
+nonincreasing, and reversed it once; we did not sort or conceal a mixed
+clock. With chronological order the reducer accepted 171/171 rows, all
+with trusted service invocation metadata.
+
+- Anonymous lane A/B each showed 27 disconnects and 27 reconnect waits.
+  There were 6/3 registrations, 6/3 receive deadlines, 1/1 registration
+  deadlines and 20/23 socket errors. No new invocation IDs were reported.
+- Pairing disconnects one-to-one in chronological order gave **one**
+  matched pair within 500 ms and also one within 2 s. This window does not
+  present two services dropping in lockstep despite equal totals.
+  No wpa/ath11k/PCIe outage marker matched the selected patterns. Neither
+  fact rules out a shared upstream transport issue, an RF problem not
+  logged by these markers, or an earlier outage.
+- Same boot and existing RAM update SHA still matched. No restart, flash,
+  interface reset or active recovery test. No raw messages, service names,
+  unit IDs, network addresses, or per-event times exported.
+
+For a future readback, use chronological input or a bounded same-boot
+monotonicity precheck like this one. A pair of related sessions on one
+network is still not a verified alternate recovery path.
