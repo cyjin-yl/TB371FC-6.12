@@ -139,3 +139,33 @@ amplifier. Missing container alone is not safe: the imported driver can
 toggle reset during probe, and the asynchronous callback can start the DSP
 before PCM. Software gain alone cannot establish safe analog gain. Use
 the separate speaker lane and preserve its power-off guard.
+
+
+## Pack readback and first-boot checkpoint (2026-12-17 UTC)
+
+The exact same-run ADSP-only image was rebuilt from a verified delta in the
+tablet's tmpfs. Its entire hash matched the host-verified signed pack.
+The same GENI51 boot and whole unchanged recovery partition were read back
+before/after RAM work; the staged candidate was not flashed or booted.
+Do not infer a startup test from this. A subsequent reset will discard
+the RAM candidate; after a disconnect, resumption first checks boot ID
+and reads back the staged hash rather than writing anything.
+
+The recovered same-board Android ADSP firmware is the **split** Qualcomm
+MDT representation, not a self-contained squashed MBN. The private
+qualification adapter for this build checks the unchanged MDT header under
+the expected basename, the exact required partner segments and their
+checksums, mode/ownership, and absence of another firmware path or
+persistent overwrite. It passed a dry-run check on the private host set
+plus five negative cases. Do not use an older single-image helper or
+combine the header and segments by filename order. A signed kernel image
+does not authenticate the OEM firmware set; qualify both independently.
+The firmware stays private and has not been staged to the running tablet.
+
+The first ADSP validation must not load SoundWire capture, operate a
+speaker, or open a capture PCM. Require a healthy boot, network and
+recovery path before changing a partition, then a separate attended
+maintenance session for actual PAS/Q6/APR. Only a clean running ADSP
+and received APR audio services without restart qualifies this checkpoint.
+A firmware read, a reported remoteproc device, or signed-module admission
+by itself is not a pass. The follow-on capture-only image stays separate.
