@@ -677,9 +677,10 @@ Observed while the owner played 4K at 2x:
   `tmp.mount.d` caps the tmpfs `/tmp` at 25% of RAM. The 2026-12-17
   freeze proves the need: about 3.7 GB of raw camera frames in `/tmp`
   livelocked userspace (USB still enumerated, but the relay and the serial
-  getty went silent) until a forced reboot. `CONFIG_PSI` (for
-  systemd-oomd) is left for a full CI build: it changes `task_struct`, so
-  an incremental build recompiles about 9,600 objects.
+  getty went silent) until a forced reboot. r50 also turns on
+  `CONFIG_PSI` (pressure stall info, which systemd-oomd and GNOME's
+  low-memory monitor read). It changes `task_struct`, so the incremental
+  build recompiles nearly all of the roughly 9,600 objects.
   WebRender itself runs on the GPU (`libgallium` is mapped); its threads
   used about 70% of a core at 2944x1840 during video.
 
