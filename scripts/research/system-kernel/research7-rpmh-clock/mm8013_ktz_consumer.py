@@ -69,11 +69,36 @@ ADC5_MULTI_MARKER = "TB371FC_ADC5_MULTI_EVENTS_V1 "
 # hwirq packs SID/peripheral/bit/APID; the shared parent INTID513 is distinct.
 ADC5_MULTI_ENDPOINTS = ((0, 18, 0x03100012), (2, 16, 0x23100010), (4, 19, 0x43100013))
 ADC5_MULTI_SEQUENCE = ((0, 0), (0, 1), (2, 0), (2, 1), (4, 0), (4, 1))
-PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE, ADC5_PROFILE, ADC5_MULTI_PROFILE)
-LLCC_PROFILES = (LLCC_PROFILE, ADC5_PROFILE, ADC5_MULTI_PROFILE)
+ADC5_28_PROFILE = "mm8013-ktz-pdc-llcc-adc5-28-multi-events-v1"
+ADC5_28_MODEL = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 28 channels multi events QEMU consumer v1"
+ADC5_28_DTS = "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-multi-qemu-6.12.dts"
+ADC5_28_MARKER = "TB371FC_ADC5_28_INVENTORY_V1 "
+ADC5_28_REVISION_COUNTS = {0: 3, 2: 4, 4: 3}
+# Fixed Linux v6.12.114 adc5_chans_pmic type and the explicit DT label.
+# These are metadata names, not a request to read the other processed inputs.
+ADC5_28_CHANNELS = (
+    (0, 0x00, "voltage", "ref_gnd"), (0, 0x01, "voltage", "vref_1p25"),
+    (0, 0x06, "temp", "die_temp"), (0, 0x4c, "temp", "xo_therm"),
+    (0, 0x4d, "temp", "skin_therm"), (0, 0x4e, "temp", "pa_therm1"),
+    (0, 0x83, "voltage", "vph_pwr"), (0, 0x85, "voltage", "vcoin"),
+    (2, 0x00, "voltage", "ref_gnd"), (2, 0x01, "voltage", "vref_1p25"),
+    (2, 0x06, "temp", "die_temp"), (2, 0x07, "voltage", "usb_in_i_uv"),
+    (2, 0x08, "voltage", "usb_in_v_div_16"), (2, 0x09, "temp", "chg_temp"),
+    (2, 0x0e, "temp", "smb1390_therm"), (2, 0x1e, "voltage", "chg_mid"),
+    (2, 0x4b, "temp", "bat_id"), (2, 0x4e, "temp", "smb1355_therm"),
+    (2, 0x4f, "temp", "conn_therm"), (2, 0x83, "voltage", "vph_pwr"),
+    (2, 0x99, "voltage", "chg_sbux"), (4, 0x00, "voltage", "ref_gnd"),
+    (4, 0x01, "voltage", "vref_1p25"), (4, 0x06, "temp", "die_temp"),
+    (4, 0x4d, "temp", "camera_flash_therm"), (4, 0x4e, "temp", "skin_msm_therm"),
+    (4, 0x4f, "temp", "pa_therm2"), (4, 0x83, "voltage", "vph_pwr"),
+)
+ADC5_MULTI_PROFILES = (ADC5_MULTI_PROFILE, ADC5_28_PROFILE)
+PDC_PROFILES = (PDC_PROFILE, LLCC_PROFILE, ADC5_PROFILE, *ADC5_MULTI_PROFILES)
+LLCC_PROFILES = (LLCC_PROFILE, ADC5_PROFILE, *ADC5_MULTI_PROFILES)
 PROFILE_MODELS = {PROFILE: MODEL, COMPONENT_PROFILE: COMPONENT_MODEL,
                   PDC_PROFILE: PDC_MODEL, LLCC_PROFILE: LLCC_MODEL,
-                  ADC5_PROFILE: ADC5_MODEL, ADC5_MULTI_PROFILE: ADC5_MULTI_MODEL}
+                  ADC5_PROFILE: ADC5_MODEL, ADC5_MULTI_PROFILE: ADC5_MULTI_MODEL,
+                  ADC5_28_PROFILE: ADC5_28_MODEL}
 # Linux v6.12.114 drivers/soc/qcom/llcc-qcom.c sm8250_data (whole-file SHA above).
 # Primary source: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/soc/qcom/llcc-qcom.c?h=v6.12.114
 # sid, max_cap KiB, priority, fixed_size, bonus_ways, res_ways, cache_mode,
@@ -465,13 +490,15 @@ def check_dtb(path, baseline=None, expected_profile=None):
                 f"Linux logical adapter {bus} no longer maps to the intended hardware SE")
         require(nodes[parent].get("status", b"okay\0") == b"okay\0" and
                 nodes[node].get("status", b"okay\0") == b"okay\0", "consumer or bus disabled")
-    delta, timer_cell_delta, pdc_contract = [], [], None
+    delta, timer_cell_delta, pdc_contract, declaration_contract = [], [], None, None
     require(profile not in PDC_PROFILES or baseline is not None, "PDC profile requires its baseline DTB")
     if baseline:
         before, _ = read_dtb(baseline)
         compared = nodes
+        if profile == ADC5_28_PROFILE:
+            compared, declaration_contract = adc5_28_comparison_nodes(compared)
         if profile in PDC_PROFILES:
-            compared, pdc_contract = pdc_comparison_nodes(nodes, before, strings)
+            compared, pdc_contract = pdc_comparison_nodes(compared, before, strings)
         require(before.keys() == compared.keys(), "unexpected DT node inventory change")
         for name in before:
             for key in before[name].keys() | compared[name].keys():
@@ -500,8 +527,10 @@ def check_dtb(path, baseline=None, expected_profile=None):
         result["llcc_reference"] = check_llcc_dtb(nodes, strings)
     if profile == ADC5_PROFILE:
         result["adc5_events_reference"] = check_adc5_dtb(nodes, strings)
-    if profile == ADC5_MULTI_PROFILE:
+    if profile in ADC5_MULTI_PROFILES:
         result["adc5_multi_events_reference"] = check_adc5_multi_dtb(nodes, strings)
+    if declaration_contract is not None:
+        result["adc5_28_declarations_reference"] = declaration_contract
     return result
 
 
@@ -573,17 +602,52 @@ def check_adc5_multi_dtb(nodes, strings):
             "apids_are_model_reference_mapping": True, "physical_adc_samples_verified": False}
 
 
+def adc5_28_comparison_nodes(nodes):
+    """Remove only the eleven exact additions from a comparison copy.
+
+    The original six profiles never enter this normalization. Every original
+    node/property still participates in their unchanged whole-tree comparison.
+    The frozen declaration-only program and its fixed-baseline CLI stay intact.
+    """
+    declarations = load("consumer_adc5_declarations", HERE / "adc5_dt_declarations.py")
+    additions = declarations.added_nodes()
+    for path, props in additions.items():
+        require(nodes.get(path) == props, "28-channel added declaration properties differ: " + path)
+    inventory = []
+    for sid, selector, kind, label in ADC5_28_CHANNELS:
+        path = f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100/channel@{selector:x}"
+        props = nodes.get(path, {})
+        require(props.get("reg") == struct.pack(">I", selector) and
+                props.get("label") == label.encode() + b"\0", "28-channel selector/label differs")
+        inventory.append({"sid": sid, "selector": selector, "node": path, "type": kind, "label": label,
+                          "input_attribute": f"in_{kind}_{label}_input",
+                          "label_attribute": f"in_{kind}_{label}_label"})
+    for sid, count in ((0, 8), (2, 13), (4, 7)):
+        parent = f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100"
+        require(sum(path.rsplit("/", 1)[0] == parent for path in nodes) == count,
+                "28-channel immediate child inventory differs")
+    compared = {path: props for path, props in nodes.items() if path not in additions}
+    return compared, {"channels": inventory, "counts_by_sid": {0: 8, 2: 13, 4: 7},
+                      "added_nodes": sorted(additions), "exact_added_properties_checked": True,
+                      "expected_revision_reads_by_sid": ADC5_28_REVISION_COUNTS,
+                      "reference_revision_bytes": [3, 5], "new_analog_inputs_requested": 0,
+                      "runtime_inventory_requires_same_run_observation": True,
+                      "physical_adc_samples_or_calibration_verified": False}
+
+
 def build(args):
     out = output_dir(args.output)
     pdc_legacy = getattr(args, "pdc_legacy", False)
     llcc_reference = getattr(args, "llcc_reference", False)
     adc5_events = getattr(args, "adc5_events", False)
     adc5_multi_events = getattr(args, "adc5_multi_events", False)
-    require(sum(bool(x) for x in (pdc_legacy, llcc_reference, adc5_events, adc5_multi_events, args.component_only)) <= 1,
+    adc5_28_events = getattr(args, "adc5_28_multi_events", False)
+    require(sum(bool(x) for x in (pdc_legacy, llcc_reference, adc5_events, adc5_multi_events,
+                                  adc5_28_events, args.component_only)) <= 1,
             "explicit consumer profiles are exclusive")
-    profile = ADC5_MULTI_PROFILE if adc5_multi_events else ADC5_PROFILE if adc5_events else LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
+    profile = ADC5_28_PROFILE if adc5_28_events else ADC5_MULTI_PROFILE if adc5_multi_events else ADC5_PROFILE if adc5_events else LLCC_PROFILE if llcc_reference else PDC_PROFILE if pdc_legacy else COMPONENT_PROFILE if args.component_only else PROFILE
     model = PROFILE_MODELS[profile]
-    dts = ADC5_MULTI_DTS if adc5_multi_events else ADC5_DTS if adc5_events else LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
+    dts = ADC5_28_DTS if adc5_28_events else ADC5_MULTI_DTS if adc5_multi_events else ADC5_DTS if adc5_events else LLCC_DTS if llcc_reference else PDC_DTS if pdc_legacy else COMPONENT_DTS if args.component_only else DTS
     record = {"profile": profile, "build_completed": False, "guest_started": False,
               "kernel_rebuilt": False, "modules_rebuilt": False, "commands": []}
     def run(name, command, env=None):
@@ -614,7 +678,8 @@ def build(args):
         run("compile-init", [args.cc, *args.cc_arg, *(["-DCONSUMER_PDC_LEGACY=1"] if profile in PDC_PROFILES else []),
                              *(["-DCONSUMER_LLCC_REFERENCE=1"] if profile in LLCC_PROFILES else []),
                              *(["-DCONSUMER_ADC5_EVENTS=1"] if adc5_events else []),
-                             *(["-DCONSUMER_ADC5_MULTI_EVENTS=1"] if adc5_multi_events else []),
+                             *(["-DCONSUMER_ADC5_MULTI_EVENTS=1"] if adc5_multi_events or adc5_28_events else []),
+                             *(["-DCONSUMER_ADC5_28_INVENTORY=1"] if adc5_28_events else []),
                              "-Os", "-std=c11", "-Wall", "-Wextra", "-Werror",
                              f'-DCONSUMER_PROFILE="{profile}"', f'-DCONSUMER_MODEL="{model}"',
                              "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-fno-pie",
@@ -644,6 +709,10 @@ def build(args):
                             "ktz_module": KTZ_SHA, "modules_preserved": len(expected_modules),
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
                             "dts_source": identity(overlay / dts)}
+        if profile == ADC5_28_PROFILE:
+            record["inputs"]["included_declarations_dts"] = identity(
+                overlay / "sm8250-lenovo-tb371fc-adc5-28-declarations-qemu-6.12.dts")
+            record["inputs"]["adc5_declarations_helper"] = identity(HERE / "adc5_dt_declarations.py")
         record["artifacts"] = {name: identity(out / name) for name in
                                ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
         record["build_completed"] = True
@@ -680,8 +749,9 @@ def expected_steps():
 
 def validate_log(text, *, allow_extended_profiles=False):
     if not allow_extended_profiles:
-        require(not any(m in text for m in (PDC_MARKER, LLCC_MARKER, ADC5_MARKER)),
-                "PDC/LLCC/ADC5 markers require profile-aware run validation with same-run MMIO trace")
+        require(not any(m.rstrip(" ") in text for m in (
+            PDC_MARKER, LLCC_MARKER, ADC5_MARKER, ADC5_MULTI_MARKER, ADC5_28_MARKER)),
+            "PDC/LLCC/ADC5 markers require profile-aware run validation with same-run MMIO trace")
     rows = []
     for line in text.splitlines():
         if MARKER not in line:
@@ -1506,6 +1576,53 @@ def adc5_multi_expected_steps():
     return steps + [("final-quiet", 1), ("complete", 0)]
 
 
+def adc5_multi_record_error(text, record_index, payload):
+    """Describe one rejected tail without publishing any of its text.
+
+    LF-based physical line numbers refer to the same immutable serial text;
+    other splitlines separators must not advance the physical line number.
+    """
+    physical_line, selected = 1, 0
+    for source_line in text.splitlines(keepends=True):
+        if "TB371FC_ADC5_MULTI_EVENTS_V1" in source_line:
+            if selected == record_index:
+                break
+            selected += 1
+        physical_line += source_line.count("\n")
+    kind = "other"
+    if payload == "FAIL":
+        kind = "fail"
+    elif payload.startswith("step="):
+        kind = "step"
+    else:
+        for candidate in ("metadata", "conversion-begin", "value", "snapshot",
+                          "irq", "irq-cpu", "error"):
+            if payload == "record=" + candidate or payload.startswith("record=" + candidate + " "):
+                kind = candidate
+                break
+    raw = payload.encode("utf-8")
+    # Existing snapshot/line budgets bound this fixed-field message below 240
+    # characters. The digest covers the complete tail, excluding its terminator.
+    return ("malformed or failing multi ADC5 record; stage=top-level "
+            f"physical_line={physical_line} record_index={record_index} "
+            f"bytes={len(raw)} sha256={sha(raw)} kind={kind}")
+
+
+def adc5_serial_records(raw_lines, marker):
+    """Keep source positions for raw TTY or timestamped printk ADC5 records."""
+    records = []
+    name = marker.rstrip(" ")
+    for position, line in enumerate(raw_lines):
+        if name not in line:
+            continue
+        prefix, separator, payload = line.partition(marker)
+        require(separator and line.count(name) == 1, "malformed ADC5 serial marker")
+        require(re.fullmatch(r"(?:\[ *[0-9]+\.[0-9]+\] +)?", prefix) is not None,
+                "ADC5 serial marker has an unexpected console prefix")
+        records.append((position, payload))
+    return records
+
+
 def validate_adc5_multi_log(text):
     """Keep each of 27 complete proc observations as one three-child vector.
 
@@ -1513,9 +1630,7 @@ def validate_adc5_multi_log(text):
     snapshot. Six individual target deltas and unchanged peers are required.
     """
     require(ADC5_MARKER not in text, "multi ADC5 must not run the old two-conversion consumer")
-    named = [line for line in text.splitlines() if "TB371FC_ADC5_MULTI_EVENTS_V1" in line]
-    require(all(ADC5_MULTI_MARKER in line for line in named), "malformed multi ADC5 marker")
-    lines = [line.split(ADC5_MULTI_MARKER, 1)[1] for line in named]
+    lines = [line for _, line in adc5_serial_records(text.splitlines(), ADC5_MULTI_MARKER)]
     require(len(lines) <= 1024 and all(len(line) <= 1024 for line in lines),
             "multi ADC5 serial observation/line budget exceeded")
     metadata = {sid: {} for sid, _, _ in ADC5_MULTI_ENDPOINTS}
@@ -1558,7 +1673,8 @@ def validate_adc5_multi_log(text):
             continue
         match = re.fullmatch(r"record=snapshot id=(\d+) phase=(baseline|baseline-quiet|conversion-after|final-quiet) "
                              r"sample=(\d+) start_ns=(\d+) end_ns=(\d+) cpus=(\d+) endpoints=3", line)
-        require(match is not None, "malformed or failing multi ADC5 record")
+        if match is None:
+            raise ValueError(adc5_multi_record_error(text, position, line))
         snapshot_id, phase, sample, start, end, cpus = match.groups()
         snapshot_id, sample, start, end, cpus = map(int, (snapshot_id, sample, start, end, cpus))
         require(1 <= cpus <= 8 and 0 <= start <= end <= 0x7fffffffffffffff,
@@ -1713,7 +1829,64 @@ def validate_adc5_multi_log(text):
 
 
 
-def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None):
+def validate_adc5_28_inventory(text, multi):
+    """Qualify metadata separately from the same run's six processed getters."""
+    raw_lines = text.splitlines()
+    lines = adc5_serial_records(raw_lines, ADC5_28_MARKER)
+    require(len(lines) == 32 and all(len(raw_lines[position]) <= 1024 for position, _ in lines),
+            "28-channel metadata record/line inventory differs")
+    multi_lines = adc5_serial_records(raw_lines, ADC5_MULTI_MARKER)
+    baseline = [position for position, line in multi_lines
+                if line.startswith("record=snapshot id=0 phase=baseline ")]
+    require(len(baseline) == 1 and lines[-1][0] < baseline[0],
+            "28-channel inventory must complete before the six-reference IRQ baseline")
+    identities = {item["sid"]: item for item in multi["endpoints"]}
+    channels, endpoints, cursor = [], [], 0
+    for sid, count in ((0, 8), (2, 13), (4, 7)):
+        endpoint = identities[sid]
+        device = endpoint["metadata"]["iio-device"]
+        identity_positions = [position for position, line in multi_lines
+                              if line.startswith(f"record=metadata sid={sid} key=parent-of-node ")]
+        require(len(identity_positions) == 1 and identity_positions[0] < lines[cursor][0],
+                "28-channel inventory precedes its dynamic IIO identity")
+        for expected_sid, selector, kind, label in ADC5_28_CHANNELS:
+            if expected_sid != sid:
+                continue
+            position, line = lines[cursor]
+            match = re.fullmatch(r"record=channel sid=(\d+) selector=(\d+) iio=(iio:device\d+) "
+                                 r"type=(voltage|temp) input=([a-z0-9_]+) "
+                                 r"label_attribute=([a-z0-9_]+) label=([a-z0-9_]+)", line)
+            require(match is not None, "28-channel metadata is missing, reordered or malformed")
+            got_sid, got_selector, got_iio, got_type, got_input, got_label_attr, got_label = match.groups()
+            expected_input, expected_label = f"in_{kind}_{label}_input", f"in_{kind}_{label}_label"
+            require((int(got_sid), int(got_selector), got_iio, got_type, got_input, got_label_attr, got_label) ==
+                    (sid, selector, device, kind, expected_input, expected_label, label),
+                    "28-channel SID/selector/IIO/type/attribute/label differs")
+            channels.append({"sid": sid, "selector": selector, "iio_device": device, "type": kind,
+                             "input_attribute": got_input, "label_attribute": got_label_attr,
+                             "label": got_label, "serial_line": position + 1})
+            cursor += 1
+        position, line = lines[cursor]
+        require(line == f"record=endpoint sid={sid} iio={device} inputs={count} labels={count}",
+                "28-channel endpoint counts or IIO association differ")
+        endpoints.append({"sid": sid, "iio_device": device, "of_node": endpoint["of_node"],
+                          "parent_device_path": endpoint["parent_device_path"],
+                          "linux_virq": endpoint["linux_virq"], "input_files": count, "label_files": count,
+                          "serial_line": position + 1})
+        cursor += 1
+    require(cursor == 31 and lines[cursor][1] ==
+            "record=complete endpoints=3 channels=28 label_reads=28 added_input_reads=0",
+            "28-channel inventory completion differs")
+    return {"channels": channels, "endpoints": endpoints, "metadata_records": 32,
+            "channel_records": 28, "endpoint_records": 3, "completion_markers": 1,
+            "input_files_observed": 28, "inventory_label_values_read": 28,
+            "added_input_getters_requested": 0, "selected_reference_getters": 6,
+            "input_read_limit_is_source_and_same_run_trace_contract": True,
+            "physical_adc_values_or_calibration_verified": False,
+            "device_registration_permanence_proven": False}
+
+
+def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None, inventory28=False):
     """Consume all three reference APIDs without using shared-parent counts.
 
     Non-selected conversions/parent cycles remain classified observations.
@@ -1927,8 +2100,31 @@ def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None):
             "multi ADC5 transactions overlap despite the shared arbiter lock")
     allowed_reads = {(0, 2), (0x11, 3), (0x15, 1), (0x42, 6), (0x50, 1), (0x51, 1), (8, 1), (0x10, 1)}
     allowed_writes = {(0x11, 3), (0x16, 1), (0x14, 1), (0x14, 2), (0x42, 6)}
-    conversions = []
+    conversions, probe_endpoints = [], []
     for apid, endpoint in states.items():
+        if inventory28:
+            revision = [item for item in endpoint["transactions"]
+                        if not item["write"] and (item["offset"], item["length"]) == (0, 2)]
+            require(len(revision) == ADC5_28_REVISION_COUNTS[endpoint["sid"]],
+                    "28-channel revision read count differs, including repeated/deferred traffic")
+            setup = [item for item in endpoint["transactions"]
+                     if (item["offset"], item["length"]) in ((0x11, 3), (0x15, 1), (0x16, 1),
+                                                               (0x14, 1), (0x14, 2), (0x42, 6))]
+            require(setup, "28-channel endpoint lacks IRQ setup/conversion boundary")
+            first_setup = min(item["command_line"] for item in setup)
+            require(all(item["data"] == [3, 5] and item["cycle"] is None and
+                        item["end_line"] < first_setup for item in revision),
+                    "28-channel revision data/order differs from fixed reference probe")
+            probe_endpoints.append({
+                "sid": endpoint["sid"], "reference_apid": apid, "reference_ppid": endpoint["ppid"],
+                "revision_reads": len(revision), "first_irq_setup_or_conversion_line": first_setup,
+                "transactions": [{"command_line": item["command_line"], "cpu": item["cpu"],
+                                  "offset": 0, "length": 2, "reference_data": item["data"],
+                                  "transport_done_line": item["status_line"],
+                                  "transport_busy_reads": item["busy_reads"],
+                                  "rdata_lines": item["data_lines"], "end_line": item["end_line"]}
+                                 for item in revision],
+            })
         current, config_read, endpoint_conversions = None, None, []
         for transaction in endpoint["transactions"]:
             write, offset, length, data = (transaction[name] for name in ("write", "offset", "length", "data"))
@@ -2094,7 +2290,7 @@ def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None):
                   "access_enable_lines": states[apid]["access_lines"], "target_mmio_events": states[apid]["mmio_events"],
                   "target_transactions": len(states[apid]["transactions"])} for sid, apid, hwirq in ADC5_MULTI_ENDPOINTS]
     non_selected_cycles = sum(not item["selected"] for item in claimed_cycles.values())
-    return {"trace": trace_identity, "trace_file_limit_bytes": limit, "adc5_driver_source_sha256": ADC5_SOURCE_SHA,
+    result = {"trace": trace_identity, "trace_file_limit_bytes": limit, "adc5_driver_source_sha256": ADC5_SOURCE_SHA,
             "endpoints": endpoints, "target_mmio_events": target_events, "target_transactions": len(transactions),
             "other_spmi_mmio_events": unrelated_spmi_events, "conversions": accepted,
             "selected_gic513_lifecycles": len(accepted), "selected_eoimode": 1,
@@ -2108,12 +2304,28 @@ def validate_adc5_multi_trace(path, serial, file_limit=None, *, snapshot=None):
             "guest_shutdown_trace_line": shutdown[0], "spmi_pdc_gic_reference_delivery_observed": True,
             "polling_fallback_accepted": False, "physical_adc_accuracy_or_latency_verified": False,
             "permanent_irq_quiescence_proven": False}
+    if inventory28:
+        result["declaration_probe"] = {
+            "trace": trace_identity, "trace_file_limit_bytes": limit,
+            "adc5_driver_source_sha256": ADC5_SOURCE_SHA, "endpoints": probe_endpoints,
+            "revision_reads_total": sum(item["revision_reads"] for item in probe_endpoints),
+            "expected_revision_reads_by_sid": ADC5_28_REVISION_COUNTS,
+            "additional_sid2_reads_relative_to_17_channel_contract": 3,
+            "reference_revision_bytes": [3, 5],
+            "count_contract": "one complete channel-parse pass per endpoint; extra revision traffic rejected",
+            "transport_status_is_adc_status1": False,
+            "guest_shutdown_trace_line": shutdown[0],
+            "physical_revision_or_calibration_verified": False,
+        }
+    return result
 
 
 
 def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
     result = validate_run_log(text, allow_extended_profiles=(profile not in (PROFILE, COMPONENT_PROFILE)))
+    require(("TB371FC_ADC5_28_INVENTORY_V1" in text) == (profile == ADC5_28_PROFILE),
+            "28-channel inventory marker/profile association differs")
     if profile in PDC_PROFILES:
         links = validate_pdc_log(text)
         require(pdc_trace is not None, "PDC runtime requires its same-run MMIO trace")
@@ -2128,11 +2340,14 @@ def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *,
         adc5 = validate_adc5_log(text)
         result.update(adc5_events=adc5, adc5_event_trace=validate_adc5_trace(pdc_trace, adc5, pdc_trace_limit,
                                                                          snapshot=trace_snapshot))
-    if profile == ADC5_MULTI_PROFILE:
+    if profile in ADC5_MULTI_PROFILES:
         adc5 = validate_adc5_multi_log(text)
-        result.update(adc5_multi_events=adc5,
-                      adc5_multi_event_trace=validate_adc5_multi_trace(pdc_trace, adc5, pdc_trace_limit,
-                                                                      snapshot=trace_snapshot))
+        trace = validate_adc5_multi_trace(pdc_trace, adc5, pdc_trace_limit,
+                                         snapshot=trace_snapshot, inventory28=profile == ADC5_28_PROFILE)
+        if profile == ADC5_28_PROFILE:
+            result.update(adc5_28_inventory=validate_adc5_28_inventory(text, adc5),
+                          adc5_28_probe_trace=trace.pop("declaration_probe"))
+        result.update(adc5_multi_events=adc5, adc5_multi_event_trace=trace)
     return result
 
 def pdc_trace_file_limit():
@@ -2327,7 +2542,7 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
     if profile in PDC_PROFILES:
         trace_flags = ("unimp,guest_errors,trace:memory_region_ops_read,trace:memory_region_ops_write,"
                        "trace:qemu_system_shutdown_request")
-        if profile in (ADC5_PROFILE, ADC5_MULTI_PROFILE):
+        if profile in (ADC5_PROFILE, *ADC5_MULTI_PROFILES):
             trace_flags += "," + ",".join("trace:" + name for name in ADC5_GIC_TRACE)
         argv += ["-global", "qcom-pdc.reference-version=0x20000", "-d",
                  trace_flags,
@@ -2425,6 +2640,12 @@ def run_guest(args):
         profile = build_record["profile"]
         require(profile in PROFILE_MODELS, "build profile identity differs")
         record["profile"] = profile
+        if isinstance(build_record.get("inputs"), dict):
+            record["build_inputs"] = json.loads(json.dumps(build_record["inputs"]))
+            if "adc5_declarations_helper" in build_record["inputs"]:
+                require(identity(HERE / "adc5_dt_declarations.py") ==
+                        build_record["inputs"]["adc5_declarations_helper"],
+                        "build helper changed: adc5_dt_declarations.py")
         launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
         for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
@@ -2483,7 +2704,7 @@ def run_guest(args):
             if profile in LLCC_PROFILES:
                 record["llcc_model_source"] = identity(qemu_source / "hw/misc/qcom-sm8250-llcc.c")
                 record["llcc_window_source"] = identity(qemu_source / "hw/misc/qcom-sm8250-llcc-data.inc")
-            if profile in (ADC5_PROFILE, ADC5_MULTI_PROFILE):
+            if profile in (ADC5_PROFILE, *ADC5_MULTI_PROFILES):
                 record["adc5_event_sources"] = {name: identity(qemu_source / name) for name in (
                     "hw/misc/qcom-spmi-adc5.c", "hw/misc/qcom-spmi-pmic-arb.c",
                     "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events")}
@@ -2577,6 +2798,7 @@ def main():
     profile_group.add_argument("--llcc-reference", action="store_true", help="PDC plus explicit LLCC control reference; no cache/coherency/ECC qualification")
     profile_group.add_argument("--adc5-events", action="store_true", help="PDC/LLCC plus two reference ADC5 conversions with IRQ/ACK evidence; no physical ADC qualification")
     profile_group.add_argument("--adc5-multi-events", action="store_true", help="PDC/LLCC plus six reference ADC5 conversions across SID0/2/4 with child IRQ isolation; no physical ADC qualification")
+    profile_group.add_argument("--adc5-28-multi-events", action="store_true", help="28 IIO metadata channels and reference revision reads, retaining only the six existing ADC5 reference getters")
     p.add_argument("--output", type=Path, required=True)
     p.set_defaults(func=build)
     p = sub.add_parser("run")

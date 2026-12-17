@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Own runtime identity: 28 IIO metadata channels, six existing ref getters.
+ * The included declaration-only source retains its independent contract.
+ */
+#include "sm8250-lenovo-tb371fc-adc5-28-declarations-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 28 channels multi events QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-llcc-adc5-28-multi-events-v1";
+	};
+};
