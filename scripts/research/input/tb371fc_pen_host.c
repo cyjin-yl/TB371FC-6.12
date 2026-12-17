@@ -14,13 +14,40 @@
 
 typedef uint8_t u8;
 typedef int irqreturn_t;
+#ifdef TB371FC_TEST_PEN_TRIAL
+#include <stdarg.h>
+#include <stdatomic.h>
+struct spi_device { int dev; };
+typedef struct spi_device *fixture_client;
+typedef atomic_int atomic_t;
+#define ATOMIC_INIT(val) ATOMIC_VAR_INIT(val)
+#define atomic_xchg(addr, val) atomic_exchange(addr, val)
+#define READ_ONCE(val) (val)
+typedef enum { NVTREAD, NVTWRITE } NVT_SPI_RW;
+struct spi_transfer {
+	size_t len;
+	const void *tx_buf;
+	void *rx_buf;
+};
+struct spi_message { const struct spi_transfer *transfer; };
+#else
+typedef int fixture_client;
+#endif
 struct work_struct;
 enum { IRQ_HANDLED = 1, EVENT_MAP_HOST_CMD = 0x50, RESET_STATE_REK = 0xa1 };
 static struct {
 	bool tb371fc_pen, pen_support, pen_input_dev_enable, pen_is_charge;
 	bool dev_pm_suspend, wgp_stylus;
 	uint32_t super_resolution, abs_x_max, abs_y_max;
-	int max_touch_num, lock, input_dev, pen_input_dev, client;
+	int max_touch_num, lock, input_dev, pen_input_dev;
+	fixture_client client;
+#ifdef TB371FC_TEST_PEN_TRIAL
+	int xbuf_lock;
+	bool irq_enabled;
+	const char *fw_name;
+	u8 xbuf[4 + 16], rbuf[4 + 16];
+	int fw_ver, nvt_pid, x_num, y_num;
+#endif
 	struct map { unsigned int EVENT_BUF_ADDR; } *mmap;
 } device, *ts = &device;
 static struct map map = { 0x24000 };
@@ -32,6 +59,73 @@ static int keys[3][KEY_MAX + 1], axes[3][ABS_MAX + 1], syncs[3], battery;
 static int reloads, resets, fw_error, reset_error;
 static bool bTouchIsAwake, watchdog, esd_check;
 static unsigned int irq_timer, jiffies, esd_retry;
+
+#ifdef TB371FC_TEST_PEN_TRIAL
+static int pilot_acks, pilot_failures, pilot_skips, pilot_error, direct_writes, xbuf_locked;
+static struct spi_device mock_spi;
+
+static void report_pilot_warn(const char *msg, ...)
+{
+	va_list args;
+
+	if (strstr(msg, "skipped")) {
+		pilot_skips++;
+		return;
+	}
+	assert(strstr(msg, "no ACK"));
+	va_start(args, msg);
+	const int generation = va_arg(args, int);
+	assert(generation == 0 || generation == 1);
+	pilot_error = va_arg(args, int);
+	va_end(args);
+	pilot_failures++;
+}
+
+static void fixture_lock(int *arg)
+{
+	if (arg == &ts->xbuf_lock) {
+		assert(locked && !xbuf_locked);
+		xbuf_locked = 1;
+	} else {
+		assert(arg == &ts->lock && !locked && !xbuf_locked);
+		locked = 1;
+	}
+}
+
+static void fixture_unlock(int *arg)
+{
+	if (arg == &ts->xbuf_lock) {
+		assert(locked && xbuf_locked);
+		xbuf_locked = 0;
+	} else {
+		assert(arg == &ts->lock && locked && !xbuf_locked);
+		locked = 0;
+	}
+}
+
+static void spi_message_init(struct spi_message *msg)
+{
+	msg->transfer = NULL;
+}
+
+static void spi_message_add_tail(const struct spi_transfer *transfer, struct spi_message *msg)
+{
+	assert(!msg->transfer);
+	msg->transfer = transfer;
+}
+
+static int spi_sync(struct spi_device *client, const struct spi_message *msg)
+{
+	assert(client == &mock_spi && locked && xbuf_locked && ts->irq_enabled);
+	assert(pages == 1 && msg->transfer && msg->transfer->len == 4 && !msg->transfer->rx_buf);
+	const u8 *cmd = msg->transfer->tx_buf;
+	assert(cmd[0] == (EVENT_MAP_HOST_CMD | 0x80) && cmd[1] == 0x7b && cmd[2] == 1);
+	memcpy(last, cmd, 4);
+	direct_writes++;
+	writes++;
+	return error == 2 ? -EIO : 0;
+}
+#endif
 
 #define NVT_ERR(...) ((void)0)
 #define NVT_LOG(...) ((void)0)
@@ -49,8 +143,18 @@ static unsigned int irq_timer, jiffies, esd_retry;
 	acks++;						\
 } while (0)
 #define dev_info_ratelimited(...) (++controls)
+#ifdef TB371FC_TEST_PEN_TRIAL
+#define mutex_lock(p) fixture_lock(p)
+#define mutex_unlock(p) fixture_unlock(p)
+#define dev_warn(dev, ...) report_pilot_warn(__VA_ARGS__)
+#define dev_notice(dev, fmt, selector) do { \
+	assert(direct_writes == 1 && (selector) == last[3]); \
+	pilot_acks++; \
+} while (0)
+#else
 #define mutex_lock(p) do { assert(!locked); locked = 1; } while (0)
 #define mutex_unlock(p) do { assert(locked); locked = 0; } while (0)
+#endif
 #define wait_for_completion_timeout(...) 1
 #define jiffies_to_msecs(t) (t)
 #define queue_delayed_work(...) ((void)0)
@@ -77,12 +181,17 @@ static void msleep(int ms)
 {
 	assert(ms == 35 || ms == 20);
 	if (ms == 20) {
-		assert(writes == waits + 1);
+#ifdef TB371FC_TEST_PEN_TRIAL
+		if (direct_writes)
+			assert(direct_writes == 1 && writes == 1 && locked && !xbuf_locked);
+		else
+#endif
+			assert(writes == waits + 1);
 		waits++;
 	}
 }
 
-static int CTP_SPI_WRITE(int dev, u8 *buf, unsigned int size)
+static int CTP_SPI_WRITE(fixture_client dev, u8 *buf, unsigned int size)
 {
 	assert(pages && (size == 3 || size == 4));
 	assert(buf[0] == EVENT_MAP_HOST_CMD && buf[1] == 0x7b);
@@ -93,7 +202,7 @@ static int CTP_SPI_WRITE(int dev, u8 *buf, unsigned int size)
 	return error == 2 ? -EIO : 0;
 }
 
-static int CTP_SPI_READ(int dev, u8 *buf, unsigned int size)
+static int CTP_SPI_READ(fixture_client dev, u8 *buf, unsigned int size)
 {
 	if (size == sizeof(report)) {
 		assert(locked);
@@ -113,6 +222,9 @@ static int CTP_SPI_READ(int dev, u8 *buf, unsigned int size)
 static void reset_bus(void)
 {
 	writes = reads = pages = waits = cmd_len = busy = error = 0;
+#ifdef TB371FC_TEST_PEN_TRIAL
+	direct_writes = 0;
+#endif
 }
 
 static void commands(void)
@@ -285,6 +397,109 @@ static void faults(void)
 	assert(reloads == 6 && resets == 3 && !pages && !locked);
 }
 
+#ifdef TB371FC_TEST_PEN_TRIAL
+/* Reset scoped mock state, as a separate test boot would. */
+static void cold_fixture(int selector)
+{
+	reset_bus();
+	pilot_acks = pilot_failures = pilot_skips = pilot_error = 0;
+	tb371fc_pen_version = -1;
+	tb371fc_pen_trial_version = selector;
+	atomic_store(&tb371fc_pen_trial_consumed, 0);
+	ts->client = &mock_spi;
+	ts->irq_enabled = true;
+	ts->fw_name = "novatek_ts_tm_fw_6.bin";
+	ts->fw_ver = 0x1a;
+	ts->nvt_pid = 0x6068;
+	ts->x_num = 60;
+	ts->y_num = 40;
+	watchdog = esd_check = false;
+	ts->pen_is_charge = ts->dev_pm_suspend = false;
+	bTouchIsAwake = ts->tb371fc_pen = ts->pen_input_dev_enable = true;
+}
+
+static void pilot(void)
+{
+	cold_fixture(-1);
+	nvt_tb371fc_run_pen_trial();
+	assert(!pages && !writes && !reads && !pilot_acks && !pilot_failures);
+
+	cold_fixture(1);
+	ts->tb371fc_pen = false;
+	nvt_tb371fc_run_pen_trial();
+	assert(!pages && !atomic_load(&tb371fc_pen_trial_consumed));
+
+	cold_fixture(2);
+	nvt_tb371fc_run_pen_trial();
+	assert(!pages && !writes && pilot_skips == 1);
+
+	cold_fixture(0);
+	tb371fc_pen_version = 1;
+	nvt_tb371fc_run_pen_trial();
+	assert(!pages && pilot_skips == 1);
+	assert(!disable_pen_input_device(true) && !disable_pen_input_device(false) && !writes);
+	mutex_lock(&ts->lock);
+	nvt_recover_after_fault();
+	mutex_unlock(&ts->lock);
+	assert(!pages && !writes);
+
+	for (int mode = 0; mode < 10; mode++) {
+		cold_fixture(0);
+		switch (mode) {
+		case 0: ts->fw_name = "other-fw.bin"; break;
+		case 1: ts->fw_name = NULL; break;
+		case 2: ts->fw_ver = 0x18; break;
+		case 3: ts->nvt_pid = 0x1111; break;
+		case 4: ts->y_num = 0; break;
+		case 5: bTouchIsAwake = false; break;
+		case 6: ts->dev_pm_suspend = true; break;
+		case 7: ts->irq_enabled = false; break;
+		case 8: ts->pen_is_charge = true; break;
+		case 9: ts->pen_input_dev_enable = false; break;
+		}
+		nvt_tb371fc_run_pen_trial();
+		assert(!pages && !writes && !reads && !pilot_acks && pilot_failures == 1);
+		assert(pilot_error == (mode < 5 ? -ENODEV : -EAGAIN));
+	}
+
+	for (int selector = 0; selector <= 1; selector++) {
+		cold_fixture(selector);
+		busy = 4;
+		nvt_tb371fc_run_pen_trial();
+		assert(pilot_acks == 1 && !pilot_failures && reads == 5 && waits == 5);
+		assert(last[2] == 1 && last[3] == selector && writes == 1 && direct_writes == 1);
+		nvt_tb371fc_run_pen_trial();
+		assert(!disable_pen_input_device(true) && !disable_pen_input_device(false));
+		mutex_lock(&ts->lock);
+		nvt_recover_after_fault();
+		mutex_unlock(&ts->lock);
+		assert(writes == 1 && reads == 5 && pages == 1 && pilot_acks == 1);
+	}
+
+	for (int mode = 0; mode < 4; mode++) {
+		cold_fixture(1);
+		busy = 5;
+		error = mode;
+		nvt_tb371fc_run_pen_trial();
+		assert(pilot_failures == 1 && pilot_acks == 0 && ts->irq_enabled);
+		assert(pilot_error == (mode ? -EIO : -ETIMEDOUT));
+		assert(writes == (mode != 1) && direct_writes == writes);
+		assert(reads == (mode == 0 ? 5 : mode == 3 ? 1 : 0));
+		nvt_tb371fc_run_pen_trial();
+		assert(pilot_failures == 1 && writes <= 1);
+
+		int prev = touches, prev_syncs = syncs[FINGER];
+		memset(report, 0, sizeof(report));
+		report[1] = 9;
+		report[66] = 0xff;
+		nvt_ts_work_func(0, NULL);
+		assert(touches == prev + 1 && syncs[FINGER] == prev_syncs + 1);
+		assert(!locked && !xbuf_locked);
+	}
+	puts("PASS: isolated trial, one SPI write, both synthetic selectors, ACK/error, retained finger IRQ path");
+}
+#endif
+
 int main(void)
 {
 	ts->mmap = &map;
@@ -299,6 +514,9 @@ int main(void)
 	frames();
 	proximity_and_pressure();
 	faults();
+#ifdef TB371FC_TEST_PEN_TRIAL
+	pilot();
+#endif
 	puts("PASS: command/ACK, pressure, hover, both buttons, release, WDT and ESD (host only)");
 	return 0;
 }
