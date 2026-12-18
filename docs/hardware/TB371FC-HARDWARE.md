@@ -324,10 +324,12 @@ idle (PB §10).
 | --- | --- | --- |
 | `etc/udev/rules.d/90-tb371fc-touch.rules` | `LIBINPUT_CALIBRATION_MATRIX` for `NVTCapacitive*` | OV; H16 |
 | `etc/udev/hwdb.d/61-tb371fc-pen.hwdb` | ABS resolution for `NVTCapacitivePen` (libinput otherwise rejects it) | OV; H16 open 4 |
-| `etc/systemd/system/tb-pen-generation.service` + `usr/local/sbin/tb-pen-generation` | fallback when the command line lacks the pen parameter; reloads the module until the parameter reads 1 | OV; PB §1 |
 
-To do in source: make generation 1 the board default so the parameter and
-the service go away (PB §1).
+The pen generation is set on the kernel command line
+(`nt36523_ts.tb371fc_pen_version=1`, tb371fc-mainline `configs/cmdline.txt`).
+It describes the pen, an accessory, so it is not a DT property. The overlay's
+reload service (`tb-pen-generation`) was removed on 2026-12-18: the
+command line covers the module wherever it loads (PB §1).
 
 ## 5. Keyboard cover
 
@@ -393,7 +395,7 @@ firmware'…").
 | Diagnostic gates | 0034 (S16_LE only on the diagnostic DAI; refuses TFA probe under the diagnostic compatible) | ASG |
 | DT | made by `scripts/research/r39/dtb_enable_speakers.py` on a decompiled DTB: root compatible without `-mic-diagnostic`, `i2c15` on, 0x1c off, four `nxp,tfa9894` on, TDM pins 138-141, q6afe `PRIMARY_TDM_RX_0` sync settings, card `TB371FC` with `MultiMedia1` -> "Speaker Playback" | SPK; PB §4.4 |
 | ADSP | `&adsp` with `firmware-name = "qcom/sm8250/lenovo/tb371fc/adsp.mbn"` | BDTS; PB §4.1 |
-| Modules (order matters) | `qcom_q6v5_pas`; wait for remoteproc and APR; `q6core q6afe q6adm q6afe_clocks q6afe_dai q6asm q6routing q6asm_dai pinctrl_sm8250_lpass_lpi`, VA/RX/TX macros; `snd_soc_tfa98xx`; then `soundwire_qcom`, `snd_soc_wcd938x_sdw`, `snd_soc_wcd938x`, `snd_soc_sm8250`. Loading by hand in a running system gave `link failed to connect` and card error -110 | PB §4.3; OV `usr/local/sbin/tb-audio-modules` |
+| Modules | loaded by udev from their modaliases once ADSP runs: `qcom_q6v5_pas` boots ADSP with the boot image's `adsp.mbn`, the APR services appear and load `q6*`, then the LPASS pin controller, macros, SoundWire, WCD938x, TFA98xx and the `sm8250` card, which defers until every component is there. 6.12 loaded them in a fixed order from a script (`tb-audio-modules`, removed 2026-12-18) because ADSP firmware came late from a partition mount; loading by hand in a running system once gave `link failed to connect` and card error -110 | PB §4.3 |
 | Q6 sample width | back ends run 16-bit (S16_LE in a 32-bit slot) | PB §4.6; ASG |
 
 Mixer settings for speakers and mic are in the UCM files (below) and PB §4.4
@@ -403,7 +405,6 @@ and §4.5.
 
 | File (under OV) | Purpose | Source |
 | --- | --- | --- |
-| `etc/systemd/system/tb-audio-modules.service`, `usr/local/sbin/tb-audio-modules` | copies same-build audio modules into the read-only module tmpfs, then loads them in order | OV; PB §4.3 |
 | `usr/share/alsa/ucm2/Lenovo/tb371fc/{tb371fc.conf,HiFi.conf}` + link `conf.d/sm8250/TB371FC.conf -> ../../Lenovo/tb371fc/tb371fc.conf` | UCM: "Speaker" `hw:N,0` 4 channels; "Mic" `hw:N,2`, ADC1 Volume 20, TX_DEC0 Volume 96 | OV; PB §4.6 |
 | `etc/wireplumber/wireplumber.conf.d/51-tb371fc-audio.conf` | force S16LE 48 kHz; mic channel map `MONO,AUX0` | OV; PB §4.6 |
 | `etc/pipewire/{client,pipewire-pulse}.conf.d/50-tb371fc-speakers.conf` | `upmix-method = simple` so stereo reaches both speaker pairs | OV; PB §4.6 |
@@ -481,8 +482,9 @@ PipeWire then reports "UCM not available" (PB §4.6).
 
 ### Debian/GNOME glue
 
-- `etc/modprobe.d/tb371fc-charger-manual.conf` blacklists the charger
-  module until a first attended test (OV; H16 r37).
+- None. The charger module loads from its modalias. Until 2026-12-18 the
+  overlay blacklisted it (`tb371fc-charger-manual.conf`) for a first attended
+  test, which charging on the device has since passed (OV; H16 r37).
 
 ## 9. Sensors, hall and proximity
 
@@ -526,13 +528,14 @@ protocol) and report `SW_LID` (PB §8).
 
 Debian/GNOME glue:
 
-- `etc/systemd/system/tb-venus.service` + `usr/local/sbin/tb-venus` mount
-  `modem_a` read-only at `/run/tb-modem` and then load `venus-core`,
-  `venus-dec`, `venus-enc` (OV; PB §11).
-- `etc/modprobe.d/tb371fc-venus.conf` blacklists `venus_core` so it does not
-  load before the mount (OV).
-- `/usr/lib/firmware/qcom/sm8250/lenovo/tb371fc/venus.*` are symlinks into
-  that mount; nothing is copied off the partition (PB §11).
+- None since 2026-12-18. The boot image carries `venus.mbn` (joined from
+  `modem_a` `image/venus.*` when the firmware is extracted) and lends it to the
+  system, so the codec driver finds it at probe. 7.3 drives SM8250 with
+  `qcom-iris`; `venus` is not built.
+- Before: a `tb-venus` service mounted `modem_a` at `/run/tb-modem`, the
+  firmware directory held symlinks into it, and `venus_core` was blacklisted
+  until the mount. On 7.3 the new driver probed before the mount, and the
+  segment loads failed with ELOOP.
 - Packages: `gstreamer1.0-libav`, `gstreamer1.0-plugins-bad`, `v4l-utils`,
   `libavcodec61` for Firefox (PB §4.8).
 
@@ -713,9 +716,8 @@ their contents anywhere (PB header; HM "What stays off the repo").
 
 | File on Linux | Comes from (stock Android or partition) | How | Source |
 | --- | --- | --- | --- |
-| `/lib/firmware/qcom/sm8250/lenovo/tb371fc/adsp.mdt`, `adsp.bNN`, plus `adsp.mbn` (copy of `adsp.mdt`) | `modem_a` partition, `image/adsp.*` | mount read-only, copy | PB §4.1 |
-| `/usr/lib/firmware/qcom/sm8250/lenovo/tb371fc/venus.*` (symlinks) | `modem_a`, `image/venus.mdt`, `venus.b00`-`b10`, `b19` | mounted at boot by `tb-venus` | PB §11 |
-| `/lib/firmware/tfa98xx_QS.cnt`, `tfa98xx_YC.cnt`, link `tfa98xx.cnt -> tfa98xx_QS.cnt` | Android `/vendor/firmware/tfa98xx_QS.cnt`, `tfa98xx_YC.cnt` | copy as root via the SD card; choose by TLMM 71 (QS on this unit) | PB §4.2; R7 |
+| `qcom/sm8250/lenovo/tb371fc/{adsp,cdsp,slpi,venus}.mbn` | `modem_a` partition, `image/<name>.mdt` + `.bNN` | joined by `pil-squash.py`; in the boot image (tb371fc-mainline `boot/firmware.txt`, `tools/extract-firmware.sh`) | PB §4.1, §11 |
+| `lenovo/tb371fc/tfa98xx.cnt` (DT `firmware-name`) | Android `/vendor/firmware/tfa98xx_QS.cnt` or `tfa98xx_YC.cnt` | the extraction tool picks the unit's build by TLMM 71 (high: QS, fitted on this unit) | PB §4.2; R7 |
 | `/lib/firmware/hi1339/tb371fc-init.bin` | Android `/vendor/lib64/camera/com.qti.sensormodule.AX6637_txd_hi1339_front.bin` | `python3 tools/tb371fc-camx-regs.py <module.bin> --init-bin tb371fc-init.bin` (expect 1984 entries, 7936 bytes) | PB §11; CAMX |
 | QCA6390 Bluetooth `htbtfw20.tlv`, `htnv20.bin` (and the 1.0 pair) | stock `bluetooth.img` `image/` | already installed before 2026-12-17 | PB §3; PKG |
 | QCA6390 Wi-Fi `ath11k/QCA6390/hw2.0/amss.bin`, `m3.bin`, `regdb.bin`; `board-2.bin` from linux-firmware | stock `NON-HLOS.bin` `image/qca6390/` | `scripts/package-stock-firmware.sh`; do not rename a random `bdwlan.eXX` to `board-2.bin` | PKG; FW |
