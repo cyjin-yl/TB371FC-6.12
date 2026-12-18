@@ -37,6 +37,16 @@ EXTRA_MODS="led-class-flash leds-qcom-flash v4l2-flash-led-class videobuf2-commo
   ./pack.sh r50 r50.dtb cmdline.txt
 ```
 
+For systems on the card (Fedora from
+[tb371fc-index/rootfs](https://github.com/cyjin-yl/tb371fc-index/tree/main/rootfs)) pack every module
+instead: `ALL_MODULES=1 ./pack.sh r51 r50.dtb cmdline.txt`. The root gets its modules only from this
+ramdisk, read-only, in a tmpfs sized to fit (1264 modules, 66 MB unpacked, image 36.5 MB).
+
+r51 is r50 plus `CONFIG_FW_LOADER_COMPRESS`, `_XZ` and `_ZSTD`, because Fedora ships `linux-firmware`
+compressed. On 2026-12-18 the r50 build first stopped on `.cmd` files truncated by a host crash
+(`unterminated call to function 'wildcard'`). Every build output written in the minute before the
+crash was moved aside, and make rebuilt them.
+
 Flash only `recovery_a`, following the procedure in `docs/research/peripherals-bringup-20261217.md`:
 
 1. Check PARTNAME and size.
