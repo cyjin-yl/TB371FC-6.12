@@ -64,16 +64,17 @@ i=0
 while [ $i -lt 15 ]; do usb_up && break; i=$((i+1)); sleep 1; done
 echo "usb tries=$i udc=$(ls /sys/class/udc 2>&1)" > /run/usb.log
 say "TB371FC-R38B $(cat /run/usb.log)"
-# Display, touch and Wi-Fi start only once a Linux system is chosen. The menu
-# draws on the bootloader's simplefb; msm replaces fb0 with a DRM fbdev that
-# can't be mmapped for drawing (observed 2026-12-18: msm took fb0 at 2.9 s,
-# before the menu was up, and the screen stayed black). Touch in the menu
-# needs a DRM (KMS dumb buffer) renderer first; a kexec'd kernel also wants
-# the display left as the bootloader set it.
+# Display and touch start under the menu, so it can be tapped. msm replaces
+# simplefb's fb0 with a DRM fbdev that can't be mmapped for drawing, so the
+# menu switches to KMS (tb-bootmenu src/drm.rs) and does the panel's
+# disable/enable cure itself, leaving /run/display.primed; the fbdev blank
+# cycle below runs only when nothing did. Wi-Fi waits for a Linux choice.
+# Open: whether a vendor kernel started with kexec copes with a display msm
+# already drove.
 load_display_bg() {
 [ -e /run/display.started ] && return 0
 touch /run/display.started
-( cd /lib/modules; for m in qcom-refgen-regulator drm_panel_orientation_quirks drm drm_kms_helper drm_display_helper drm_dp_aux_bus drm_exec gpu-sched mdt_loader aux-bridge aux-hpd-bridge tb371fc-ktz8866 panel-novatek-nt36523 msm; do insmod $(find . -name $m.ko) 2>/dev/null; done; sleep 4; say "TB371FC-R38B EARLY DISPLAY PRIME BEGIN"; echo 4 > /sys/class/graphics/fb0/blank; z=$?; sleep 2; echo 0 > /sys/class/graphics/fb0/blank; w=$?; say "TB371FC-R38B EARLY DISPLAY PRIME END off=$z on=$w"; sleep 1; insmod $(find . -name nt36523_ts.ko); echo "TB371FC-R38B display+touch modules loaded" > /dev/kmsg; touch /run/display.done ) &
+( cd /lib/modules; for m in qcom-refgen-regulator drm_panel_orientation_quirks drm drm_kms_helper drm_display_helper drm_dp_aux_bus drm_exec gpu-sched mdt_loader aux-bridge aux-hpd-bridge tb371fc-ktz8866 panel-novatek-nt36523 msm; do insmod $(find . -name $m.ko) 2>/dev/null; done; sleep 4; if [ ! -e /run/display.primed ]; then touch /run/display.primed; say "TB371FC-R38B EARLY DISPLAY PRIME BEGIN"; echo 4 > /sys/class/graphics/fb0/blank; z=$?; sleep 2; echo 0 > /sys/class/graphics/fb0/blank; w=$?; say "TB371FC-R38B EARLY DISPLAY PRIME END off=$z on=$w"; sleep 1; fi; insmod $(find . -name nt36523_ts.ko); echo "TB371FC-R38B display+touch modules loaded" > /dev/kmsg; touch /run/display.done ) &
 }
 load_modules_bg() {
 [ -e /run/modules.started ] && return 0
@@ -164,6 +165,7 @@ rootboot() {
 # Its settings live on the tablet, in the 4 KiB before recovery_a's last (AVB footer) block. It performs
 # kexec itself and prints the other choices as TB_* assignments.
 mount_sd || say "TB371FC-R38B no exFAT microSD partition"
+load_display_bg
 TB_ACTION=shell
 eval "$(/bin/tb-bootmenu menu --card $L 2>/run/bootmenu.log)"
 say "TB371FC-R38B boot menu: $TB_ACTION ${TB_TITLE:-} ${TB_ERROR:-}"
