@@ -142,7 +142,7 @@ rootboot() {
 	target="/newroot/usr/lib/modules/$REL"
 	mkdir -p "$target" 2>/dev/null
 	test -d "$target" && test ! -L "$target" || { say "TB371FC-R38 module target missing"; umount /newroot; return 1; }
-	mount -t tmpfs -o size=32m,mode=0755,nosuid,nodev tmpfs "$target" || { say "TB371FC-R38 module tmpfs failed"; umount /newroot; return 1; }
+	mount -t tmpfs -o size=$(( $(du -sk /lib/modules/$REL | cut -f1) / 1024 + 16 ))m,mode=0755,nosuid,nodev tmpfs "$target" || { say "TB371FC-R38 module tmpfs failed"; umount /newroot; return 1; }
 	if ! awk -v p="$target" '$5==p { for(i=1;i<NF;i++) if($i=="-" && $(i+1)=="tmpfs") good=1 } END{exit !good}' /proc/self/mountinfo ||
 	   ! cp -a "/lib/modules/$REL/." "$target/" ||
 	   ! cmp "/lib/modules/$REL/modules.dep" "$target/modules.dep" ||

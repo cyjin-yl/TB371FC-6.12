@@ -1,6 +1,6 @@
 #!/bin/bash
 # Package the dev build: Image + matching signed modules in the ramdisk + DTB -> boot image.
-# pack.sh NAME DTB CMDLINEFILE   (env: B=dev root, BASE_RAMDISK=, PACK=, BOOTMENU=, STOCK_RECOVERY=, EXTRA_MODS=)
+# pack.sh NAME DTB CMDLINEFILE   (env: B=dev root, BASE_RAMDISK=, PACK=, BOOTMENU=, STOCK_RECOVERY=, EXTRA_MODS=, ALL_MODULES=1)
 set -euo pipefail
 NAME=$1; DTB=$2; CMD=$3
 B=${B:-/tank/hot/tb371fc-work/claude-dev}; W=$B/work/run/build; O=$B/img-$NAME
@@ -12,6 +12,12 @@ INST=$W/inst-$NAME
 M=$X/lib/modules/$REL; I=$INST/lib/modules/$REL
 n=0
 while read -r f; do r=${f#$M/}; test -f $I/$r || { echo "missing $r"; exit 1; }; cp $I/$r $f; n=$((n+1)); done < <(find $M -name '*.ko')
+# ALL_MODULES=1: every module of the build. Systems on the card get their modules
+# from this ramdisk (init lends them read-only), so a general-purpose root such as
+# Fedora needs the whole set; it is about 18 MB compressed.
+if [ "${ALL_MODULES:-}" = 1 ]; then
+  rm -rf $M; mkdir -p $M; cp -a $I/. $M/; n=$(find $M -name '*.ko' | wc -l)
+fi
 # audio modules (were a separate manual set in the root filesystem)
 for m in qcom_q6v5_pas soundwire-qcom snd-soc-lpass-rx-macro snd-soc-lpass-tx-macro snd-soc-lpass-va-macro \
          snd-soc-wcd938x snd-soc-wcd938x-sdw snd-soc-sm8250 snd-soc-tfa98xx ${EXTRA_MODS:-}; do
