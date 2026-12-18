@@ -243,7 +243,7 @@ BOOT_BANNER = "Booting Linux on physical CPU"
 # guard is not present on the tb371fc baseline branch; see the README checkout.
 QEMU_SHA = "86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc"
 QEMU_SOURCE_COMMIT = "242faf8b00acb1c0b5e07626ce9a6f1bada28e84"
-MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+MODEL_ONLY_SHA = "3a4c50d6930712cf544900a7e0a7239d82030436a70c39d39308831d08bb1ecd"
 QEMU_BOARD_SHA = "ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c"
 QEMU_CONTRACT_SCHEMA = "tb371fc-qemu-artifact-contract-v1"
 METADATA_STEPS = {"mm-unknown-register", "ktz-request", "complete"}

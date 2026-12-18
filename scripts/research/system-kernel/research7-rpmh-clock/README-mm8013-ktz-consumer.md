@@ -122,7 +122,7 @@ sha256sum /cloud/qemu-tb371fc/tb371fc/scripts/model_only.py /cloud/qemu-tb371fc/
 ```
 
 guard 与板级源码 SHA256 分别固定为
-`6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad` 和
+`3a4c50d6930712cf544900a7e0a7239d82030436a70c39d39308831d08bb1ecd` 和
 `ef7f9e2ce37219bd72ecd701e6fc7e84d5c1b876b201ad107a569cb0ad0d469c`。
 将此前已构建、来自该 source commit 的授权 QEMU 二进制复制为
 `/cloud/qemu-build/qemu-system-aarch64`，并校验 artifact digest：
