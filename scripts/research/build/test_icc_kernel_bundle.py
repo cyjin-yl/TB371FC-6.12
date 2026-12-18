@@ -18,6 +18,149 @@ from unittest.mock import patch
 
 import icc_kernel_bundle as bundle
 
+# Independent record of the olddefconfig baseline/effective pair observed in
+# GitHub Actions run 48854721768 attempt 2 (head bd88be714c2411320515f57d06320546d9e8c5a3,
+# checkout c7ad10c4), transcribed from the diagnostics artifact 16562782463
+# tb371fc-icc-diagnostics-48854721768-2 (build/diagnostics/effective.config and
+# build/diagnostics/config-delta.json). Values are literals from that real record,
+# not generated from the recipe under test. "n" entries correspond to
+# "# CONFIG_X is not set" lines in the recorded config; symbols absent from the
+# recorded effective config are omitted. This is the gate-relevant subset of the
+# recorded ~11k-line configs; the rule snapshots below are transcribed from
+# scripts/research/build/icc_kernel_bundle.json at the same recorded state.
+RECORDED_BASELINE = {'CONFIG_ARM64': 'y',
+ 'CONFIG_AS_VERSION': '24400',
+ 'CONFIG_CC_CAN_LINK': 'y',
+ 'CONFIG_CC_CAN_LINK_STATIC': 'y',
+ 'CONFIG_CC_VERSION_TEXT': '"aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0"',
+ 'CONFIG_DEBUG_INFO': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_NONE': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZLIB': 'n',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZSTD': 'n',
+ 'CONFIG_INTERCONNECT_QCOM_OSM_L3': 'm',
+ 'CONFIG_LD_VERSION': '24400',
+ 'CONFIG_LOCALVERSION': '"-tb371fc-round17"',
+ 'CONFIG_LOCALVERSION_AUTO': 'n',
+ 'CONFIG_MODULES': 'y',
+ 'CONFIG_MODULE_COMPRESS': 'n',
+ 'CONFIG_MODULE_FORCE_LOAD': 'n',
+ 'CONFIG_MODULE_SIG': 'y',
+ 'CONFIG_MODULE_SIG_ALL': 'y',
+ 'CONFIG_MODULE_SIG_FORCE': 'y',
+ 'CONFIG_MODULE_SIG_HASH': '"sha512"',
+ 'CONFIG_MODULE_SIG_KEY': '"certs/signing_key.pem"',
+ 'CONFIG_MODULE_SIG_KEY_TYPE_RSA': 'y',
+ 'CONFIG_MODULE_SIG_SHA512': 'y',
+ 'CONFIG_MODVERSIONS': 'n',
+ 'CONFIG_PAHOLE_VERSION': '0',
+ 'CONFIG_PHY_QCOM_QMP': 'm',
+ 'CONFIG_PHY_QCOM_QMP_COMBO': 'm',
+ 'CONFIG_PHY_QCOM_QMP_PCIE': 'm',
+ 'CONFIG_PHY_QCOM_QMP_PCIE_8996': 'm',
+ 'CONFIG_PHY_QCOM_QMP_UFS': 'm',
+ 'CONFIG_PHY_QCOM_QMP_USB': 'm',
+ 'CONFIG_PHY_QCOM_QMP_USB_LEGACY': 'n',
+ 'CONFIG_RELR': 'y',
+ 'CONFIG_RUSTC_LLVM_VERSION': '0',
+ 'CONFIG_RUSTC_VERSION': '0',
+ 'CONFIG_SAMPLES': 'n',
+ 'CONFIG_SYSTEM_TRUSTED_KEYS': '""',
+ 'CONFIG_TOOLS_SUPPORT_RELR': 'y'}
+
+RECORDED_EFFECTIVE = {'CONFIG_ARM64': 'y',
+ 'CONFIG_AS_VERSION': '24400',
+ 'CONFIG_CC_VERSION_TEXT': '"aarch64-linux-gcc (GCC) 14.2.0"',
+ 'CONFIG_DEBUG_INFO': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_NONE': 'y',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZLIB': 'n',
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZSTD': 'n',
+ 'CONFIG_INTERCONNECT_QCOM_OSM_L3': 'y',
+ 'CONFIG_LD_VERSION': '24400',
+ 'CONFIG_LOCALVERSION': '"-tb371fc-icc1"',
+ 'CONFIG_LOCALVERSION_AUTO': 'n',
+ 'CONFIG_MODULES': 'y',
+ 'CONFIG_MODULE_COMPRESS': 'n',
+ 'CONFIG_MODULE_FORCE_LOAD': 'n',
+ 'CONFIG_MODULE_SIG': 'y',
+ 'CONFIG_MODULE_SIG_ALL': 'y',
+ 'CONFIG_MODULE_SIG_FORCE': 'y',
+ 'CONFIG_MODULE_SIG_HASH': '"sha512"',
+ 'CONFIG_MODULE_SIG_KEY': '"certs/signing_key.pem"',
+ 'CONFIG_MODULE_SIG_KEY_TYPE_RSA': 'y',
+ 'CONFIG_MODULE_SIG_SHA512': 'y',
+ 'CONFIG_MODVERSIONS': 'n',
+ 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE': 'y',
+ 'CONFIG_PAHOLE_HAS_SPLIT_BTF': 'y',
+ 'CONFIG_PAHOLE_VERSION': '125',
+ 'CONFIG_PHY_QCOM_QMP': 'y',
+ 'CONFIG_PHY_QCOM_QMP_COMBO': 'm',
+ 'CONFIG_PHY_QCOM_QMP_PCIE': 'm',
+ 'CONFIG_PHY_QCOM_QMP_PCIE_8996': 'm',
+ 'CONFIG_PHY_QCOM_QMP_UFS': 'y',
+ 'CONFIG_PHY_QCOM_QMP_USB': 'm',
+ 'CONFIG_PHY_QCOM_QMP_USB_LEGACY': 'n',
+ 'CONFIG_RELR': 'y',
+ 'CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS': 'y',
+ 'CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES': 'y',
+ 'CONFIG_RUSTC_LLVM_VERSION': '230105',
+ 'CONFIG_RUSTC_VERSION': '110001',
+ 'CONFIG_SAMPLES': 'n',
+ 'CONFIG_SYSTEM_TRUSTED_KEYS': '""',
+ 'CONFIG_TB371FC_EARLY_FB_MARKER': 'n',
+ 'CONFIG_TB371FC_LATE_FB_MARKER': 'n',
+ 'CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT': 'n',
+ 'CONFIG_TOOLS_SUPPORT_RELR': 'y'}
+
+RECORDED_DELTA = {'CONFIG_CC_CAN_LINK': {'from': 'y', 'to': None},
+ 'CONFIG_CC_CAN_LINK_STATIC': {'from': 'y', 'to': None},
+ 'CONFIG_CC_VERSION_TEXT': {'from': '"aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0"',
+                            'to': '"aarch64-linux-gcc (GCC) 14.2.0"'},
+ 'CONFIG_INTERCONNECT_QCOM_OSM_L3': {'from': 'm', 'to': 'y'},
+ 'CONFIG_LOCALVERSION': {'from': '"-tb371fc-round17"', 'to': '"-tb371fc-icc1"'},
+ 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE': {'from': None, 'to': 'y'},
+ 'CONFIG_PAHOLE_HAS_SPLIT_BTF': {'from': None, 'to': 'y'},
+ 'CONFIG_PAHOLE_VERSION': {'from': '0', 'to': '125'},
+ 'CONFIG_PHY_QCOM_QMP': {'from': 'm', 'to': 'y'},
+ 'CONFIG_PHY_QCOM_QMP_UFS': {'from': 'm', 'to': 'y'},
+ 'CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS': {'from': None, 'to': 'y'},
+ 'CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES': {'from': None, 'to': 'y'},
+ 'CONFIG_RUSTC_LLVM_VERSION': {'from': '0', 'to': '230105'},
+ 'CONFIG_RUSTC_VERSION': {'from': '0', 'to': '110001'},
+ 'CONFIG_TB371FC_EARLY_FB_MARKER': {'from': None, 'to': 'n'},
+ 'CONFIG_TB371FC_LATE_FB_MARKER': {'from': None, 'to': 'n'},
+ 'CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT': {'from': None, 'to': 'n'}}
+
+RECORDED_GUARDED_CHANGES = {'CONFIG_CC_CAN_LINK': {'from': 'y', 'guard': 'disabled_userspace', 'to': None},
+ 'CONFIG_CC_CAN_LINK_STATIC': {'from': 'y', 'guard': 'disabled_userspace', 'to': None},
+ 'CONFIG_DEBUG_INFO_COMPRESSED_ZSTD': {'from': 'n',
+                                       'guard': 'unselected_zstd',
+                                       'to': None},
+ 'CONFIG_PAHOLE_HAS_LANG_EXCLUDE': {'from': None, 'guard': 'disabled_btf', 'to': 'y'},
+ 'CONFIG_PAHOLE_HAS_SPLIT_BTF': {'from': None, 'guard': 'disabled_btf', 'to': 'y'},
+ 'CONFIG_PAHOLE_VERSION': {'from': '0', 'guard': 'disabled_btf', 'to': '125'},
+ 'CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS': {'from': None,
+                                                            'guard': 'disabled_rust',
+                                                            'to': 'y'},
+ 'CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES': {'from': None,
+                                             'guard': 'disabled_rust',
+                                             'to': 'y'},
+ 'CONFIG_RUSTC_LLVM_VERSION': {'from': '0', 'guard': 'disabled_rust', 'to': '230105'},
+ 'CONFIG_RUSTC_VERSION': {'from': '0', 'guard': 'disabled_rust', 'to': '110001'},
+ 'CONFIG_TB371FC_EARLY_FB_MARKER': {'from': None,
+                                    'guard': 'disabled_new_marker',
+                                    'to': 'n'},
+ 'CONFIG_TB371FC_LATE_FB_MARKER': {'from': None,
+                                   'guard': 'disabled_new_marker',
+                                   'to': 'n'},
+ 'CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT': {'from': None,
+                                              'guard': 'disabled_new_marker',
+                                              'to': 'n'}}
+
+RECORDED_REQUIRED_CHANGES = {'CONFIG_INTERCONNECT_QCOM_OSM_L3': {'from': 'm', 'to': 'y'},
+ 'CONFIG_LOCALVERSION': {'from': '"-tb371fc-round17"', 'to': '"-tb371fc-icc1"'},
+ 'CONFIG_PHY_QCOM_QMP': {'from': 'm', 'to': 'y'},
+ 'CONFIG_PHY_QCOM_QMP_UFS': {'from': 'm', 'to': 'y'}}
+
 
 class BundleContractTests(unittest.TestCase):
     def setUp(self):
@@ -147,6 +290,41 @@ class BundleContractTests(unittest.TestCase):
                     changed[name] = value
                 with self.subTest(name=name, value=value), self.assertRaises(bundle.ContractError):
                     bundle.qualify_ufs_phy_builtin(self.encode_config(changed), entry)
+
+    def test_independently_recorded_olddefconfig_pair_is_accepted(self):
+        """Review defect 3: the positive case is an independently recorded
+        olddefconfig baseline/result, not generated from the recipe under test."""
+        delta = bundle.qualify_config(self.encode_config(RECORDED_BASELINE),
+                                      self.encode_config(RECORDED_EFFECTIVE),
+                                      self.recipe)
+        self.assertEqual(delta, RECORDED_DELTA)
+
+    def test_recorded_transitions_pin_recipe_rules(self):
+        """Any drift of the recipe transitions must update the independent
+        record; the record never follows the recipe under test."""
+        self.assertEqual(self.recipe["config"]["guarded_changes"],
+                         RECORDED_GUARDED_CHANGES)
+        self.assertEqual(self.recipe["config"]["required_changes"],
+                         RECORDED_REQUIRED_CHANGES)
+
+    def test_recorded_pair_rejects_relaxed_recipe_transition(self):
+        """A relaxed guarded transition (review example: RUSTC_VERSION.to
+        110001 -> 120000) must fail against the recorded pair, where the
+        self-generated fixture silently followed the relaxed recipe."""
+        for case in ("rust-version-relaxed", "pahole-version-relaxed",
+                     "rust-rule-removed"):
+            recipe = copy.deepcopy(self.recipe)
+            if case == "rust-version-relaxed":
+                recipe["config"]["guarded_changes"]["CONFIG_RUSTC_VERSION"]["to"] = "120000"
+            elif case == "pahole-version-relaxed":
+                recipe["config"]["guarded_changes"]["CONFIG_PAHOLE_VERSION"]["to"] = "126"
+            else:
+                del recipe["config"]["guarded_changes"][
+                    "CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES"]
+            with self.subTest(case=case), self.assertRaises(bundle.ContractError):
+                bundle.qualify_config(self.encode_config(RECORDED_BASELINE),
+                                      self.encode_config(RECORDED_EFFECTIVE),
+                                      recipe)
 
     def test_module_compression_requires_explicit_disabled_in_both_configs(self):
         before = bundle.parse_config(self.config())
@@ -337,7 +515,7 @@ class BundleContractTests(unittest.TestCase):
                          "53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29")
 
     def fake_binutils_build(self, root, wrong_subprogram=False, wrong_cc1=False,
-                           include_in_tooldir=False):
+                           include_in_tooldir=False, include_fixed_in_tooldir=False):
         """Ordinary fake host files/commands; no compiler or configure is executed."""
         recipe = copy.deepcopy(self.recipe)
         original_root = root / "toolchain"
@@ -378,6 +556,8 @@ class BundleContractTests(unittest.TestCase):
                     tooldir.mkdir(parents=True)
                     if include_in_tooldir:
                         (tooldir / "include").mkdir()
+                    if include_fixed_in_tooldir:
+                        (tooldir / "include-fixed").mkdir()
                     for suffix in ("as", "ld", "ar", "nm", "objcopy", "objdump", "readelf", "strip"):
                         path = install / "bin" / ("aarch64-linux-" + suffix)
                         path.write_bytes(("new " + suffix).encode())
@@ -395,6 +575,21 @@ class BundleContractTests(unittest.TestCase):
         variables, record = bundle.build_binutils(
             recipe, archive, root, commands, str(compiler)[:-3], original)
         return variables, record, commands, archive
+
+    @staticmethod
+    def retention_commands(cc1_path):
+        """Fake commands for verify_toolchain_retained; answers cc1 with a fixed path."""
+        class RetentionCommands:
+            def __init__(self):
+                self.calls = []
+
+            def run(self, argv, cwd=None, preview_stderr=False):
+                argv = [str(arg) for arg in argv]
+                self.calls.append(argv)
+                if argv[-1] == "-print-prog-name=cc1":
+                    return (str(cc1_path) + "\n").encode()
+                return b""
+        return RetentionCommands()
 
     def test_actual_gcc_subprogram_selection_and_kbuild_overrides(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -419,19 +614,77 @@ class BundleContractTests(unittest.TestCase):
             for key in ("resolved", "bytes", "sha256", "mode"):
                 self.assertEqual(record["gcc_resolved_cc1"][key], record["cc1_unchanged"][key])
             include = root / "binutils/install/aarch64-linux/bin/include"
+            include_fixed = root / "binutils/install/aarch64-linux/bin/include-fixed"
+            prefix = root / "binutils/install/aarch64-linux/bin"
+            self.assertEqual(record["gcc_prefix"], str(prefix))
             self.assertEqual(record["gcc_prefix_include"], {"path": str(include), "absent": True})
+            self.assertEqual(record["gcc_prefix_include_fixed"],
+                             {"path": str(include_fixed), "absent": True})
             original_archive = root / "gcc.tar.xz"
             original_archive.write_bytes(b"fixed GCC archive fixture")
             original = {"archive": bundle.identity(original_archive)}
-            bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+            retention = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                             retention)
+            self.assertIn([*record["cc_argv"], "-print-prog-name=cc1"], retention.calls)
             include.mkdir()
             with self.assertRaisesRegex(bundle.ContractError, "include entry at final retention"):
-                bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 self.retention_commands(record["gcc_resolved_cc1"]["path"]))
+            include.rmdir()
+            include_fixed.mkdir()
+            with self.assertRaisesRegex(bundle.ContractError,
+                                        "include-fixed entry at final retention"):
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 self.retention_commands(record["gcc_resolved_cc1"]["path"]))
         for options, message in (({"wrong_cc1": True}, "different cc1 path"),
-                                 ({"include_in_tooldir": True}, "prefix contains an include entry")):
+                                 ({"include_in_tooldir": True}, "prefix contains an include entry"),
+                                 ({"include_fixed_in_tooldir": True},
+                                  "prefix contains an include-fixed entry")):
             with self.subTest(options=options), tempfile.TemporaryDirectory() as directory:
                 with self.assertRaisesRegex(bundle.ContractError, message):
                     self.fake_binutils_build(Path(directory), **options)
+
+    def test_gcc_prefix_cc1_planted_at_retention_is_rejected(self):
+        for make_symlink in (False, True):
+            name = "symlink" if make_symlink else "regular file"
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                _, record, _, archive = self.fake_binutils_build(root)
+                original_archive = root / "gcc.tar.xz"
+                original_archive.write_bytes(b"fixed GCC archive fixture")
+                original = {"archive": bundle.identity(original_archive)}
+                retention = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 retention)
+                planted = root / "binutils/install/aarch64-linux/bin/cc1"
+                if make_symlink:
+                    planted.symlink_to(record["gcc_resolved_cc1"]["path"])
+                else:
+                    planted.write_bytes(b"planted cc1")
+                with self.assertRaisesRegex(bundle.ContractError,
+                                            "prefix contains a cc1 entry at final retention"):
+                    bundle.verify_toolchain_retained(original, record, root, original_archive,
+                                                     archive, retention)
+
+    def test_gcc_prefix_cc1_reresolution_must_match_recorded_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, record, _, archive = self.fake_binutils_build(root)
+            original_archive = root / "gcc.tar.xz"
+            original_archive.write_bytes(b"fixed GCC archive fixture")
+            original = {"archive": bundle.identity(original_archive)}
+            same = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive, same)
+            # Simulate -print-prog-name=cc1 resolving to a different cc1 at retention
+            # while every recorded tool path keeps its original bytes.
+            alternate = Path(record["gcc_resolved_cc1"]["path"]).parent / "cc1-reresolved"
+            alternate.write_bytes(b"different cc1 bytes at retention")
+            replaced = self.retention_commands(alternate)
+            with self.assertRaisesRegex(bundle.ContractError,
+                                        "cc1 resolution changed at final retention"):
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 replaced)
 
     def test_installed_binutils_does_not_qualify_old_gcc_assembler_selection(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -445,10 +698,13 @@ class BundleContractTests(unittest.TestCase):
             original_archive = root / "gcc.tar.xz"
             original_archive.write_bytes(b"fixed GCC archive fixture")
             original = {"archive": bundle.identity(original_archive)}
-            bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+            retention = self.retention_commands(record["gcc_resolved_cc1"]["path"])
+            bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                             retention)
             Path(record["selected_tools"]["nm"]["path"]).write_bytes(b"different tool bytes")
             with self.assertRaises(bundle.ContractError):
-                bundle.verify_toolchain_retained(original, record, root, original_archive, archive)
+                bundle.verify_toolchain_retained(original, record, root, original_archive, archive,
+                                                 self.retention_commands(record["gcc_resolved_cc1"]["path"]))
 
     def test_binutils_failure_preview_is_audited_and_keeps_signature_build_private(self):
         data = b"normal binutils build error\n"
@@ -656,6 +912,31 @@ int main(void)
             result = subprocess.run([str(executable)], capture_output=True, text=True,
                                     timeout=5, check=False)
             self.assertEqual(result.returncode, 0, result.stderr[:4096])
+
+    def test_ktz_default_brightness_step43_changes_128_to_1200_only(self):
+        ops = self.recipe["operations"]
+        self.assertEqual(len(ops), 43)
+        op = ops[42]
+        self.assertEqual((op["sequence"], op["op"], op["header_map"], op["exclude"]),
+                         (43, "patch", {}, []))
+        self.assertEqual(op["input"]["kind"], "recipe")
+        self.assertEqual(op["input"]["path"],
+                         "mainline-port/backports/linux-6.12/icc-bundle/"
+                         "0006-backlight-tb371fc-align-software-default.patch")
+        self.assertIn(op["input"]["path"], bundle.SOURCE_FILES)
+        target = "drivers/video/backlight/tb371fc-ktz8866.c"
+        self.assertEqual(op["target_identity"], {
+            "target": target,
+            "before": {"bytes": 6172, "sha256":
+                       "eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99"},
+            "after": {"bytes": 6173, "sha256":
+                      "20b3a90ee19504081ce618300417e8aaecc297b9adc1a78686f9c12abd20f35c"}})
+        data = bundle.regular_bytes(bundle.REPO / op["input"]["path"])
+        bundle.check_bytes(data, op["input"], "KTZ default brightness patch")
+        self.assertEqual(bundle.patch_paths(data), [target])
+        self.assertEqual(bundle.patch_edit_lines(data), [
+            (target, b"-#define TB371FC_KTZ8866_DEFAULT_BRIGHTNESS 128\n"),
+            (target, b"+#define TB371FC_KTZ8866_DEFAULT_BRIGHTNESS 1200\n")])
 
     def test_uart_report_patch_preserves_all_41_inputs_and_binds_target(self):
         ops = self.recipe["operations"]

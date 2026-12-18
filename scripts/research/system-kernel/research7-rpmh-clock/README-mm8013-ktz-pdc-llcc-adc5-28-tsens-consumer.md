@@ -116,6 +116,11 @@ MMIO 行也会被拒绝，因为缺少完整地址/leaf 的记录不能安全地
 - 每个已声明 channel 的低/高 threshold 按主线 set_trips 的两步 RMW 设置，随后分别
   unmask LOW/UPPER；对固定 below-trip 输入最终低界为 -40000 mC，高界为 90000 mC，
   两个 GPU zone 高界为 85000 mC。临界 threshold 只允许原 reference 读值。
+- 每个改变 threshold、`TM_INT_EN`、uplow mask 或 watchdog/critical mask 的写，都必须
+  有同 controller、同地址、匹配旧值且尚未消费的 fresh read。`tsens_read_irq_state()`
+  的初始 snapshot 读不计作更新读；配对不要求 read/write 位于同一 CPU，因为 fast_io
+  MMIO 的 map spinlock 只覆盖单次 RMW。minor>2 的 watchdog 第二次操作只读回
+  `0x4000ffff`，不虚构第二次写；该 post-write read 必须先于 `TM_INT_EN=7`。
 - `tsens_set_interrupt_v2(enable=true)` 只 unmask；CLEAR 的 1→0 脉冲属于 disable
   分支。本片不要求或接受 CLEAR/critical 写入，也不接受后续 deactivate、再配置或
   TSENS 的 GIC INTID538..541 交付。其他原有 ADC/PDC/LLCC 事件仍走各自完整合同。
@@ -123,6 +128,56 @@ MMIO 行也会被拒绝，因为缺少完整地址/leaf 的记录不能安全地
 generic MMIO write trace 发生在 callback 之前，read trace 也没有 MemTxResult；单独一条
 trace 不是成功证明。资格必须与同一次 guest 的启动、PID1、全部旧观察、25 次读取、
 无 fault / model error、QEMU 正常退出及 immutable raw 保留检查合取。
+
+## 整记录输出与首次失败
+
+[首次实际运行48723260607](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48723260607)
+使用已通过42项器件合同的 QEMU9f8539a 和 Linux920e。QEMU 正常退出且内核/PID1
+可见，但 ADC5 向量解析失败，TSENS 验证尚未进入。原 serial746–748行中，
+regulator printk 将 snapshot3/SID2/CPU2 的 marker 切断。
+[只读原件检查](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48724818584)
+未重新执行 guest；[失败回执](https://github.com/cyjin-yl/qemu-tb371fc/pull/153#issuecomment-7611734766)
+保持失败，不拼接原串口为成功。
+
+旧 producer 已整行缓冲后写 TTY，仍会与内核 console 输出交错。本修正仅在
+`CONSUMER_TSENS_REFERENCE` 下把所有协议行交给 `/dev/kmsg`；旧七个 profile
+的 TTY 实现和 command 保留，严格 host parser 和硬件合同均不放宽。
+
+固定 Linux6.12.114 的
+[printk 实现](https://github.com/gregkh/linux/blob/v6.12.114/kernel/printk/printk.c)
+及 [/dev/kmsg ABI](https://github.com/gregkh/linux/blob/v6.12.114/Documentation/ABI/testing/dev-kmsg)
+确定这些边界：
+
+- 每条只含可打印 ASCII 与末尾 LF，最多960字节含LF，给1024字节内核记录上限、
+  NUL和console前缀留余量。原256/1024字节缓冲上限也保留，过长直接失败。
+- 每条只接受一次完整 write；只有 EINTR 可有界重试。部分/零写入和其他错误均失败，
+  不能把尾部当成另一条 kmsg。
+- 默认限流丢弃也可能返回全长，所以 command 显式设 `printk.devkmsg=on`。
+  PID1 只写打开设备，并核 `/proc/sys/kernel/printk_devkmsg` 完整值为 `on\n`，
+  否则在原 TTY 输出失败并关机。
+- 只在本 profile 去掉 `keep_bootcon`，让正式console注册后正常注销early console，
+  防止同UART重复输出。保留earlycon、日志级别和诊断标志；已打开的UART描述符保留，
+  避免额外关闭路径改变其激活状态。
+
+write全长只证明入口接受，不证明最终串口送达。完整serial、严格计数、MMIO、
+唯一正常关机尾部、前后身份仍须共同通过。新增普通fixture检查kernel时间前缀下的
+完整profile，并要求断裂marker、重复console记录继续拒绝。普通测试不替代修正后的
+新guest；这段说明不声称它已运行成功。
+
+已有真实 transport guest 为 QEMU PR #153 的
+[run 48729596418](https://github.com/cyjin-yl/qemu-tb371fc/actions/runs/48729596418)，
+使用 Linux `62405dd519b2fffc7e9b5db1d90227a67990ff42`，不是冻结 head
+`722f2298f4ce6947fbdb2da3b015308133c595f0` 的整树构建。两者的 transport producer
+`mm8013_ktz_consumer_init.c` blob 均为
+`fe46eba9f85e2b675666719fc97ecb15d2611589`，冻结 head 的 launcher blob 为
+`f1e2140a6866a621ccaeae71b0e3e3d345f0fd14`。该成功 guest 的 retained artifact
+`16492744217` 已由本次修复后的当前 parser 重新验证：QEMU exit 0、
+`guest_checks_completed=true`、ADC5 multi 30 checks、TSENS 489 个 MMIO event、
+50 个 STATUS read，serial/trace SHA256 分别为
+`8e89d734c4688d5eaee954293e4787ad6ff155c9f75c32bba2a13f700ebce207` 与
+`ceba5905bb2951abded00ea094fa99dcc5cf0a14ee7c4c20cca242a91ffd8667`。
+这是对已有真实 guest 字节的 transport/RMW 复核，没有重新执行 QEMU，也不把该 run
+记作最终新 head 的整树 guest 回执；本次 head 只改变校验器、测试和文档。
 
 ## 收据与旧 profile 边界
 
@@ -142,8 +197,9 @@ LLCC、ADC multi、ADC28 probe 和 TSENS 必须共享同一 trace 身份；唯�
 不残留已通过的 domain。每次真实运行还必须固定源 commit/tree、helper/C/DTS 与
 输入、实际 ELF 前后身份及 guard；静态源 SHA 和普通测试不能代替这些实际记录。
 
-新 command 只在原 ADC28 command 上移除 `tsens_driver_init` 一项 blacklist，并增加
-四个显式 qcom-tsens24xx globals。其余 blacklist、纯 TCG、CPU SP、guard、stdio、
+新 command 在原 ADC28 command 上移除 `tsens_driver_init` 一项 blacklist，增加
+四个显式 qcom-tsens24xx globals，并仅为本 profile 移除 `keep_bootcon`、增加
+`printk.devkmsg=on`，采用下述整记录输出。其余 blacklist、纯 TCG、CPU SP、guard、stdio、
 无 host forwarding、PDC legacy reference 与 LLCC/ADC 合同保持。DT 和 kernel 不禁用
 thermal 工作线程，也不写 emul_temp。sealed Image 和 15 模块不重建。
 
