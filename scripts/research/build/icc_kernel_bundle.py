@@ -76,15 +76,15 @@ L3_MEMORY_OPERATION = {
     "input": {
         "path": "mainline-port/backports/linux-6.12/icc-bundle/"
                 "0008-interconnect-snapshot-l3-init-floor.patch",
-        "kind": "recipe", "bytes": 7754,
-        "sha256": "a5e309a7481996eb0e7d63527b6eee812c55c07d952bec573be050520df1e973"},
+        "kind": "recipe", "bytes": 7937,
+        "sha256": "2a1610734b905e5392bbc272d0490c87fb8f632869b708a41bad8e52eab09707"},
     "header_map": {}, "exclude": [],
     "target_identity": {
         "target": "drivers/interconnect/core.c",
         "before": {"bytes": 27357, "sha256":
                    "f910bf02fbfd335ebb87558c8146c4896abf0d4c056480fd4d182e25ea5336ff"},
-        "after": {"bytes": 33076, "sha256":
-                  "4aca44478647d36d4962f4cea99148fb7b3f7865cb31e85cc6a813472b3ff924"},
+        "after": {"bytes": 33256, "sha256":
+                  "48bb91d3761fe6aaf1f45bf05c9bd9e58167a608a37cd9c55faaf300b0f77735"},
         "upstream": {"repository": "gregkh/linux", "ref": "v6.12.114",
                      "git_blob_sha": "e3d3350b049467020958b90e6589b778f405cd60"}},
 }
@@ -123,6 +123,25 @@ MSM_CONFIG_INVARIANTS = {
     "CONFIG_DRM": "m", "CONFIG_DRM_MSM": "m",
     "CONFIG_DRM_MSM_MDSS": "y", "CONFIG_DRM_MSM_DPU": "y",
 }
+VENUS_MODULE_PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
+VENUS_ROOT = "kernel/drivers/media/platform/qcom/venus/venus-core.ko"
+VENUS_CONFIG_INVARIANTS = {"CONFIG_VIDEO_QCOM_VENUS": "m"}
+VENUS_SOURCES = {
+    "drivers/media/platform/qcom/venus/Kconfig": {
+        "bytes": 518,
+        "sha256": "5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b"},
+    "drivers/media/platform/qcom/venus/Makefile": {
+        "bytes": 511,
+        "sha256": "819838fb7a556484f31ae00a60abe922d9eabca0edbc62b7d647c9875c142b66"},
+    "drivers/media/platform/qcom/venus/core.c": {
+        "bytes": 25461,
+        "sha256": "cf0dfba57615501ffd43e51367a6bc203402263b370fbc0ef9411b9701c69699"},
+}
+VENUS_SCOPE_FALSE = (
+    "module_load_executed", "native_probe_qualified", "firmware_loading_qualified",
+    "pas9_qualified", "hfi_initialization_qualified", "video_session_qualified",
+    "physical_or_guest_qualification",
+)
 QCE_HASH_AF_ALG_VISIBILITY = (
     "CONFIG_CRYPTO_USER_API_ENABLE_OBSOLETE",
     "CONFIG_CRYPTO_ANUBIS", "CONFIG_CRYPTO_KHAZAD", "CONFIG_CRYPTO_SEED",
@@ -383,6 +402,264 @@ def qualify_msm_inputs(baseline, configured, builtin, recipe, records):
         "native_display_qualified": False, "native_gpu_qualified": False,
         "native_icc_request_observed": False, "physical_or_guest_qualification": False,
     }
+
+
+def venus_core_recipe(recipe):
+    """Keep the same 43 operations plus 0008; never request another config value."""
+    require(recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE,
+            "Venus-core delivery requires --l3-icc-memory-snapshot")
+    configured = bwmon_recipe(recipe)
+    config = configured["config"]
+    require(not (set(VENUS_CONFIG_INVARIANTS) &
+                 (set(config["required_changes"]) | set(config["invariants"]))) and
+            not (set(VENUS_SOURCES) & set(config["dependency_sources"])),
+            "Venus profile must not replace an existing configuration/source contract")
+    return {**configured, "config": {
+        **config,
+        "invariants": {**config["invariants"], **VENUS_CONFIG_INVARIANTS},
+        "dependency_sources": {**config["dependency_sources"], **VENUS_SOURCES},
+    }}
+
+
+def venus_identity(value, maximum):
+    require(type(value) is dict and set(value) == {"bytes", "sha256", "mode"} and
+            type(value["bytes"]) is int and 0 <= value["bytes"] <= maximum and
+            type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) and
+            type(value["mode"]) is str and re.fullmatch(r"0[0-7]{3}", value["mode"]),
+            "venus.identity")
+    return value
+
+
+def venus_graph_order(graph, roots):
+    """Dependency-first order over every requested root, using the bounded DFS."""
+    order, seen = [], set()
+    for root in roots:
+        for path in msm_graph_order(graph, root=root):
+            if path not in seen:
+                seen.add(path)
+                order.append(path)
+    return order
+
+
+def venus_selection_names(recipe, selection):
+    """Validate a resolved installed-tree inventory, never a guessed fixed count."""
+    keys = {
+        "schema", "module_profile", "base_module_profile", "base_modules", "requested_root",
+        "resolved_module_count", "resolved_modules", "selected_paths", "installed_dep_rows",
+        "modules_dep", "modinfo_tool", "discovery_modules", "modinfo_graph", "depmod_graph",
+        "root_modinfo_reachable", "root_depmod_reachable", "load_order", "load_order_scope",
+        "direct_edges_required_equal", "metadata_command_count", "module_read_bytes",
+        "discovery_inputs_retained",
+    }
+    base = module_filenames(recipe, MSM_MODULE_PROFILE)
+    require(type(selection) is dict and set(selection) == keys and
+            selection["schema"] == "tb371fc-venus-core-module-selection-v1" and
+            selection["module_profile"] == VENUS_MODULE_PROFILE and
+            selection["base_module_profile"] == MSM_MODULE_PROFILE and
+            selection["base_modules"] == base and selection["requested_root"] == VENUS_ROOT and
+            selection["direct_edges_required_equal"] is False and
+            selection["discovery_inputs_retained"] is True and
+            selection["load_order_scope"] == "all selected modules; union of modinfo and modules.dep",
+            "venus.selection")
+    names, paths = selection["resolved_modules"], selection["selected_paths"]
+    require(type(names) is list and type(paths) is list and
+            len(base) < len(names) <= MSM_LIMITS["nodes"] and len(paths) == len(names) and
+            names[:len(base)] == base and
+            all(type(name) is str and re.fullmatch(r"[A-Za-z0-9_+-]+\.ko", name) for name in names) and
+            len(set(names)) == len(names) and
+            len({normalized_module(name[:-3]) for name in names}) == len(names) and
+            all(type(path) is str for path in paths) and len(set(paths)) == len(paths) and
+            type(selection["resolved_module_count"]) is int and
+            selection["resolved_module_count"] == len(names) and
+            type(selection["installed_dep_rows"]) is int and
+            len(paths) <= selection["installed_dep_rows"] <= MSM_LIMITS["dep_rows"],
+            "venus.selected_inventory")
+    for name, path in zip(names, paths):
+        require(PurePosixPath(msm_module_path(path)).name == name, "venus.selected_path")
+    require(VENUS_ROOT in paths and paths[names.index("msm.ko")] == MSM_ROOT,
+            "venus.root_missing")
+    by_name = {normalized_module(name[:-3]): path for name, path in zip(names, paths)}
+    nodes = selection["discovery_modules"]
+    require(type(nodes) is dict and set(nodes) == set(paths), "venus.discovery_nodes")
+    venus_identity(selection["modules_dep"], MSM_LIMITS["dep_bytes"])
+    venus_identity(selection["modinfo_tool"], 32 * 1024 * 1024)
+    graphs = [selection["modinfo_graph"], selection["depmod_graph"]]
+    for graph in graphs:
+        require(type(graph) is dict and set(graph) == set(paths), "venus.graph_nodes")
+        for path, edges in graph.items():
+            require(type(edges) is list and all(type(edge) is str for edge in edges) and
+                    len(set(edges)) == len(edges) and set(edges) <= set(paths),
+                    "venus.graph_edges")
+    require(sum(len(edges) for graph in graphs for edges in graph.values()) <= MSM_LIMITS["edges"],
+            "venus.edge_limit")
+    for path in paths:
+        node = nodes[path]
+        require(type(node) is dict and set(node) == {"identity", "name", "depends", "metadata_fields"} and
+                node["name"] == normalized_module(PurePosixPath(path).name[:-3]),
+                "venus.discovery_node")
+        venus_identity(node["identity"], MSM_LIMITS["module_bytes"])
+        depends = node["depends"]
+        require(type(depends) is list and all(type(name) is str and
+                re.fullmatch(r"[A-Za-z0-9_+-]{1,128}", name) for name in depends) and
+                len(set(map(normalized_module, depends))) == len(depends) and
+                all(normalized_module(name) in by_name for name in depends) and
+                graphs[0][path] == [by_name[normalized_module(name)] for name in depends],
+                "venus.modinfo_graph")
+        fields = node["metadata_fields"]
+        require(type(fields) is dict and set(fields) == {"name", "depends"}, "venus.metadata_fields")
+        for ident in fields.values():
+            require(type(ident) is dict and set(ident) == {"bytes", "sha256"} and
+                    type(ident["bytes"]) is int and 0 <= ident["bytes"] <= MSM_LIMITS["field_bytes"] and
+                    type(ident["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", ident["sha256"]),
+                    "venus.metadata_identity")
+    info_order = msm_graph_order(graphs[0], root=VENUS_ROOT)
+    dep_order = msm_graph_order(graphs[1], root=VENUS_ROOT)
+    require(set(info_order) == set(dep_order) and
+            selection["root_modinfo_reachable"] == sorted(info_order) and
+            selection["root_depmod_reachable"] == sorted(dep_order),
+            "venus.root_closure_mismatch")
+    base_paths = paths[:len(base)]
+    require(paths == base_paths + sorted(set(info_order) - set(base_paths)),
+            "venus.inventory_outside_requested_closure")
+    union = {path: sorted(set(graphs[0][path]) | set(graphs[1][path])) for path in paths}
+    order = venus_graph_order(union, paths)
+    require(selection["load_order"] == order and set(order) == set(paths),
+            "venus.union_load_order")
+    require(type(selection["metadata_command_count"]) is int and
+            selection["metadata_command_count"] == 2 * len(paths) and
+            type(selection["module_read_bytes"]) is int and
+            selection["module_read_bytes"] == sum(node["identity"]["bytes"] for node in nodes.values()) and
+            selection["module_read_bytes"] <= MSM_LIMITS["module_read_bytes"] and
+            len(json_bytes(selection)) <= MSM_LIMITS["report_bytes"],
+            "venus.selection_budget")
+    return names
+
+
+def venus_bind_qualified(recipe, selection, records, closure):
+    names = venus_selection_names(recipe, selection)
+    require(type(records) is list and all(type(row) is dict for row in records) and
+            [row.get("filename") for row in records] == names and
+            [row.get("installed_path") for row in records] == selection["selected_paths"] and
+            closure.get("modules_dep") == selection["modules_dep"] and
+            type(closure.get("selected_count")) is int and closure["selected_count"] == len(names) and
+            closure.get("modinfo_and_depmod_closure") is True,
+            "venus.qualified_cohort")
+    for row in records:
+        node = selection["discovery_modules"][row["installed_path"]]
+        require(row.get("installed_identity") == node["identity"] and
+                row.get("identity") == {**node["identity"], "mode": "0644"} and
+                row.get("name") == node["name"] and row.get("depends") == node["depends"],
+                "venus.qualified_module_changed")
+    return names
+
+
+def qualify_venus_core_inputs(baseline, configured, builtin, recipe, records, selection,
+                             closure, fixed_sources):
+    names = venus_bind_qualified(recipe, selection, records, closure)
+    before, after = parse_config(baseline), parse_config(configured)
+    require(before.get("CONFIG_VIDEO_QCOM_VENUS") == after.get("CONFIG_VIDEO_QCOM_VENUS") == "m",
+            "Venus baseline and effective config must both explicitly retain m")
+    builtin_path = VENUS_ROOT.removeprefix("kernel/")
+    require(not any(line in (builtin_path, VENUS_ROOT) for line in builtin.decode().splitlines()),
+            "Venus-core must be delivered as a module, not built-in")
+    sources = {}
+    for path, expected in VENUS_SOURCES.items():
+        actual = fixed_sources.get(path)
+        venus_identity(actual, expected["bytes"])
+        require({key: actual[key] for key in ("bytes", "sha256")} == expected,
+                "venus.source_identity")
+        sources[path] = actual
+    root = next(row for row in records if row["installed_path"] == VENUS_ROOT)
+    require(set(root) == {"filename", "name", "identity", "installed_identity", "installed_path",
+                         "depends", "vermagic", "signature"} and root["name"] == "venus_core",
+            "venus.signed_root")
+    return {
+        "schema": "tb371fc-venus-core-build-inputs-v1",
+        "module_profile": VENUS_MODULE_PROFILE,
+        "requested_root": VENUS_ROOT, "requested_module_count": len(names),
+        "requested_modules": names,
+        "additional_modules": names[len(module_filenames(recipe, MSM_MODULE_PROFILE)):],
+        "configuration": {
+            "CONFIG_VIDEO_QCOM_VENUS": {
+                "baseline": {"present": True, "value": "m"},
+                "effective": {"present": True, "value": "m"}, "requested_change": False}},
+        "baseline_config": {"bytes": len(baseline), "sha256": digest(baseline)},
+        "effective_config": {"bytes": len(configured), "sha256": digest(configured)},
+        "modules_builtin": {"bytes": len(builtin), "sha256": digest(builtin)},
+        "module_builtin_path": builtin_path, "module_builtin_present": False,
+        "dependency_sources": sources, "venus_core_module": dict(root),
+        "selection": selection, "external_firmware_input_added": False,
+        **{key: False for key in VENUS_SCOPE_FALSE},
+    }
+
+
+def venus_rebind_receipts(recipe, record, names):
+    """Reuse the same qualified inputs; only the explicit outer inventory changes."""
+    base = module_filenames(recipe, MSM_MODULE_PROFILE)
+    for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs"):
+        prior = record[key]
+        require(prior["module_profile"] == MSM_MODULE_PROFILE and
+                type(prior["requested_module_count"]) is int and
+                prior["requested_module_count"] == len(base) and
+                prior["requested_modules"] == base, "venus.prior_receipt")
+        record[key] = {**prior, "module_profile": VENUS_MODULE_PROFILE,
+                       "requested_module_count": len(names), "requested_modules": list(names)}
+
+
+def venus_sealed_names(recipe, record):
+    """Admission for the existing post-seal MSM diagnostic, without resealing."""
+    require(record.get("diagnostic_profile") == L3_MEMORY_PROFILE and
+            type(record.get("venus_core_inputs")) is dict, "venus.sealed_profile")
+    receipt = record["venus_core_inputs"]
+    selection = receipt.get("selection")
+    names = venus_bind_qualified(recipe, selection, record["modules"], record["dependency_closure"])
+    require(receipt.get("schema") == "tb371fc-venus-core-build-inputs-v1" and
+            receipt.get("module_profile") == VENUS_MODULE_PROFILE and
+            receipt.get("requested_root") == VENUS_ROOT and
+            type(receipt.get("requested_module_count")) is int and
+            receipt["requested_module_count"] == len(names) and receipt.get("requested_modules") == names and
+            receipt.get("additional_modules") == names[len(module_filenames(recipe, MSM_MODULE_PROFILE)):] and
+            receipt.get("venus_core_module") == next(row for row in record["modules"]
+                                                    if row["installed_path"] == VENUS_ROOT) and
+            receipt.get("external_firmware_input_added") is False and
+            receipt.get("module_builtin_present") is False and
+            all(receipt.get(key) is False for key in VENUS_SCOPE_FALSE),
+            "venus.sealed_receipt")
+    require(receipt.get("module_builtin_path") == VENUS_ROOT.removeprefix("kernel/") and
+            json_bytes(receipt.get("configuration")) == json_bytes({
+                "CONFIG_VIDEO_QCOM_VENUS": {
+                    "baseline": {"present": True, "value": "m"},
+                    "effective": {"present": True, "value": "m"}, "requested_change": False}}) and
+            receipt.get("baseline_config") == recipe["baseline"]["ikconfig"],
+            "venus.sealed_configuration")
+    for field, leaf in (("effective_config", "config"), ("modules_builtin", "modules.builtin")):
+        require(receipt.get(field) == {key: record["public_files"][leaf][key]
+                                      for key in ("bytes", "sha256")},
+                "venus.sealed_public_identity")
+    sources = receipt.get("dependency_sources")
+    require(type(sources) is dict and set(sources) == set(VENUS_SOURCES),
+            "venus.sealed_sources")
+    for path, expected in VENUS_SOURCES.items():
+        venus_identity(sources[path], expected["bytes"])
+        require({key: sources[path][key] for key in ("bytes", "sha256")} == expected and
+                sources[path] == record["config_dependency_sources"]["fixed_sources"].get(path),
+                "venus.sealed_source_identity")
+    retention = receipt.get("final_installed_retention")
+    require(type(retention) is dict and
+            set(retention) == {"files", "module_bytes_read", "installed_inputs_retained",
+                               "modinfo_executable_retained"} and
+            type(retention["files"]) is int and retention["files"] == len(names) + 1 and
+            type(retention["module_bytes_read"]) is int and
+            retention["module_bytes_read"] == selection["module_read_bytes"] and
+            retention["installed_inputs_retained"] is True and
+            retention["modinfo_executable_retained"] is True, "venus.sealed_retention")
+    for key in ("qce_hash_inputs", "bwmon_inputs", "msm_inputs"):
+        value = record[key]
+        require(value.get("module_profile") == VENUS_MODULE_PROFILE and
+                type(value.get("requested_module_count")) is int and
+                value["requested_module_count"] == len(names) and value.get("requested_modules") == names,
+                "venus.sealed_subreceipt")
+    return names
 
 
 def qce_hash_validation_recipe(recipe, baseline):
@@ -1409,8 +1686,12 @@ def verify_toolchain_retained(tool_info, binutils_info, output, archive, binutil
 
 
 def qualify_modules(recipe, installed, public, scratch, commands, certificate,
-                    module_profile=None):
-    names = module_filenames(recipe, module_profile)
+                    module_profile=None, resolved_selection=None):
+    if module_profile == VENUS_MODULE_PROFILE:
+        names = venus_selection_names(recipe, resolved_selection)
+    else:
+        require(resolved_selection is None, "resolved inventory requires the Venus profile")
+        names = module_filenames(recipe, module_profile)
     old = historical_modules(input_bytes(recipe["baseline"]["module_tsv"], recipe),
                              recipe["required_modules"])
     module_root = installed / "lib/modules" / recipe["config"]["new_release"]
@@ -1545,10 +1826,13 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
 
 def build(recipe, archive, tool_archive, binutils_archive, preflight_path, output, jobs,
           module_profile=None):
-    names = module_filenames(recipe, module_profile)
+    venus_selected = module_profile == VENUS_MODULE_PROFILE
+    base_profile = MSM_MODULE_PROFILE if venus_selected else module_profile
+    names = module_filenames(recipe, base_profile)
     l3_diagnostic = l3_diagnostic_selected(recipe)
     l3_memory_snapshot = recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE
-    configuration_recipe = (bwmon_recipe(recipe) if module_profile in
+    configuration_recipe = (venus_core_recipe(recipe) if venus_selected else
+                            bwmon_recipe(recipe) if module_profile in
                             (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else
                             qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
@@ -1599,16 +1883,19 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             recipe, binutils_archive, output, commands, prefix, tool_info)
         record["binutils_toolchain"] = binutils_info
         baseline = regular_bytes(output / "prepared/baseline.config")
-        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+        if base_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             require(parse_config(baseline).get("CONFIG_QCOM_ICC_BWMON") == "m",
                     "BWMON baseline config must explicitly retain m; no configuration rewrite")
-        if module_profile == MSM_MODULE_PROFILE:
+        if base_profile == MSM_MODULE_PROFILE:
             baseline_values = parse_config(baseline)
             for name, value in MSM_CONFIG_INVARIANTS.items():
                 require(baseline_values.get(name) == value,
                         "MSM baseline invariant; no configuration rewrite: " + name)
+        if venus_selected:
+            require(parse_config(baseline).get("CONFIG_VIDEO_QCOM_VENUS") == "m",
+                    "Venus baseline config must explicitly retain m; no configuration rewrite")
         validation_recipe = (qce_hash_validation_recipe(configuration_recipe, baseline)
-                             if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else recipe)
+                             if base_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else recipe)
         requested = requested_config(baseline, configuration_recipe)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
@@ -1661,17 +1948,17 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "kernel/drivers/interconnect/qcom/icc-osm-l3.ko")]
         require(len(osm) == 1, "OSM_L3 is not present exactly once as built-in")
         record["ufs_phy_builtin"] = qualify_ufs_phy_builtin(configured, builtin)
-        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+        if base_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             record["qce_hash_inputs"] = qualify_qce_hash_builtin(
-                configured, builtin, recipe, module_profile=module_profile)
+                configured, builtin, recipe, module_profile=base_profile)
             old = parse_config(baseline)
             record["qce_hash_inputs"]["derived_baseline"] = {
                 name: {"present": name in old, "value": old.get(name)} for name in
                 ("CONFIG_CRYPTO_USER_API", "CONFIG_CRYPTO_DEV_QCE_SW_MAX_LEN",
                  *QCE_HASH_AF_ALG_VISIBILITY)}
-        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+        if base_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             record["bwmon_inputs"] = qualify_bwmon_inputs(
-                baseline, configured, builtin, recipe, module_profile=module_profile)
+                baseline, configured, builtin, recipe, module_profile=base_profile)
             record["bwmon_inputs"]["source_dependencies"] = {
                 path: record["config_dependency_sources"]["fixed_sources"][path]
                 for path in recipe["bwmon_profile"]["dependency_sources"]}
@@ -1692,19 +1979,27 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                                         "-in", cert_path, "-noout", "-text"]).decode()
         require("Public Key Algorithm: rsaEncryption" in cert_description,
                 "generated certificate is not RSA")
-        records, closure = qualify_modules(recipe, installed, pending,
-                                           output / "signature-checks", commands, cert_pem,
-                                           module_profile=module_profile)
+        if venus_selected:
+            selection, selection_retained = discover_venus_core(
+                recipe, output, tool_info, commands.env)
+            names = venus_selection_names(recipe, selection)
+            records, closure = qualify_modules(
+                recipe, installed, pending, output / "signature-checks", commands, cert_pem,
+                module_profile=module_profile, resolved_selection=selection)
+        else:
+            records, closure = qualify_modules(recipe, installed, pending,
+                                               output / "signature-checks", commands, cert_pem,
+                                               module_profile=module_profile)
         record["modules"] = records
         record["dependency_closure"] = closure
-        if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+        if base_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             qcrypto = [row for row in records if row["filename"] == "qcrypto.ko"]
             require(len(qcrypto) == 1 and qcrypto[0]["name"] == "qcrypto",
                     "QCE signed module is not present exactly once")
             record["qce_hash_inputs"]["qcrypto_module"] = {
                 key: qcrypto[0][key] for key in
                 ("filename", "name", "identity", "depends", "vermagic", "signature")}
-        if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
+        if base_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE):
             bwmon = [row for row in records if row["filename"] == "icc-bwmon.ko"]
             require(len(bwmon) == 1 and bwmon[0]["name"] == "icc_bwmon",
                     "BWMON signed module is not present exactly once")
@@ -1712,9 +2007,15 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 key: bwmon[0][key] for key in
                 ("filename", "name", "identity", "installed_identity", "installed_path",
                  "depends", "vermagic", "signature")}
-        if module_profile == MSM_MODULE_PROFILE:
+        if base_profile == MSM_MODULE_PROFILE:
+            msm_records = records[:len(module_filenames(recipe, MSM_MODULE_PROFILE))] if venus_selected else records
             record["msm_inputs"] = qualify_msm_inputs(
-                baseline, configured, builtin, recipe, records)
+                baseline, configured, builtin, recipe, msm_records)
+        if venus_selected:
+            record["venus_core_inputs"] = qualify_venus_core_inputs(
+                baseline, configured, builtin, recipe, records, selection, closure,
+                record["config_dependency_sources"]["fixed_sources"])
+            venus_rebind_receipts(recipe, record, names)
         record["generated_certificate"] = identity(cert_path)
         record["key_policy"] = {"new_default_kbuild_key": True,
                                 "public_certificate_in_Image_once": True,
@@ -1754,6 +2055,10 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         for row in records:
             require(identity(installed / "lib/modules" / release / row["installed_path"])
                     == row["installed_identity"], "installed module changed at receipt")
+        if venus_selected:
+            record["venus_core_inputs"]["final_installed_retention"] = verify_venus_retained(
+                output, selection_retained)
+            venus_sealed_names(recipe, record)
         require(inventory(pending) == record["public_files"], "public output changed")
     except BaseException as exc:
         failure = exc
@@ -1788,11 +2093,12 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       **({"module_profile": module_profile} if module_profile is not None else {}),
                       "ufs_phy_builtin": record["ufs_phy_builtin"],
                       **({"qce_hash_inputs": record["qce_hash_inputs"]}
-                         if module_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
+                         if base_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
                       **({"bwmon_inputs": record["bwmon_inputs"]}
-                         if module_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
+                         if base_profile in (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else {}),
                       **({"msm_inputs": record["msm_inputs"]}
-                         if module_profile == MSM_MODULE_PROFILE else {}),
+                         if base_profile == MSM_MODULE_PROFILE else {}),
+                      **({"venus_core_inputs": record["venus_core_inputs"]} if venus_selected else {}),
                       **({"diagnostic_profile": record["diagnostic_profile"]} if l3_diagnostic else {}),
                       **({"l3_memory_snapshot": record["l3_memory_snapshot"]}
                          if l3_memory_snapshot else {}),
@@ -1920,7 +2226,7 @@ def msm_dep_index(data):
     return index, names
 
 
-def msm_graph_order(graph):
+def msm_graph_order(graph, *, root=MSM_ROOT):
     visiting, finished, order = set(), set(), []
     def visit(path, depth):
         require(depth <= MSM_LIMITS["depth"], "msm.depth_limit")
@@ -1934,7 +2240,7 @@ def msm_graph_order(graph):
         visiting.remove(path)
         finished.add(path)
         order.append(path)
-    visit(MSM_ROOT, 1)
+    visit(root, 1)
     return order
 
 
@@ -2024,6 +2330,171 @@ def msm_publish_report(root, report):
     return 0 if report["diagnostic_complete"] else 1
 
 
+def verify_venus_retained(output, retained):
+    """Re-read the same installed files and modinfo executable before sealing."""
+    deadline = time.monotonic() + MSM_LIMITS["seconds"]
+    consumed = 0
+    for relative, (expected, token, maximum, is_module) in retained["snapshots"].items():
+        def charge(count):
+            nonlocal consumed
+            consumed += count
+            require(consumed <= MSM_LIMITS["module_read_bytes"], "venus.module_read_limit")
+        _, actual, actual_token = msm_read(
+            output, relative, maximum, deadline, charge if is_module else None)
+        require((actual, actual_token) == (expected, token), "venus.installed_inputs_changed")
+    original, resolved, expected, token = retained["tool"]
+    require(original.resolve(strict=True) == resolved, "venus.modinfo_tool_changed")
+    _, actual, actual_token = msm_read(
+        Path("/"), str(resolved).lstrip("/"), 32 * 1024 * 1024, deadline)
+    require((actual, actual_token) == (expected, token) and os.access(resolved, os.X_OK),
+            "venus.modinfo_tool_changed")
+    msm_deadline(deadline)
+    return {"files": len(retained["snapshots"]), "module_bytes_read": consumed,
+            "installed_inputs_retained": True, "modinfo_executable_retained": True}
+
+
+def discover_venus_core(recipe, output, tool_info, environment):
+    """Discover one exact root before the shared signing gate; no firmware input."""
+    output = Path(output)
+    require(output.is_absolute(), "venus.output_path")
+    base = module_filenames(recipe, MSM_MODULE_PROFILE)
+    release = recipe["config"]["new_release"]
+    installed = "installed/lib/modules/" + release + "/"
+    deadline = time.monotonic() + MSM_LIMITS["seconds"]
+    snapshots, nodes = {}, {}
+    graphs = {"modinfo": {}, "depmod": {}}
+    commands = {"count": 0}
+    consumed = 0
+
+    def read(relative, maximum, module=False):
+        nonlocal consumed
+        def charge(count):
+            nonlocal consumed
+            consumed += count
+            require(consumed <= MSM_LIMITS["module_read_bytes"], "venus.module_read_limit")
+        data, ident, token = msm_read(
+            output, relative, maximum, deadline, charge if module else None)
+        require(relative not in snapshots, "venus.duplicate_read")
+        snapshots[relative] = (ident, token, maximum, module)
+        return data, ident
+
+    dep_data, dep_identity = read(installed + "modules.dep", MSM_LIMITS["dep_bytes"])
+    index, name_index = msm_dep_index(dep_data)
+    require(VENUS_ROOT in index, "venus.root_missing")
+    base_paths = []
+    for filename in base:
+        candidates = name_index.get(normalized_module(filename[:-3]), [])
+        require(len(candidates) == 1 and PurePosixPath(candidates[0]).name == filename,
+                "venus.base_module_ambiguous_or_missing")
+        base_paths.append(candidates[0])
+    require(base_paths[base.index("msm.ko")] == MSM_ROOT, "venus.msm_root_changed")
+    prior = tool_info["tools"]["host_modinfo"]
+    original = Path(prior["path"])
+    require(original.is_absolute(), "venus.modinfo_tool_path")
+    resolved = original.resolve(strict=True)
+    _, tool_identity, tool_token = msm_read(
+        Path("/"), str(resolved).lstrip("/"), 32 * 1024 * 1024, deadline)
+    require(tool_identity == {key: prior[key] for key in ("bytes", "sha256", "mode")} and
+            os.access(resolved, os.X_OK), "venus.modinfo_tool_identity")
+    retained = {"snapshots": snapshots, "tool": (original, resolved, tool_identity, tool_token)}
+    private_directory = None
+    with tempfile.TemporaryDirectory(prefix="icc-venus-discovery-", dir=output) as private:
+        private = Path(private)
+        private_directory = private
+
+        def node(path):
+            if path in nodes:
+                return
+            msm_deadline(deadline)
+            require(len(nodes) < MSM_LIMITS["nodes"], "venus.node_limit")
+            require(path in index, "venus.dependency_missing")
+            filename = PurePosixPath(msm_module_path(path)).name
+            require(name_index.get(normalized_module(filename[:-3])) == [path],
+                    "venus.module_name_ambiguous")
+            try:
+                data, ident = read(installed + path, MSM_LIMITS["module_bytes"], module=True)
+            except FileNotFoundError:
+                raise ContractError("venus.root_missing" if path == VENUS_ROOT
+                                    else "venus.dependency_missing") from None
+            # Only data inspection occurs here. The common gate below verifies CMS and ABI.
+            with tempfile.TemporaryDirectory(prefix="node-", dir=private) as directory:
+                copied = Path(directory) / filename
+                copied.write_bytes(data)
+                copied.chmod(0o600)
+                info, fields = {}, {}
+                for field in ("name", "depends"):
+                    raw = msm_command([original, "-F", field, copied], environment,
+                                      deadline, commands, "modinfo-" + field,
+                                      MSM_LIMITS["field_bytes"])
+                    fields[field] = {"bytes": len(raw), "sha256": digest(raw)}
+                    value = raw.decode("utf-8").strip()
+                    require(all(32 <= ord(char) < 127 for char in value), "venus.metadata_format")
+                    info[field] = value
+                require(regular_bytes(copied, MSM_LIMITS["module_bytes"]) == data,
+                        "venus.discovery_copy_changed")
+            require(info["name"] == normalized_module(filename[:-3]), "venus.module_name")
+            depends = info["depends"].split(",") if info["depends"] else []
+            require(all(re.fullmatch(r"[A-Za-z0-9_+-]{1,128}", name) for name in depends) and
+                    len(set(map(normalized_module, depends))) == len(depends),
+                    "venus.dependency_duplicate_or_invalid")
+            actual_paths = []
+            for name in depends:
+                candidates = name_index.get(normalized_module(name), [])
+                require(len(candidates) == 1, "venus.dependency_name_ambiguous_or_missing")
+                actual_paths.append(candidates[0])
+            require(sum(len(edges) for graph in graphs.values() for edges in graph.values()) +
+                    len(actual_paths) + len(index[path]) <= MSM_LIMITS["edges"],
+                    "venus.edge_limit")
+            nodes[path] = {"identity": ident, "name": info["name"],
+                           "depends": depends, "metadata_fields": fields}
+            graphs["modinfo"][path] = actual_paths
+            graphs["depmod"][path] = index[path]
+
+        # Only this root expands the selected inventory. Base28 is not a general auto-closure mode.
+        queue = [VENUS_ROOT]
+        while queue:
+            path = queue.pop(0)
+            if path in nodes:
+                continue
+            node(path)
+            queue.extend(graphs["modinfo"][path])
+            queue.extend(graphs["depmod"][path])
+        info_root = msm_graph_order(graphs["modinfo"], root=VENUS_ROOT)
+        dep_root = msm_graph_order(graphs["depmod"], root=VENUS_ROOT)
+        require(set(info_root) == set(dep_root), "venus.root_closure_mismatch")
+        selected_paths = base_paths + sorted(set(info_root) - set(base_paths))
+        require(len(selected_paths) <= MSM_LIMITS["nodes"], "venus.node_limit")
+        for path in base_paths:
+            node(path)
+        for graph in graphs.values():
+            require(set(graph) == set(selected_paths) and
+                    all(set(edges) <= set(selected_paths) for edges in graph.values()),
+                    "venus.base_dependency_outside_selected")
+        union = {path: sorted(set(graphs["modinfo"][path]) | set(graphs["depmod"][path]))
+                 for path in selected_paths}
+        order = venus_graph_order(union, selected_paths)
+        msm_deadline(deadline)
+    require(private_directory is not None and not os.path.lexists(private_directory),
+            "venus.temporary_cleanup")
+    verify_venus_retained(output, retained)
+    selection = {
+        "schema": "tb371fc-venus-core-module-selection-v1",
+        "module_profile": VENUS_MODULE_PROFILE, "base_module_profile": MSM_MODULE_PROFILE,
+        "base_modules": base, "requested_root": VENUS_ROOT,
+        "resolved_module_count": len(selected_paths),
+        "resolved_modules": [PurePosixPath(path).name for path in selected_paths],
+        "selected_paths": selected_paths, "installed_dep_rows": len(index),
+        "modules_dep": dep_identity, "modinfo_tool": tool_identity,
+        "discovery_modules": nodes, "modinfo_graph": graphs["modinfo"], "depmod_graph": graphs["depmod"],
+        "root_modinfo_reachable": sorted(info_root), "root_depmod_reachable": sorted(dep_root),
+        "load_order": order, "load_order_scope": "all selected modules; union of modinfo and modules.dep",
+        "direct_edges_required_equal": False, "metadata_command_count": commands["count"],
+        "module_read_bytes": consumed, "discovery_inputs_retained": True,
+    }
+    venus_selection_names(recipe, selection)
+    return selection, retained
+
+
 def inspect_msm_installed(output):
     """Inspect one existing installation, without changing its sealed bundle."""
     output = Path(output)
@@ -2072,7 +2543,9 @@ def inspect_msm_installed(output):
                 "msm.build_binding")
         release = record["kernel_release"]
         require(release == recipe["config"]["new_release"], "msm.release")
-        names = module_filenames(recipe, record.get("module_profile"))
+        names = (venus_sealed_names(recipe, record)
+                 if record.get("module_profile") == VENUS_MODULE_PROFILE else
+                 module_filenames(recipe, record.get("module_profile")))
         require([row["filename"] for row in record["modules"]] == names, "msm.cohort")
         public = record["public_files"]
         require(set(public) == {"Image", "config", "signing-certificate.der", "Module.symvers",
@@ -2268,6 +2741,8 @@ def main(argv=None):
                                   help="Select hash22 plus signed icc-bwmon; retain its existing modular config")
             profiles.add_argument("--qce-hash-bwmon-msm-modules", action="store_true",
                                   help="Select BWMON23 plus five signed MSM dependency modules; retain config")
+            profiles.add_argument("--venus-core-modules", action="store_true",
+                                  help="Select MSM28 plus the installed Venus-core closure; requires memory snapshot")
     inspect = sub.add_parser("inspect-msm-installed", help="Inspect only the existing signed msm closure")
     inspect.add_argument("--build-output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -2287,7 +2762,8 @@ def main(argv=None):
         build(recipe, archive, args.toolchain_archive.resolve(strict=True),
               args.binutils_archive.resolve(strict=True),
               args.source_check_receipt.resolve(strict=True), output, args.jobs,
-              module_profile=(MSM_MODULE_PROFILE if args.qce_hash_bwmon_msm_modules else
+              module_profile=(VENUS_MODULE_PROFILE if args.venus_core_modules else
+                              MSM_MODULE_PROFILE if args.qce_hash_bwmon_msm_modules else
                               BWMON_MODULE_PROFILE if args.qce_hash_bwmon_modules else
                               QCE_HASH_MODULE_PROFILE if args.qce_hash_modules else
                               USB_MODULE_PROFILE if args.usb_modules else None))

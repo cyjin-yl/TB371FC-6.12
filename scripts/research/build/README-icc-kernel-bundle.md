@@ -1567,3 +1567,252 @@ Primary implementation references at the same fixed Linux commit are
 [nonseekable open](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/fs/open.c),
 [allocation declarations](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/include/linux/slab.h)
 and [debugfs configuration](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/lib/Kconfig.debug).
+
+
+## Explicit Venus-core installed-closure delivery
+
+This extension has one explicit build selector, `--venus-core-modules`, and
+one new module profile, `usb-qce-hash-bwmon-msm-venus-core-v1`. It starts from
+the fixed MSM28 inventory and requests exactly this additional installed
+root:
+
+    kernel/drivers/media/platform/qcom/venus/venus-core.ko
+
+The number of delivered modules is an output of the build. This profile
+does not mean “MSM28 plus three Venus modules,” and it does not predict the
+number of additional dependencies. `venus-dec.ko` and `venus-enc.ko` are
+not additional requested roots. A file outside the fixed 28 is selected
+only when it belongs to the observed Venus-core hard-dependency closure.
+
+The first version requires the existing `--l3-icc-memory-snapshot` source
+profile in the build and its source-check receipt. The original 43 source
+operations and the exact operation 44 (`0008`) are retained. The recipe
+JSON, old `0007` transport, and old 15/21/22/23/28 selectors are unchanged.
+The new flag is mutually exclusive with all existing module flags. Calling
+the old fixed-inventory function with the dynamic profile remains an error;
+the common module qualifier accepts this profile only with a validated
+selection discovered from the installed tree.
+
+The intended normal producer invocation changes only the module selector:
+
+```sh
+python3 -B scripts/research/build/icc_kernel_bundle.py source-check \
+  --l3-icc-memory-snapshot \
+  --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
+  --output "$BUNDLE_WORK/source-check"
+
+python3 -B scripts/research/build/icc_kernel_bundle.py build \
+  --l3-icc-memory-snapshot \
+  --venus-core-modules \
+  --kernel-archive "$BUNDLE_WORK/linux-6.12.114.tar.xz" \
+  --toolchain-archive "$BUNDLE_WORK/toolchain.tar.xz" \
+  --binutils-archive "$BUNDLE_WORK/binutils-2.44.tar.xz" \
+  --source-check-receipt "$BUNDLE_WORK/source-check/prepared/prepared-source.json" \
+  --output "$BUNDLE_WORK/build" \
+  --jobs 2
+```
+
+The normal producer workflow selects this mode after the same source
+preflight and retains its fixed public inputs and post-seal MSM inspection.
+Source review alone does not qualify a new kernel/module bundle or artifact.
+
+### Configuration and primary-source binding
+
+The producer requires explicit `CONFIG_VIDEO_QCOM_VENUS=m` in both the
+retained baseline and effective configurations. It never changes the value.
+The effective invariant is added to the existing configuration checks; the
+new root must also be absent from `modules.builtin`, accepting neither the
+`drivers/...` nor `kernel/drivers/...` built-in spelling.
+
+The new configuration recipe adds these three exact assembled-source
+identities to the existing dependency-source check. The full-source
+inventory is still rechecked before sealing.
+
+| Fixed v6.12.114 source | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `drivers/media/platform/qcom/venus/Kconfig` | 518 | `5071ad606f722c5ef50c1db799c6667366051dd261ec328fa119d74326eb862b` |
+| `drivers/media/platform/qcom/venus/Makefile` | 511 | `819838fb7a556484f31ae00a60abe922d9eabca0edbc62b7d647c9875c142b66` |
+| `drivers/media/platform/qcom/venus/core.c` | 25461 | `cf0dfba57615501ffd43e51367a6bc203402263b370fbc0ef9411b9701c69699` |
+
+The fixed upstream commit is
+[`85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e`](https://github.com/gregkh/linux/tree/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e).
+Its [Kconfig](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/Kconfig)
+and [Makefile](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/Makefile)
+define the modular build. The module entry and probe are in
+[`core.c`](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/core.c).
+These source identities establish the build contract; they are not evidence
+that a driver ran.
+
+The existing source-only preflight still qualifies its original target set
+and the memory transport. The added Venus files are checked in the complete
+assembled source before compilation, through `config_dependency_sources`.
+The preflight is not relabelled as having independently inspected those
+additional files.
+
+### Installed-tree discovery and common qualification
+
+The ordinary build already runs `make Image modules` followed by a complete
+`modules_install`. Discovery starts after that installation and before any
+public module is qualified. It does not call the separate
+`inspect-msm-installed` command, which requires an already sealed bundle
+and a removed private signing key.
+
+Discovery reads the same release's `modules.dep` once through the bounded,
+no-follow file reader. It indexes canonical installed paths and normalized
+module names. The fixed 28 filenames must each resolve uniquely, and the
+MSM path remains exactly `kernel/drivers/gpu/drm/msm/msm.ko`.
+
+For each newly reached Venus-core dependency, the producer:
+
+1. Reads the installed file and retains its identity and directory/inode
+   token.
+2. Copies those exact bytes into a private temporary directory.
+3. Runs the retained, previously identified host `modinfo` on that copy,
+   reading only `name` and `depends` for discovery.
+4. Resolves every dependency name uniquely in the same `modules.dep`
+   index, and visits the union of the two graph edges.
+
+The executable's resolved bytes and inode are retained while its original
+pathname is used for execution. This preserves the existing `modinfo`
+multicall alias contract.
+
+The modinfo and depmod Venus-root reachable sets must be equal. Their
+direct edges may differ: `modules.dep` can include transitive edges that
+are not in the module's direct `depends` field. Both graphs remain in the
+receipt. Their union must also be acyclic. A cycle formed only by combining
+the two individually acyclic graphs is a rejection.
+
+The resolved inventory is the old 28 filenames in their unchanged order,
+followed by the new Venus closure paths in deterministic path order.
+Dependencies of the original 28 are checked against this resolved
+inventory; an unrelated outside dependency is rejected rather than used
+to expand the public set. The public `load_order` is a separate,
+dependency-first topological order over the **union of both graphs for
+all selected modules**. Inventory order is not presented as load order.
+
+Every selected file then goes through the existing common qualifier:
+
+- AArch64 ELF64 little-endian `ET_REL`, release and exact vermagic.
+- Real OpenSSL CMS verification against the newly generated certificate,
+  with the original `-nointern` and certificate binding.
+- All seven original modinfo fields and signature metadata.
+- Modinfo and depmod closure within the selected set.
+- Historical-byte rejection for the original 15, copy identity checks,
+  and final installed/public retention.
+
+The discovery `name`, dependency list and installed identity must agree
+with that common qualification. The root and every dependency inherit the
+same signature and ABI requirements. Successful discovery alone cannot
+seal a public artifact.
+
+Discovery uses the existing finite limits: at most 64 selected modules,
+depth 32, and 512 combined graph edges; a `modules.dep` input of at most
+16 MiB, 32,768 rows and 16,384 bytes per row; paths of at most 512 bytes;
+individual modules of at most 64 MiB; and at most 256 MiB of installed
+module reads in each discovery or retention phase. Each modinfo field is
+bounded to 4,096 bytes, each command to 10 seconds, and a discovery/readback
+phase to 240 seconds. These are rejection limits, not predictions about
+the real module count. The selection receipt itself is limited to 256 KiB.
+
+Temporary discovery copies are removed before the selection is returned.
+Installed modules, `modules.dep`, the modinfo target and its alias
+resolution are rechecked after discovery and again before public sealing.
+A same-byte replacement with a different inode fails the retention gate.
+The original build `finally` still removes the signing key on every
+success/failure path. Failure leaves an unqualified diagnostic receipt and
+cannot rename `public.pending` into the public artifact.
+
+### Manifest and downstream admission
+
+The outer bundle schema remains `tb371fc-icc-kernel-bundle-v1`, with the
+new explicit module profile. Let `N` be the actually qualified module
+count. `public_files` contains exactly `N + 6` regular leaves: the
+`N` modules plus Image, config, public certificate, Module.symvers,
+modules.builtin and modules.order. After the manifest is written, the
+public directory has `N + 7` leaves. The manifest does not hash itself.
+
+The additional `venus_core_inputs` receipt uses
+`tb371fc-venus-core-build-inputs-v1`. It records:
+
+- The exact requested root, actual resolved count and ordered filenames,
+  and the additions beyond the original 28.
+- Baseline/effective config and built-in inventory identities, explicit
+  unchanged modular configuration, and the three retained source identities.
+- The real qualified Venus-core module row, including its installed path,
+  public/installed identities, dependencies, vermagic and CMS facts.
+- A `tb371fc-venus-core-module-selection-v1` selection containing both
+  complete selected graphs, both root reachable sets, the union load
+  order, metadata-output identities, installed input identities and bounds.
+- Final installed-file and modinfo executable retention.
+
+For compatibility with existing receipt shapes, the QCE, BWMON and MSM
+subreceipts retain their schemas and original input facts, while their
+outer `module_profile`, `requested_module_count` and `requested_modules`
+identify this same resolved cohort. In this profile those fields report
+the discovered inventory, not a predeclared fixed count. The actual
+request is separately fixed by `requested_root`.
+
+The post-seal `inspect-msm-installed` command accepts the new profile only
+after validating its resolved selection, public/config/source/retention
+crosslinks, and all three subreceipts' outer cohort fields. It still
+inspects the **MSM root** with its original bounded CMS/modinfo routine;
+it does not change its root to Venus, rewrite the bundle, or claim a
+second Venus probe. Old profile admissions and reports remain unchanged.
+
+A future consumer must explicitly admit this new profile and its dynamic
+inventory. Old 28-file admission must continue to reject an expanded
+bundle. Built-in provider state, soft dependencies, device binding and
+firmware availability are outside the two hard-dependency graphs.
+
+### Input and runtime boundaries
+
+No new external binary input is introduced. The normal source build uses
+the existing fixed public kernel, GCC and binutils archives and the same
+already-declared repository baseline/source inputs. The additional modules
+are outputs of that build's installation. The fresh signing key is the
+existing locally generated Kbuild key, removed under the original policy.
+This extension neither locates nor downloads Venus firmware, accesses a
+device, uses a private dump, or adds a firmware argument to the producer.
+
+The receipt keeps all of these false:
+`module_load_executed`, `native_probe_qualified`,
+`firmware_loading_qualified`, `pas9_qualified`,
+`hfi_initialization_qualified`, `video_session_qualified`, and
+`physical_or_guest_qualification`. `external_firmware_input_added` is
+also false. These flags describe this delivery operation.
+
+The fixed [probe implementation](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/core.c)
+still has synchronous resource, firmware/PAS, HFI initialization and
+runtime-PM gates. For SM8250's HFI6 path, the non-1XX codec-enumeration
+shortcut does not eliminate those earlier and final probe gates. The
+[firmware implementation](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/firmware.c)
+and [HFI implementation](https://github.com/gregkh/linux/blob/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/media/platform/qcom/venus/hfi_venus.c)
+remain independent follow-up work. A module's presence, metadata,
+signature, registration or driver symlink is not a completed probe.
+
+### Authored test coverage
+
+The original 138 ordinary test methods are preserved verbatim. Fourteen
+new independent methods bring the authored total to 152. They cover
+explicit selection and memory-only admission, actual installed-file
+discovery with different resolved counts, unequal direct edges with equal
+root closures, union-only cycles, ambiguity/missing/symlink/budget
+rejections, the old-28 boundary, typed selection tampering, actual
+configuration/source reads, qualified receipt links, common signature/ABI
+failure paths, late byte/inode/alias changes, and unchanged post-seal MSM
+inspection scope.
+
+One method exercises the real producer `build` control flow with authored
+compilation/source/toolchain boundaries. It requires installation before
+discovery and discovery before the common qualifier; performs real
+configuration, Image IKCONFIG, module-file, graph, copy and retention
+checks; checks `N + 6` and `N + 7` leaves; and proves that a same-byte late
+inode replacement blocks sealing while the key cleanup still runs.
+Another failure fixture preserves the original error and cleanup path.
+
+These fixtures use ordinary temporary files and explicit command stubs.
+They do not perform kernel compilation, real CMS authentication of the
+authored signature bytes, a module load, firmware execution or a guest
+probe. No test has been executed while preparing this candidate. The
+existing normal and optimized test entrypoints must run in the later
+normal source/build CI before any runtime claim is made.
