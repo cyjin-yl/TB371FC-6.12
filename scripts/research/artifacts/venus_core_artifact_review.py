@@ -28,52 +28,55 @@ import zipfile
 
 REPOSITORY = "cyjin-yl/TB371FC-6.12"
 REPOSITORY_ID = 1467954892
-SOURCE_RUN = 49031390643
-SOURCE_JOB = 150815981682
-SOURCE_HEAD = "6e56f9e87acccaa7f07099057d2e5e917fbcfb28"
-SOURCE_HEAD_TREE = "c4b7668ff2a3268092c9337701887d3090885b1e"
-SOURCE_BASE = "69c07eb4ea2e197026de0e45d221dc0bdfc936f7"
-SOURCE_BRANCH = "codex/l3-global-sync-venus-bundle-20261212-847964cc"
-PRODUCER_COMMIT = "e97922bcabc7478edc4e31586da43faf3c7a7152"
-PRODUCER_TREE = "c4b7668ff2a3268092c9337701887d3090885b1e"
+# Fixed successful normal-push source and recorded public-artifact identities.
+# This reader must still verify the complete ZIP and derive its actual manifest
+# before the pinned input-only CLI can establish a public-input verdict.
+SOURCE_RUN = 49087115373
+SOURCE_JOB = 150995063278
+SOURCE_HEAD = "bf6038b13a3483406a99a3eee9647f9ae67e392d"
+SOURCE_HEAD_TREE = "25bfd761a0cc2013f3cd30599cd9d44c9b503447"
+SOURCE_BASE = "bae97294b99883a2ba4640ebe32867d4a421815d"
+SOURCE_BRANCH = "codex/l3-icc-trace-events-producer-20261213-847964cc"
+PRODUCER_COMMIT = "bf6038b13a3483406a99a3eee9647f9ae67e392d"
+PRODUCER_TREE = "25bfd761a0cc2013f3cd30599cd9d44c9b503447"
 PRODUCER_HELPER_PATH = "scripts/research/build/icc_kernel_bundle.py"
-PRODUCER_HELPER_PIN = {"bytes": 146426,
-    "sha256": "ea896d251f78f63d15c5d0b9bec797e2d27ebb03cd1fe419bfb5bc58263d091f"}
-# The fixed V2 consumer passed its ordinary source CI.
-# Source qualification does not establish this public bundle's input verdict.
-CONSUMER_COMMIT = "43b449e43433ccdbd7dc69241b78a33ebf0d388c"
-CONSUMER_TREE = "1da2d32e0161b7a1d855ed1dd01af63c2d0b79cc"
-READER_BRANCH = "refs/heads/codex/venus-v2-global-sync-artifact-review-20261212-847964cc"
-ARTIFACT_ID = 16642506883
-ARTIFACT_NAME = "tb371fc-icc-kernel-49031390643-1"
-ZIP_PIN = {"bytes": 15958653,
-           "sha256": "569b964cf520e5dcaab6fae12852bf6a26712616341cc5eb6d9ef0b612c7b2ea"}
-IMAGE_PIN = {"bytes": 38373384,
-             "sha256": "611ec8ab398ea8643174c863c983b3be914bb33128c320a4da5f5ea45c5b5f70"}
-CONFIG_PIN = {"bytes": 297210,
-              "sha256": "f183bc48637d4263b74f0fe05abd6ba757f4f120b02e4d5552442f03f1a23bc3"}
-QCRYPTO_PIN = {"bytes": 24729,
-               "sha256": "67996e5614155f0a22c68fceebe0677d0b9da793c3a1cfab631f9cf055139750"}
-BWMON_PIN = {"bytes": 21217,
-             "sha256": "bcc657e33180c20629896d38429fd94f82fa8c5b26f88a9261945b6eb6eb2498"}
-MSM_PIN = {"bytes": 1560953,
-           "sha256": "3091f6adf519c5042d37488f32c02edcd34241bb444201ab402a44edebea2dbd"}
-VENUS_CORE_PIN = {"bytes": 164145,
-                  "sha256": "81f79256625ed00ce030bde57247d4d821c1ca10c73f89f35e4e49c132069cf3"}
+PRODUCER_HELPER_PIN = {"bytes": 166391,
+    "sha256": "0efa8ea573d8576a30d5149a5a6f858ef25df5081d7ac28f6dde23ac627ff2f7"}
+# These source pins select the complete tracing producer cohort. They do not
+# predict public payload bytes or establish this bundle's input verdict.
+CONSUMER_COMMIT = "9925fb51b5155d7a00b8244fdb2d3a698d850ebf"
+CONSUMER_TREE = "ea7c6ac2849ff164405e2b3aa98631639b7f6a05"
+READER_BRANCH = "refs/heads/codex/venus-trace-events-artifact-review-20261213-847964cc"
+ARTIFACT_ID = 16665119840
+ARTIFACT_NAME = "tb371fc-icc-kernel-49087115373-1"
+ZIP_PIN = {"bytes": 17129714,
+    "sha256": "33ce0bd315a4e2936ba0752b1ae0e9362dc4cb64ef2a1267f25c8099c2657481"}
+IMAGE_PIN = {"bytes": 42178568,
+    "sha256": "3b7344bcf8f461f3e63d03423f010cc61eb3c702a6cffabf8b3254ce75b90aa5"}
+CONFIG_PIN = {"bytes": 298780,
+    "sha256": "94ede4ae14b385de8c0b54d6de2ac96cdc82dce54b91ccdca778074fdc6a5765"}
+QCRYPTO_PIN = {"bytes": 24793,
+    "sha256": "77bfaaef9da53fbd060da10257c392cc1dd3a419b0ef4686f582be82fed47483"}
+BWMON_PIN = {"bytes": 27345,
+    "sha256": "10953ee41d58c4063b02469148d7b4a233e194cd4e4d67808ff5e10db61f1e52"}
+MSM_PIN = {"bytes": 1832241,
+    "sha256": "1a903f691897df545f9e41e7069e93c12cd90bea91dc4656c7be5fc86a6e3a5e"}
+VENUS_CORE_PIN = {"bytes": 164209,
+    "sha256": "a1dd876838bb93e1bf49df50f86be0a5a65fbd78503e5ac0eb211c8f491a0585"}
 MODULE_COUNT = 32
 RELEASE = "6.12.114-tb371fc-icc1"
 PROFILE = "usb-qce-hash-bwmon-msm-venus-core-v1"
 DIAGNOSTIC_PROFILE = "icc-l3-floor-memory-snapshot-v1"
+TRACE_EVENTS_PROFILE = "icc-l3-trace-events-v1"
 VENUS_ROOT = "kernel/drivers/media/platform/qcom/venus/venus-core.ko"
-TARGET_INVENTORY_SHA256 = "23ab1b8932f9878d336ee29384c67d05aba0767f9284c0ad4fcddd6bcf59fff7"
-# These canonical identities bind already-read producer declarations. They are
-# not independently read manifest or installed-tree bytes.
+TARGET_INVENTORY_SHA256 = "a7826bf08301985832a82f4a777667b2f1f7a06d24a06c1c29828fe789b801a3"
+# These canonical identities bind the recorded producer declarations. They are
+# not independent manifest or installed-tree bytes.
 VENUS_DECLARATION_CANONICAL_PIN = {"bytes": 29192,
-    "sha256": "3995b72eae26dd48c50f5ca3a72c78fb5a51e4374a9882a058776ee3531b3810"}
-QUALIFIED_SUMMARY_PROJECTION_PIN = {"bytes": 40796,
-    "sha256": "e3909d8839f731bf26b90b9c76c8ad8120ff5df86fd7e0e1b3193c8c0d5b3969"}
+    "sha256": "8b451838e0cfa32b3f3ee21b2f0399aac5420634ae8e1b36ce451a785c9908c5"}
+QUALIFIED_SUMMARY_PROJECTION_PIN = {"bytes": 71219,
+    "sha256": "d3baea82067674503637e524dae69ee7e0e8565ccc57e6a2ed616b547fdcd780"}
 PINS_READY = True
-
 EXPECTED_STEPS = (
     (1, "Set up job", "success"),
     (2, "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262", "success"),
@@ -90,6 +93,7 @@ EXPECTED_STEPS = (
     (24, "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262", "success"),
     (25, "Complete job", "success"),
 )
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
@@ -97,12 +101,12 @@ CONSUMER_TEST_PATH = "scripts/research/system-kernel/research7-rpmh-clock/test_c
 CONSUMER_README_PATH = "scripts/research/system-kernel/research7-rpmh-clock/README-cpufreq-venus-core-bundle.md"
 TSV_PATH = "docs/research/2026-12-09/evidence/round17-modules.tsv"
 SOURCE_FILES = {
-    CONSUMER_PATH: {"bytes": 562249,
-        "sha256": "4c6ac3f6cc71d587f9e66022244b1207d44f32e90e13560c64c67d2bcbd3d76b"},
-    CONSUMER_TEST_PATH: {"bytes": 34252,
-        "sha256": "7d70988485eed16ab0415f786c5c5c89db57f70b7f12baea7651976f8e75d7bc"},
-    CONSUMER_README_PATH: {"bytes": 8711,
-        "sha256": "dc20625a32b6f49695d71c5b0b24c126f65877f1d7fab61ff0f25badc4c4c9aa"},
+    CONSUMER_PATH: {"bytes": 638041,
+        "sha256": "481ca05f7224057b3c0b9d9fe7a7b9ac83715908495759225fe3e2d80e2264b6"},
+    CONSUMER_TEST_PATH: {"bytes": 55893,
+        "sha256": "9cf94f5e25be4b9caddb5f2561956dd251062d7e68b6560bb70e0d1c9c02205e"},
+    CONSUMER_README_PATH: {"bytes": 15122,
+        "sha256": "22ce1c1314249757455ef933c81f399a509c72eed9e444ea73fd5818ee86dea0"},
     TSV_PATH: {"bytes": 1417,
         "sha256": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"},
 }
@@ -283,7 +287,7 @@ def validate_metadata(data):
             repository.get("private") is False, "public-repository")
     require(type(run.get("id")) is int and run["id"] == SOURCE_RUN and
             run.get("head_sha") == SOURCE_HEAD and run.get("head_branch") == SOURCE_BRANCH and
-            run.get("event") == "pull_request" and run.get("status") == "completed" and
+            run.get("event") == "push" and run.get("status") == "completed" and
             run.get("conclusion") == "success" and type(run.get("run_attempt")) is int and
             run["run_attempt"] == 1 and run.get("path") == ".github/workflows/icc-kernel-bundle.yml" and
             type(run.get("repository")) is dict and
@@ -319,8 +323,8 @@ def validate_metadata(data):
             association.get("head_repository_id") == REPOSITORY_ID, "artifact-source-association")
     require(producer.get("sha") == PRODUCER_COMMIT and type(producer.get("tree")) is dict and
             producer["tree"].get("sha") == PRODUCER_TREE and
-            [row.get("sha") for row in producer.get("parents", [])] == [SOURCE_BASE, SOURCE_HEAD],
-            "actual-producer-merge")
+            [row.get("sha") for row in producer.get("parents", [])] == [SOURCE_BASE],
+            "fixed-push-producer-parent")
 
 
 def canonical_json(value):
@@ -335,6 +339,8 @@ def require_fixed_pins():
                 for value in (SOURCE_HEAD, SOURCE_HEAD_TREE, SOURCE_BASE,
                               PRODUCER_COMMIT, PRODUCER_TREE, CONSUMER_COMMIT, CONSUMER_TREE)),
             "fixed-source-pins")
+    require(PRODUCER_COMMIT == SOURCE_HEAD and PRODUCER_TREE == SOURCE_HEAD_TREE,
+            "fixed-push-producer-source")
     require(all(type(value) is int and value > 0
                 for value in (REPOSITORY_ID, SOURCE_RUN, SOURCE_JOB, ARTIFACT_ID)) and
             type(MODULE_COUNT) is int and 28 < MODULE_COUNT <= 64 and
@@ -374,6 +380,7 @@ def manifest_cohort(manifest):
             manifest.get("module_profile") == PROFILE and
             manifest.get("kernel_release") == RELEASE and
             manifest.get("diagnostic_profile") == DIAGNOSTIC_PROFILE and
+            manifest.get("trace_events_profile") == TRACE_EVENTS_PROFILE and
             manifest.get("source_only_inventory_sha256") == TARGET_INVENTORY_SHA256,
             "manifest-producer-cohort")
     require(type(manifest["producer"].get("files")) is dict and
@@ -386,7 +393,8 @@ def manifest_cohort(manifest):
     # path and literal guest_executed=False are not fields in bundle.json.
     fields = ("qualified_bundle", "module_profile", "ufs_phy_builtin", "qce_hash_inputs",
               "bwmon_inputs", "msm_inputs", "venus_core_inputs",
-              "diagnostic_profile", "l3_memory_snapshot")
+              "diagnostic_profile", "l3_memory_snapshot",
+              "trace_events_profile", "l3_icc_trace_events_inputs")
     projection = {key: manifest[key] for key in fields}
     projection["Image"] = manifest["public_files"]["Image"]
     projection["signed_modules"] = len(manifest["modules"])
@@ -549,6 +557,28 @@ def check_cli_result(checked, manifest, manifest_id):
             diagnostic.get("consumer_image_ikconfig_reverified") is True and
             all(diagnostic.get(key) is False for key in MEMORY_SCOPE_FALSE),
             "memory-input-effective-config-and-declaration-scope")
+    # The authenticated CLI checks the fixed BEFORE/source declarations and
+    # the same public config already bound to Image. Keep that one full receipt
+    # inside consumer_input_check; do not copy the policy or source-only receipt.
+    trace = summary.get("l3_icc_trace_events_inputs")
+    require(type(trace) is dict and set(trace) == {
+                "producer_inputs", "consumer_effective_config_reverified",
+                "consumer_image_ikconfig_reverified", "consumer_baseline_config_reverified",
+                "consumer_requested_config_reverified", "consumer_dependency_source_bytes_reverified"} and
+            type(trace["producer_inputs"]) is dict and
+            canonical_json(trace["producer_inputs"]) ==
+                canonical_json(manifest["l3_icc_trace_events_inputs"]) and
+            trace["producer_inputs"].get("schema") == "tb371fc-icc-trace-events-build-inputs-v1" and
+            trace["producer_inputs"].get("trace_events_profile") == TRACE_EVENTS_PROFILE and
+            trace["consumer_effective_config_reverified"] is True and
+            trace["consumer_image_ikconfig_reverified"] is True and
+            all(trace[key] is False for key in (
+                "consumer_baseline_config_reverified", "consumer_requested_config_reverified",
+                "consumer_dependency_source_bytes_reverified")) and
+            all(trace["producer_inputs"].get(key) is False for key in (
+                "function_instrumentation_requested", "tracefs_registration_verified",
+                "interconnect_events_available_verified", "physical_or_guest_qualification")),
+            "trace-input-effective-config-and-declaration-scope")
     venus = summary.get("venus_core_inputs")
     require(type(venus) is dict and venus.get("schema") == "tb371fc-venus-core-bundle-inputs-v1" and
             venus.get("requested_root") == VENUS_ROOT and
@@ -582,6 +612,7 @@ def main():
     report = {
         "schema": "tb371fc-venus-core-artifact-input-review-v1",
         "module_profile": PROFILE, "diagnostic_profile": DIAGNOSTIC_PROFILE,
+        "trace_events_profile": TRACE_EVENTS_PROFILE,
         "pins_ready": PINS_READY is True,
         "data_check_completed": False, "input_bytes_verified": False,
         "retained_input_bytes_verified": False, "producer_overall_success": None,
@@ -644,7 +675,7 @@ def main():
         del token
         report["producer_overall_success"] = True
         report["source"] = {"repository": REPOSITORY, "run_id": SOURCE_RUN, "job_id": SOURCE_JOB,
-                            "event": "pull_request", "attempt": 1, "conclusion": "success",
+                            "event": "push", "attempt": 1, "conclusion": "success",
                             "public_build_step": "success", "public_upload_step": "success",
                             "post_upload_msm_step": "success", "head": SOURCE_HEAD,
                             "head_tree": SOURCE_HEAD_TREE, "actual_producer": PRODUCER_COMMIT,
