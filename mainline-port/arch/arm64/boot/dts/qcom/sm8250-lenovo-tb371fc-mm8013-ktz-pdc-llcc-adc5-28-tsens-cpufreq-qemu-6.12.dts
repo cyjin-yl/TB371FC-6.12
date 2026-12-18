@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Ninth opt-in consumer: source-declared SO01/DF01 reference, not tablet ROM.
+ * The inherited CPU/OPP/ICC/IRQ edges are unchanged. Enable only the formerly
+ * disabled L3 provider now backed by DF01. A qualified icc1 kernel
+ * and its same-build signed module cohort are mandatory host inputs.
+ */
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC ADC28 TSENS CPUFreq SO01 and L3 DF01 synthetic reference QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-llcc-adc5-28-tsens-cpufreq-reference-v1";
+		tb371fc,qemu-cpufreq-reference-provenance = "synthetic";
+		tb371fc,qemu-cpufreq-reference-lut-identity = <0x534f3031>;
+		tb371fc,qemu-cpufreq-reference-dcvs-control = <0>;
+		tb371fc,qemu-cpufreq-reference-xo-hz = <19200000>;
+		tb371fc,qemu-cpufreq-reference-l3-lut-identity = <0x44463031>;
+	};
+};
+
+/* Replaces the R16 #123-era guard for the then-unmodeled L3 registers. */
+&epss_l3 {
+	status = "okay";
+};
