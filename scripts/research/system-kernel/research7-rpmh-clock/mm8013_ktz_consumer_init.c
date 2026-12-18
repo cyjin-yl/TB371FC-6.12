@@ -2077,6 +2077,8 @@ static void cpufreq_wait_icc_sync(void)
 	}
 	unsigned long completed = cpufreq_now();
 	if (completed < started) cpufreq_abort("icc-sync-clock", -22);
+	if (completed - started > CPUFREQ_ICC_SYNC_MAX_NS)
+		cpufreq_abort("icc-sync-deadline", -110);
 	cpufreq_begin("icc-sync"); adc5_integer("qnoc", CPUFREQ_ICC_QNOC_PROVIDERS);
 	adc5_integer("osm_l3", CPUFREQ_ICC_OSM_L3_PROVIDERS);
 	adc5_integer("providers", CPUFREQ_ICC_QNOC_PROVIDERS + CPUFREQ_ICC_OSM_L3_PROVIDERS);

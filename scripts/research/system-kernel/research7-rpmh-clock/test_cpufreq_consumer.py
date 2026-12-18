@@ -437,6 +437,107 @@ int main(void)
             result = subprocess.run([str(binary)], capture_output=True, timeout=5)
             self.assertEqual(result.returncode, 0, "ICC sync helper accepted pending or malformed inventory")
 
+    def test_actual_c_wait_icc_sync_enforces_completed_deadline_before_reporting_or_writing(self):
+        source = (consumer.HERE / "mm8013_ktz_consumer_init.c").read_text()
+        wait_fn = re.search(r"static void cpufreq_wait_icc_sync\(void\)\n\{.*?^\}",
+                            source, re.M | re.S)
+        self.assertIsNotNone(wait_fn)
+        portable = """
+#include <setjmp.h>
+#include <stdio.h>
+#include <string.h>
+typedef unsigned int u32;
+struct timespec { long tv_sec; long tv_nsec; };
+#define CPUFREQ_ICC_QNOC_PROVIDERS 11
+#define CPUFREQ_ICC_OSM_L3_PROVIDERS 1
+#define CPUFREQ_ICC_SYNC_MAX_NS 120000000000UL
+#define CPUFREQ_ICC_SYNC_POLL_NS 10000000UL
+static jmp_buf aborted_jmp;
+static char aborted_reason[64];
+static long aborted_rc;
+static int emitted_sync, subsequent_writes;
+static unsigned poll_calls;
+static unsigned long fake_times[8];
+static unsigned time_idx;
+static unsigned ready_on_poll;
+static unsigned long cpufreq_now(void) { return fake_times[time_idx++]; }
+__attribute__((noreturn)) static void cpufreq_abort(const char *step, long rc)
+{
+    snprintf(aborted_reason, sizeof(aborted_reason), "%s", step);
+    aborted_rc = rc;
+    longjmp(aborted_jmp, 1);
+}
+static long cpufreq_icc_provider_synced(const char *driver, unsigned expected, u32 cells, unsigned *synced)
+{
+    (void)cells;
+    if (strcmp(driver, "/sys/bus/platform/drivers/qnoc-sm8250") == 0) poll_calls++;
+    if (poll_calls >= ready_on_poll) { *synced = expected; return 1; }
+    *synced = 0; return 0;
+}
+static long S2(long n, const void *a, void *b) { (void)n; (void)a; (void)b; return 0; }
+static void cpufreq_begin(const char *record) { if (strcmp(record, "icc-sync") == 0) emitted_sync++; }
+static void adc5_integer(const char *k, unsigned long v) { (void)k; (void)v; }
+static void adc5_end(void) {}
+""" + wait_fn.group(0) + """
+static void run_sequence(void)
+{
+    cpufreq_wait_icc_sync();
+    subsequent_writes++;
+}
+int main(void)
+{
+    /* Case 1: providers become ready on poll 2 right at exact 120s deadline -> accepted */
+    emitted_sync = 0; subsequent_writes = 0; poll_calls = 0; time_idx = 0; ready_on_poll = 2;
+    aborted_reason[0] = 0; aborted_rc = 0;
+    fake_times[0] = 1000UL; /* started */
+    fake_times[1] = 1000UL + CPUFREQ_ICC_SYNC_MAX_NS - CPUFREQ_ICC_SYNC_POLL_NS; /* poll 1 now */
+    fake_times[2] = 1000UL + CPUFREQ_ICC_SYNC_MAX_NS; /* poll 2 completed == exact deadline */
+    if (setjmp(aborted_jmp) != 0) return 1;
+    run_sequence();
+    if (emitted_sync != 1 || subsequent_writes != 1) return 2;
+
+    /* Case 2: providers become ready on poll 2 after sleeping 1ns past 120s deadline -> rejected, no writes */
+    emitted_sync = 0; subsequent_writes = 0; poll_calls = 0; time_idx = 0; ready_on_poll = 2;
+    aborted_reason[0] = 0; aborted_rc = 0;
+    fake_times[0] = 1000UL; /* started */
+    fake_times[1] = 1000UL + CPUFREQ_ICC_SYNC_MAX_NS - CPUFREQ_ICC_SYNC_POLL_NS; /* poll 1 now */
+    fake_times[2] = 1000UL + CPUFREQ_ICC_SYNC_MAX_NS + 1UL; /* poll 2 completed > deadline */
+    if (setjmp(aborted_jmp) == 0) {
+        run_sequence();
+        return 3;
+    }
+    if (strcmp(aborted_reason, "icc-sync-deadline") != 0 || aborted_rc != -110) return 4;
+    if (emitted_sync != 0 || subsequent_writes != 0) return 5;
+    return 0;
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source_path, binary = Path(directory) / "wait-sync.c", Path(directory) / "wait-sync"
+            source_path.write_text(portable)
+            compiled = subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                       str(source_path), "-o", str(binary)], capture_output=True, timeout=30)
+            self.assertEqual(compiled.returncode, 0, compiled.stderr.decode(errors="replace"))
+            result = subprocess.run([str(binary)], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 0, f"wait_icc_sync deadline check failed: rc={result.returncode}")
+
+    def test_serial_requires_icc_sync_completed_not_after_first_prepared_start(self):
+        base = serial_fixture()
+        equal_boundary = base.replace(
+            "started_ns=999000 completed_ns=999000",
+            "started_ns=999000 completed_ns=1000000",
+            1,
+        )
+        parsed = consumer.validate_cpufreq_log(equal_boundary, self.dt)
+        self.assertEqual(parsed["icc_sync"]["completed_ns"], 1000000)
+        self.assertEqual(parsed["prepared"][0]["started_ns"], 1000000)
+        inverted = base.replace(
+            "started_ns=999000 completed_ns=999000",
+            "started_ns=999000 completed_ns=2000000",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "low-state preparation"):
+            consumer.validate_cpufreq_log(inverted, self.dt)
+
     def test_serial_observes_56_records_and_six_bounded_transitions(self):
         self.assertEqual((self.serial["records"], self.serial["transition_count"],
                           self.serial["feedback_count"]), (56, 6, 18))
@@ -779,6 +880,34 @@ int main(void)
         del modules["drm.ko"]
         with self.assertRaises(ValueError):
             consumer.replace_cpufreq_payloads(original, b"init", modules)
+
+    def test_sealed_initramfs_contract_verifies_icc1_bundle_and_validate_log_blocks_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle_rec, pin = bundle_fixture(root)
+            _, bundle_raw = consumer.read_cpufreq_bundle(root, pin)
+        compressed = (consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes()
+        original = gzip.decompress(compressed)
+        init_bytes = b"sealed-icc1-pid1"
+        modules = {name: bundle_raw["modules/" + name] for name in consumer.CPUFREQ_MODULES}
+        rebuilt = gzip.compress(consumer.replace_cpufreq_payloads(original, init_bytes, modules), mtime=0)
+        build_record = {
+            "profile": consumer.CPUFREQ_PROFILE,
+            "icc_kernel_bundle": bundle_rec,
+            "inputs": {
+                "round17_archive_skeleton": consumer.INITRD_SHA,
+                "old_modules_reused": 0,
+                "new_signed_modules": 15,
+            },
+            "artifacts": {"init": {"bytes": len(init_bytes), "sha256": consumer.sha(init_bytes)}},
+        }
+        consumer.verify_built_initramfs_contract(rebuilt, build_record, bundle_raw=bundle_raw)
+        bad_raw = dict(bundle_raw)
+        bad_raw["modules/drm.ko"] = b"tampered-drm"
+        with self.assertRaisesRegex(ValueError, "sealed runtime archive modules differ"):
+            consumer.verify_built_initramfs_contract(rebuilt, build_record, bundle_raw=bad_raw)
+        with self.assertRaisesRegex(ValueError, "markers require profile-aware run validation"):
+            consumer.validate_log(serial_fixture())
 
 
 def ufs_serial_fixture(failed=None):

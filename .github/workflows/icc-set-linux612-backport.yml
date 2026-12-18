@@ -1,0 +1,32 @@
+name: Linux 6.12.114 Qualcomm ICC set status
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/icc-set-linux612-backport.yml'
+      - 'mainline-port/backports/linux-6.12/0025-interconnect-qcom-bcm-init-atomic-v3.patch'
+      - 'mainline-port/backports/linux-6.12/0029-interconnect-qcom-propagate-rpmh-commit-error.patch'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_icc_set_backport.py'
+
+permissions:
+  contents: read
+
+jobs:
+  fixed-icc-set:
+    if: github.repository == 'cyjin-yl/TB371FC-6.12'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check pinned Linux driver and exercise qcom_icc_set with a mock voter
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/icc-rpmh.c"
+          curl --fail --location --retry 2 --max-time 60 \
+            'https://raw.githubusercontent.com/gregkh/linux/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/qcom/icc-rpmh.c' \
+            -o "$src"
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_icc_set_backport.py "$src"

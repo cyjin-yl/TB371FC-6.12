@@ -318,6 +318,57 @@ class TsensConsumerContractTests(unittest.TestCase):
         accepted = self.accept_trace(raw.replace("qemu_system_shutdown_request", extra + "qemu_system_shutdown_request"))
         self.assertEqual(accepted["status_reads"], 75)
 
+    def test_trace_requires_fresh_rmw_reads_for_each_changing_write(self):
+        raw = trace_fixture()
+        variants = {}
+
+        def remove_read_before_write(lines, write, occurrence=1):
+            seen = 0
+            for index, line in enumerate(lines):
+                if write in line:
+                    seen += 1
+                    if seen == occurrence:
+                        read_index = index - 1
+                        while read_index >= 0 and "memory_region_ops_read" not in lines[read_index]:
+                            read_index -= 1
+                        self.assertGreaterEqual(read_index, 0)
+                        return lines[:read_index] + lines[read_index + 1:]
+            self.fail("selected write is absent")
+
+        lines = raw.splitlines()
+        threshold_write = "memory_region_ops_write cpu 0 mr 0x100 addr 0xc263020 value 0x7ffe70"
+        variants["threshold-rmw-read"] = remove_read_before_write(lines, threshold_write)
+        int_en_write = "memory_region_ops_write cpu 0 mr 0x100 addr 0xc263004 value 0x7"
+        variants["int-en-unmask-read"] = remove_read_before_write(lines, int_en_write)
+        uplow_write = "memory_region_ops_write cpu 0 mr 0x100 addr 0xc263010 value 0xfffffffe"
+        variants["uplow-mask-rmw-read"] = remove_read_before_write(lines, uplow_write)
+        watchdog_write = "memory_region_ops_write cpu 0 mr 0x100 addr 0xc26301c value 0x4000ffff"
+        variants["watchdog-mask-rmw-read"] = remove_read_before_write(lines, watchdog_write)
+        variants["watchdog-post-write-read"] = [
+            line for line in lines
+            if not ("memory_region_ops_read" in line and "addr 0xc26301c value 0x4000ffff" in line)]
+        for name, changed in variants.items():
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "RMW|watchdog"):
+                self.accept_trace("\n".join(changed) + "\n")
+
+    def test_trace_rmw_pairing_is_per_controller_and_not_per_cpu(self):
+        raw = trace_fixture()
+        changed = []
+        for line in raw.splitlines():
+            if ("memory_region_ops_read" in line and "addr 0xc263020 value 0x7ff800" in line):
+                line = line.replace("cpu 0 ", "cpu 7 ", 1)
+            elif ("memory_region_ops_read" in line and "addr 0xc26301c value 0xc000ffff" in line):
+                line = line.replace("cpu 0 ", "cpu 6 ", 1)
+            changed.append(line)
+        result = self.accept_trace("\n".join(changed) + "\n")
+        self.assertTrue(result["initialization_observed"])
+
+    def test_trace_rejects_truncated_memory_region_ops_prefix(self):
+        raw = trace_fixture()
+        selected = next(line for line in raw.splitlines() if "addr 0xc2630a0 " in line)
+        with self.assertRaisesRegex(ValueError, "malformed MMIO"):
+            self.accept_trace(raw.replace(selected, "memory_region_ops_", 1))
+
     def test_trace_rejects_missing_unmask_extra_teardown_and_tsens_interrupt(self):
         raw = trace_fixture()
         variants = ("\n".join(line for line in raw.splitlines() if not (
@@ -417,6 +468,49 @@ class TsensConsumerContractTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "exclusive"):
                 consumer.build(args)
 
+
+    def test_trace_rejects_snapshot_reads_spoofing_fresh_rmw_witnesses(self):
+        lines = trace_fixture().splitlines()
+        # Mutation 1: insert an extra same-value threshold read before channel 0's
+        # two threshold snapshot reads, then remove the real RMW read before the
+        # first threshold write.
+        ch0_snap_idx = next(i for i, l in enumerate(lines)
+                            if "memory_region_ops_read" in l and "addr 0xc263020 value 0x7ff800" in l)
+        ch0_write_idx = next(i for i, l in enumerate(lines)
+                             if "memory_region_ops_write" in l and "addr 0xc263020 value 0x7ffe70" in l)
+        mut1 = list(lines)
+        del mut1[ch0_write_idx - 1]
+        mut1.insert(7, lines[ch0_snap_idx])
+        with self.subTest("extra-threshold-read-in-snapshot"), self.assertRaisesRegex(ValueError, "snapshot|RMW"):
+            self.accept_trace("\n".join(mut1) + "\n")
+
+        # Mutation 2: insert an already-initialized channel 0 STATUS read right
+        # before channel 1's uplow-mask snapshot reads, then remove the real RMW
+        # read before channel 1's first unmask write.
+        ch1_crit_idx = next(i for i, l in enumerate(lines)
+                            if "memory_region_ops_read" in l and "addr 0xc263064 value 0x7ff" in l)
+        # channel 1 uplow-mask snapshot starts 3 lines before critical threshold read
+        ch1_mask_snap_idx = ch1_crit_idx - 4
+        ch1_unmask_write_idx = next(i for i, l in enumerate(lines)
+                                    if "memory_region_ops_write" in l and "addr 0xc263010 value 0xfffefffc" in l)
+        ch0_status_read = next(l for l in lines if "addr 0xc2630a0 " in l)
+        mut2 = list(lines)
+        del mut2[ch1_unmask_write_idx - 1]
+        mut2.insert(ch1_mask_snap_idx, ch0_status_read)
+        with self.subTest("interleaved-status-during-mask-snapshot"), self.assertRaisesRegex(ValueError, "snapshot|RMW"):
+            self.accept_trace("\n".join(mut2) + "\n")
+
+    def test_trace_rejects_status_reads_before_controller_initialization(self):
+        lines = trace_fixture().splitlines()
+        srot_ctrl_idx = next(i for i, l in enumerate(lines)
+                             if "qcom-tsens24xx-srot-control" in l and "addr 0xc222004 " in l)
+        status_lines = [l for l in lines if "memory_region_ops_read" in l and "addr 0xc2630" in l and
+                        int(l.split("addr 0x")[1].split()[0], 16) >= 0xc2630a0]
+        remaining = [l for l in lines if not ("memory_region_ops_read" in l and "addr 0xc2630" in l and
+                     int(l.split("addr 0x")[1].split()[0], 16) >= 0xc2630a0)]
+        reordered = remaining[:srot_ctrl_idx + 1] + status_lines + remaining[srot_ctrl_idx + 1:]
+        with self.assertRaisesRegex(ValueError, "preceded completed controller initialization"):
+            self.accept_trace("\n".join(reordered) + "\n")
 
 if __name__ == "__main__":
     unittest.main()
