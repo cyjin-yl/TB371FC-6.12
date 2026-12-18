@@ -1,0 +1,35 @@
+Subject: [PATCH] Input: nt36523: declare the pen tilt resolution
+
+The pen tilt axes span -60..60 and the firmware reports degrees. The
+input ABI expresses tilt resolution in units per radian; with it left at
+zero user space cannot convert the values. Declare 57 units per radian.
+
+The X/Y resolution already follows touchscreen-x-mm and touchscreen-y-mm
+when the device tree provides them (0018).
+
+Apply after 0033.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1812,6 +1812,9 @@
+ 		input_set_abs_params(ts->pen_input_dev, ABS_DISTANCE, 0, PEN_DISTANCE_MAX, 0, 0);
+ 		input_set_abs_params(ts->pen_input_dev, ABS_TILT_X, PEN_TILT_MIN, PEN_TILT_MAX, 0, 0);
+ 		input_set_abs_params(ts->pen_input_dev, ABS_TILT_Y, PEN_TILT_MIN, PEN_TILT_MAX, 0, 0);
++		/* Tilt is reported in degrees; the input ABI wants units per radian. */
++		input_abs_set_res(ts->pen_input_dev, ABS_TILT_X, PEN_TILT_RES);
++		input_abs_set_res(ts->pen_input_dev, ABS_TILT_Y, PEN_TILT_RES);
+ 
+ 		sprintf(ts->pen_phys, "input/pen");
+ 		ts->pen_input_dev->name = NVT_PEN_NAME;
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.h
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
+@@ -72,6 +72,7 @@
+ #define PEN_DISTANCE_MAX (1)
+ #define PEN_TILT_MIN (-60)
+ #define PEN_TILT_MAX (60)
++#define PEN_TILT_RES (57)	/* round(180 / pi) */
+ /* Enable only when module have tp reset pin and connected to host */
+ #define NVT_TOUCH_SUPPORT_HW_RST 1
+ 
