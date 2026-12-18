@@ -102,6 +102,10 @@ L3_MEMORY_SOURCES = {
         "bytes": 28962,
         "sha256": "f1bd82eac1ef786cfb153db4a41b9cd16a7eaa949a42bd25dfdbf4f7528a255e"},
 }
+L3_TRACE_EVENTS_PROFILE = "icc-l3-trace-events-v1"
+L3_TRACE_EVENTS_FIELD = "l3_icc_trace_events_inputs"
+L3_TRACE_EVENTS_PROFILE_SHA256 = (
+    "eb4fc280c1d047619e381a244377ab0d2a9c06176ac5e99579744a6a37905f60")
 SIG_MAGIC = b"~Module signature appended~\n"
 FAILURE_STDERR_LIMIT = 8192
 LEGACY_MODULES = (
@@ -662,6 +666,270 @@ def venus_sealed_names(recipe, record):
     return names
 
 
+def trace_events_profile(recipe):
+    """Authenticate the dormant policy only when its explicit selector is used."""
+    profile = recipe.get("l3_icc_trace_events_profile")
+    require(type(profile) is dict and
+            digest(json_bytes(profile)) == L3_TRACE_EVENTS_PROFILE_SHA256,
+            "trace-events fixed profile identity")
+    return profile
+
+
+def trace_events_selected(recipe):
+    if "trace_events_profile" not in recipe:
+        return False
+    require(recipe["trace_events_profile"] == L3_TRACE_EVENTS_PROFILE and
+            l3_diagnostic_selected(recipe) and
+            recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE,
+            "trace-events requires the unchanged 43 plus 0008 memory profile")
+    trace_events_profile(recipe)
+    return True
+
+
+def trace_events_recipe(recipe):
+    require("trace_events_profile" not in recipe, "trace-events already selected")
+    selected = {**recipe, "trace_events_profile": L3_TRACE_EVENTS_PROFILE}
+    require(trace_events_selected(selected), "trace-events selection failed")
+    return selected
+
+
+def _trace_events_requests(before, profile):
+    requests = dict(profile["requested_changes"])
+    if before.get("CONFIG_IWLWIFI") in ("m", "y"):
+        requests.update(profile["conditional_requests"])
+    return requests
+
+
+def trace_events_configuration_recipe(recipe, baseline=None):
+    require(trace_events_selected(recipe), "trace-events configuration not selected")
+    profile = trace_events_profile(recipe)
+    config = recipe["config"]
+    changes = dict(profile["requested_changes"])
+    if baseline is not None:
+        before, _, _ = trace_events_expectations(baseline, recipe)
+        changes = _trace_events_requests(before, profile)
+    require(not (set(changes) & set(config["required_changes"])),
+            "trace-events must not replace an existing requested change")
+    sources = dict(config["dependency_sources"])
+    for name, expected in profile["dependency_sources"].items():
+        if name in sources:
+            require({key: sources[name][key] for key in ("bytes", "sha256")} ==
+                    {key: expected[key] for key in ("bytes", "sha256")},
+                    "trace-events overlapping source differs: " + name)
+        else:
+            sources[name] = expected
+    return {**recipe, "config": {
+        **config, "required_changes": {**config["required_changes"], **changes},
+        "dependency_sources": sources,
+    }}
+
+
+def trace_events_expectations(baseline, recipe):
+    """Freeze the finite closure from authenticated BEFORE bytes, never AFTER."""
+    require(trace_events_selected(recipe), "trace-events expectations not selected")
+    require(type(baseline) is bytes and 0 < len(baseline) <= 1024 * 1024 and
+            baseline.endswith(b"\n") and baseline.isascii(),
+            "trace-events baseline must be bounded complete ASCII config")
+    check_bytes(baseline, recipe["baseline"]["ikconfig"], "trace-events baseline IKCONFIG")
+    profile = trace_events_profile(recipe)
+    before = parse_config(baseline)
+    fixed = {**profile["baseline_configuration"], **profile["baseline_context"]}
+    for name, expected in fixed.items():
+        require(before.get(name) == expected and (name in before) == (expected is not None),
+                "trace-events baseline value/absence: " + name)
+    context = {}
+    for name in profile["conditional_context"]:
+        value = before.get(name)
+        allowed = (None, "n", "m", "y") if name in profile["module_context"] else (None, "n", "y")
+        require(value in allowed, "trace-events finite baseline context: " + name)
+        context[name] = value
+    for name in profile["blocked_kunit_sanitizers"]:
+        require(not (context["CONFIG_KUNIT"] in ("m", "y") and context[name] == "y"),
+                "trace-events refuses active KUnit/sanitizer combination: CONFIG_KUNIT=" +
+                str(context["CONFIG_KUNIT"]) + " " + name + "=" + str(context[name]))
+    catalog = (set(profile["enabled"]) | set(profile["disabled"]) |
+               set(profile["conditional_disabled"]) | set(profile["unchanged_absent"]))
+    require(all(name not in before for name in catalog - {"CONFIG_FTRACE"}),
+            "trace-events new menu symbols must be absent in the baseline")
+    effective = {**fixed, **context}
+    effective.update({name: "y" for name in profile["enabled"]})
+    effective.update({name: "n" for name in profile["disabled"]})
+    # Fixed, reviewed prompt conditions. This is not a Kconfig interpreter.
+    module_on = lambda name: context[name] in ("m", "y")
+    ath = context["CONFIG_WLAN_VENDOR_ATH"] == "y"
+    visible = {
+        "CONFIG_BLK_DEV_IO_TRACE": context["CONFIG_SYSFS"] == context["CONFIG_BLOCK"] == "y",
+        "CONFIG_PROFILE_ALL_BRANCHES": context["CONFIG_FORTIFY_SOURCE"] != "y",
+        "CONFIG_GCOV_PROFILE_FTRACE": context["CONFIG_GCOV_KERNEL"] == "y",
+        "CONFIG_DEBUG_PAGE_REF": context["CONFIG_DEBUG_KERNEL"] == "y",
+        "CONFIG_NET_DROP_MONITOR": context["CONFIG_NET"] == context["CONFIG_INET"] == "y",
+        "CONFIG_SAMPLE_TRACE_EVENTS": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_SAMPLE_TRACE_CUSTOM_EVENTS": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_SAMPLE_TRACE_PRINTK": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_SAMPLE_TRACE_ARRAY": context["CONFIG_SAMPLES"] == "y",
+        "CONFIG_MAC80211_MESSAGE_TRACING": module_on("CONFIG_MAC80211"),
+        "CONFIG_BATMAN_ADV_TRACING": module_on("CONFIG_BATMAN_ADV"),
+        "CONFIG_ATH_TRACEPOINTS": ath and context["CONFIG_ATH_DEBUG"] == "y",
+        "CONFIG_ATH5K_TRACER": ath and module_on("CONFIG_ATH5K"),
+        "CONFIG_ATH6KL_TRACING": ath and module_on("CONFIG_ATH6KL"),
+        "CONFIG_ATH10K_TRACING": ath and module_on("CONFIG_ATH10K"),
+        "CONFIG_ATH11K_TRACING": ath and module_on("CONFIG_ATH11K"),
+        "CONFIG_ATH12K_TRACING": ath and module_on("CONFIG_ATH12K"),
+        "CONFIG_WIL6210_TRACING": ath and module_on("CONFIG_WIL6210"),
+        "CONFIG_BRCM_TRACING": module_on("CONFIG_BRCMSMAC") or module_on("CONFIG_BRCMFMAC"),
+        "CONFIG_QCOM_PMIC_PDCHARGER_ULOG": module_on("CONFIG_RPMSG"),
+        "CONFIG_STM_SOURCE_FTRACE": module_on("CONFIG_STM"),
+        "CONFIG_IWLWIFI_DEVICE_TRACING": module_on("CONFIG_IWLWIFI"),
+    }
+    require(set(visible) == set(profile["conditional_disabled"]),
+            "trace-events fixed conditional catalog differs")
+    effective.update({name: "n" if active else None for name, active in visible.items()})
+    effective.update({name: None for name in profile["unchanged_absent"]})
+    # This is the old, independently required source-bundle change, not a new
+    # tracing request; the other 41 observed baseline symbols retain their values
+    # except for the explicit events closure above.
+    require(recipe["config"]["required_changes"].get("CONFIG_INTERCONNECT_QCOM_OSM_L3") ==
+            {"from": "m", "to": "y"}, "trace-events requires the original OSM_L3 request")
+    effective["CONFIG_INTERCONNECT_QCOM_OSM_L3"] = "y"
+    expected_delta = {
+        name: {"from": before.get(name), "to": effective[name]}
+        for name in sorted(catalog) if before.get(name) != effective[name]}
+    require(all(expected_delta.get(name) == change
+                for name, change in _trace_events_requests(before, profile).items()),
+            "trace-events requested/derived closure mismatch")
+    return before, effective, expected_delta
+
+
+def trace_events_validation_recipe(recipe, baseline):
+    _, _, expected = trace_events_expectations(baseline, recipe)
+    changes = dict(recipe["config"]["required_changes"])
+    for name, change in expected.items():
+        require(name not in changes or changes[name] == change,
+                "trace-events validation overlap: " + name)
+        changes[name] = change
+    return {**recipe, "config": {**recipe["config"], "required_changes": changes}}
+
+
+def trace_events_sources(source, recipe):
+    profile = trace_events_profile(recipe)
+    result = {}
+    for name, expected in profile["dependency_sources"].items():
+        path = Path(source) / safe_relative(name)
+        data = regular_bytes(path, 1024 * 1024)
+        check_bytes(data, expected, "trace-events dependency " + name)
+        actual = identity(path)
+        require(actual["bytes"] == len(data) and actual["sha256"] == digest(data),
+                "trace-events dependency changed while reading: " + name)
+        result[name] = actual
+    return result
+
+
+def trace_events_bounded(value):
+    require(len(json_bytes({L3_TRACE_EVENTS_FIELD: value})) <= 128 * 1024,
+            "trace-events receipt exceeds 128 KiB")
+    return value
+
+
+def trace_events_source_inputs(baseline, source, recipe):
+    before, effective, expected_delta = trace_events_expectations(baseline, recipe)
+    profile = trace_events_profile(recipe)
+    return trace_events_bounded({
+        "schema": "tb371fc-icc-trace-events-source-inputs-v1",
+        "trace_events_profile": L3_TRACE_EVENTS_PROFILE,
+        "diagnostic_profile": L3_MEMORY_PROFILE,
+        "required_module_profile": VENUS_MODULE_PROFILE,
+        "required_module_count": profile["target_module_count"],
+        "profile_identity": {"bytes": len(json_bytes(profile)),
+                             "sha256": digest(json_bytes(profile))},
+        "baseline_config": {"bytes": len(baseline), "sha256": digest(baseline)},
+        "baseline_configuration": {
+            name: {"present": name in before, "value": before.get(name)}
+            for name in sorted(effective)},
+        "expected_configuration": {
+            name: {"present": value is not None, "value": value}
+            for name, value in sorted(effective.items())},
+        "requested_changes": _trace_events_requests(before, profile),
+        "expected_trace_delta": expected_delta,
+        "dependency_sources": trace_events_sources(source, recipe),
+        "base_source_operations": 43, "total_source_operations": 44,
+        "function_instrumentation_requested": False,
+        "tracefs_registration_verified": False,
+        "interconnect_events_available_verified": False,
+        "physical_or_guest_qualification": False,
+    })
+
+
+def trace_events_build_inputs(baseline, requested, configured, source, recipe):
+    source_inputs = trace_events_source_inputs(baseline, source, recipe)
+    require(type(requested) is bytes and type(configured) is bytes and
+            0 < len(requested) <= 1024 * 1024 and 0 < len(configured) <= 1024 * 1024 and
+            requested.endswith(b"\n") and configured.endswith(b"\n") and
+            requested.isascii() and configured.isascii(),
+            "trace-events requested/effective config must be bounded complete ASCII")
+    before, effective, expected_delta = trace_events_expectations(baseline, recipe)
+    actual = parse_config(configured)
+    for name, expected in effective.items():
+        require(actual.get(name) == expected and (name in actual) == (expected is not None),
+                "trace-events effective value/absence: " + name)
+    requested_values = parse_config(requested)
+    request = source_inputs["requested_changes"]
+    require(all(requested_values.get(name) == change["to"] for name, change in request.items()),
+            "trace-events requested config values changed")
+    delta = config_delta(baseline, configured)
+    require({name: delta[name] for name in expected_delta if name in delta} == expected_delta,
+            "trace-events exact effective closure")
+    return trace_events_bounded({
+        **source_inputs, "schema": "tb371fc-icc-trace-events-build-inputs-v1",
+        "requested_config": {"bytes": len(requested), "sha256": digest(requested)},
+        "effective_config": {"bytes": len(configured), "sha256": digest(configured)},
+        "effective_configuration": {
+            name: {"present": name in actual, "value": actual.get(name)}
+            for name in sorted(effective)},
+        "effective_trace_delta": expected_delta,
+        "configuration_closure_verified": True,
+    })
+
+
+def trace_events_modules(recipe, names):
+    profile = trace_events_profile(recipe)
+    expected = module_filenames(recipe, MSM_MODULE_PROFILE) + profile["additional_modules"]
+    require(type(names) is list and sorted(names) == sorted(expected) and
+            names[:28] == expected[:28] and
+            len(names) == profile["target_module_count"] == 32,
+            "trace-events requires the actual unchanged N32 Venus-core installed closure")
+
+
+def trace_events_delta_preview(baseline, configured, validation_recipe):
+    """Print only a bounded pre-compile diagnosis; it never supplies allowed keys."""
+    _, effective, expected = trace_events_expectations(baseline, validation_recipe)
+    delta = config_delta(baseline, configured)
+    config = validation_recipe["config"]
+    known = set(config["required_changes"]) | set(config["toolchain_metadata_only"]) | set(config["guarded_changes"])
+    unknown = sorted(set(delta) - known)
+    observed = sorted(set(effective) & set(delta))
+    short = lambda value: value[:24] if type(value) is str else value
+    preview = {
+        "trace_events_profile": L3_TRACE_EVENTS_PROFILE,
+        "expected_trace_delta": expected,
+        "observed_trace_delta": {
+            name: {part: short(value) for part, value in delta[name].items()}
+            for name in observed[:64]},
+        "observed_count": len(observed),
+        "observed_truncated": len(observed) > 64,
+        "unexpected_count": len(unknown),
+        "unexpected": [
+            {"name": name[:96], **{part: short(value) for part, value in delta[name].items()}}
+            for name in unknown[:8]],
+        "unexpected_truncated": len(unknown) > 8,
+        "qualification": False,
+    }
+    encoded = json_bytes(preview)
+    require(len(encoded) <= 16 * 1024, "trace-events delta preview exceeds 16 KiB")
+    print("ICC_TRACE_EVENTS_CONFIG_DELTA_V1 " +
+          json.dumps(preview, sort_keys=True, separators=(",", ":")), flush=True)
+    return preview
+
+
 def qce_hash_validation_recipe(recipe, baseline):
     """Derive only fixed Kconfig dependency changes from sealed baseline bytes."""
     profile = recipe["qce_hash_profile"]
@@ -982,6 +1250,16 @@ def requested_config(data, recipe):
     for name, change in recipe["config"]["required_changes"].items():
         require(values.get(name) == change["from"],
                 "baseline config changed: " + name)
+        if change["from"] is None:
+            require(trace_events_selected(recipe) and
+                    _trace_events_requests(values, trace_events_profile(recipe)).get(name) == change and
+                    name not in values and data.isascii() and data.endswith(b"\n") and
+                    len(data) <= 1024 * 1024,
+                    "trace-events absent request requires the fixed complete baseline")
+            new = ("# " + name + " is not set" if change["to"] == "n"
+                   else name + "=" + change["to"])
+            output += new + "\n"
+            continue
         old = ("# " + name + " is not set" if change["from"] == "n"
                else name + "=" + change["from"])
         new = name + "=" + change["to"]
@@ -1332,6 +1610,9 @@ def prepare(recipe, archive, root, full, commands):
               "operations": [], "source_commit": recipe["source_commit"]}
     if l3_diagnostic_selected(recipe):
         record["diagnostic_profile"] = recipe["diagnostic_profile"]
+    trace_selected = trace_events_selected(recipe)
+    if trace_selected:
+        record["trace_events_profile"] = L3_TRACE_EVENTS_PROFILE
     path = root / "prepared-source.json"
     try:
         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
@@ -1342,6 +1623,8 @@ def prepare(recipe, archive, root, full, commands):
         inputs, names = [], {"Makefile"}
         if recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE:
             names.update(L3_MEMORY_SOURCES)
+        if trace_selected:
+            names.update(trace_events_profile(recipe)["dependency_sources"])
         for op in recipe["operations"]:
             data = input_bytes(op["input"], recipe)
             if op["op"] == "patch":
@@ -1424,6 +1707,8 @@ def prepare(recipe, archive, root, full, commands):
         if recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE:
             record["l3_memory_snapshot"] = l3_memory_snapshot_inputs(
                 config, source, phase="baseline")
+        if trace_selected:
+            record[L3_TRACE_EVENTS_FIELD] = trace_events_source_inputs(config, source, recipe)
         record["target_inventory"] = inventory(source, names)
         record["target_inventory_sha256"] = digest(json_bytes(record["target_inventory"]))
         if full:
@@ -1758,14 +2043,21 @@ def source_check(recipe, archive, output):
     source, record = prepare(recipe, archive, output / "prepared", False, commands)
     require(inventory(source, record["target_inventory"]) == record["target_inventory"],
             "partial source changed after assembly")
+    if trace_events_selected(recipe):
+        qualified_preflight(output / "prepared/prepared-source.json", record["producer"],
+                            l3_memory_snapshot=True, trace_events=recipe)
     print(json.dumps({"qualified_source": True, "mode": record["mode"],
                       "receipt": str(output / "prepared/prepared-source.json"),
                       "target_inventory_sha256": record["target_inventory_sha256"],
                       **({"diagnostic_profile": record["diagnostic_profile"]}
-                         if "diagnostic_profile" in record else {})}))
+                         if "diagnostic_profile" in record else {}),
+                      **({"trace_events_profile": record["trace_events_profile"],
+                          L3_TRACE_EVENTS_FIELD: record[L3_TRACE_EVENTS_FIELD]}
+                         if "trace_events_profile" in record else {})}))
 
 
-def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False):
+def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False,
+                        trace_events=None):
     require(type(l3_diagnostic) is bool and type(l3_memory_snapshot) is bool and
             not (l3_diagnostic and l3_memory_snapshot),
             "L3 transport selection must be boolean and mutually exclusive")
@@ -1816,6 +2108,17 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
     else:
         require("l3_memory_snapshot" not in value,
                 "unselected L3 memory input facts")
+    if trace_events is not None:
+        require(l3_memory_snapshot and trace_events_selected(trace_events) and
+                value.get("trace_events_profile") == L3_TRACE_EVENTS_PROFILE,
+                "trace-events source-check/build selection mismatch")
+        require(json_bytes(value.get(L3_TRACE_EVENTS_FIELD)) ==
+                json_bytes(trace_events_source_inputs(
+                    config, path.parent / "linux-6.12.114", trace_events)),
+                "trace-events preflight input facts differ")
+    else:
+        require("trace_events_profile" not in value and L3_TRACE_EVENTS_FIELD not in value,
+                "trace-events source cannot enter an unselected build")
     require(digest(json_bytes(value["target_inventory"])) ==
             value["target_inventory_sha256"], "preflight inventory identity")
     source = path.parent / "linux-6.12.114"
@@ -1831,15 +2134,21 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
     names = module_filenames(recipe, base_profile)
     l3_diagnostic = l3_diagnostic_selected(recipe)
     l3_memory_snapshot = recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE
+    trace_selected = trace_events_selected(recipe)
+    require(not trace_selected or (venus_selected and l3_memory_snapshot),
+            "trace-events requires --venus-core-modules and --l3-icc-memory-snapshot")
     configuration_recipe = (venus_core_recipe(recipe) if venus_selected else
                             bwmon_recipe(recipe) if module_profile in
                             (BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else
                             qce_hash_recipe(recipe) if module_profile == QCE_HASH_MODULE_PROFILE else recipe)
+    if trace_selected:
+        configuration_recipe = trace_events_configuration_recipe(configuration_recipe)
     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
     producer = source_identity()
     require(not producer["tracked_status"], "build producer has tracked edits")
     prior, prior_identity = (
-        qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
+        qualified_preflight(preflight_path, producer, l3_memory_snapshot=True, trace_events=recipe)
+        if trace_selected else qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
         if l3_memory_snapshot else qualified_preflight(preflight_path, producer, l3_diagnostic=True)
         if l3_diagnostic else qualified_preflight(preflight_path, producer))
     output.mkdir()
@@ -1854,6 +2163,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         record["module_profile"] = module_profile
     if l3_diagnostic:
         record["diagnostic_profile"] = recipe["diagnostic_profile"]
+    if trace_selected:
+        record["trace_events_profile"] = L3_TRACE_EVENTS_PROFILE
     out = output / "out"
     private_key = out / "certs/signing_key.pem"
     pending = output / "public.pending"
@@ -1864,6 +2175,10 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                 "full assembly differs from source-only targets")
         require(prepared["operations"] == prior["operations"],
                 "full assembly operation receipts differ")
+        if trace_selected:
+            require(json_bytes(prepared[L3_TRACE_EVENTS_FIELD]) ==
+                    json_bytes(prior[L3_TRACE_EVENTS_FIELD]),
+                    "trace-events full/source-only input facts differ")
         full_before = json.loads(regular_bytes(
             output / "prepared/full-source-inventory.json", 32 * 1024 * 1024))
         record["config_dependency_sources"] = qualify_config_sources(
@@ -1896,7 +2211,15 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                     "Venus baseline config must explicitly retain m; no configuration rewrite")
         validation_recipe = (qce_hash_validation_recipe(configuration_recipe, baseline)
                              if base_profile in (QCE_HASH_MODULE_PROFILE, BWMON_MODULE_PROFILE, MSM_MODULE_PROFILE) else recipe)
+        if trace_selected:
+            configuration_recipe = trace_events_configuration_recipe(venus_core_recipe(recipe), baseline)
+            validation_recipe = trace_events_validation_recipe(
+                qce_hash_validation_recipe(configuration_recipe, baseline), baseline)
         requested = requested_config(baseline, configuration_recipe)
+        if trace_selected:
+            requested_path = output / "diagnostics/trace-events-requested.config"
+            requested_path.write_bytes(requested)
+            requested_identity = identity(requested_path)
         (out / ".config").write_bytes(requested)
         make = ["make", "--no-print-directory", "-C", str(source), "O=" + str(out),
                 "ARCH=arm64", "CROSS_COMPILE=" + prefix,
@@ -1911,7 +2234,15 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         write_json(output / "diagnostics/config-guard-values.json", guard_values)
         print("ICC_CONFIG_GUARD_VALUES_V1 " +
               json.dumps(guard_values, sort_keys=True, separators=(",", ":")), flush=True)
+        if trace_selected:
+            preview = trace_events_delta_preview(baseline, configured, validation_recipe)
+            write_json(output / "diagnostics/trace-events-config-delta.json", preview)
         record["config_delta"] = qualify_config(baseline, configured, validation_recipe)
+        if trace_selected:
+            record[L3_TRACE_EVENTS_FIELD] = trace_events_build_inputs(
+                baseline, requested, configured, source, configuration_recipe)
+            write_json(output / "diagnostics/trace-events-build-inputs.json",
+                       {L3_TRACE_EVENTS_FIELD: record[L3_TRACE_EVENTS_FIELD]})
         record["selected_tool_config"] = qualify_selected_tool_config(configured)
         if l3_memory_snapshot:
             record["l3_memory_snapshot"] = l3_memory_snapshot_inputs(
@@ -1983,6 +2314,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             selection, selection_retained = discover_venus_core(
                 recipe, output, tool_info, commands.env)
             names = venus_selection_names(recipe, selection)
+            if trace_selected:
+                trace_events_modules(recipe, names)
             records, closure = qualify_modules(
                 recipe, installed, pending, output / "signature-checks", commands, cert_pem,
                 module_profile=module_profile, resolved_selection=selection)
@@ -2038,7 +2371,11 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
         require(source_identity() == producer, "producer changed during build")
         require(identity(preflight_path) == prior_identity, "source-only receipt changed")
         if l3_memory_snapshot:
-            qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
+            if trace_selected:
+                qualified_preflight(preflight_path, producer, l3_memory_snapshot=True,
+                                    trace_events=recipe)
+            else:
+                qualified_preflight(preflight_path, producer, l3_memory_snapshot=True)
             require(json_bytes(l3_memory_snapshot_inputs(configured, source, phase="effective")) ==
                     json_bytes(record["l3_memory_snapshot"]), "L3 memory build inputs changed")
         elif l3_diagnostic:
@@ -2059,6 +2396,18 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
             record["venus_core_inputs"]["final_installed_retention"] = verify_venus_retained(
                 output, selection_retained)
             venus_sealed_names(recipe, record)
+        if trace_selected:
+            require(regular_bytes(out / ".config", 1024 * 1024) == configured and
+                    regular_bytes(output / "prepared/baseline.config", 1024 * 1024) == baseline and
+                    identity(output / "prepared/baseline.config") == prepared["baseline_config"] and
+                    regular_bytes(requested_path, 1024 * 1024) == requested and
+                    identity(requested_path) == requested_identity,
+                    "trace-events retained effective/baseline/requested config changed")
+            require(json_bytes(trace_events_build_inputs(
+                        baseline, requested, configured, source, configuration_recipe)) ==
+                    json_bytes(record[L3_TRACE_EVENTS_FIELD]),
+                    "trace-events final source/config input facts changed")
+            trace_events_modules(recipe, venus_sealed_names(recipe, record))
         require(inventory(pending) == record["public_files"], "public output changed")
     except BaseException as exc:
         failure = exc
@@ -2102,6 +2451,9 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
                       **({"diagnostic_profile": record["diagnostic_profile"]} if l3_diagnostic else {}),
                       **({"l3_memory_snapshot": record["l3_memory_snapshot"]}
                          if l3_memory_snapshot else {}),
+                      **({"trace_events_profile": L3_TRACE_EVENTS_PROFILE,
+                          L3_TRACE_EVENTS_FIELD: record[L3_TRACE_EVENTS_FIELD]}
+                         if trace_selected else {}),
                       "guest_executed": False}))
 
 
@@ -2727,6 +3079,8 @@ def main(argv=None):
                                  help="Select the original finite printk L3 observation (43 to 44)")
         diagnostics.add_argument("--l3-icc-memory-snapshot", action="store_true",
                                  help="Select bounded L3 memory capture and readonly debugfs snapshot (43 to 44)")
+        command.add_argument("--l3-icc-trace-events", action="store_true",
+                             help="Build the fixed events-only N32 cohort; requires memory snapshot and Venus")
         if name == "build":
             command.add_argument("--toolchain-archive", type=Path, required=True)
             command.add_argument("--binutils-archive", type=Path, required=True)
@@ -2753,6 +3107,11 @@ def main(argv=None):
         recipe = l3_diagnostic_recipe(recipe)
     elif args.l3_icc_memory_snapshot:
         recipe = l3_diagnostic_recipe(recipe, memory_snapshot=True)
+    if args.l3_icc_trace_events:
+        require(args.l3_icc_memory_snapshot and
+                (args.mode == "source-check" or args.venus_core_modules),
+                "--l3-icc-trace-events requires memory snapshot and the Venus-core build")
+        recipe = trace_events_recipe(recipe)
     archive = args.kernel_archive.resolve(strict=True)
     output = args.output.resolve()
     require(not output.exists(), "output must be new; preserve prior failures")
