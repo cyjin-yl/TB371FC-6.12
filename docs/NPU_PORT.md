@@ -1,5 +1,7 @@
 # SM8250 NPU (NPU230) port
 
+> Maintained in [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) from 2026-12-18 (`docs/npu.md`, `docs/migration-from-6.12.md`). This copy is frozen. Shared knowledge for all lines: [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index).
+
 Status: **not working on Linux yet.** This page records what the stock system uses and where the downstream source lives. It also lays out the mainline-shaped port plan.
 Firmware stays on the device: it is read from the tablet's `modem`/`firmware_mnt` partition at run time and is never committed.
 

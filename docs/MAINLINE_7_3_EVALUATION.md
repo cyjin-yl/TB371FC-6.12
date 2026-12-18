@@ -1,5 +1,7 @@
 # Moving the TB371FC port from 6.12 to 7.3 (evaluated 2026-12-18)
 
+> Maintained in [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) from 2026-12-18 (`docs/npu.md`, `docs/migration-from-6.12.md`). This copy is frozen. Shared knowledge for all lines: [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index).
+
 ## Which kernel is the next LTS
 
 kernel.org on 2026-12-18 lists:
