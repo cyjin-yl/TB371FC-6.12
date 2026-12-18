@@ -65,3 +65,23 @@ No TPM exists on this platform. The boot menu therefore makes no "measured boot"
 
 Next probe: an SCM availability check for the ICE wrapped-key services from a 6.12 kernel, read-only.
 That decides whether the first row is reachable on kona.
+
+## Lessons from clearing the card (2026-12-18)
+
+- **One package operation at a time, and nothing else on the card.** Several things ran together:
+  - a `pm uninstall` of an app with about 5 GB of data on the adopted volume
+  - a 21 GB SD-to-SD copy
+  - a `sha256sum` of that file
+  - `pm move-package` calls
+
+  The microSD card was saturated. installd sat in D state in `f2fs_write_checkpoint`, and system_server blocked on installd. The watchdog then restarted the framework. Every queued `pm` call failed with `Can't find service: package`.
+- **After such a framework restart the adopted volume shows `unmountable`.** vold logs `DM_DEV_REMOVE failed … Device or resource busy` because the old dm-crypt mapping is still held. This is not corruption. Once installd is idle (state `S`), a normal `adb reboot` clears it: the volume goes through `checking` and comes back `mounted`, with every app.
+- **`pm move-package` fails with `-6` and `Move only supported for modern cluster style installs` for some apps.** `MovePackageHelper` requires an `oat/` directory inside the app's code directory, and some installs have none. Creating an empty one fixes the move:
+  ```sh
+  mkdir $d/oat; chown system:install $d/oat; chmod 771 $d/oat; chcon u:object_r:apk_data_file:s0 $d/oat
+  ```
+  Here `$d` is `/mnt/expand/<uuid>/app/~~…/<pkg>-…`. Back up the app's `user/0` and `user_de/0` data with root first when it holds secrets, such as a TOTP app.
+- **Run the queue from a host over adb, not from Termux.** Termux and its relay die when system_server restarts. Use `adb wait-for-device` and `service check package` between steps. On the workstation, adb lacked USB permission for this device, so a root adb server on another port was used:
+  ```sh
+  sudo env ANDROID_ADB_SERVER_PORT=5038 HOME=/root adb …
+  ```
