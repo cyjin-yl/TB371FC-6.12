@@ -116,6 +116,15 @@ resolve_root() {
 # rootboot ROOT FSTYPE FLAGS: ROOT is image:PATH or a device spec. This kernel
 # stays; its signed modules go into a read-only tmpfs over the root's
 # /usr/lib/modules/<rel>, so no module on the card can mismatch the kernel.
+# the initramfs logs (menu, USB, Wi-Fi, kernel) would vanish with its /run:
+# keep the last boot's on the card, whatever was chosen
+save_logs() {
+	grep -q " /sd " /proc/mounts || return 0
+	mkdir -p $L/logs && cp /run/*.log $L/logs/ 2>/dev/null
+	dmesg > $L/logs/initramfs-dmesg.txt 2>/dev/null
+	sync
+}
+
 rootboot() {
 	mkdir -p /newroot
 	case "$1" in
@@ -141,8 +150,7 @@ rootboot() {
 	say "TB371FC-R38B SAFE RAM MODULES READY"
 	say "TB371FC-R38B switching to $1"
 	touch /run/stay
-	# the initramfs logs (menu, USB, Wi-Fi) would vanish with its /run: keep the last boot's on the card
-	mkdir -p $L/logs && cp /run/*.log $L/logs/ 2>/dev/null
+	save_logs
 	if [ -d /newroot/mnt/sd ]; then mount --move /sd /newroot/mnt/sd; else umount /sd; fi
 	kill -9 -1
 	sleep 1
@@ -167,9 +175,9 @@ root)
 	while [ ! -e /run/modules.done ] && [ $i -lt 40 ]; do sleep 1; i=$((i+1)); done
 	rootboot "$TB_ROOT" "$TB_ROOTFS" "$TB_ROOTFLAGS"
 	;;
-android)  umount /sd; /bin/tb-bootmenu reboot ;;
-fastboot) umount /sd; /bin/tb-bootmenu reboot bootloader ;;
-poweroff) umount /sd; /bin/tb-bootmenu poweroff ;;
+android)  save_logs; umount /sd; /bin/tb-bootmenu reboot ;;
+fastboot) save_logs; umount /sd; /bin/tb-bootmenu reboot bootloader ;;
+poweroff) save_logs; umount /sd; /bin/tb-bootmenu poweroff ;;
 esac
 # shell, or anything that returned: diagnostic mode with display and USB shell.
 load_modules_bg
