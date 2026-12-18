@@ -32,7 +32,7 @@ SOURCE_BASE = "84f38aca613deb20d7d2abd312e7b0e997aea64c"
 SOURCE_BRANCH = "codex/qce-bwmon23-kernel-20261212-847964cc"
 PRODUCER_COMMIT = "ff4b0fe58cb903ec050a4d53f36ce0edae84db65"
 PRODUCER_TREE = "8803d4eb584cf5146b5ffb69053d63e6d482b4c5"
-CONSUMER_COMMIT = "f33fb54272b2eee875c6cf379803bf15c06e717c"
+CONSUMER_COMMIT = "992356533065076b9914989cb56cd0f643b83715"
 READER_BRANCH = "refs/heads/codex/bwmon23-artifact-review-20261212-847964cc"
 ARTIFACT_ID = 16590211172
 ARTIFACT_NAME = "tb371fc-icc-kernel-48909628306-1"
@@ -59,8 +59,8 @@ REPO = HERE.parents[2]
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
 TSV_PATH = "docs/research/2026-12-09/evidence/round17-modules.tsv"
 SOURCE_FILES = {
-    CONSUMER_PATH: {"bytes": 324568,
-        "sha256": "1b7823701e71936f9880b88891f2478fc307c80020fb570d4499744fc43dbd46"},
+    CONSUMER_PATH: {"bytes": 346951,
+        "sha256": "b56d775c2ffb274994dc05b909f1df2e7c200ec68ca298276f7092f6ec9a4855"},
     TSV_PATH: {"bytes": 1417,
         "sha256": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"},
 }
