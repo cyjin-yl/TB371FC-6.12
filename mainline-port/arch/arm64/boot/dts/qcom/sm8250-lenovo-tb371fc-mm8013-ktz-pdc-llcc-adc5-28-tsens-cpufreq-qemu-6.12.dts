@@ -39,9 +39,11 @@
 &{/soc@0/pmu@90b6400} {
 	status = "disabled";
 };
+#if !defined(CONSUMER_USB_REFERENCE) || !CONSUMER_USB_REFERENCE
 &{/soc@0/usb@a6f8800} {
 	status = "disabled";
 };
+#endif
 &{/soc@0/video-codec@aa00000} {
 	status = "disabled";
 };
