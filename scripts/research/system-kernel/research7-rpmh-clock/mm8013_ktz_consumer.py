@@ -2882,7 +2882,7 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
         value = int(text)
         require(low <= value <= high, "native integer outside range")
         return value
-    _, config = take("configuration", ("manifest_sha256", "plan_sha256", "probe_sha256", "module_count"))
+    configuration_line, config = take("configuration", ("manifest_sha256", "plan_sha256", "probe_sha256", "module_count"))
     require(config == {"record": "configuration", "manifest_sha256": manifest_sha,
                        "plan_sha256": plan["sha256"], "probe_sha256": probe["sha256"],
                        "module_count": str(len(plan["modules"]))}, "native configuration identity differs")
@@ -2936,11 +2936,13 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
     process_line, row = take("process", ("pid", "wait_rc", "status", "exited", "exit_code", "signal", "attempts"))
     values = {k: integer(row[k], -4095 if k == "wait_rc" else 0,
                          2**31-1 if k in ("pid", "wait_rc") else 65535) for k in row if k != "record"}
-    require(values["pid"] == max(pid, 0) and 0 <= values["attempts"] <= 128,
+    require(values["pid"] == max(pid, 0) and
+            ((1 <= values["attempts"] <= 128) if pid > 1 else values["attempts"] == 0),
             "native outer wait identity/attempts differ")
     status = values["status"]
     if values["wait_rc"] > 0:
-        require(values["wait_rc"] == pid and values["exited"] == int((status & 127) == 0) and
+        require(values["wait_rc"] == pid and 1 <= values["attempts"] <= 128 and
+                values["exited"] == int((status & 127) == 0) and
                 values["exit_code"] == ((status >> 8) & 255) and values["signal"] == (status & 127),
                 "native outer wait status is inconsistent")
     else:
@@ -2958,7 +2960,7 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
         require(set(failure) == {"record", "pid", "rc"} and integer(failure["pid"], 2, 2**31-1) == pid and
                 integer(failure["rc"]) < 0 and window_line < line < process_line and
                 values["exit_code"] == 127 and not parent_ok, "native exec failure identity differs")
-    _, result = take("result", ("module_count", "providers"))
+    complete_line, result = take("result", ("module_count", "providers"))
     require(result == {"record": "result", "module_count": str(len(modules)), "providers": "4"} and
             at == len(selected), "native final record differs")
     parser_path = HERE / "qce_native_hash_probe.py"
@@ -2968,13 +2970,20 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
                 "native probe parser changed before its bytes were loaded")
     parser = load_guard("consumer_native_qce_probe", parser_raw, parser_path)
     probe_result = parser.inspect_probe(raw)
+    probe_records = probe_result.get("records") or []
+    if probe_records:
+        require(pid > 1 and window_line < probe_records[0]["physical_line"] and
+                probe_records[-1]["physical_line"] < process_line,
+                "native probe records fall outside the outer wait window")
     if probe_result.get("verification_completed") is True:
-        starts = [x["fields"] for x in probe_result["records"] if x["fields"].get("record") == "start"]
+        starts = [x["fields"] for x in probe_records if x["fields"].get("record") == "start"]
         require(len(starts) == 1 and starts[0]["parent_pid"] == str(pid),
                 "AF_ALG worker belongs to a different probe parent")
     qce_ok = parent_ok and window_ok and probe_result.get("verification_completed") is True
     bw_ok = ready_bw and window_ok and providers["llcc_bwmon"]["passed"] and providers["cpu_bwmon"]["passed"]
-    return {"record_count": len(selected) + len(exec_failures), "modules": modules, "providers": providers,
+    return {"record_count": len(selected) + len(exec_failures),
+            "configuration_line": configuration_line, "complete_line": complete_line,
+            "modules": modules, "providers": providers,
             "window": {"started_ns": started, "completed_ns": completed, "attempts": attempts},
             "parent": {"spawn_line": spawn_line, "process_line": process_line, **values,
                        "actual_wait4_success": parent_ok},

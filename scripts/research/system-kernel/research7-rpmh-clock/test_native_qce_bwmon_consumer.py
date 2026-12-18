@@ -398,6 +398,48 @@ class NativeQceBwmonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.parse(raw.replace(b"exec_failure pid=41", b"exec_failure pid=42"))
 
+    def test_reaped_success_rejects_zero_wait_attempts_while_unstarted_preserves_bwmon(self):
+        with self.assertRaisesRegex(ValueError, "wait"):
+            self.parse(self.raw.replace(
+                b"record=process pid=41 wait_rc=41 status=0 exited=1 exit_code=0 signal=0 attempts=1",
+                b"record=process pid=41 wait_rc=41 status=0 exited=1 exit_code=0 signal=0 attempts=0"))
+        # Unstarted QCE (provider missing -> pid=-125, wait_rc=-125, attempts=0) keeps BWMON independent.
+        unstarted_lines = [line for line in self.raw.splitlines() if af.MARKER not in line]
+        unstarted = (b"\n".join(unstarted_lines) + b"\n")
+        unstarted = unstarted.replace(
+            b"record=provider index=1 role=qce rc=1 owner_rc=1",
+            b"record=provider index=1 role=qce rc=0 owner_rc=-125")
+        unstarted = unstarted.replace(b"record=spawn pid=41", b"record=spawn pid=-125")
+        unstarted = unstarted.replace(
+            b"record=process pid=41 wait_rc=41 status=0 exited=1 exit_code=0 signal=0 attempts=1",
+            b"record=process pid=0 wait_rc=-125 status=0 exited=0 exit_code=0 signal=0 attempts=0")
+        result = self.parse(unstarted)
+        self.assertFalse(result["qce_checks_passed"])
+        self.assertTrue(result["bwmon_checks_passed"])
+        self.assertEqual(result["parent"]["attempts"], 0)
+
+    def test_probe_records_must_fall_between_window_and_process_allowing_spawn_race(self):
+        lines = self.raw.splitlines()
+        probe_lines = [line for line in lines if af.MARKER in line]
+        non_probe = [line for line in lines if af.MARKER not in line]
+        self.assertEqual(len(probe_lines), 61)
+        window_idx = next(i for i, line in enumerate(non_probe) if b"record=window " in line)
+        spawn_idx = next(i for i, line in enumerate(non_probe) if b"record=spawn " in line)
+        process_idx = next(i for i, line in enumerate(non_probe) if b"record=process " in line)
+        # Moving the 61 probe records after process or before window must fail closed.
+        after_process = non_probe[:process_idx + 1] + probe_lines + non_probe[process_idx + 1:]
+        with self.assertRaisesRegex(ValueError, "outside the outer wait window"):
+            self.parse(b"\n".join(after_process) + b"\n")
+        before_window = non_probe[:window_idx] + probe_lines + non_probe[window_idx:]
+        with self.assertRaisesRegex(ValueError, "outside the outer wait window"):
+            self.parse(b"\n".join(before_window) + b"\n")
+        # Legitimate clone/spawn race: child emits probe records after window before parent logs spawn.
+        race = (non_probe[:spawn_idx] + probe_lines[:5] + [non_probe[spawn_idx]] +
+                probe_lines[5:] + non_probe[spawn_idx + 1:])
+        raced = self.parse(b"\n".join(race) + b"\n")
+        self.assertTrue(raced["qce_checks_passed"])
+        self.assertTrue(raced["bwmon_checks_passed"])
+
 
 if __name__ == "__main__":
     unittest.main()
