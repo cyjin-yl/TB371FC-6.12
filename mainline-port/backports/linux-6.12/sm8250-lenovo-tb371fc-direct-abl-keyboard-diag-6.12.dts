@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Opt-in direct-ABL diagnostic, Lenovo Keyboard Pack for Spinel (17ef:6175).
+ * The board already describes SE13/0x60; the display diagnostic disabled
+ * its parent. Keep the existing ICC paths, pin reservations and MCU timing.
+ * Pair with seal_platform_cohort.py --keyboard-cover (including patch 0017).
+ */
+#include "sm8250-lenovo-tb371fc-direct-abl-platform-diag-6.12.dts"
+
+&i2c13 {
+	status = "okay";
+};
