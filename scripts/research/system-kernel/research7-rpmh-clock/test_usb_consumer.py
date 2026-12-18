@@ -481,6 +481,289 @@ class UsbReferenceContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             consumer.check_cpufreq_runtime_payloads(output, record, self.pin, usb_reference=True)
 
+    @staticmethod
+    def _encode_fdt(nodes):
+        tree = {"props": {}, "children": {}}
+        for path, props in nodes.items():
+            node = tree
+            for part in path.strip("/").split("/") if path != "/" else ():
+                node = node["children"].setdefault(part, {"props": {}, "children": {}})
+            node["props"] = props
+        names = sorted({name for props in nodes.values() for name in props})
+        strings_buf, offsets = bytearray(), {}
+        for name in names:
+            offsets[name] = len(strings_buf)
+            strings_buf.extend(name.encode("ascii") + b"\0")
+        structure = bytearray()
+        def aligned(raw):
+            structure.extend(raw)
+            structure.extend(b"\0" * (-len(structure) % 4))
+        def emit(name, node):
+            structure.extend(struct.pack(">I", 1))
+            aligned(name.encode("ascii") + b"\0")
+            for key, value in sorted(node["props"].items()):
+                structure.extend(struct.pack(">3I", 3, len(value), offsets[key]))
+                aligned(value)
+            for child, subtree in sorted(node["children"].items()):
+                emit(child, subtree)
+            structure.extend(struct.pack(">I", 2))
+        emit("", tree)
+        structure.extend(struct.pack(">I", 9))
+        reserve = struct.pack(">2Q", 0, 0)
+        struct_off = 40 + len(reserve)
+        str_off = struct_off + len(structure)
+        total = str_off + len(strings_buf)
+        header = struct.pack(">10I", 0xD00DFEED, total, struct_off, str_off, 40, 17, 16, 0, len(strings_buf), len(structure))
+        return header + reserve + bytes(structure) + bytes(strings_buf)
+
+    def _full_board_cpufreq_dtb_pair(self, *, usb_enabled):
+        import adc5_dt_declarations as declarations
+        pack = lambda *vals: struct.pack(">" + "I" * len(vals), *vals)
+        nodes = {}
+        for d in (tsens.dt_nodes(), cpu.dt_nodes()):
+            for k, v in d.items():
+                nodes.setdefault(k, {}).update(copy.deepcopy(v))
+
+        def ensure_ancestors(path):
+            parts = path.strip("/").split("/") if path != "/" else []
+            for idx in range(1, len(parts) + 1):
+                nodes.setdefault("/" + "/".join(parts[:idx]), {})
+
+        # Root, chosen, aliases, timer
+        nodes.setdefault("/reserved-memory", {})
+        nodes[consumer.CPUFREQ_L3_NODE]["status"] = b"okay\0"
+        nodes["/"]["model"] = consumer.CPUFREQ_MODEL.encode() + b"\0"
+        nodes["/chosen"]["tb371fc,qemu-consumer-profile"] = consumer.CPUFREQ_PROFILE.encode() + b"\0"
+        nodes["/aliases"] = {
+            "i2c3": b"/soc@0/geniqup@9c0000/i2c@98c000\0",
+            "i2c5": b"/soc@0/geniqup@9c0000/i2c@994000\0",
+            "i2c11": b"/soc@0/geniqup@ac0000/i2c@a8c000\0",
+        }
+        nodes["/timer"] = {
+            "compatible": b"arm,armv8-timer\0",
+            "interrupts": pack(1, 13, 65288, 1, 14, 65288, 1, 11, 65288, 1, 12, 65288),
+        }
+
+        # GIC, PDC, TLMM, SPMI, HWEN, KTZ, Panel, MM8013
+        ensure_ancestors("/soc@0/intc")
+        nodes["/soc@0/intc"] = {"compatible": b"arm,gic-v3\0", "phandle": pack(2), "#interrupt-cells": pack(3)}
+        ensure_ancestors(consumer.PDC_NODE)
+        nodes[consumer.PDC_NODE] = {
+            "compatible": b"qcom,sm8250-pdc\0qcom,pdc\0",
+            "reg": pack(0, 0x0b220000, 0, 0x30000, 0, 0x17c000f0, 0, 0x60),
+            "qcom,pdc-ranges": pack(0, 480, 94, 94, 609, 31, 125, 63, 1, 126, 716, 12),
+            "#interrupt-cells": pack(2),
+            "interrupt-parent": pack(2),
+            "interrupt-controller": b"",
+            "phandle": pack(3),
+        }
+        ensure_ancestors("/soc@0/pinctrl@f100000/hwen-active")
+        ensure_ancestors("/soc@0/pinctrl@f100000/panel-te")
+        ensure_ancestors("/soc@0/pinctrl@f100000/panel-bl")
+        nodes["/soc@0/pinctrl@f100000"].update({
+            "compatible": b"qcom,sm8250-pinctrl\0",
+            "gpio-controller": b"",
+            "wakeup-parent": pack(3),
+            "post-init-providers": pack(3),
+            "phandle": pack(20),
+        })
+        nodes["/soc@0/pinctrl@f100000/hwen-active"] = {"pins": b"gpio54\0", "function": b"gpio\0", "phandle": pack(21)}
+        nodes["/soc@0/pinctrl@f100000/panel-te"] = {"pins": b"gpio66\0", "phandle": pack(22)}
+        nodes["/soc@0/pinctrl@f100000/panel-bl"] = {"pins": b"gpio33\0gpio77\0gpio78\0", "phandle": pack(23)}
+        nodes["/regulator-ktz-hwen"] = {
+            "compatible": b"regulator-fixed\0",
+            "gpio": pack(20, 54, 0),
+            "startup-delay-us": pack(150),
+            "regulator-boot-on": b"",
+            "regulator-always-on": b"",
+            "enable-active-high": b"",
+            "pinctrl-0": pack(21),
+            "status": b"okay\0",
+            "phandle": pack(24),
+        }
+        for bus_path, node_name, ph, extra in (
+            ("/soc@0/geniqup@9c0000/i2c@98c000", "battery@55", None, {"compatible": b"mitsumi,mm8013\0", "reg": pack(0x55)}),
+            ("/soc@0/geniqup@9c0000/i2c@994000", "backlight@11", 25,
+             {"compatible": b"lenovo,tb371fc-ktz8866\0", "reg": pack(0x11), "hwen-supply": pack(24), "lenovo,primary-backlight": b""}),
+            ("/soc@0/geniqup@ac0000/i2c@a8c000", "backlight@11", 26,
+             {"compatible": b"lenovo,tb371fc-ktz8866\0", "reg": pack(0x11), "hwen-supply": pack(24)}),
+        ):
+            ensure_ancestors(bus_path + "/" + node_name)
+            if ph is not None:
+                extra["phandle"] = pack(ph)
+            nodes[bus_path + "/" + node_name] = extra
+        nodes["/panel"] = {
+            "compatible": b"lenovo,tb371fc-tianma-nt36532\0",
+            "pinctrl-0": pack(22, 23),
+            "backlight": pack(25),
+        }
+
+        # LLCC
+        bases = (0x09200000, 0x09280000, 0x09300000, 0x09380000, 0x09600000)
+        ensure_ancestors(consumer.LLCC_NODE)
+        nodes[consumer.LLCC_NODE] = {
+            "compatible": b"qcom,sm8250-llcc\0",
+            "reg": b"".join(pack(0, b, 0, 0x50000) for b in bases),
+            "reg-names": b"llcc0_base\0llcc1_base\0llcc2_base\0llcc3_base\0llcc_broadcast_base\0",
+        }
+
+        # SPMI + ADC5 28 channels
+        ensure_ancestors("/soc@0/spmi@c440000")
+        nodes["/soc@0/spmi@c440000"].update({
+            "compatible": b"qcom,spmi-pmic-arb\0",
+            "interrupts-extended": pack(3, 1, 4),
+        })
+        for idx_ep, (sid, _, _) in enumerate(consumer.ADC5_MULTI_ENDPOINTS):
+            ep = f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100"
+            ensure_ancestors(ep)
+            nodes[ep] = {
+                "compatible": b"qcom,spmi-adc5\0",
+                "reg": pack(0x3100),
+                "#address-cells": pack(1),
+                "#size-cells": pack(0),
+                "#io-channel-cells": pack(1),
+                "interrupts": pack(sid, 0x31, 0, 1),
+                "phandle": pack(40 + idx_ep),
+            }
+        for sid, selector, _, label in consumer.ADC5_28_CHANNELS:
+            ch_node = f"/soc@0/spmi@c440000/pmic@{sid}/adc@3100/channel@{selector:x}"
+            ensure_ancestors(ch_node)
+            props = {"reg": pack(selector), "label": label.encode() + b"\0"}
+            if selector in (0, 1):
+                props["qcom,pre-scaling"] = pack(1, 1)
+            nodes[ch_node] = props
+        for k, v in declarations.added_nodes().items():
+            ensure_ancestors(k)
+            nodes[k] = copy.deepcopy(v)
+
+        # USB providers (including FSA4480 sbu_mux)
+        for _, node, _, _, compatible in consumer.USB_PROVIDERS:
+            ensure_ancestors(node)
+            nodes[node]["compatible"] = compatible.encode() + b"\0"
+        wrapper, core, hs, ss, vbus, typec, _, _ = (row[1] for row in consumer.USB_PROVIDERS)
+        nodes[hs]["phandle"] = pack(60)
+        nodes[ss]["phandle"] = pack(61)
+        nodes[vbus]["phandle"] = pack(62)
+        nodes[core].update({
+            "dr_mode": b"otg\0",
+            "usb-role-switch": b"",
+            "phy-names": b"usb2-phy\0usb3-phy\0",
+            "phys": pack(60, 61, 0),
+        })
+        nodes[typec]["vdd-vbus-supply"] = pack(62)
+        ensure_ancestors(typec + "/connector")
+        nodes[typec + "/connector"] = {
+            "compatible": b"usb-c-connector\0",
+            "power-role": b"dual\0",
+            "data-role": b"dual\0",
+        }
+
+        # Six ICC consumers + UFS
+        ensure_ancestors(consumer.CPUFREQ_UFS_NODE)
+        nodes[consumer.CPUFREQ_UFS_NODE].setdefault("status", b"okay\0")
+        for node in consumer.CPUFREQ_ICC_DISABLED_CONSUMERS:
+            ensure_ancestors(node)
+            if usb_enabled and node == consumer.CPUFREQ_USB_CONSUMER:
+                nodes[node].pop("status", None)
+            else:
+                nodes[node]["status"] = b"disabled\0"
+
+        # Construct matching Round 17 baseline DTB before PDC/ADC28/TSENS/CPUFreq overlay deltas
+        before = copy.deepcopy(nodes)
+        before["/"]["model"] = consumer.PROFILE_MODELS[consumer.PROFILE].encode() + b"\0"
+        before["/chosen"]["tb371fc,qemu-consumer-profile"] = consumer.PROFILE.encode() + b"\0"
+        for k in list(consumer.TSENS_CHOSEN.values()) + list(consumer.CPUFREQ_CHOSEN.keys()):
+            before["/chosen"].pop(k, None)
+        before["/regulator-ktz-hwen"]["status"] = b"disabled\0"
+        before["/timer"]["interrupts"] = pack(1, 13, 65288, 1, 14, 65288, 1, 11, 65288, 1, 10, 65288)
+        for k in declarations.added_nodes():
+            before.pop(k, None)
+        ensure_ancestors("/reserved-memory")
+        before[consumer.PDC_OLD_NODE] = copy.deepcopy(before.pop(consumer.PDC_NODE))
+        before[consumer.PDC_OLD_NODE]["reg"] = pack(0, 0x808c0000, 0, 0x30000, 0, 0x17c000f0, 0, 0x60)
+        before[consumer.PDC_OLD_NODE]["phandle"] = pack(1)
+        before[consumer.PDC_SHIM_NODE] = {"reg": pack(0, 0x808c0000, 0, 0x30000), "no-map": b""}
+        before["/soc@0/spmi@c440000"]["interrupts-extended"] = pack(1, 1, 4)
+        before["/soc@0/pinctrl@f100000"]["wakeup-parent"] = pack(1)
+        before["/soc@0/pinctrl@f100000"]["post-init-providers"] = pack(1)
+        before[consumer.CPUFREQ_L3_NODE]["status"] = b"disabled\0"
+        for node in consumer.CPUFREQ_ICC_DISABLED_CONSUMERS:
+            if node == consumer.CPUFREQ_USB_CONSUMER:
+                before[node].pop("status", None)
+            else:
+                before[node]["status"] = b"okay\0"
+
+        return self._encode_fdt(before), self._encode_fdt(nodes), before, nodes
+
+    def test_real_generated_dtb_admits_ufs_usb_and_usb_plus_ufs_and_rejects_misconfigurations(self):
+        base_ufs_bytes, ufs_dtb_bytes, _, _ = self._full_board_cpufreq_dtb_pair(usb_enabled=False)
+        base_usb_bytes, usb_dtb_bytes, before_usb, nodes_usb = self._full_board_cpufreq_dtb_pair(usb_enabled=True)
+        self.assertEqual(base_ufs_bytes, base_usb_bytes)
+
+        baseline_path = self.root / "round17-baseline.dtb"
+        ufs_dtb_path = self.root / "consumer-ufs-only.dtb"
+        usb_dtb_path = self.root / "consumer-usb-enabled.dtb"
+        baseline_path.write_bytes(base_ufs_bytes)
+        ufs_dtb_path.write_bytes(ufs_dtb_bytes)
+        usb_dtb_path.write_bytes(usb_dtb_bytes)
+
+        # 1. UFS-only / CPUFreq-only DTB admission
+        ufs_contract = consumer.check_dtb(ufs_dtb_path, baseline_path, consumer.CPUFREQ_PROFILE, usb_reference=False)
+        self.assertEqual(ufs_contract["cpufreq_reference"]["ufs_node"], consumer.CPUFREQ_UFS_NODE)
+
+        # 2. USB-only and USB+UFS DTB admission (both check_dtb with usb_reference=True and check_usb_reference_dtb)
+        usb_base_contract = consumer.check_dtb(usb_dtb_path, baseline_path, consumer.CPUFREQ_PROFILE, usb_reference=True)
+        usb_provider_contract = consumer.check_usb_reference_dtb(usb_dtb_path)
+        self.assertEqual(usb_base_contract["cpufreq_reference"]["ufs_node"], consumer.CPUFREQ_UFS_NODE)
+        self.assertEqual(len(usb_provider_contract["providers"]), 8)
+
+        # 3. Cross-mode & misconfigured DTB rejections on real binary DTBs
+        with self.assertRaisesRegex(ValueError, "remain enabled"):
+            consumer.check_dtb(ufs_dtb_path, baseline_path, consumer.CPUFREQ_PROFILE, usb_reference=True)
+        with self.assertRaisesRegex(ValueError, "USB provider declaration differs: wrapper"):
+            consumer.check_usb_reference_dtb(ufs_dtb_path)
+        with self.assertRaisesRegex(ValueError, "enabled-to-disabled"):
+            consumer.check_dtb(usb_dtb_path, baseline_path, consumer.CPUFREQ_PROFILE, usb_reference=False)
+
+        crypto_enabled = copy.deepcopy(nodes_usb)
+        crypto_enabled["/soc@0/crypto@1dfa000"]["status"] = b"okay\0"
+        bad_crypto_path = self.root / "bad-crypto-enabled.dtb"
+        bad_crypto_path.write_bytes(self._encode_fdt(crypto_enabled))
+        with self.assertRaisesRegex(ValueError, "enabled-to-disabled"):
+            consumer.check_dtb(bad_crypto_path, baseline_path, consumer.CPUFREQ_PROFILE, usb_reference=True)
+
+        ufs_disabled = copy.deepcopy(nodes_usb)
+        ufs_disabled[consumer.CPUFREQ_UFS_NODE]["status"] = b"disabled\0"
+        bad_ufs_path = self.root / "bad-ufs-disabled.dtb"
+        bad_ufs_path.write_bytes(self._encode_fdt(ufs_disabled))
+        with self.assertRaisesRegex(ValueError, "UFS reference node"):
+            consumer.check_dtb(bad_ufs_path, baseline_path, consumer.CPUFREQ_PROFILE, usb_reference=True)
+
+    def test_cpufreq_dts_overlay_cpp_separates_usb_disable_from_usb_reference(self):
+        import shutil
+        import subprocess
+        cpp = shutil.which("cpp")
+        self.assertIsNotNone(cpp)
+        dts_path = (consumer.REPO / "mainline-port/arch/arm64/boot/dts/qcom" / consumer.CPUFREQ_DTS)
+        raw_lines = [line for line in dts_path.read_text().splitlines() if not line.startswith("#include ")]
+        stripped_dts = self.root / "overlay-only.dts"
+        stripped_dts.write_text("\n".join(raw_lines) + "\n")
+        off_pp = subprocess.check_output(
+            [cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp", str(stripped_dts)],
+            text=True,
+        )
+        on_pp = subprocess.check_output(
+            [cpp, "-nostdinc", "-undef", "-D__DTS__", "-DCONSUMER_USB_REFERENCE=1",
+             "-x", "assembler-with-cpp", str(stripped_dts)],
+            text=True,
+        )
+        self.assertIn("&{/soc@0/usb@a6f8800}", off_pp)
+        self.assertNotIn("&{/soc@0/usb@a6f8800}", on_pp)
+        for other in ("/soc@0/crypto@1dfa000", "/soc@0/pmu@9091000", "/soc@0/pmu@90b6400",
+                      "/soc@0/video-codec@aa00000", "/soc@0/display-subsystem@ae00000"):
+            self.assertIn(f"&{{{other}}}", off_pp)
+            self.assertIn(f"&{{{other}}}", on_pp)
+
 
 if __name__ == "__main__":
     unittest.main()

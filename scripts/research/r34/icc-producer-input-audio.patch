@@ -1,0 +1,197 @@
+diff --git a/scripts/research/build/icc_kernel_bundle.py b/scripts/research/build/icc_kernel_bundle.py
+index 8b2535e373e014f5227a1e2b0c6e014fd18fc414..e3a3440f96db05e7a8286adb962f6f9ad2f07a3c 100644
+--- a/scripts/research/build/icc_kernel_bundle.py
++++ b/scripts/research/build/icc_kernel_bundle.py
+@@ -72,6 +72,20 @@ SPEAKER_OPERATIONS = [
+          "after": {"bytes": 108109, "sha256": "d5a27b146115280bdfb1ef3bb0d1bf3133377438c4c4587b8c8cdbcf535c2775"}}},
+ ]
+ SOURCE_FILES += tuple(op["input"]["path"] for op in SPEAKER_OPERATIONS)
++INPUT_AUDIO_PROFILE = "tb371fc-pen-keyboard-adsp-diagnostic-v1"
++PEN_OPERATION = {"sequence": 48, "op": "patch", "header_map": {}, "exclude": [],
++                 "input": {"kind": "recipe", "bytes": 6818,
++                           "path": "mainline-port/backports/linux-6.12/0033-input-nt36523-tb371fc-pen-protocol.patch",
++                           "sha256": "e9b93e49f36e5b28e7db62c977f6e69f51b908daa05a3b60089fb2bbe2a63748"}}
++SOURCE_FILES += (PEN_OPERATION["input"]["path"],)
++PEN_TARGETS = {
++    "drivers/input/touchscreen/nt36523/nt36xxx.c": {
++        "before": {"bytes": 56760, "sha256": "b6fedb380cb94244de1a72b15ef239f7c87adb2be53901ebe24699d25590d727"},
++        "after": {"bytes": 59928, "sha256": "fe12be11cc4f77b964aede31e62994f3df279c67e7efb531b8e4e9f33f8b0b80"}},
++    "drivers/input/touchscreen/nt36523/nt36xxx.h": {
++        "before": {"bytes": 7008, "sha256": "3f57f40557df4988308d2dc15658214dba2a52928aec3d6a494266ce374da0c6"},
++        "after": {"bytes": 7027, "sha256": "c6ee62aed31f1a5cf3969f5cea8c1ee5bbe8b4232a6e83fd19a0a646a303797f"}},
++}
+ L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+ L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
+     "a711f242e46815fc07019db3331c14578f95432dfaa942de01fb16ed07d1870f")
+@@ -1098,6 +1112,11 @@ def l3_diagnostic_recipe(recipe, *, memory_snapshot=False):
+ def pm8150b_charger_selected(recipe):
+     """Allow the charger alone or with the exact pair of speaker patches."""
+     operations = recipe.get("operations")
++    if "input_audio_profile" in recipe:
++        require("speaker_profile" in recipe and recipe["input_audio_profile"] == INPUT_AUDIO_PROFILE
++                and isinstance(operations, list) and operations[47:] == [PEN_OPERATION],
++                "wrong input/audio diagnostic source contract")
++        operations = operations[:47]
+     if "speaker_profile" in recipe:
+         require("charger_profile" in recipe and recipe["speaker_profile"] == SPEAKER_PROFILE and
+                 isinstance(operations, list) and operations[45:] == SPEAKER_OPERATIONS,
+@@ -1139,6 +1158,22 @@ def speaker_recipe(recipe):
+     return selected
+
+
++def input_audio_recipe(recipe):
++    """Append only the passive-generation pen candidate to the speaker profile."""
++    require("input_audio_profile" not in recipe and recipe.get("speaker_profile") == SPEAKER_PROFILE
++            and l3_diagnostic_selected(recipe), "input/audio requires the speaker profile")
++    selected = json.loads(json.dumps(recipe))
++    selected["operations"].append(json.loads(json.dumps(PEN_OPERATION)))
++    selected["input_audio_profile"] = INPUT_AUDIO_PROFILE
++    require(l3_diagnostic_selected(selected), "input/audio selection failed")
++    return selected
++
++
++def pen_source_identity(source, phase):
++    return {path: upstream_coverage_identity(source, {"target": path, **fixed}, phase)
++            for path, fixed in PEN_TARGETS.items()}
++
++
+ def pm8150b_charger_configuration_recipe(recipe):
+     """Request exactly one new modular symbol; no existing value is rewritten."""
+     require(pm8150b_charger_selected(recipe), "PM8150B charger configuration not selected")
+@@ -1716,6 +1751,8 @@ def prepare(recipe, archive, root, full, commands):
+         record["charger_profile"] = PM8150B_CHARGER_PROFILE
+     if "speaker_profile" in recipe:
+         record["speaker_profile"] = SPEAKER_PROFILE
++    if "input_audio_profile" in recipe:
++        record["input_audio_profile"] = INPUT_AUDIO_PROFILE
+     path = root / "prepared-source.json"
+     try:
+         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
+@@ -1736,6 +1773,9 @@ def prepare(recipe, archive, root, full, commands):
+                     require_context_backport(data, original)
+                 mapped = remap_patch(data, op["header_map"])
+                 targets = patch_paths(mapped)
++                if op == PEN_OPERATION:
++                    require("input_audio_profile" in recipe and set(targets) == PEN_TARGETS.keys(),
++                            "wrong pen patch target set")
+                 if "upstream_coverage" in op:
+                     coverage = op["upstream_coverage"]
+                     input_bytes(coverage["original"], recipe)
+@@ -1789,6 +1829,8 @@ def prepare(recipe, archive, root, full, commands):
+                     item["target_identity"] = {"contract": target_identity}
+                     item["target_identity"]["before"] = upstream_coverage_identity(
+                         source, target_identity, "before")
++                if op == PEN_OPERATION:
++                    item["pen_before"] = pen_source_identity(source, "before")
+                 commands.run([*common, "--check", str(patch)], cwd=source,
+                              preview_stderr=True)
+                 commands.run([*common, str(patch)], cwd=source, preview_stderr=True)
+@@ -1798,6 +1840,8 @@ def prepare(recipe, archive, root, full, commands):
+                 if "target_identity" in op:
+                     item["target_identity"]["after"] = upstream_coverage_identity(
+                         source, target_identity, "after")
++                if op == PEN_OPERATION:
++                    item["pen_after"] = pen_source_identity(source, "after")
+                 item["header_map"] = op["header_map"]
+                 item["exclude"] = op["exclude"]
+             item["completed"] = True
+@@ -2133,9 +2177,12 @@ def source_check(recipe, archive, output):
+                             l3_memory_snapshot=True, trace_events=recipe)
+     if "speaker_profile" in recipe:
+         qualified_preflight(output / "prepared/prepared-source.json", record["producer"],
+-                            l3_memory_snapshot=True, pm8150b_charger=True, speaker=True)
++                            l3_memory_snapshot=True, pm8150b_charger=True, speaker=True,
++                            input_audio="input_audio_profile" in recipe)
+     print(json.dumps({"qualified_source": True, "mode": record["mode"],
+                       **({"speaker_profile": SPEAKER_PROFILE} if "speaker_profile" in recipe else {}),
++                      **({"input_audio_profile": INPUT_AUDIO_PROFILE}
++                         if "input_audio_profile" in recipe else {}),
+                       "receipt": str(output / "prepared/prepared-source.json"),
+                       "target_inventory_sha256": record["target_inventory_sha256"],
+                       **({"diagnostic_profile": record["diagnostic_profile"]}
+@@ -2148,7 +2195,8 @@ def source_check(recipe, archive, output):
+
+
+ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False,
+-                        trace_events=None, pm8150b_charger=False, speaker=False):
++                        trace_events=None, pm8150b_charger=False, speaker=False,
++                        input_audio=False):
+     require(type(l3_diagnostic) is bool and type(l3_memory_snapshot) is bool and
+             not (l3_diagnostic and l3_memory_snapshot),
+             "L3 transport selection must be boolean and mutually exclusive")
+@@ -2157,7 +2205,9 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
+             "PM8150B charger preflight requires the memory snapshot without trace-events")
+     require(type(speaker) is bool and (not speaker or pm8150b_charger),
+             "speaker diagnostic preflight requires the charger profile")
+-    count = 47 if speaker else 45 if pm8150b_charger else 44
++    require(type(input_audio) is bool and (not input_audio or speaker),
++            "input/audio preflight requires the speaker profile")
++    count = 48 if input_audio else 47 if speaker else 45 if pm8150b_charger else 44
+     data = regular_bytes(path, 16 * 1024 * 1024)
+     value = json.loads(data)
+     require(isinstance(value, dict)
+@@ -2208,7 +2258,7 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
+     if speaker:
+         require(value.get("speaker_profile") == SPEAKER_PROFILE,
+                 "speaker diagnostic profile missing")
+-        for op, row in zip(SPEAKER_OPERATIONS, value["operations"][45:], strict=True):
++        for op, row in zip(SPEAKER_OPERATIONS, value["operations"][45:47], strict=True):
+             target = op["target_identity"]
+             after = upstream_coverage_identity(path.parent / "linux-6.12.114", target, "after")
+             sha = op["input"]["sha256"]
+@@ -2219,6 +2269,19 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
+                     "speaker patch receipt or retained source differs")
+     else:
+         require("speaker_profile" not in value, "unselected speaker diagnostic source")
++    if input_audio:
++        after = pen_source_identity(path.parent / "linux-6.12.114", "after")
++        before = {name: {**fixed["before"], "mode": after[name]["mode"]}
++                  for name, fixed in PEN_TARGETS.items()}
++        sha = PEN_OPERATION["input"]["sha256"]
++        require(value.get("input_audio_profile") == INPUT_AUDIO_PROFILE and
++                value["operations"][47] == {
++                    **PEN_OPERATION, "completed": True, "raw_sha256": sha,
++                    "effective_sha256": sha, "pen_before": before, "pen_after": after}
++                and all(value["target_inventory"].get(name) == row for name, row in after.items()),
++                "pen operation receipt or retained source differs")
++    else:
++        require("input_audio_profile" not in value, "unselected input/audio diagnostic source")
+     if l3_memory_snapshot:
+         config_path = path.parent / "baseline.config"
+         config = regular_bytes(config_path)
+@@ -2274,6 +2337,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
+     charger_preflight = {"pm8150b_charger": True} if charger else {}
+     if "speaker_profile" in recipe:
+         charger_preflight["speaker"] = True
++    if "input_audio_profile" in recipe:
++        charger_preflight["input_audio"] = True
+     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
+     producer = source_identity()
+     require(not producer["tracked_status"], "build producer has tracked edits")
+@@ -2301,6 +2366,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
+         record["charger_profile"] = PM8150B_CHARGER_PROFILE
+     if "speaker_profile" in recipe:
+         record["speaker_profile"] = SPEAKER_PROFILE
++    if "input_audio_profile" in recipe:
++        record["input_audio_profile"] = INPUT_AUDIO_PROFILE
+     out = output / "out"
+     private_key = out / "certs/signing_key.pem"
+     pending = output / "public.pending"
+@@ -3225,6 +3292,8 @@ def main(argv=None):
+                                  help="Select bounded L3 memory capture and readonly debugfs snapshot (43 to 44)")
+         command.add_argument("--l3-icc-trace-events", action="store_true",
+                              help="Build the fixed events-only N32 cohort; requires memory snapshot and Venus")
++        command.add_argument("--input-audio-diagnostic", action="store_true",
++                             help="Require --speaker-diagnostic and append the passive pen patch")
+         command.add_argument("--speaker-diagnostic", action="store_true",
+                              help="Require --pm8150b-charger and append both diagnostic speaker patches")
+         command.add_argument("--pm8150b-charger", action="store_true",
+@@ -3268,6 +3337,8 @@ def main(argv=None):
+         recipe = pm8150b_charger_recipe(recipe)
+     if args.speaker_diagnostic:
+         recipe = speaker_recipe(recipe)
++    if args.input_audio_diagnostic:
++        recipe = input_audio_recipe(recipe)
+     archive = args.kernel_archive.resolve(strict=True)
+     output = args.output.resolve()
+     require(not output.exists(), "output must be new; preserve prior failures")

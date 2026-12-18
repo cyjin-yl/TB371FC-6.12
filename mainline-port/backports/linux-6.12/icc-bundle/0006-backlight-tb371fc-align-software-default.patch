@@ -1,0 +1,37 @@
+Subject: [PATCH] backlight: tb371fc: align the bundle software default
+
+The ICC recipe copies the fixed 6.12 backport with default brightness 128.
+Its retained MM8013/KTZ consumer expects 1200, matching the separate
+mainline-port/drivers source at ingredient commit
+920e1db2525283d98831803c4be2ee217c396aa6.
+
+Change only the software default after the existing failed-probe cleanup
+and shared-HWEN patches. Keep their regulator reference, startup delay,
+error handling and register-write order unchanged. This is not a KTZ8866
+silicon reset value, a physical brightness measurement or a QEMU change.
+
+Prepared target: drivers/video/backlight/tb371fc-ktz8866.c
+Before: 6172 bytes, SHA256 eb387c8b967669f086dbbb6efb2b1395d3d71d4e9a10629dcb4854def70bab99
+After: 6173 bytes, SHA256 20b3a90ee19504081ce618300417e8aaecc297b9adc1a78686f9c12abd20f35c
+
+The complete before image is the recipe's fixed backport copy followed by
+operations 14 and 23. All earlier operations and their input identities
+remain unchanged. Both source-only and full assembly check the complete
+target identity before and after this patch.
+
+---
+ drivers/video/backlight/tb371fc-ktz8866.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/video/backlight/tb371fc-ktz8866.c b/drivers/video/backlight/tb371fc-ktz8866.c
+--- a/drivers/video/backlight/tb371fc-ktz8866.c
++++ b/drivers/video/backlight/tb371fc-ktz8866.c
+@@ -24,7 +24,7 @@
+ #define TB371FC_KTZ8866_ALL_SINKS	GENMASK(5, 0)
+ #define TB371FC_KTZ8866_ENABLE		BIT(6)
+ #define TB371FC_KTZ8866_MAX_BRIGHTNESS	2047
+-#define TB371FC_KTZ8866_DEFAULT_BRIGHTNESS 128
++#define TB371FC_KTZ8866_DEFAULT_BRIGHTNESS 1200
+ #define TB371FC_KTZ8866_STARTUP_US		150
+ 
+ struct tb371fc_ktz8866 {
