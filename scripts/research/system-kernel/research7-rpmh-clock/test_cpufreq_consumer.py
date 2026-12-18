@@ -638,6 +638,34 @@ class CpufreqConsumerContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             consumer.replace_cpufreq_payloads(original, b"init", modules)
 
+    def test_sealed_initramfs_contract_verifies_icc1_bundle_and_validate_log_blocks_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle_rec, pin = bundle_fixture(root)
+            _, bundle_raw = consumer.read_cpufreq_bundle(root, pin)
+        compressed = (consumer.EVIDENCE / "round17-initramfs.cpio.gz").read_bytes()
+        original = gzip.decompress(compressed)
+        init_bytes = b"sealed-icc1-pid1"
+        modules = {name: bundle_raw["modules/" + name] for name in consumer.CPUFREQ_MODULES}
+        rebuilt = gzip.compress(consumer.replace_cpufreq_payloads(original, init_bytes, modules), mtime=0)
+        build_record = {
+            "profile": consumer.CPUFREQ_PROFILE,
+            "icc_kernel_bundle": bundle_rec,
+            "inputs": {
+                "round17_archive_skeleton": consumer.INITRD_SHA,
+                "old_modules_reused": 0,
+                "new_signed_modules": 15,
+            },
+            "artifacts": {"init": {"bytes": len(init_bytes), "sha256": consumer.sha(init_bytes)}},
+        }
+        consumer.verify_built_initramfs_contract(rebuilt, build_record, bundle_raw=bundle_raw)
+        bad_raw = dict(bundle_raw)
+        bad_raw["modules/drm.ko"] = b"tampered-drm"
+        with self.assertRaisesRegex(ValueError, "sealed runtime archive modules differ"):
+            consumer.verify_built_initramfs_contract(rebuilt, build_record, bundle_raw=bad_raw)
+        with self.assertRaisesRegex(ValueError, "markers require profile-aware run validation"):
+            consumer.validate_log(serial_fixture())
+
 
 if __name__ == "__main__":
     unittest.main()
