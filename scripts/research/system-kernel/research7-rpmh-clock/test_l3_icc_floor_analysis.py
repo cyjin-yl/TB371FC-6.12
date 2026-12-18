@@ -108,7 +108,7 @@ class L3IccFloorAnalysisTests(unittest.TestCase):
         except ValueError as error:
             return str(error)
         self.assertEqual(result["checks"], 184)
-        self.assertEqual(result["cpufreq_reference"]["records"], 55)
+        self.assertEqual(result["cpufreq_reference"]["records"], 56)
         return None
 
     def invoke(self, serial=None, trace=None, **changes):
@@ -378,6 +378,48 @@ class L3IccFloorAnalysisTests(unittest.TestCase):
         self.assert_scope(report)
         with self.assertRaisesRegex(ValueError, "finite report exceeds"):
             analysis.bounded({"original_error": report["original_error"], "oversized": "x" * analysis.REPORT_LIMIT})
+
+    def test_single_enabled_request_requires_matching_peak_device_and_tag_while_allowing_disabled_peers(self):
+        # Three single-enabled mismatches: maximum_dev, maximum_tag, and raw_peak.
+        mismatches = (
+            {"scanned": 1, "enabled": 1, "request_dev": "cpu0", "maximum_dev": "cpu4"},
+            {"scanned": 3, "enabled": 1, "request_dev": "cpu0", "maximum_dev": "cpu0",
+             "request_tag": 0, "maximum_tag": 7},
+            {"scanned": 3, "enabled": 1, "request_dev": "cpu0", "maximum_dev": "cpu0",
+             "raw_peak": 64000000},
+        )
+        for changes in mismatches:
+            with self.subTest(changes=changes):
+                serial = self.serial(before(**changes) + after())
+                original = self.strict_error(serial, self.trace())
+                self.assertTrue(original.startswith(analysis.FAILURE_PREFIX))
+                report = self.invoke(serial)
+                self.assertFalse(report["analysis_completed"])
+                self.assertEqual(report["analysis_status"], "insufficient_evidence")
+                self.assertEqual(report["reason"],
+                                 "single_enabled_request_differs_from_reported_raw_maximum_source")
+                self.assertFalse(report["local_init_floor_applied"])
+                self.assertFalse(report["int_max_floor_explains_index_difference"])
+                self.assertEqual(report["strict_validator_error"], original)
+                self.assertEqual(report["original_error"], original)
+                self.assert_scope(report)
+        # Unique enabled request with other disabled requests scanned on the same node is valid.
+        sole_serial = self.serial(before(scanned=4, enabled=1, request_dev="cpu0", maximum_dev="cpu0",
+                                         request_tag=9, maximum_tag=9) + after())
+        sole_report = self.invoke(sole_serial)
+        self.assertTrue(sole_report["analysis_completed"])
+        self.assertTrue(sole_report["int_max_floor_explains_index_difference"])
+        self.assertEqual(sole_report["local_relationship"]["maximum_dev"], "cpu0")
+        self.assertEqual(sole_report["local_relationship"]["maximum_tag"], 9)
+        self.assert_scope(sole_report)
+        # Multiple enabled requests tied at the same positive peak may report another enabled peer as maximum_dev.
+        tied_serial = self.serial(before(scanned=3, enabled=2, request_dev="cpu0", maximum_dev="cpu4",
+                                         request_tag=5, maximum_tag=5) + after())
+        tied_report = self.invoke(tied_serial)
+        self.assertTrue(tied_report["analysis_completed"])
+        self.assertTrue(tied_report["int_max_floor_explains_index_difference"])
+        self.assertEqual(tied_report["local_relationship"]["maximum_dev"], "cpu4")
+        self.assert_scope(tied_report)
 
 
 if __name__ == "__main__":
