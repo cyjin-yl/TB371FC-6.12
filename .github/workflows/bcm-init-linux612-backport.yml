@@ -1,0 +1,70 @@
+name: Linux 6.12.114 Qualcomm BCM init backport
+
+on:
+  push:
+    branches:
+      - codex/icc-bcm-init-atomic-v3-20261214
+    paths:
+      - '.github/workflows/bcm-init-linux612-backport.yml'
+      - 'mainline-port/backports/linux-6.12/0025-interconnect-qcom-bcm-init-atomic-v3.patch'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_bcm_init_backport.py'
+  pull_request:
+    paths:
+      - '.github/workflows/bcm-init-linux612-backport.yml'
+      - 'mainline-port/backports/linux-6.12/0025-interconnect-qcom-bcm-init-atomic-v3.patch'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/test_bcm_init_backport.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bcm-init-linux612-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fixed-source-patch-and-c-harness:
+    if: github.repository == 'cyjin-yl/TB371FC-6.12'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out this exact triggering revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Fetch and hash-check fixed public Linux 6.12.114 source file
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/icc-rpmh-upstream.c"
+          curl --fail --location --retry 2 --max-time 60 \
+            'https://raw.githubusercontent.com/gregkh/linux/85d82e0d7c2dfd3e75d34f35b7ebbf41f45c9c4e/drivers/interconnect/qcom/icc-rpmh.c' \
+            -o "$file"
+          test "$(git hash-object "$file")" = adacd6f7d6a8f76217e19a79dcb32de7283feb40
+          test "$(git hash-object mainline-port/backports/linux-6.12/0025-interconnect-qcom-bcm-init-atomic-v3.patch)" = a90177937d2128a27c9447c6a9ff58bed2bcdf5f
+
+      - name: Apply reviewed patch to authentic fixed Linux source
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/linux-612-source"
+          mkdir -p "$root/drivers/interconnect/qcom"
+          cp "$RUNNER_TEMP/icc-rpmh-upstream.c" "$root/drivers/interconnect/qcom/icc-rpmh.c"
+          git -C "$root" init -q
+          git -C "$root" add drivers/interconnect/qcom/icc-rpmh.c
+          patch="$GITHUB_WORKSPACE/mainline-port/backports/linux-6.12/0025-interconnect-qcom-bcm-init-atomic-v3.patch"
+          git -C "$root" apply --check --whitespace=error-all "$patch"
+          git -C "$root" apply --whitespace=error-all "$patch"
+          git -C "$root" diff --check
+
+      - name: Compile patched actual C function and run negative/retry cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_bcm_init_backport.py \
+            --base "$RUNNER_TEMP/icc-rpmh-upstream.c" \
+            --patched "$RUNNER_TEMP/linux-612-source/drivers/interconnect/qcom/icc-rpmh.c" \
+            --patch mainline-port/backports/linux-6.12/0025-interconnect-qcom-bcm-init-atomic-v3.patch

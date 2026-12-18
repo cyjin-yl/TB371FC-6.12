@@ -1,0 +1,134 @@
+Subject: [PATCH] ASoC: qcom: constrain the TB371FC diagnostic mic to capture
+
+Leave the normal SM8250 path unchanged. The diagnostic DT supplies one TX
+front end and one SoundWire capture back end; register neither a playback
+PCM nor start headset detection. Restrict negotiated hardware settings to
+48 kHz, S16_LE, mono for the first analog microphone.
+
+Apply after the local 0031 TDM patch (also compatible after 0034).
+
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: GPL-2.0
+ // Copyright (c) 2020, Linaro Limited
+ 
+ #include <dt-bindings/sound/qcom,q6afe.h>
++#include <dt-bindings/sound/qcom,q6asm.h>
+ #include <linux/module.h>
+@@ -178,6 +179,97 @@
+ 	}
+ }
+ 
++/*
++ * These settings belong only to the explicitly tagged diagnostic card.
++ * Its one known input is AMIC1, not the unqualified dual-SoundWire route.
++ */
++static int sm8250_mic_fe_startup(struct snd_pcm_substream *substream)
++{
++	struct snd_pcm_runtime *runtime = substream->runtime;
++	int ret;
++
++	if (substream->stream != SNDRV_PCM_STREAM_CAPTURE)
++		return -EINVAL;
++
++	ret = snd_pcm_hw_constraint_mask64(runtime, SNDRV_PCM_HW_PARAM_FORMAT,
++					   SNDRV_PCM_FMTBIT_S16_LE);
++	if (ret < 0)
++		return ret;
++
++	ret = snd_pcm_hw_constraint_single(runtime, SNDRV_PCM_HW_PARAM_RATE,
++					   48000);
++	if (ret < 0)
++		return ret;
++
++	ret = snd_pcm_hw_constraint_single(runtime, SNDRV_PCM_HW_PARAM_CHANNELS,
++					   1);
++	return ret < 0 ? ret : 0;
++}
++
++static const struct snd_soc_ops sm8250_mic_fe_ops = {
++	.startup = sm8250_mic_fe_startup,
++};
++
++static int sm8250_mic_be_fixup(struct snd_soc_pcm_runtime *rtd,
++			      struct snd_pcm_hw_params *params)
++{
++	const struct snd_interval rate = { .min = 48000, .max = 48000, .integer = 1 };
++	const struct snd_interval channels = { .min = 1, .max = 1, .integer = 1 };
++	int ret;
++
++	ret = snd_mask_refine_set(hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT),
++				  (__force unsigned int)SNDRV_PCM_FORMAT_S16_LE);
++	if (ret < 0)
++		return ret;
++
++	ret = snd_interval_refine(hw_param_interval(params, SNDRV_PCM_HW_PARAM_RATE),
++				  &rate);
++	if (ret < 0)
++		return ret;
++
++	ret = snd_interval_refine(hw_param_interval(params, SNDRV_PCM_HW_PARAM_CHANNELS),
++				  &channels);
++	return ret < 0 ? ret : 0;
++}
++
++static int sm8250_add_mic_diagnostic_ops(struct snd_soc_card *card)
++{
++	struct snd_soc_dai_link *link, *fe = NULL, *be = NULL;
++	int i;
++
++	if (card->num_links != 2)
++		goto invalid;
++
++	for_each_card_prelinks(card, i, link) {
++		if (!fe && link->dynamic && !link->no_pcm &&
++		    link->id == MSM_FRONTEND_DAI_MULTIMEDIA2 &&
++		    link->num_codecs == 1) {
++			fe = link;
++		} else if (!be && !link->dynamic && link->no_pcm &&
++			   link->id == TX_CODEC_DMA_TX_3 &&
++			   link->num_codecs == 3) {
++			be = link;
++		} else {
++			goto invalid;
++		}
++	}
++
++	if (!fe || !be)
++		goto invalid;
++
++	fe->capture_only = 1;
++	fe->ops = &sm8250_mic_fe_ops;
++	be->capture_only = 1;
++	/* Do not install the headset jack/MBHC start callback. */
++	be->be_hw_params_fixup = sm8250_mic_be_fixup;
++	be->ops = &sm8250_be_ops;
++	return 0;
++
++invalid:
++	return dev_err_probe(card->dev, -EINVAL,
++			     "TB371FC mic diagnostic requires one capture FE and BE\n");
++}
++
+ static int sm8250_platform_probe(struct platform_device *pdev)
+ {
+ 	struct snd_soc_card *card;
+@@ -203,7 +295,15 @@
+ 		return ret;
+ 
+ 	card->driver_name = DRIVER_NAME;
+-	sm8250_add_be_ops(card);
++	if (of_machine_is_compatible("lenovo,tb371fc-mic-diagnostic")) {
++		if (!of_machine_is_compatible("lenovo,tb371fc"))
++			return -EINVAL;
++		ret = sm8250_add_mic_diagnostic_ops(card);
++		if (ret)
++			return ret;
++	} else {
++		sm8250_add_be_ops(card);
++	}
+ 	return devm_snd_soc_register_card(dev, card);
+ }
+ 
