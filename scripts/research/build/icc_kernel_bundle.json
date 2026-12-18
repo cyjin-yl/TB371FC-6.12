@@ -1,0 +1,971 @@
+{
+  "schema": "tb371fc-icc-kernel-bundle-recipe-v1",
+  "candidate_origin": "New API-authored candidate; not a byte recovery of the interrupted offline worktree.",
+  "repository": "cyjin-yl/TB371FC-6.12",
+  "source_commit": "920e1db2525283d98831803c4be2ee217c396aa6",
+  "source_tree": "2711b69e50d8fdf7a2670fc61d8018f6554241af",
+  "kernel": {
+    "version": "6.12.114",
+    "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.114.tar.xz",
+    "bytes": 148721296,
+    "sha256": "7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3"
+  },
+  "toolchain": {
+    "url": "https://mirrors.edge.kernel.org/pub/tools/crosstool/files/bin/x86_64/14.2.0/x86_64-gcc-14.2.0-nolibc-aarch64-linux.tar.xz",
+    "sha256": "53deb48c660f1453ca79fa224d44de1145c8c5377d90040934af063d1b726b29",
+    "target": "aarch64-linux",
+    "gcc_version": "14.2.0",
+    "checksum_source": "https://mirrors.edge.kernel.org/pub/tools/crosstool/files/bin/x86_64/14.2.0/sha256sums.asc"
+  },
+  "baseline": {
+    "image_xz": {
+      "path": "docs/research/2026-12-09/evidence/round17-Image.xz",
+      "kind": "git",
+      "git_blob_sha": "b0accb177b4e6208e3632e458a5fb506d7ef18a0",
+      "bytes": 9984688,
+      "sha256": "4d1281dacf3b56cbe27083d65422bf4a42bd13548733e5d6014f7b7bca3a8ede"
+    },
+    "image": {
+      "bytes": 38371336,
+      "sha256": "f43cf4aed1fbd5e9152b8dd31bb42c3c6be5501df024726eb386aa3b275ddddd"
+    },
+    "ikconfig": {
+      "bytes": 297075,
+      "sha256": "fc30ee636c97005378054176ddb2ea6aac7a2366338b50ed63684f53f28d3b30"
+    },
+    "module_tsv": {
+      "path": "docs/research/2026-12-09/evidence/round17-modules.tsv",
+      "kind": "git",
+      "git_blob_sha": "69a36ec4095fdc290c841e27e3d3c5c484cbe769",
+      "bytes": 1417,
+      "sha256": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"
+    }
+  },
+  "config": {
+    "required_changes": {
+      "CONFIG_INTERCONNECT_QCOM_OSM_L3": {
+        "from": "m",
+        "to": "y"
+      },
+      "CONFIG_LOCALVERSION": {
+        "from": "\"-tb371fc-round17\"",
+        "to": "\"-tb371fc-icc1\""
+      }
+    },
+    "toolchain_metadata_only": [
+      "CONFIG_CC_VERSION_TEXT",
+      "CONFIG_AS_VERSION",
+      "CONFIG_LD_VERSION"
+    ],
+    "invariants": {
+      "CONFIG_MODULES": "y",
+      "CONFIG_MODULE_SIG": "y",
+      "CONFIG_MODULE_SIG_ALL": "y",
+      "CONFIG_MODULE_SIG_FORCE": "y",
+      "CONFIG_MODULE_SIG_SHA512": "y",
+      "CONFIG_MODULE_SIG_HASH": "\"sha512\"",
+      "CONFIG_MODULE_SIG_KEY_TYPE_RSA": "y",
+      "CONFIG_MODULE_SIG_KEY": "\"certs/signing_key.pem\"",
+      "CONFIG_MODVERSIONS": "n",
+      "CONFIG_MODULE_FORCE_LOAD": "n",
+      "CONFIG_MODULE_COMPRESS": "n",
+      "CONFIG_LOCALVERSION_AUTO": "n",
+      "CONFIG_SYSTEM_TRUSTED_KEYS": "\"\"",
+      "CONFIG_TOOLS_SUPPORT_RELR": "y",
+      "CONFIG_RELR": "y"
+    },
+    "new_release": "6.12.114-tb371fc-icc1",
+    "guarded_changes": {
+      "CONFIG_CC_CAN_LINK": {
+        "from": "y",
+        "to": null,
+        "guard": "disabled_userspace"
+      },
+      "CONFIG_CC_CAN_LINK_STATIC": {
+        "from": "y",
+        "to": null,
+        "guard": "disabled_userspace"
+      },
+      "CONFIG_DEBUG_INFO_COMPRESSED_ZSTD": {
+        "from": "n",
+        "to": null,
+        "guard": "unselected_zstd"
+      },
+      "CONFIG_PAHOLE_VERSION": {
+        "from": "0",
+        "to": "125",
+        "guard": "disabled_btf"
+      },
+      "CONFIG_PAHOLE_HAS_SPLIT_BTF": {
+        "from": null,
+        "to": "y",
+        "guard": "disabled_btf"
+      },
+      "CONFIG_PAHOLE_HAS_LANG_EXCLUDE": {
+        "from": null,
+        "to": "y",
+        "guard": "disabled_btf"
+      },
+      "CONFIG_RUSTC_VERSION": {
+        "from": "0",
+        "to": "110001",
+        "guard": "disabled_rust"
+      },
+      "CONFIG_RUSTC_LLVM_VERSION": {
+        "from": "0",
+        "to": "230105",
+        "guard": "disabled_rust"
+      },
+      "CONFIG_RUSTC_HAS_UNNECESSARY_TRANSMUTES": {
+        "from": null,
+        "to": "y",
+        "guard": "disabled_rust"
+      },
+      "CONFIG_RUSTC_HAS_SUSPICIOUS_RUNTIME_SYMBOL_DEFINITIONS": {
+        "from": null,
+        "to": "y",
+        "guard": "disabled_rust"
+      },
+      "CONFIG_TB371FC_EARLY_FB_MARKER": {
+        "from": null,
+        "to": "n",
+        "guard": "disabled_new_marker"
+      },
+      "CONFIG_TB371FC_LATE_FB_MARKER": {
+        "from": null,
+        "to": "n",
+        "guard": "disabled_new_marker"
+      },
+      "CONFIG_TB371FC_POST_MMU_RESET_CHECKPOINT": {
+        "from": null,
+        "to": "n",
+        "guard": "disabled_new_marker"
+      }
+    },
+    "dependency_sources": {
+      "init/Kconfig": {
+        "bytes": 67487,
+        "sha256": "d61b85d828eb2822d923f4fe7e91057cb8c91d48518d453df996258a51ff88ba",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/init/Kconfig"
+      },
+      "samples/Kconfig": {
+        "bytes": 9417,
+        "sha256": "5f6e44ebd3450bc68840b71e3031bdde8d17320d82aa886033c9042809bc5e7f",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/samples/Kconfig"
+      },
+      "samples/Makefile": {
+        "bytes": 1741,
+        "sha256": "20e7bb66faa99d8385549cd9438607b2ca5faec6c00b385d23b2460b1b1910f1",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/samples/Makefile"
+      },
+      "samples/connector/Makefile": {
+        "bytes": 158,
+        "sha256": "1d13156ca4d0c3ede777475128450bc13a9a5249f102cb630b1f2bf603574760",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/samples/connector/Makefile"
+      },
+      "lib/Kconfig.debug": {
+        "bytes": 102474,
+        "sha256": "34f3bbb0b347005aa63f04536a3acc61e1c973a2985992de3ee899b3e6744942",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/lib/Kconfig.debug"
+      },
+      "scripts/tools-support-relr.sh": {
+        "bytes": 726,
+        "sha256": "b52d3e808bcee5720643472ebe4101ff5d3774dec42f0efe2699878a2b5bfede",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/scripts/tools-support-relr.sh"
+      },
+      "scripts/cc-can-link.sh": {
+        "bytes": 166,
+        "sha256": "f7adbb3ca747604e365f268ec5acddf877d2e599193f03f6d8ebb550f7d0330d",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/scripts/cc-can-link.sh"
+      },
+      "usr/include/Makefile": {
+        "bytes": 3114,
+        "sha256": "4bc5cacec0312ef5bf032e42c3db37fd8e6e46634781dfd5d4b34f8fd135b401",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/usr/include/Makefile"
+      },
+      "kernel/module/Kconfig": {
+        "bytes": 15025,
+        "sha256": "7ac58cfc0f38ec291a0217fc8524fecfb6f70f7ba121d7f7303afc4c01254740",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/kernel/module/Kconfig"
+      },
+      "scripts/Makefile.modinst": {
+        "bytes": 3967,
+        "sha256": "4c4607a2c10b2e843682337c0a4d32c7d31f122361d9e19c5ce1e12997683940",
+        "url": "https://github.com/gregkh/linux/blob/v6.12.114/scripts/Makefile.modinst"
+      }
+    },
+    "cc_link_references": {
+      "init/Kconfig": [
+        {
+          "line": 85,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 90,
+          "symbol": "CC_CAN_LINK_STATIC"
+        },
+        {
+          "line": 225,
+          "symbol": "CC_CAN_LINK"
+        }
+      ],
+      "samples/Kconfig": [
+        {
+          "line": 11,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 154,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 163,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 167,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 174,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 178,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 185,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 189,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 234,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 241,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 250,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 257,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 263,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 267,
+          "symbol": "CC_CAN_LINK"
+        },
+        {
+          "line": 290,
+          "symbol": "CC_CAN_LINK"
+        }
+      ],
+      "samples/connector/Makefile": [
+        {
+          "line": 4,
+          "symbol": "CC_CAN_LINK"
+        }
+      ],
+      "usr/include/Makefile": [
+        {
+          "line": 12,
+          "symbol": "CC_CAN_LINK"
+        }
+      ]
+    }
+  },
+  "build_identity": {
+    "user": "tb371fc-ci",
+    "host": "github-actions",
+    "version": "1",
+    "timestamp": "2026-12-11 00:00:00 +0000",
+    "source_date_epoch": "1796947200"
+  },
+  "required_modules": [
+    "aux-bridge.ko",
+    "ctn730-wlc.ko",
+    "drm.ko",
+    "drm_display_helper.ko",
+    "drm_kms_helper.ko",
+    "drm_panel_orientation_quirks.ko",
+    "gt9772.ko",
+    "hi1339.ko",
+    "nt36523_ts.ko",
+    "panel-novatek-nt36523.ko",
+    "ps5169.ko",
+    "s5k4h7.ko",
+    "snd-soc-tfa98xx.ko",
+    "tb371fc-ktz8866.ko",
+    "v4l2-cci.ko"
+  ],
+  "provenance_contracts": [
+    {
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round11_linux612_build_qemu_smoke_contract.json",
+      "kind": "git",
+      "git_blob_sha": "059438aaeaab0e60dc75881f0b67f7c2c192605f",
+      "bytes": 20946,
+      "sha256": "e0ebc0cce7d3c13638b06d163af5e8a479bb55b0d853a76a3286e275cc9927c6"
+    },
+    {
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round12_hw_closure_contract.json",
+      "kind": "git",
+      "git_blob_sha": "39b8b07d4c7a47bf77b39fe5f8446b49ae527c0f",
+      "bytes": 17328,
+      "sha256": "f5d069574a9e93ca538a76f8ea3ad6edc183c66f7fbea619752c28c26ca9395f"
+    },
+    {
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round13_driver_closure_contract.json",
+      "kind": "git",
+      "git_blob_sha": "2f1ace045fff24d07e32dde0be79165907025398",
+      "bytes": 10015,
+      "sha256": "10fae070d8de3af14b315f12c6ffb4d0c66011fa231da8e048a048f141d470fa"
+    },
+    {
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round14_qemu_bringup_contract.json",
+      "kind": "git",
+      "git_blob_sha": "749a4db9fa4b2932879252c0dd924a497a8d2808",
+      "bytes": 9288,
+      "sha256": "6bfd8fd3163e7743bbe51df4adefd427bc5964213dcf4f81a462053c10072c4f"
+    },
+    {
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round16_qemu_tb371fc_contract.json",
+      "kind": "git",
+      "git_blob_sha": "9bdd24bf1fb4edfb347ce888130bb71e529f6022",
+      "bytes": 8336,
+      "sha256": "b81e5c6f9bfc0fc79d5466037f6f78ee8319e3b2a81e704a01949f0129180dbd"
+    },
+    {
+      "path": "scripts/research/system-kernel/research7-rpmh-clock/tb371fc_round17_pm_domains_full_9_bus_contract.json",
+      "kind": "git",
+      "git_blob_sha": "36a0cbec13aca6e9957ef6d29725f768112c3c96",
+      "bytes": 4257,
+      "sha256": "7b0b152ed40b45236152dc04e2e3b66d6fefacd5dee2102e005f639026b37891"
+    }
+  ],
+  "operations": [
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/tb371fc-ktz8866.c",
+        "kind": "git",
+        "git_blob_sha": "f90904e8eacdbc624505395cc076d5469de190ef",
+        "bytes": 5088,
+        "sha256": "411274490ba052ce942a08db0fa900d2fc342c69be7364423b934fd7d162f127"
+      },
+      "target": "drivers/video/backlight/tb371fc-ktz8866.c",
+      "sequence": 1
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c",
+        "kind": "git",
+        "git_blob_sha": "0c87f945b5d377a95cb719bd7ca0a4d030b4afd2",
+        "bytes": 75627,
+        "sha256": "dadab139e6ea0a0e8cf58da0020d9182fd7a604aebd58c54efb2e4182fdb6c33"
+      },
+      "target": "drivers/gpu/drm/panel/panel-novatek-nt36523.c",
+      "sequence": 2
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/drivers/usb/typec/mux/ps5169.c",
+        "kind": "git",
+        "git_blob_sha": "64536bb3d1441fc1341a0d87bbf1be8a4e18603f",
+        "bytes": 17848,
+        "sha256": "e80b5421667b7fadcf7da51264efbe937a475f20f34901e1c36eaefc44858894"
+      },
+      "target": "drivers/usb/typec/mux/ps5169.c",
+      "sequence": 3
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+        "kind": "git",
+        "git_blob_sha": "8806ca335587082ec647c28425ad35a32959c7a5",
+        "bytes": 22590,
+        "sha256": "80b9dbbe56e2ea892d553c756308ec516b9eb45a9dec2d19dc7edf91db1abe97"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc.dts",
+      "sequence": 4
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+        "kind": "git",
+        "git_blob_sha": "2ce35c45bc69cc07d32b2b661d404023768c8d90",
+        "bytes": 8443,
+        "sha256": "0965fdd7ad8ec12fd0d12d72c4ad62eded7b7f395b605b3ea8f47936fd67d756"
+      },
+      "target": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts",
+      "sequence": 5
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "experimental/community-handoff/reference/kernel-6.12.114/working-tree.patch",
+        "kind": "git",
+        "git_blob_sha": "c2c0e93b0c0cf4ec303d4ca384b4688a8dd67903",
+        "bytes": 34416,
+        "sha256": "896bed8375817890c13cfd58b0c55b16228bcf85ff42e29d9d0adab561c22618"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 6
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/0002-input-touchscreen-add-nt36523-spi-pen.patch",
+        "kind": "git",
+        "git_blob_sha": "757561b52bb4975276bf8e0bcae1790bba1c426d",
+        "bytes": 106728,
+        "sha256": "7ce384059a725714cfc82ebf77bcac17f4d327c060947a202abd142a7dbede14"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 7
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/0003-wip-ASoC-codecs-add-support-for-TFA98xx-based-on-dow.patch",
+        "kind": "git",
+        "git_blob_sha": "7c985d75c9712b3de64c95be142b6ef1a2aa1f6f",
+        "bytes": 1725238,
+        "sha256": "9d5ca9bf17c37601f17f0ea5271fe81b3f68fb2187a438a4244a76aba74745b7"
+      },
+      "header_map": {},
+      "exclude": [
+        "sound/soc/codecs/Makefile"
+      ],
+      "sequence": 8
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/0006-backlight-add-tb371fc-dual-ktz8866.patch",
+        "kind": "git",
+        "git_blob_sha": "7b9d8ebf3a53edc8ce9a8bc0a2e46163fb64524c",
+        "bytes": 1319,
+        "sha256": "cf1c2d9f4ab9790efc5817d885c4fa325f766a03747f9e8fea1535bc2b46302b"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 9
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/0017-hid-i2c-add-optional-wake-gpio.patch",
+        "kind": "git",
+        "git_blob_sha": "9742d04758403fd6f14319ff2336622ac96160a4",
+        "bytes": 3816,
+        "sha256": "013a11e7a647095f98a5b7b9e94c1c30b37374d5b955cfdef3b78ae455a3cc67"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 10
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/0027-usb-typec-wire-ps5169.patch",
+        "kind": "git",
+        "git_blob_sha": "15502bb308435b24efc596f390abca6bc966dc3b",
+        "bytes": 1536,
+        "sha256": "87ae9506d4b0a5c5219903bd519708384bd2da18862ce896ce4a28e4c2d91371"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 11
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0002-tb371fc-phy-wideplane.patch",
+        "kind": "git",
+        "git_blob_sha": "a28e45c3f906b60b92bf075585adb66cb89e8dd5",
+        "bytes": 4783,
+        "sha256": "839699e055d8959232f2912895cbd71f5fd85f3e07a1d3f033a1fd728e08ce56"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 12
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0013-input-nt36523-preserve-gpio-irq-errors.patch",
+        "kind": "git",
+        "git_blob_sha": "316a1e58558b607d748afd807988da57377bffb1",
+        "bytes": 1354,
+        "sha256": "7915efcbed2eb6e230524529b33a90588380788769ed8d15f9422c7cc35a11a6"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 13
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0014-backlight-tb371fc-unwind-failed-probe.patch",
+        "kind": "git",
+        "git_blob_sha": "f72b986439ff503093ef7e27d22aa0d6d73180c0",
+        "bytes": 2029,
+        "sha256": "2e3e6fabe529d0d971639f3551a27cdafdd10735db726be3b9f8eb30ea46aa6a"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 14
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0015-drm-msm-balance-headless-node-reference.patch",
+        "kind": "git",
+        "git_blob_sha": "f2756c52697e4b96b3bc78d972cad6bdb0dc86b1",
+        "bytes": 1429,
+        "sha256": "6734a5b8d1667a9e87f2c224b9217c86a731dfbeb7f49825d4dcdb67f5eaea07"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 15
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0016-dts-tb371fc-linux-6.12-compat.patch",
+        "kind": "git",
+        "git_blob_sha": "7b67ab6d903e0d7a66b6b83352603eaa75668fce",
+        "bytes": 1606,
+        "sha256": "1dfc5caa09ae5f7bb6b93198331abde812e878e5b9f82c13467bdade1e74a105"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 16
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0004-arm64-tb371fc-page-table-pool-opt-in.patch",
+        "kind": "recipe",
+        "bytes": 2933,
+        "sha256": "248fe75c1d40f7b64706eec30abe0f10c6ff1a645823ac4e2192bd42e85b3b6c"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 17
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0018-input-nt36523-use-declared-physical-dimensions.patch",
+        "kind": "git",
+        "git_blob_sha": "fa9608a0dd85c25178d4eb97d42ea9ca824bb3ba",
+        "bytes": 4559,
+        "sha256": "790d13667f3ced31152f55a7e74db3517f8e0410a7a699d231ba6f7a9a621d7f"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 18
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0019-input-nt36523-fail-closed-and-release-resources.patch",
+        "kind": "git",
+        "git_blob_sha": "6b4953ec8cbc6dea8c9ed31eb660022fbf676c96",
+        "bytes": 14096,
+        "sha256": "42739b19a7fd2a9797056b3fb93ba90fc49ea141162da5bc42e83f2078b42da6"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 19
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0020-input-nt36523-validate-firmware-ranges.patch",
+        "kind": "git",
+        "git_blob_sha": "4535fafa30de435b8038907ab48ec2aa1dfd88d1",
+        "bytes": 8554,
+        "sha256": "5fb6ba1138e92cfa75ddda6d0ca2de1eb41f4afd1db07c2beea3d96bb7d372ac"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 20
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0021-input-nt36523-handle-wdt-history-failures.patch",
+        "kind": "git",
+        "git_blob_sha": "996ccf08471987585c8ab0a74cbb2cb84afcafea",
+        "bytes": 3174,
+        "sha256": "327a69231bbae9f462a48c36f34555f922d45b3bfc837d4da53d7c81eb6fc173"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 21
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0022-drm-panel-tb371fc-tianma-off-sequence.patch",
+        "kind": "git",
+        "git_blob_sha": "a334bb7c9d33d2a94a6fa6f309f92748100e21ac",
+        "bytes": 3662,
+        "sha256": "071a4fa269a539023bbbd41e0298418c351b64bdb2c3dc8ac8c3b82a061183ea"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 22
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/0024-backlight-tb371fc-own-shared-hwen.patch",
+        "kind": "git",
+        "git_blob_sha": "456830eff3f410ee9d542ac4b6bea46869a398da",
+        "bytes": 5513,
+        "sha256": "139207c80713231965c90ac7238aa38f3b670e60d05e94641c297056ee87b13f"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 23
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round9/0001-usb-typec-ps5169-tb371fc-lfps-and-soft-reset.patch",
+        "kind": "git",
+        "git_blob_sha": "da032b20189a0a37d7fd3cc9c3c1f2cb9b0569ab",
+        "bytes": 3460,
+        "sha256": "4353eed03e383f8ddc666f53a90c58eecc7588638ab90a7cbcef4977a16884f1"
+      },
+      "header_map": {
+        "mainline-port/drivers/usb/typec/mux/ps5169.c": "drivers/usb/typec/mux/ps5169.c"
+      },
+      "exclude": [],
+      "sequence": 24
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round9/0002-drm-panel-nt36523-tianma-144hz-b3-selector.patch",
+        "kind": "git",
+        "git_blob_sha": "ef17ed55dc2a765d9af24ca1d4fd9eb2821c3fd1",
+        "bytes": 5592,
+        "sha256": "2ae9d3d91c6e09bf53696ec87b330eca9033ffa518107959f6923028fd5375cb"
+      },
+      "header_map": {
+        "mainline-port/backports/linux-6.12/panel-novatek-nt36523.c": "drivers/gpu/drm/panel/panel-novatek-nt36523.c"
+      },
+      "exclude": [],
+      "sequence": 25
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round10/0001-arm64-dts-tb371fc-round10-audio-touch-companion-readiness.patch",
+        "kind": "git",
+        "git_blob_sha": "359fcc739978e9598ff134469c9444e3a02ba52e",
+        "bytes": 3698,
+        "sha256": "597278d544cea941ac5d8834c2c980673eb89e5959a948826bf2121ac53a2958"
+      },
+      "header_map": {
+        "mainline-port/arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts": "arch/arm64/boot/dts/qcom/sm8250-lenovo-tb371fc-round8-hw-fixups-6.12.dts"
+      },
+      "exclude": [],
+      "sequence": 26
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round11/0001-asoc-tfa98xx-linux-6.12-compat.patch",
+        "kind": "git",
+        "git_blob_sha": "fe31b595f079f72308a959833ae950e0dcfb5cc5",
+        "bytes": 2996,
+        "sha256": "05848b9e19548a5c4d1b257fb838c14a72f27031a746009ebe857ae49cf40c45"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 27
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round12/0001-input-nt36523-explicit-signed-tilt-and-pen-id-sync.patch",
+        "kind": "git",
+        "git_blob_sha": "a818f63e8d9d211b04257a665c62d4e38374ee68",
+        "bytes": 2508,
+        "sha256": "6e05771aa3bf1186a952ee005f2c8ec5b425a8958b452338d0173a47b9a143fe"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 28
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0002-misc-ctn730-wlc-wiring-context.patch",
+        "kind": "recipe",
+        "bytes": 9277,
+        "sha256": "70eec9d16986db0c0ba4ca855382772c2df9f7dcce1253cf947d7c2bf62cb72e"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 29,
+      "context_backport_of": {
+        "path": "mainline-port/patches/round12/0002-misc-add-ctn730-wireless-stylus-charger-skeleton.patch",
+        "kind": "git",
+        "git_blob_sha": "efa8e5e1b03a9a3904693e6675f883ede6c14e94",
+        "bytes": 10222,
+        "sha256": "a075b79368ba8489d4ecfacfc3849d73d444efde2162d81619e9d7c5e10c9fa1"
+      }
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round13/0001-input-nt36523-stylus-battery-power-supply.patch",
+        "kind": "git",
+        "git_blob_sha": "b109979ebdfe9c698122516dba6964a411811185",
+        "bytes": 5478,
+        "sha256": "a2fd1be1d3b933cda8eea8f2114a603c9a4a6a4c016af8d0a3ef38b39bdcd590"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 30
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round13/0002-misc-ctn730-wlc-power-supply-state-machine.patch",
+        "kind": "git",
+        "git_blob_sha": "306f256aa3c3096f08dceaf48010d53422335601",
+        "bytes": 6625,
+        "sha256": "26234808274ac1c4caaf6b8b27c6425a08e5a5fd4c3233d4acf2cda18e190372"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 31
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/drivers/media/i2c/gt9772.c",
+        "kind": "git",
+        "git_blob_sha": "259a6922718e567571e6c938fd004867d3a43fa9",
+        "bytes": 6990,
+        "sha256": "2d907e95a467bd8e8498057d6d3383e5059f6ae870af0ad7be32ad0cf6d81b49"
+      },
+      "target": "drivers/media/i2c/gt9772.c",
+      "sequence": 32
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/drivers/media/i2c/hi1339.c",
+        "kind": "git",
+        "git_blob_sha": "9abda9ab462246abca425bce9543e48b74a49d59",
+        "bytes": 9099,
+        "sha256": "b241311a9fc1f07d62bb08fba554aee7463e3266b38f6a43661f4b5d982c6443"
+      },
+      "target": "drivers/media/i2c/hi1339.c",
+      "sequence": 33
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/drivers/media/i2c/s5k4h7.c",
+        "kind": "git",
+        "git_blob_sha": "d63cbae54870b4907788130113f5e38b92b90824",
+        "bytes": 22519,
+        "sha256": "9e2e1847e59c8fafdc08e5d9e4cb54f9891dfaa2e614ff1951b59173c69feead"
+      },
+      "target": "drivers/media/i2c/s5k4h7.c",
+      "sequence": 34
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/Documentation/devicetree/bindings/media/i2c/samsung,s5k4h7.yaml",
+        "kind": "git",
+        "git_blob_sha": "f182613d719fab8f4ab06325e8fbec4c413dc8aa",
+        "bytes": 2343,
+        "sha256": "bccb080860005eaf60e2e2bb9dccae0f996c951cb3e08aa4de5e7b61a0a56278"
+      },
+      "target": "Documentation/devicetree/bindings/media/i2c/samsung,s5k4h7.yaml",
+      "sequence": 35
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0001-media-i2c-s5k4h7-wiring-context.patch",
+        "kind": "recipe",
+        "bytes": 1408,
+        "sha256": "77e29dc1dbab7de73ccaa4d77aca7b72c97121237d2c128ca0b0fa302d10e8ca"
+      },
+      "header_map": {},
+      "exclude": [],
+      "context_backport_of": {
+        "path": "mainline-port/patches/0004-media-i2c-wire-s5k4h7-driver.patch",
+        "kind": "git",
+        "git_blob_sha": "6326522b48045ebea0b4ad9f820e8137135deb11",
+        "bytes": 1386,
+        "sha256": "b0a14877f02f0b483bc0f92c07b67681f9592c2ed0b4e7579c76f722479a3725"
+      },
+      "sequence": 36
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round13/0003-media-i2c-wire-gt9772-vcm-and-hi1339-skeleton.patch",
+        "kind": "git",
+        "git_blob_sha": "d3740f625838672c565226bd292448de61b4cdf6",
+        "bytes": 2564,
+        "sha256": "6a93f212a2a8ed00c5cb0364440fda334f96e79ca787ef1a425411b1909fecbf"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 37
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round13/0004-media-i2c-s5k4h7-linux-6.12-clk-get-compat.patch",
+        "kind": "git",
+        "git_blob_sha": "8fb851c4dc13b26a6fa8a12eb54956958b1cac93",
+        "bytes": 1055,
+        "sha256": "c97d18df66e6f37ed038f37db2219d8c79b46386bb215071642cb1d5f7790a85"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 38
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0003-drm-panel-nt36523-display-helper.patch",
+        "kind": "recipe",
+        "bytes": 878,
+        "sha256": "ff350a588185aac36f3862218165b86db06959c46ecdcb7273b21f83e6ca028a"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 39,
+      "upstream_coverage": {
+        "original": {
+          "path": "mainline-port/patches/round14/0001-drm-panel-nt36523-select-drm-display-dp-helper.patch",
+          "kind": "git",
+          "git_blob_sha": "e52f007cd72d9328c7dfd493521bd89764b7d0b8",
+          "bytes": 2582,
+          "sha256": "bf2494508449c3afc8ae014f86b446e00aa67ff2fc51e8a3b2b9eb03338a6f8b"
+        },
+        "target": "drivers/gpu/drm/panel/Kconfig",
+        "before": {
+          "bytes": 31759,
+          "sha256": "49daab2a6bf5b553b9d8d9a3d48e81cb0473d8153ba4033903a182b4474b4bca"
+        },
+        "after": {
+          "bytes": 31816,
+          "sha256": "25ae68e0997715712b920938d063bc051ff18543db22b8799cc257e5f81d7a0a"
+        },
+        "upstream": {
+          "repository": "gregkh/linux",
+          "ref": "v6.12.114",
+          "git_blob_sha": "a8cf1b0a512f2853de703b0e4cbb2e4778c0cb7e"
+        },
+        "already_present_configs": [
+          "DRM_PANEL_LG_SW43408",
+          "DRM_PANEL_RAYDIUM_RM692E5",
+          "DRM_PANEL_SAMSUNG_ATNA33XC20",
+          "DRM_PANEL_EDP",
+          "DRM_PANEL_VISIONOX_R66451"
+        ],
+        "remaining_config": "DRM_PANEL_NOVATEK_NT36523",
+        "required_selects": [
+          "DRM_DISPLAY_HELPER",
+          "DRM_DISPLAY_DP_HELPER"
+        ]
+      }
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/patches/round16/0001-misc-ctn730-wlc-accept-reset-gpios-and-dt-irq-type.patch",
+        "kind": "git",
+        "git_blob_sha": "e4f3317f2b925eb4420af0d923f58e578d8f740f",
+        "bytes": 1921,
+        "sha256": "40c8e570738496ebb255fee64e103cc21c801143ef50d7e494533058760bcb48"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 40
+    },
+    {
+      "op": "copy",
+      "input": {
+        "path": "mainline-port/drivers/misc/tb371fc-ctn730-proto.h",
+        "kind": "git",
+        "git_blob_sha": "5021a3f0624521ce50da0149efbc8b49890028f6",
+        "bytes": 9037,
+        "sha256": "d0a2d9f7ae47defa44566eba75eb5d6f98d75f423868d77328f5d61e6d7cb973"
+      },
+      "target": "drivers/misc/tb371fc-ctn730-proto.h",
+      "sequence": 41
+    },
+    {
+      "op": "patch",
+      "input": {
+        "path": "mainline-port/backports/linux-6.12/icc-bundle/0005-serial-core-report-after-power-up.patch",
+        "kind": "recipe",
+        "bytes": 3144,
+        "sha256": "63f0173c51df29fc7154e31b3825eab66f363fec9144485db5e8b5e2c6d68085"
+      },
+      "header_map": {},
+      "exclude": [],
+      "sequence": 42,
+      "target_identity": {
+        "target": "drivers/tty/serial/serial_core.c",
+        "before": {
+          "bytes": 95593,
+          "sha256": "abd402df05bd971601c8ad9169fa1cc38aa76df49615d6cb15e05a0e06e430e6"
+        },
+        "after": {
+          "bytes": 95593,
+          "sha256": "91cde15d1d209a04d651d5d25c66c952407b12412b304df1a04ca897cd93cf33"
+        },
+        "upstream": {
+          "repository": "gregkh/linux",
+          "ref": "v6.12.114",
+          "git_blob_sha": "230df69c9f932f7b3c017982937b6c4c92290709"
+        }
+      }
+    }
+  ],
+  "binutils": {
+    "url": "https://ftp.gnu.org/gnu/binutils/binutils-2.44.tar.xz",
+    "sha256": "ce2017e059d63e67ddb9240e9d4ec49c2893605035cd60e92ad53177f4377237",
+    "root": "binutils-2.44",
+    "version": "2.44",
+    "target": "aarch64-linux",
+    "release_commit": "815d9a14cbbb3b81843f7566222c87fb22e7255d",
+    "checksum_source": "https://sourceware.org/pipermail/binutils/2025-February/139195.html"
+  }
+}

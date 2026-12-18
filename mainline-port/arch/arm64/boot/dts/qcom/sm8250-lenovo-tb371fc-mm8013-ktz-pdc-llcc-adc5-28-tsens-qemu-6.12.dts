@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Explicit synthetic inputs only. These values are not physical TSENS facts. */
+#ifndef CONSUMER_TSENS_REFERENCE_VERSION
+#error "TSENS reference VERSION must be supplied explicitly"
+#endif
+#ifndef CONSUMER_TSENS_REFERENCE_TEMPERATURE
+#error "TSENS reference temperature must be supplied explicitly"
+#endif
+#ifndef CONSUMER_TSENS_REFERENCE_BOOT_MASK
+#error "TSENS reference boot mask must be supplied explicitly"
+#endif
+#include "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-multi-qemu-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC MM8013 KTZ8866 PDC LLCC ADC5 28 channels TSENS synthetic reference QEMU consumer v1";
+	chosen {
+		tb371fc,qemu-consumer-profile = "mm8013-ktz-pdc-llcc-adc5-28-tsens-reference-v1";
+		tb371fc,qemu-tsens-reference-provenance = "synthetic";
+		tb371fc,qemu-tsens-reference-version = <CONSUMER_TSENS_REFERENCE_VERSION>;
+		tb371fc,qemu-tsens-reference-temperature-millicelsius = <CONSUMER_TSENS_REFERENCE_TEMPERATURE>;
+		tb371fc,qemu-tsens-reference-boot-enable-mask = <CONSUMER_TSENS_REFERENCE_BOOT_MASK>;
+	};
+};
