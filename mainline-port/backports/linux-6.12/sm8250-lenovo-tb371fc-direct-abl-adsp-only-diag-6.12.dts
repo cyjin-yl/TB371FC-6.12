@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/* Same input DTB with only the ADSP allowed. No ASoC card or amplifier. */
+#include "sm8250-lenovo-tb371fc-direct-abl-input-safe-diag-6.12.dts"
+
+&adsp { status = "okay"; };

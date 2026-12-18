@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Direct-ABL diagnostic with the internal speaker path described on top of
+ * the platform diagnostic. PREPARATION ONLY: compiled, never booted.
+ * Sources, the observed/inferred split and the bring-up order are in
+ * docs/research/audio-speaker-prep-20261216.md. This variant describes
+ * the topology without enabling ADSP, the sound card, or any amplifier.
+ * Do not use it to probe or play. See audio-speaker-gates-20261217.md.
+ *
+ * - ADSP (remoteproc@17300000): firmware is the stock image, staged outside
+ *   this repository as qcom/sm8250/lenovo/tb371fc/adsp.mbn.
+ * - I2C15 (QUP SE15, i2c@884000, TLMM 44/45) with the four TFA9894 amplifier
+ *   nodes of the board file. The unbound Kona-QRD redriver node at 0x1c on
+ *   the same bus stays off.
+ * - Primary TDM on TLMM 138-141 and the q6afe PRIMARY_TDM_RX_0 port with the
+ *   sync settings of the earlier R160-R163 speaker recipe in scripts/.
+ * - One front end (MultiMedia1) and one back end (the four amplifiers).
+ *
+ * The 4 x 32-bit slot format and 6.144 MHz bit clock are not expressible in
+ * this device tree with the Linux 6.12 machine driver; they come from
+ * 0031-asoc-qcom-sm8250-primary-tdm-rx.patch. Without that patch the card
+ * registers but the back end runs unconfigured: do not play anything.
+ *
+ * Nothing here selects the amplifier container. The codec driver takes it
+ * from its fw_name module parameter.
+ */
+#include <dt-bindings/sound/qcom,q6asm.h>
+#include "sm8250-lenovo-tb371fc-direct-abl-platform-diag-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 direct-ABL audio diagnostic)";
+	compatible = "lenovo,tb371fc-audio-diagnostic", "lenovo,tb371fc", "qcom,sm8250";
+};
+
+&adsp {
+	status = "disabled";
+	firmware-name = "qcom/sm8250/lenovo/tb371fc/adsp.mbn";
+};
+
+&i2c15 {
+	status = "disabled";
+
+	/* Unbound on stock Android (no driver for "onnn,redriver" there). */
+	typec-mux@1c {
+		status = "disabled";
+	};
+};
+
+/*
+ * Name prefixes follow the profile names of the stock containers as read in
+ * docs/research/2026-12-08/README-round7-stock-dt-driver-analysis.md
+ * (0x37 = pri_r, 0x35 = sec_r), not the board file's labels. Which physical
+ * speaker each address drives has not been confirmed by listening.
+ */
+&tfa9894_pri_l {
+	status = "disabled";
+};
+
+&tfa9894_pri_r {
+	sound-name-prefix = "Secondary Right";
+	status = "disabled";
+};
+
+&tfa9894_sec_l {
+	status = "disabled";
+};
+
+&tfa9894_sec_r {
+	sound-name-prefix = "Primary Right";
+	status = "disabled";
+};
+
+&tlmm {
+	/*
+	 * Same pins and functions as sm8250.dtsi pri_mi2s_active, without its
+	 * output-high settings; 8 mA and no pull as in the R161 recipe.
+	 */
+	pri_tdm_active: pri-tdm-active-state {
+		sck-pins {
+			pins = "gpio138";
+			function = "mi2s0_sck";
+			drive-strength = <8>;
+			bias-disable;
+		};
+
+		data0-pins {
+			pins = "gpio139";
+			function = "mi2s0_data0";
+			drive-strength = <8>;
+			bias-disable;
+		};
+
+		data1-pins {
+			pins = "gpio140";
+			function = "mi2s0_data1";
+			drive-strength = <8>;
+			bias-disable;
+		};
+
+		ws-pins {
+			pins = "gpio141";
+			function = "mi2s0_ws";
+			drive-strength = <8>;
+			bias-disable;
+		};
+	};
+};
+
+&q6afedai {
+	dai@24 {
+		reg = <PRIMARY_TDM_RX_0>;
+		qcom,tdm-sync-mode = <1>;
+		qcom,tdm-sync-src = <1>;
+		qcom,tdm-data-out = <0>;
+		qcom,tdm-invert-sync = <1>;
+		qcom,tdm-data-delay = <1>;
+		qcom,tdm-data-align = <0>;
+	};
+};
+
+&q6asmdai {
+	dai@0 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA1>;
+	};
+};
+
+&sound {
+	status = "disabled";
+	compatible = "qcom,sm8250-sndcard";
+	model = "Lenovo-TB371FC";
+	pinctrl-names = "default";
+	pinctrl-0 = <&pri_tdm_active>;
+
+	mm1-dai-link {
+		link-name = "MultiMedia1";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
+		};
+	};
+
+	speaker-dai-link {
+		link-name = "Speaker Playback";
+
+		cpu {
+			sound-dai = <&q6afedai PRIMARY_TDM_RX_0>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+
+		codec {
+			sound-dai = <&tfa9894_pri_l 0>, <&tfa9894_pri_r 0>,
+				    <&tfa9894_sec_l 0>, <&tfa9894_sec_r 0>;
+		};
+	};
+};
