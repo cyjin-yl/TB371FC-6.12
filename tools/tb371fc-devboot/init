@@ -87,7 +87,7 @@ modprobe qcom-pon 2>/dev/null || insmod $(find /lib/modules -name qcom-pon.ko) 2
 sdlog
 
 
-REL=6.12.114-tb371fc-icc1
+REL=$(uname -r)
 L=/sd/tb371fc-linux
 
 mount_sd() {
