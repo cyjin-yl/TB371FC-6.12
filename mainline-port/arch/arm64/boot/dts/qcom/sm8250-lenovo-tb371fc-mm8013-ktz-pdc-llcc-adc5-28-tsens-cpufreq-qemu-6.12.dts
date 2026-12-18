@@ -2,8 +2,10 @@
 /*
  * Ninth opt-in consumer: source-declared SO01/DF01 reference, not tablet ROM.
  * The inherited CPU/OPP/ICC/IRQ edges are unchanged. Enable only the formerly
- * disabled L3 provider now backed by DF01. A qualified icc1 kernel
- * and its same-build signed module cohort are mandatory host inputs.
+ * disabled L3 provider now backed by DF01, and disable the six unrelated ICC
+ * consumers that would otherwise hold strict fw_devlink sync pending. UFS stays
+ * enabled for its independent reference. A qualified icc1 kernel and its
+ * same-build signed module cohort are mandatory host inputs.
  */
 #include "sm8250-lenovo-tb371fc-mm8013-ktz-pdc-llcc-adc5-28-tsens-qemu-6.12.dts"
 
@@ -22,4 +24,27 @@
 /* Replaces the R16 #123-era guard for the then-unmodeled L3 registers. */
 &epss_l3 {
 	status = "okay";
+};
+
+/* Strict fw_devlink sync is global across all ICC providers. These six
+ * consumers are outside this CPUFreq/UFS reference and remain disabled only in
+ * this overlay; the inherited UFS provider and every ICC provider stay enabled.
+ */
+&{/soc@0/crypto@1dfa000} {
+	status = "disabled";
+};
+&{/soc@0/pmu@9091000} {
+	status = "disabled";
+};
+&{/soc@0/pmu@90b6400} {
+	status = "disabled";
+};
+&{/soc@0/usb@a6f8800} {
+	status = "disabled";
+};
+&{/soc@0/video-codec@aa00000} {
+	status = "disabled";
+};
+&{/soc@0/display-subsystem@ae00000} {
+	status = "disabled";
 };
