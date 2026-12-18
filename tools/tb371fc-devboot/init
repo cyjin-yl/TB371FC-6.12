@@ -64,12 +64,12 @@ i=0
 while [ $i -lt 15 ]; do usb_up && break; i=$((i+1)); sleep 1; done
 echo "usb tries=$i udc=$(ls /sys/class/udc 2>&1)" > /run/usb.log
 say "TB371FC-R38B $(cat /run/usb.log)"
-# Display and touch start under the menu, so it can be tapped: the touch
-# panel is a DRM panel follower and needs the msm display driver, which takes
-# fb0 over from simplefb (the menu follows the switch). Wi-Fi waits until a
-# Linux system is chosen. Open on the device: whether a vendor kernel started
-# with kexec copes with a display msm already drove, and whether the blank
-# cycle below (needed on r38) still is; it blanks the menu for about 2 s.
+# Display, touch and Wi-Fi start only once a Linux system is chosen. The menu
+# draws on the bootloader's simplefb; msm replaces fb0 with a DRM fbdev that
+# can't be mmapped for drawing (observed 2026-12-18: msm took fb0 at 2.9 s,
+# before the menu was up, and the screen stayed black). Touch in the menu
+# needs a DRM (KMS dumb buffer) renderer first; a kexec'd kernel also wants
+# the display left as the bootloader set it.
 load_display_bg() {
 [ -e /run/display.started ] && return 0
 touch /run/display.started
@@ -164,7 +164,6 @@ rootboot() {
 # Its settings live on the tablet, in the 4 KiB before recovery_a's last (AVB footer) block. It performs
 # kexec itself and prints the other choices as TB_* assignments.
 mount_sd || say "TB371FC-R38B no exFAT microSD partition"
-load_display_bg
 TB_ACTION=shell
 eval "$(/bin/tb-bootmenu menu --card $L 2>/run/bootmenu.log)"
 say "TB371FC-R38B boot menu: $TB_ACTION ${TB_TITLE:-} ${TB_ERROR:-}"
