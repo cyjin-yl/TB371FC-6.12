@@ -23,8 +23,8 @@ import test_l3_icc_memory_transport as existing_transport
 HERE = Path(__file__).resolve().parent
 INIT = HERE / "mm8013_ktz_consumer_init.c"
 HOST_CC = "cc"
-BASE_BYTES = 135067
-BASE_SHA = "22cf4fcffa40940a3e99db94c289ded11fb736366c438deb29778119d11c524c"
+BASE_BYTES = 138144
+BASE_SHA = "8cd0700bf3103d95cd0dc4611e7c490738e1b6d972408aa542a854fe7fffe0b0"
 CENSUS_START = "\n\n/*\n * Post-extraction, read-only census of the fixed full-DT provider set.\n"
 CENSUS_CALL = "\tobserve_l3_provider_census();\n"
 CENSUS_END = "#endif\n\n\n__attribute__((noreturn)) void _start(void)"

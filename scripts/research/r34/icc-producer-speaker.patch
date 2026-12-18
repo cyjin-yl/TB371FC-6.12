@@ -1,0 +1,164 @@
+diff --git a/scripts/research/build/icc_kernel_bundle.py b/scripts/research/build/icc_kernel_bundle.py
+index c25ffd38b8e982cc394867ea4503aeaa18158d3d..8b2535e373e014f5227a1e2b0c6e014fd18fc414 100644
+--- a/scripts/research/build/icc_kernel_bundle.py
++++ b/scripts/research/build/icc_kernel_bundle.py
+@@ -52,6 +52,26 @@ SOURCE_FILES = (
+     "mainline-port/backports/linux-6.12/icc-bundle/"
+     "0009-power-supply-qcom-pm8150b-charger.patch",
+ )
++SPEAKER_PROFILE = "sm8250-primary-tdm-tfa98xx-diagnostic-v1"
++SPEAKER_OPERATIONS = [
++    {"sequence": 46, "op": "patch", "header_map": {}, "exclude": [],
++     "input": {"kind": "recipe", "bytes": 3824,
++               "path": "mainline-port/backports/linux-6.12/0031-asoc-qcom-sm8250-primary-tdm-rx.patch",
++               "sha256": "0460d3372d77c10b1431434723d35e33a69d5c28a3584352ef3122942ce08148"},
++     "target_identity": {
++         "target": "sound/soc/qcom/sm8250.c",
++         "before": {"bytes": 5910, "sha256": "e1e46f38aeddfa498b666f4f16dfc941203d645159536fb0b7e746e9a824e3b3"},
++         "after": {"bytes": 6942, "sha256": "58453450f188a4e5735b54a26d12121ca4a6227add796b863b9db6a417e88769"}}},
++    {"sequence": 47, "op": "patch", "header_map": {}, "exclude": [],
++     "input": {"kind": "recipe", "bytes": 2249,
++               "path": "mainline-port/backports/linux-6.12/0032-asoc-tfa98xx-block-mtp-writes.patch",
++               "sha256": "56a816f69fdf8656df1933459af859b9c97155060f68ea17e11327e39f480bdc"},
++     "target_identity": {
++         "target": "sound/soc/codecs/tfa98xx-downstream/tfa_dsp.c",
++         "before": {"bytes": 107794, "sha256": "94c75130a02cd454c4a6478959327807bc53c4765c983d5ef3efc66e42006280"},
++         "after": {"bytes": 108109, "sha256": "d5a27b146115280bdfb1ef3bb0d1bf3133377438c4c4587b8c8cdbcf535c2775"}}},
++]
++SOURCE_FILES += tuple(op["input"]["path"] for op in SPEAKER_OPERATIONS)
+ L3_DIAGNOSTIC_PROFILE = "icc-l3-floor-observation-v1"
+ L3_DIAGNOSTIC_ORIGINAL_OPERATIONS_SHA256 = (
+     "a711f242e46815fc07019db3331c14578f95432dfaa942de01fb16ed07d1870f")
+@@ -1076,10 +1096,15 @@ def l3_diagnostic_recipe(recipe, *, memory_snapshot=False):
+
+
+ def pm8150b_charger_selected(recipe):
+-    """Recognize only memory-snapshot operations 1-44 plus the fixed operation 45."""
++    """Allow the charger alone or with the exact pair of speaker patches."""
++    operations = recipe.get("operations")
++    if "speaker_profile" in recipe:
++        require("charger_profile" in recipe and recipe["speaker_profile"] == SPEAKER_PROFILE and
++                isinstance(operations, list) and operations[45:] == SPEAKER_OPERATIONS,
++                "wrong speaker diagnostic source contract")
++        operations = operations[:45]
+     if "charger_profile" not in recipe:
+         return False
+-    operations = recipe.get("operations")
+     require(recipe["charger_profile"] == PM8150B_CHARGER_PROFILE and
+             recipe.get("diagnostic_profile") == L3_MEMORY_PROFILE and
+             "trace_events_profile" not in recipe and
+@@ -1103,6 +1128,17 @@ def pm8150b_charger_recipe(recipe):
+     return selected
+
+
++def speaker_recipe(recipe):
++    """Opt in to both the TDM setup and MTP guard; never admit either alone."""
++    require("speaker_profile" not in recipe and pm8150b_charger_selected(recipe) and
++            l3_diagnostic_selected(recipe), "speaker diagnostic requires the charger profile")
++    selected = json.loads(json.dumps(recipe))
++    selected["operations"].extend(json.loads(json.dumps(SPEAKER_OPERATIONS)))
++    selected["speaker_profile"] = SPEAKER_PROFILE
++    require(l3_diagnostic_selected(selected), "speaker diagnostic selection failed")
++    return selected
++
++
+ def pm8150b_charger_configuration_recipe(recipe):
+     """Request exactly one new modular symbol; no existing value is rewritten."""
+     require(pm8150b_charger_selected(recipe), "PM8150B charger configuration not selected")
+@@ -1678,6 +1714,8 @@ def prepare(recipe, archive, root, full, commands):
+         record["trace_events_profile"] = L3_TRACE_EVENTS_PROFILE
+     if pm8150b_charger_selected(recipe):
+         record["charger_profile"] = PM8150B_CHARGER_PROFILE
++    if "speaker_profile" in recipe:
++        record["speaker_profile"] = SPEAKER_PROFILE
+     path = root / "prepared-source.json"
+     try:
+         require(record["archive"]["bytes"] == recipe["kernel"]["bytes"]
+@@ -2093,7 +2131,11 @@ def source_check(recipe, archive, output):
+     if trace_events_selected(recipe):
+         qualified_preflight(output / "prepared/prepared-source.json", record["producer"],
+                             l3_memory_snapshot=True, trace_events=recipe)
++    if "speaker_profile" in recipe:
++        qualified_preflight(output / "prepared/prepared-source.json", record["producer"],
++                            l3_memory_snapshot=True, pm8150b_charger=True, speaker=True)
+     print(json.dumps({"qualified_source": True, "mode": record["mode"],
++                      **({"speaker_profile": SPEAKER_PROFILE} if "speaker_profile" in recipe else {}),
+                       "receipt": str(output / "prepared/prepared-source.json"),
+                       "target_inventory_sha256": record["target_inventory_sha256"],
+                       **({"diagnostic_profile": record["diagnostic_profile"]}
+@@ -2106,14 +2148,16 @@ def source_check(recipe, archive, output):
+
+
+ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapshot=False,
+-                        trace_events=None, pm8150b_charger=False):
++                        trace_events=None, pm8150b_charger=False, speaker=False):
+     require(type(l3_diagnostic) is bool and type(l3_memory_snapshot) is bool and
+             not (l3_diagnostic and l3_memory_snapshot),
+             "L3 transport selection must be boolean and mutually exclusive")
+     require(type(pm8150b_charger) is bool and
+             (not pm8150b_charger or (l3_memory_snapshot and trace_events is None)),
+             "PM8150B charger preflight requires the memory snapshot without trace-events")
+-    count = 45 if pm8150b_charger else 44
++    require(type(speaker) is bool and (not speaker or pm8150b_charger),
++            "speaker diagnostic preflight requires the charger profile")
++    count = 47 if speaker else 45 if pm8150b_charger else 44
+     data = regular_bytes(path, 16 * 1024 * 1024)
+     value = json.loads(data)
+     require(isinstance(value, dict)
+@@ -2161,6 +2205,20 @@ def qualified_preflight(path, producer, *, l3_diagnostic=False, l3_memory_snapsh
+     else:
+         require("charger_profile" not in value,
+                 "PM8150B charger source cannot enter an unselected build")
++    if speaker:
++        require(value.get("speaker_profile") == SPEAKER_PROFILE,
++                "speaker diagnostic profile missing")
++        for op, row in zip(SPEAKER_OPERATIONS, value["operations"][45:], strict=True):
++            target = op["target_identity"]
++            after = upstream_coverage_identity(path.parent / "linux-6.12.114", target, "after")
++            sha = op["input"]["sha256"]
++            require(row == {**op, "completed": True, "raw_sha256": sha, "effective_sha256": sha,
++                            "target_identity": {"contract": target, "after": after,
++                                                "before": {**target["before"], "mode": after["mode"]}}}
++                    and value["target_inventory"].get(target["target"]) == after,
++                    "speaker patch receipt or retained source differs")
++    else:
++        require("speaker_profile" not in value, "unselected speaker diagnostic source")
+     if l3_memory_snapshot:
+         config_path = path.parent / "baseline.config"
+         config = regular_bytes(config_path)
+@@ -2214,6 +2272,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
+         configuration_recipe = pm8150b_charger_configuration_recipe(configuration_recipe)
+     # Unselected builds keep the previous call shape.
+     charger_preflight = {"pm8150b_charger": True} if charger else {}
++    if "speaker_profile" in recipe:
++        charger_preflight["speaker"] = True
+     require(type(jobs) is int and 1 <= jobs <= 8, "jobs must be 1..8")
+     producer = source_identity()
+     require(not producer["tracked_status"], "build producer has tracked edits")
+@@ -2239,6 +2299,8 @@ def build(recipe, archive, tool_archive, binutils_archive, preflight_path, outpu
+         record["trace_events_profile"] = L3_TRACE_EVENTS_PROFILE
+     if charger:
+         record["charger_profile"] = PM8150B_CHARGER_PROFILE
++    if "speaker_profile" in recipe:
++        record["speaker_profile"] = SPEAKER_PROFILE
+     out = output / "out"
+     private_key = out / "certs/signing_key.pem"
+     pending = output / "public.pending"
+@@ -3163,6 +3225,8 @@ def main(argv=None):
+                                  help="Select bounded L3 memory capture and readonly debugfs snapshot (43 to 44)")
+         command.add_argument("--l3-icc-trace-events", action="store_true",
+                              help="Build the fixed events-only N32 cohort; requires memory snapshot and Venus")
++        command.add_argument("--speaker-diagnostic", action="store_true",
++                             help="Require --pm8150b-charger and append both diagnostic speaker patches")
+         command.add_argument("--pm8150b-charger", action="store_true",
+                              help="Append the PM8150B charger driver (44 to 45) and request it as a module; "
+                                   "requires memory snapshot and Venus, excludes trace-events")
+@@ -3202,6 +3266,8 @@ def main(argv=None):
+                 (args.mode == "source-check" or args.venus_core_modules),
+                 "--pm8150b-charger requires memory snapshot and the Venus-core build, without trace-events")
+         recipe = pm8150b_charger_recipe(recipe)
++    if args.speaker_diagnostic:
++        recipe = speaker_recipe(recipe)
+     archive = args.kernel_archive.resolve(strict=True)
+     output = args.output.resolve()
+     require(not output.exists(), "output must be new; preserve prior failures")

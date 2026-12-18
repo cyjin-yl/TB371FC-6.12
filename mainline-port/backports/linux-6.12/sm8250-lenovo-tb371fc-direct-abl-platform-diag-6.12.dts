@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Direct-ABL diagnostic with Wi-Fi, Bluetooth and the fuel gauge enabled on
+ * top of the touch diagnostic (docs/research/power-battery-rtc-20261216.md).
+ *
+ * - PCIe0 with the QCA6390 endpoint: the same three changes the r34 Wi-Fi
+ *   candidate applied to the compiled DTB (PCIe0, its PHY, wifi@0 on the
+ *   existing PMU rails), written as source.
+ * - UART6 with the QCA6390 Bluetooth node from the board file.
+ * - I2C3 with the MM8013 fuel gauge at 0x55 from the board file.
+ *
+ * - PM8150B charger (0030-power-supply-qcom-pm8150b-charger.patch): the
+ *   node, the limits it may lower the programmed values to, and the fuel
+ *   gauge whose temperature and voltage gate charging. Not yet booted.
+ *
+ * The PM8150 RTC node is already enabled by pm8150.dtsi; it only needs the
+ * rtc-pm8xxx module from the signed cohort.
+ */
+#include "sm8250-lenovo-tb371fc-direct-abl-touch-diag-6.12.dts"
+
+/ {
+	model = "Lenovo TB371FC (Linux 6.12 direct-ABL platform diagnostic)";
+
+	/* r35: "qcom_geni_serial 998000.serial: Invalid line -19" without it. */
+	aliases {
+		hsuart0 = &uart6;
+	};
+
+	/*
+	 * Upper bounds only; the charger driver never raises what the boot
+	 * firmware programmed (read on the tablet: 5.35 A, 4.40 V). 2 A is
+	 * 0.2 C of the 10 Ah design capacity; 4.40 V is the programmed value
+	 * and below the stock fv-max-uv of 4.49 V. No other cell data is
+	 * described because none was verified.
+	 */
+	battery: battery {
+		compatible = "simple-battery";
+		constant-charge-current-max-microamp = <2000000>;
+		constant-charge-voltage-max-microvolt = <4400000>;
+	};
+};
+
+&i2c3 {
+	status = "okay";
+
+	fuel_gauge: fuel-gauge@55 {
+	};
+};
+
+&pcie0 {
+	status = "okay";
+};
+
+&pcie0_phy {
+	status = "okay";
+};
+
+&pcieport0 {
+	wifi@0 {
+		compatible = "pci17cb,1101";
+		reg = <0x10000 0x0 0x0 0x0 0x0>;
+
+		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
+		vddaon-supply = <&vreg_pmu_aon_0p59>;
+		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
+		vddwlmx-supply = <&vreg_pmu_wlmx_0p85>;
+		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
+		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
+		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
+		vddpcie0p9-supply = <&vreg_pmu_pcie_0p9>;
+		vddpcie1p8-supply = <&vreg_pmu_pcie_1p8>;
+	};
+};
+
+/* pm8150b.dtsi in Linux 6.12 leaves the PMIC node without a label. */
+&spmi_bus {
+	pmic@2 {
+		pm8150b_charger: charger@1000 {
+			compatible = "qcom,pm8150b-charger";
+			reg = <0x1000>;
+			monitored-battery = <&battery>;
+			qcom,fuel-gauge = <&fuel_gauge>;
+		};
+	};
+};
+
+&uart6 {
+	status = "okay";
+};
+
+/*
+ * The DSI PHY PLLs take their bias reference from REFGEN. Without a vote the
+ * reference only stays up while another PHY happens to keep it on; once the
+ * rest of the system idles the PLL unlocks, the pixel clock stops and the
+ * panel goes black (r36, GNOME: dsi_err_worker status 0x25, vblank timeouts).
+ * Mainline sm8250.dtsi wires this the same way.
+ */
+&soc {
+	refgen: regulator@88e7000 {
+		compatible = "qcom,sm8250-refgen-regulator";
+		reg = <0x0 0x088e7000 0x0 0x84>;
+	};
+};
+
+&mdss_dsi0 {
+	refgen-supply = <&refgen>;
+};
+
+&mdss_dsi1 {
+	refgen-supply = <&refgen>;
+};

@@ -460,7 +460,7 @@ class NativeQfpromWordReferenceTests(unittest.TestCase):
                 machine = result["guard_validated_argv"][result["guard_validated_argv"].index("-machine") + 1]
                 self.assertTrue(machine.endswith(",qfprom-gpu-enabled=on,qfprom-gpu-speed-bin-word=0x40000000"))
                 fds = args.boundary_observations["pass_fds"]
-                self.assertEqual(len(fds), 7); self.assertEqual(len(set(fds)), 7)
+                self.assertEqual(len(fds), 8); self.assertEqual(len(set(fds)), 8)
                 for fd in fds:
                     with self.assertRaises(OSError):
                         os.fstat(fd)

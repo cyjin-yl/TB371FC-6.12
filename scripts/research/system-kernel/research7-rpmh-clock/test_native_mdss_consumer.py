@@ -449,6 +449,24 @@ class NativeMdssTests(unittest.TestCase):
         before = [row for row in rows if not row.startswith(MARKER.encode())]
         with self.assertRaisesRegex(ValueError, "precede"):
             self.parse(b"".join(mdss_rows + before))
+        # Moving the complete USB segment after MDSS must fail closed even though native < MDSS holds.
+        usb_marker = consumer.USB_MARKER.encode()
+        usb_rows = [row for row in rows if row.startswith(usb_marker)]
+        non_usb_rows = [row for row in rows if not row.startswith(usb_marker)]
+        self.assertTrue(usb_rows)
+        with self.assertRaisesRegex(ValueError, "precede"):
+            self.parse(b"".join(non_usb_rows + usb_rows))
+        # Moving only native record=result after MDSS record=configuration must also fail closed.
+        native_result_prefix = consumer.NATIVE_QBW_MARKER.encode() + b"record=result "
+        native_result_idx = next(i for i, row in enumerate(rows) if row.startswith(native_result_prefix))
+        mdss_cfg_prefix = MARKER.encode() + b"record=configuration "
+        mdss_cfg_idx = next(i for i, row in enumerate(rows) if row.startswith(mdss_cfg_prefix))
+        reordered = list(rows)
+        native_res_line = reordered.pop(native_result_idx)
+        new_mdss_cfg_idx = next(i for i, row in enumerate(reordered) if row.startswith(mdss_cfg_prefix))
+        reordered.insert(new_mdss_cfg_idx + 1, native_res_line)
+        with self.assertRaisesRegex(ValueError, "precede"):
+            self.parse(b"".join(reordered))
         raw = edit_record(self.raw, "window", started_ns=199)
         with self.assertRaisesRegex(ValueError, "precedes"):
             self.parse(raw)
@@ -672,6 +690,51 @@ class NativeMdssTests(unittest.TestCase):
             with self.subTest(missing=key), mock.patch.object(
                     consumer, "read_dtb", return_value=(changed, strings)), self.assertRaises(ValueError):
                 consumer.check_native_mdss_dtb(Path("authored-dtb"))
+        # Higher-precedence OF interrupts-extended on DP must be rejected even when
+        # legacy interrupt-parent=<&mdss> and interrupts=<12> remain intact:
+        # 1) same parent, different IRQ (13) or same IRQ (12);
+        # 2) different interrupt parent;
+        # 3) shared interrupts-extended present identically in both baseline and consumer DTBs.
+        mdss_ph = nodes[mdss]["phandle"]
+        for label, ext_parent, ext_value in (
+            ("same-parent-different-irq", None, mdss_ph + struct.pack(">I", 13)),
+            ("same-parent-same-irq", None, mdss_ph + struct.pack(">I", 12)),
+            ("different-parent", ("/soc@0/interrupt-controller@17a00000", {
+                "phandle": struct.pack(">I", 501), "interrupt-controller": b"",
+                "#interrupt-cells": struct.pack(">I", 3)}),
+             struct.pack(">4I", 501, 0, 83, 4)),
+        ):
+            changed = copy.deepcopy(nodes)
+            if ext_parent is not None:
+                changed[ext_parent[0]] = ext_parent[1]
+            changed[dp]["interrupts-extended"] = ext_value
+            with self.subTest(ext=label), mock.patch.object(
+                    consumer, "read_dtb", return_value=(changed, strings)), self.assertRaisesRegex(
+                    ValueError, "interrupts-extended"):
+                consumer.check_native_mdss_dtb(Path("authored-dtb"))
+        usb_helper = usb.UsbReferenceContractTests()
+        _, _, shared_before, shared_after = usb_helper._full_board_cpufreq_dtb_pair(usb_enabled=True)
+        for name in ("/soc@0/crypto@1dfa000", "/soc@0/pmu@9091000", "/soc@0/pmu@90b6400"):
+            shared_after[name]["status"] = b"okay\0"
+        for tree in (shared_before, shared_after):
+            for name, props in nodes.items():
+                if name == "/":
+                    continue
+                tree[name] = copy.deepcopy(props)
+            tree[dp]["interrupts-extended"] = mdss_ph + struct.pack(">I", 13)
+        shared_base_dtb = self.root / "shared-ext-baseline.dtb"
+        shared_cons_dtb = self.root / "shared-ext-consumer.dtb"
+        shared_base_dtb.write_bytes(usb_helper._encode_fdt(shared_before))
+        shared_cons_dtb.write_bytes(usb_helper._encode_fdt(shared_after))
+        # Shared interrupts-extended passes check_dtb's baseline delta gate, so check_native_mdss_dtb must block it.
+        consumer.check_dtb(shared_cons_dtb, shared_base_dtb,
+                           expected_profile=consumer.CPUFREQ_PROFILE,
+                           usb_reference=True, native_qce_bwmon=True, native_mdss=True)
+        with self.assertRaisesRegex(ValueError, "interrupts-extended"):
+            consumer.check_native_mdss_dtb(shared_cons_dtb)
+        # Original legal fixture without interrupts-extended still passes cleanly.
+        with mock.patch.object(consumer, "read_dtb", return_value=(nodes, strings)):
+            self.assertEqual(consumer.check_native_mdss_dtb(Path("authored-dtb"))["dp_host"]["interrupt"], 12)
 
     def test_dp_dt_rejects_ambiguous_parent_domains_and_edp_branch(self):
         nodes, strings = dt_fixture()

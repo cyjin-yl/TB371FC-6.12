@@ -1,0 +1,81 @@
+diff --git a/drivers/i2c/busses/i2c-qcom-geni.c b/drivers/i2c/busses/i2c-qcom-geni.c
+--- a/drivers/i2c/busses/i2c-qcom-geni.c
++++ b/drivers/i2c/busses/i2c-qcom-geni.c
+@@ -16,6 +16,7 @@
+ #include <linux/pm_runtime.h>
+ #include <linux/soc/qcom/geni-se.h>
+ #include <linux/spinlock.h>
++#include <linux/string.h>
+ 
+ #define SE_I2C_TX_TRANS_LEN		0x26c
+ #define SE_I2C_RX_TRANS_LEN		0x270
+@@ -209,6 +210,45 @@
+ 	writel_relaxed(val, gi2c->se.base + SE_I2C_SCL_COUNTERS);
+ }
+ 
++/*
++ * Snapshot only non-FIFO registers, before the existing timeout cleanup.
++ * This transfer holds the runtime PM reference; do not sample it from idle
++ * debugfs or userspace. The trace is limited to a single physical cover.
++ */
++static void tb371fc_cover_timeout(struct geni_i2c_dev *gi2c,
++				 const struct i2c_msg *msg, const char *transport)
++{
++	struct device *dev = gi2c->se.dev;
++	void __iomem *base = gi2c->se.base;
++	u32 cmd, irq, irq_en, status, ios, clk_sel, clk_cfg, scl, dma;
++	unsigned long flags;
++	int prior_err;
++
++	if (!msg || msg->addr != 0x60 || msg->len != 1 ||
++	    !(msg->flags & I2C_M_RD) || strcmp(dev_name(dev), "a94000.i2c") ||
++	    !of_machine_is_compatible("lenovo,tb371fc"))
++		return;
++
++	spin_lock_irqsave(&gi2c->lock, flags);
++	cmd = readl_relaxed(base + SE_GENI_M_CMD0);
++	irq = readl_relaxed(base + SE_GENI_M_IRQ_STATUS);
++	irq_en = readl_relaxed(base + SE_GENI_M_IRQ_EN);
++	status = readl_relaxed(base + SE_GENI_STATUS);
++	ios = readl_relaxed(base + SE_GENI_IOS);
++	clk_sel = readl_relaxed(base + SE_GENI_CLK_SEL);
++	clk_cfg = readl_relaxed(base + GENI_SER_M_CLK_CFG);
++	scl = readl_relaxed(base + SE_I2C_SCL_COUNTERS);
++	dma = readl_relaxed(base + SE_GENI_DMA_MODE_EN);
++	prior_err = gi2c->err;
++	spin_unlock_irqrestore(&gi2c->lock, flags);
++
++	dev_warn(dev,
++		 "TB371FC cover timeout %s: cmd=%#x irq=%#x mask=%#x state=%#x ios=%#x "
++		 "clk_sel=%#x clk_cfg=%#x scl=%#x dma=%#x prior_err=%d\n",
++		 transport, cmd, irq, irq_en, status, ios, clk_sel, clk_cfg, scl,
++		 dma, prior_err);
++}
++
+ static void geni_i2c_err_misc(struct geni_i2c_dev *gi2c)
+ {
+ 	u32 m_cmd = readl_relaxed(gi2c->se.base + SE_GENI_M_CMD0);
+@@ -459,8 +499,10 @@
+ 
+ 	cur = gi2c->cur;
+ 	time_left = wait_for_completion_timeout(&gi2c->done, XFER_TIMEOUT);
+-	if (!time_left)
++	if (!time_left) {
++		tb371fc_cover_timeout(gi2c, cur, "fifo");
+ 		geni_i2c_abort_xfer(gi2c);
++	}
+ 
+ 	geni_i2c_rx_msg_cleanup(gi2c, cur);
+ 
+@@ -658,8 +700,10 @@
+ 		dma_async_issue_pending(gi2c->tx_c);
+ 
+ 		time_left = wait_for_completion_timeout(&gi2c->done, XFER_TIMEOUT);
+-		if (!time_left)
++		if (!time_left) {
++			tb371fc_cover_timeout(gi2c, &msgs[i], "gpi");
+ 			gi2c->err = -ETIMEDOUT;
++		}
+ 
+ 		if (gi2c->err) {
+ 			ret = gi2c->err;
