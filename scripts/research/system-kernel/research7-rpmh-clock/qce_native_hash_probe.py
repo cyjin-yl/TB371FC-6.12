@@ -124,7 +124,7 @@ def validate_success(records):
     exact(first, {"cases": 3, "required_outer_qemu_timeout_seconds": 600,
                   "local_deadline_enforced": 0}, "probe policy")
     worker = take("worker", ("pid", "parent_pid"))
-    child = integer(worker["pid"], 1, (1 << 31) - 1, "worker pid")
+    child = integer(worker["pid"], 2, (1 << 31) - 1, "worker pid")
     require(child != parent and worker["parent_pid"] == str(parent),
             "worker/parent process identity differs")
     exact(take("phase", ("stage",)), {"stage": "identity"}, "identity phase")
