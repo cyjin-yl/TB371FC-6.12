@@ -438,7 +438,10 @@ class L3IccDiagnosticInputTests(unittest.TestCase):
                      "hw/intc/arm_gicv3_cpuif.c", "hw/intc/trace-events",
                      "hw/misc/qcom-sm8250-qce-bam-sha256.c", "hw/misc/qcom-sm8250-bwmon.c",
                      "hw/misc/qcom-sm8250-dispcc.c", "hw/misc/qcom-mdss-gdsc.c",
-                     "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c"):
+                     "hw/misc/qcom-sm8250-mdss-ubwc.c", "hw/misc/qcom-sm8250-mdss-rsc.c",
+                     "hw/display/qcom-sm8250-dp-host.c", "hw/display/qcom-sm8250-dp-host-core.c",
+                     "include/hw/display/qcom-sm8250-dp-host.h",
+                     "include/hw/display/qcom-sm8250-dp-host-core.h"):
             path = args.qemu_source / name; path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(source_raw)
         parser_inputs = []
