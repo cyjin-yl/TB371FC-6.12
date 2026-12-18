@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/* Input-first direct-ABL diagnostic. Keep battery charging and audio off. */
+#include "sm8250-lenovo-tb371fc-direct-abl-keyboard-diag-6.12.dts"
+
+&pm8150b_charger { status = "disabled"; };
+&sound { status = "disabled"; };

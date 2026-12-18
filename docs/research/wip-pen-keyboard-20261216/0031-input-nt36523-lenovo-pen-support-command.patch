@@ -1,0 +1,196 @@
+Subject: [PATCH] Input: nt36523: send the Lenovo pen support command
+
+The pen enable path came with the Xiaomi Pad 5 driver, whose firmware
+takes host command 0x7B with a "disable" flag: 0x7B 0x00 enables the pen.
+The Lenovo TB371FC firmware uses the same command byte with different
+arguments. Its stock driver (nt36xxx_ext_proc.c, SUPPORT_PEN_CMD) writes
+0x7B <state> <version>, where state 1 means "pen supported" and version
+selects the pen generation (0 "old pen", 1 "new pen"), then reads the
+command byte back until the firmware cleared it. The value written at
+probe by this port, 0x7B 0x00, therefore tells the Lenovo firmware that
+no pen is supported. That matches the tablet: touch works, the pen node
+exists and the firmware never emits a pen frame.
+
+Select the Lenovo form with the device tree property lenovo,pen-version,
+whose value is the version byte. Without the property the Xiaomi form is
+kept unchanged. Wait for the firmware to take the command as stock does;
+a missing acknowledge is logged and leaves the touchscreen running.
+
+Which version byte the Lenovo Precision Pen 3 needs is not known from
+source. Expose it as the pen_version attribute of the SPI device so both
+values can be tried on hardware without a new device tree.
+
+Apply after 0021 and the round12/round13 pen patches (the ICC bundle
+order). Independent of 0026-0028.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -833,6 +833,7 @@
+ static int32_t nvt_parse_dt(struct device *dev)
+ {
+ 	struct device_node *np = dev->of_node;
++	u32 pen_version;
+ 	int32_t ret = 0;
+ 
+ 	ts->pen_support = of_property_read_bool(np, "novatek,pen-support");
+@@ -855,6 +856,21 @@
+ 				     "invalid novatek,super-resolution\n");
+ 	NVT_LOG("novatek,super-resolution=%u\n", ts->super_resolution);
+ 
++	/*
++	 * Presence selects the Lenovo pen command; the value is its version
++	 * byte (stock interface: 0 "old pen", 1 "new pen").
++	 */
++	ret = of_property_read_u32(np, "lenovo,pen-version", &pen_version);
++	if (!ret) {
++		if (pen_version > 1)
++			return dev_err_probe(dev, -EINVAL,
++					     "invalid lenovo,pen-version\n");
++		ts->pen_state_cmd = true;
++		ts->pen_version = pen_version;
++	}
++	NVT_LOG("lenovo,pen-version=%d\n",
++		ts->pen_state_cmd ? ts->pen_version : -1);
++
+ 	ret = of_property_read_u32(np, "novatek,swrst-n8-addr", &SWRST_N8_ADDR);
+ 	if (ret) {
+ 		NVT_ERR("error reading novatek,swrst-n8-addr. ret=%d\n", ret);
+@@ -1411,6 +1427,50 @@
+ 	return -ENODEV;
+ }
+ 
++/*
++ * The Lenovo TB371FC firmware does not use the Xiaomi "disable" flag: its
++ * host command is 0x7B <state> <version>, state 1 meaning "pen supported",
++ * and it clears the command byte once the command is taken. Sending the
++ * Xiaomi enable (0x7B 0x00) tells this firmware that there is no pen.
++ *
++ * A missing acknowledge leaves the pen unavailable but must not take the
++ * touchscreen down with it, so only bus errors are returned.
++ */
++static int nvt_pen_state_cmd(bool enable)
++{
++	u8 version = enable ? ts->pen_version : 0;
++	uint8_t buf[4];
++	int ret;
++	int i;
++
++	for (i = 0; i < 5; i++) {
++		buf[0] = EVENT_MAP_HOST_CMD;
++		buf[1] = 0x7B;
++		buf[2] = enable;
++		buf[3] = version;
++		ret = CTP_SPI_WRITE(ts->client, buf, 4);
++		if (ret < 0)
++			return ret;
++
++		msleep(20);
++
++		buf[0] = EVENT_MAP_HOST_CMD;
++		buf[1] = 0xFF;
++		ret = CTP_SPI_READ(ts->client, buf, 2);
++		if (ret < 0)
++			return ret;
++		if (buf[1] == 0x00) {
++			NVT_LOG("pen state %d version %d taken after %d retries\n",
++				enable, version, i);
++			return 0;
++		}
++	}
++
++	NVT_ERR("pen state %d version %d not acknowledged, cmd=0x%02X\n",
++		enable, version, buf[1]);
++	return 0;
++}
++
+ static int32_t disable_pen_input_device(bool disable) {
+ 	uint8_t buf[8] = {0};
+ 	int32_t ret = 0;
+@@ -1431,10 +1491,14 @@
+ 		goto nvt_set_pen_enable_out;
+ 	}
+ 
+-	buf[0] = EVENT_MAP_HOST_CMD;
+-	buf[1] = 0x7B;
+-	buf[2] = !!disable;
+-	ret = CTP_SPI_WRITE(ts->client, buf, 3);
++	if (ts->pen_state_cmd) {
++		ret = nvt_pen_state_cmd(!disable);
++	} else {
++		buf[0] = EVENT_MAP_HOST_CMD;
++		buf[1] = 0x7B;
++		buf[2] = !!disable;
++		ret = CTP_SPI_WRITE(ts->client, buf, 3);
++	}
+ 	if (ret < 0) {
+ 		NVT_ERR("set pen %s failed!\n", disable ? "DISABLE" : "ENABLE");
+ 		goto nvt_set_pen_enable_out;
+@@ -2110,6 +2174,46 @@
+ 	return nvt_ts_resume(dev);
+ }
+ 
++static ssize_t pen_version_show(struct device *dev,
++				struct device_attribute *attr, char *buf)
++{
++	if (!ts->pen_state_cmd)
++		return -EOPNOTSUPP;
++
++	return sysfs_emit(buf, "%u\n", ts->pen_version);
++}
++
++/* Select the other pen generation without rebuilding the device tree. */
++static ssize_t pen_version_store(struct device *dev,
++				 struct device_attribute *attr,
++				 const char *buf, size_t count)
++{
++	u8 version;
++	int ret;
++
++	if (!ts->pen_support || !ts->pen_state_cmd)
++		return -EOPNOTSUPP;
++	ret = kstrtou8(buf, 0, &version);
++	if (ret)
++		return ret;
++	if (version > 1)
++		return -EINVAL;
++
++	mutex_lock(&ts->lock);
++	ts->pen_version = version;
++	ret = bTouchIsAwake ? disable_pen_input_device(false) : 0;
++	mutex_unlock(&ts->lock);
++
++	return ret < 0 ? ret : count;
++}
++static DEVICE_ATTR_RW(pen_version);
++
++static struct attribute *nvt_attrs[] = {
++	&dev_attr_pen_version.attr,
++	NULL
++};
++ATTRIBUTE_GROUPS(nvt);
++
+ static const struct dev_pm_ops nvt_dev_pm_ops = {
+ 	.suspend = nvt_pm_suspend,
+ 	.resume = nvt_pm_resume,
+@@ -2137,6 +2241,7 @@
+ 	.driver = {
+ 		.name	= NVT_SPI_NAME,
+ 		.owner	= THIS_MODULE,
++		.dev_groups = nvt_groups,
+ #ifdef CONFIG_PM
+ 		.pm = &nvt_dev_pm_ops,
+ #endif
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.h
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
+@@ -155,6 +155,9 @@
+ 	bool pen_support;
+ 	bool wgp_stylus;
+ 	bool stylus_resol_double;
++	/* Lenovo firmware: host command 0x7B takes <state> <version>. */
++	bool pen_state_cmd;
++	u8 pen_version;
+ 	u32 super_resolution;
+ 	u32 width_mm;
+ 	u32 height_mm;

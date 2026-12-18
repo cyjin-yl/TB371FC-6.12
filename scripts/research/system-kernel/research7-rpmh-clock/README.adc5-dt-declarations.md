@@ -70,18 +70,11 @@ The output `declarations.dtb` is the opt-in DT. `build.json` records the tools,
 CPP dependencies, logs, baseline identity, new DT identity and complete static
 contract. The full node set must equal the baseline plus exactly the eleven
 specified paths. Every property of every old node must match, and each new
-node must contain exactly its source-backed property set. The result explicitly
-sets `declarations_only: true`, `runtime_profile_added: false` and
+node must contain exactly its source-backed property set. The FDT reservation
+map, `boot_cpuid_phys` and `last_comp_version` must also match; duplicate node or
+property names are rejected during decoding. The result explicitly sets
+`declarations_only: true`, `runtime_profile_added: false` and
 `runtime_qualified: false`.
-
-The semantic FDT header fields (`version`, `last_comp_version`, and
-`boot_cpuid_phys`) and complete memory reservation table must also remain
-unchanged. Duplicate properties are rejected during FDT decoding. Physical
-block offsets and sizes may change when the eleven nodes are compiled.
-The builder decodes CPP's single fixed-target Make dependency rule, including
-literal quotes, doubled dollar signs and escaped spaces. If tool identity
-checks fail after the output directory is created, `build.json` retains the
-failed result; a failed output remains evidence and a retry uses a new directory.
 
 An already compiled DT can be checked without rebuilding anything:
 
@@ -96,15 +89,14 @@ python3 -m unittest discover \
 ```
 
 The small synthetic rejection tests cover missing/extra/wrong-SID nodes,
-property values and absence, old-node changes, resources, phandles and baseline
-identity. They do not stand in for a compiled-DT comparison or a guest run.
-DT compilation and this inventory contract are not `dtbs_check` or an ADC
-accuracy test. Keep each run's logs and identities outside the source tree.
-
-The existing MM8013/KTZ input workflow runs these tests normally and with
-`python3 -O`. It then runs this independent declaration `build` and `check`,
-reusing the already-built 17-channel DT only after its frozen identity check.
-No existing runtime profile is rebuilt by this declaration step.
+property values and absence, old-node changes, resources, phandles, baseline
+identity, binary FDT reservation/header changes, duplicate properties and CPP
+Make dependency escaping. The R7 workflow runs these tests, and the triggered
+MM8013 workflow executes the real declaration `build` and `check` entry points
+against the frozen multi-event DTB without starting QEMU. They do not stand in
+for a guest run. DT compilation and this inventory contract are not `dtbs_check`
+or an ADC accuracy test. Keep each run's logs and identities outside the source
+tree.
 
 ## Sources and limits
 

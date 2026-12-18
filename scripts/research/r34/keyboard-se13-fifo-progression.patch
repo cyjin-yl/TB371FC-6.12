@@ -1,0 +1,90 @@
+diff --git a/drivers/i2c/busses/i2c-qcom-geni.c b/drivers/i2c/busses/i2c-qcom-geni.c
+--- a/drivers/i2c/busses/i2c-qcom-geni.c
++++ b/drivers/i2c/busses/i2c-qcom-geni.c
+@@ -215,6 +215,52 @@
+  * This transfer holds the runtime PM reference; do not sample it from idle
+  * debugfs or userspace. The trace is limited to a single physical cover.
+  */
++struct tb371fc_cover_fifo_snapshot {
++	u32 hw, fw, iface, output, command, irq, state, ios, len, fifo, received;
++};
++
++static bool tb371fc_cover_probe_read(struct geni_i2c_dev *gi2c,
++				   const struct i2c_msg *msg)
++{
++	return msg && msg->addr == 0x60 && msg->len == 1 &&
++	       (msg->flags & I2C_M_RD) && !(msg->flags & I2C_M_TEN) &&
++	       !strcmp(dev_name(gi2c->se.dev), "a94000.i2c") &&
++	       of_machine_is_compatible("lenovo,tb371fc");
++}
++
++/* This call is scoped to a transfer holding the runtime PM reference. */
++static void tb371fc_cover_fifo_snapshot(struct geni_i2c_dev *gi2c,
++				       struct tb371fc_cover_fifo_snapshot *sample)
++{
++	void __iomem *base = gi2c->se.base;
++	unsigned long flags;
++
++	spin_lock_irqsave(&gi2c->lock, flags);
++	sample->hw = geni_se_get_qup_hw_version(&gi2c->se);
++	sample->fw = readl_relaxed(base + GENI_FW_REVISION_RO);
++	sample->iface = readl_relaxed(base + GENI_IF_DISABLE_RO);
++	sample->output = readl_relaxed(base + GENI_OUTPUT_CTRL);
++	sample->command = readl_relaxed(base + SE_GENI_M_CMD0);
++	sample->irq = readl_relaxed(base + SE_GENI_M_IRQ_STATUS);
++	sample->state = readl_relaxed(base + SE_GENI_STATUS);
++	sample->ios = readl_relaxed(base + SE_GENI_IOS);
++	sample->len = readl_relaxed(base + SE_I2C_RX_TRANS_LEN);
++	sample->fifo = readl_relaxed(base + SE_GENI_RX_FIFO_STATUS);
++	sample->received = gi2c->cur_rd;
++	spin_unlock_irqrestore(&gi2c->lock, flags);
++}
++
++static void tb371fc_cover_fifo_trace(struct device *dev, const char *phase,
++				   const struct tb371fc_cover_fifo_snapshot *sample)
++{
++	dev_warn(dev, "TB371FC cover %s: hw=%#x fw=%#x if=%#x output=%#x "
++		 "cmd=%#x irq=%#x state=%#x ios=%#x len=%u rx_stat=%#x "
++		 "rx_words=%u received=%u\n", phase, sample->hw, sample->fw,
++		 sample->iface, sample->output, sample->command, sample->irq,
++		 sample->state, sample->ios, sample->len, sample->fifo,
++		 (u32)(sample->fifo & RX_FIFO_WC_MSK), sample->received);
++}
++
+ static void tb371fc_cover_timeout(struct geni_i2c_dev *gi2c,
+ 				 const struct i2c_msg *msg, const char *transport)
+ {
+@@ -477,6 +523,8 @@
+ 	struct geni_se *se = &gi2c->se;
+ 	size_t len = msg->len;
+ 	struct i2c_msg *cur;
++	struct tb371fc_cover_fifo_snapshot before, last;
++	bool observe_cover;
+ 
+ 	dma_buf = gi2c->no_dma ? NULL : i2c_get_dma_safe_msg_buf(msg, 32);
+ 	if (dma_buf)
+@@ -485,6 +533,9 @@
+ 		geni_se_select_mode(se, GENI_SE_FIFO);
+ 
+ 	writel_relaxed(len, se->base + SE_I2C_RX_TRANS_LEN);
++	observe_cover = !dma_buf && tb371fc_cover_probe_read(gi2c, msg);
++	if (observe_cover)
++		tb371fc_cover_fifo_snapshot(gi2c, &before);
+ 	geni_se_setup_m_cmd(se, I2C_READ, m_param);
+ 
+ 	if (dma_buf && geni_se_rx_dma_prep(se, dma_buf, len, &rx_dma)) {
+@@ -500,8 +551,14 @@
+ 	cur = gi2c->cur;
+ 	time_left = wait_for_completion_timeout(&gi2c->done, XFER_TIMEOUT);
+ 	if (!time_left) {
++		if (observe_cover)
++			tb371fc_cover_fifo_snapshot(gi2c, &last);
+ 		tb371fc_cover_timeout(gi2c, cur, "fifo");
+ 		geni_i2c_abort_xfer(gi2c);
++		if (observe_cover) {
++			tb371fc_cover_fifo_trace(se->dev, "before-issue", &before);
++			tb371fc_cover_fifo_trace(se->dev, "before-abort", &last);
++		}
+ 	}
+ 
+ 	geni_i2c_rx_msg_cleanup(gi2c, cur);
