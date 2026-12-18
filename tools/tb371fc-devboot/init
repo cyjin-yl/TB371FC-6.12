@@ -132,6 +132,8 @@ rootboot() {
 	image:*) mount -t ext4 -o loop,noatime "${1#image:}" /newroot || { say "TB371FC-R38B root image mount failed"; return 1; } ;;
 	*)
 		dev=$(resolve_root "$1") && [ -b "$dev" ] || { say "TB371FC-R38B root $1 not found"; return 1; }
+		# btrfs (Fedora's root) is a module in this kernel
+		case "${2:-ext4}" in ext4|exfat) ;; *) grep -qw "$2" /proc/filesystems || modprobe "$2" 2>/dev/null ;; esac
 		mount -t "${2:-ext4}" -o "noatime${3:+,$3}" "$dev" /newroot || { say "TB371FC-R38B mount $dev failed"; return 1; } ;;
 	esac
 	if [ ! -L /newroot/sbin/init ] && [ ! -e /newroot/sbin/init ]; then
@@ -149,6 +151,16 @@ rootboot() {
 		umount "$target"; umount /newroot; return 1
 	fi
 	say "TB371FC-R38B SAFE RAM MODULES READY"
+	# The device firmware (signed DSP images, touch, Wi-Fi board data) lives in
+	# this initramfs, not on the card. Lend it to the root the same way, under the
+	# kernel's first search path, so any distribution's linux-firmware can stay
+	# stock and no copy on the card can go stale.
+	fw="/newroot/usr/lib/firmware/updates/$REL"
+	if [ -d /lib/firmware ] && mkdir -p "$fw" 2>/dev/null &&
+	   mount -t tmpfs -o size=96m,mode=0755,nosuid,nodev,noexec tmpfs "$fw"; then
+		cp -a /lib/firmware/. "$fw/" && mount -o remount,ro "$fw" && say "TB371FC-R38B RAM FIRMWARE READY" ||
+			{ umount "$fw"; say "TB371FC-R38B no firmware overlay"; }
+	fi
 	say "TB371FC-R38B switching to $1"
 	touch /run/stay
 	save_logs
