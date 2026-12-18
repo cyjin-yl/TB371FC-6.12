@@ -3429,8 +3429,9 @@ def validate_native_mdss_log(raw, plan, whole, usb_plan, native_plan, manifest_s
         "record": "configuration", "manifest_sha256": manifest_sha, "plan_sha256": plan["sha256"],
         "root_plan_sha256": whole["sha256"], "module_count": str(len(plan["modules"])),
         "authored_boot_handoff": "1"}, "MDSS configuration identity differs")
-    require(configuration_line > native["parent"]["process_line"],
-            "MDSS observations precede their actual native module/probe segment")
+    require(usb["complete_line"] < native["configuration_line"] and
+            native["complete_line"] < configuration_line,
+            "MDSS/native observations precede their actual preceding serial segment")
     previous = usb["modules"] + native["modules"]
     require([row["name"] for row in previous] == plan["previous_modules"],
             "MDSS preceding observed module order differs")

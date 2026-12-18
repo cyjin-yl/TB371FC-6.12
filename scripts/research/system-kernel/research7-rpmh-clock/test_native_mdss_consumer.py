@@ -433,6 +433,24 @@ class NativeMdssTests(unittest.TestCase):
         before = [row for row in rows if not row.startswith(MARKER.encode())]
         with self.assertRaisesRegex(ValueError, "precede"):
             self.parse(b"".join(mdss_rows + before))
+        # Moving the complete USB segment after MDSS must fail closed even though native < MDSS holds.
+        usb_marker = consumer.USB_MARKER.encode()
+        usb_rows = [row for row in rows if row.startswith(usb_marker)]
+        non_usb_rows = [row for row in rows if not row.startswith(usb_marker)]
+        self.assertTrue(usb_rows)
+        with self.assertRaisesRegex(ValueError, "precede"):
+            self.parse(b"".join(non_usb_rows + usb_rows))
+        # Moving only native record=result after MDSS record=configuration must also fail closed.
+        native_result_prefix = consumer.NATIVE_QBW_MARKER.encode() + b"record=result "
+        native_result_idx = next(i for i, row in enumerate(rows) if row.startswith(native_result_prefix))
+        mdss_cfg_prefix = MARKER.encode() + b"record=configuration "
+        mdss_cfg_idx = next(i for i, row in enumerate(rows) if row.startswith(mdss_cfg_prefix))
+        reordered = list(rows)
+        native_res_line = reordered.pop(native_result_idx)
+        new_mdss_cfg_idx = next(i for i, row in enumerate(reordered) if row.startswith(mdss_cfg_prefix))
+        reordered.insert(new_mdss_cfg_idx + 1, native_res_line)
+        with self.assertRaisesRegex(ValueError, "precede"):
+            self.parse(b"".join(reordered))
         raw = edit_record(self.raw, "window", started_ns=199)
         with self.assertRaisesRegex(ValueError, "precedes"):
             self.parse(raw)

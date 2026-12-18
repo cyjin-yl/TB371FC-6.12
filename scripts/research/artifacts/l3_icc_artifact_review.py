@@ -65,8 +65,8 @@ REPO = HERE.parents[2]
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
 TSV_PATH = "docs/research/2026-12-09/evidence/round17-modules.tsv"
 SOURCE_FILES = {
-    CONSUMER_PATH: {"bytes": 443434,
-        "sha256": "38f5c93cb33fe8a2c5ec250ab914e4cf94745df1ac84cea0bfdb1546f1c810f8"},
+    CONSUMER_PATH: {"bytes": 442825,
+        "sha256": "993cf154510e8f64adbe550dfc3b13b06eb97262e048502164aa53489646aded"},
     TSV_PATH: {"bytes": 1417,
         "sha256": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"},
 }
