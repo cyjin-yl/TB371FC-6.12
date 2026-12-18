@@ -1,0 +1,133 @@
+Subject: [PATCH] Input: nt36523: decode the firmware pen mode packets
+
+The Lenovo firmware reports its pen scan state in function packets
+(touch ID 30, function page 5): "pen detected", "entered pen mode" and
+"left pen mode". Stock (NVT_DPR_SWITCH) turns the first into key 606 for
+user space, stores the mode for /proc/fw_pen_state and skips the rest of
+the packet. This port parsed such a packet as an ordinary report with no
+contact and read a pen sample from it.
+
+Recognize the packets when the Lenovo pen command is selected, log the
+transitions, keep the mode in the fw_pen_state attribute and skip the
+report parsing as stock does. No key is emitted and nothing is sent back
+to the firmware: the stock touch driver does not answer these packets
+either. The log separates "the firmware never saw the pen" from "it saw
+the pen and sent no samples" on hardware.
+
+Apply after 0032.
+
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.c b/drivers/input/touchscreen/nt36523/nt36xxx.c
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.c
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.c
+@@ -1001,6 +1001,7 @@
+ 	if (!ts->pen_support || !bTouchIsAwake)
+ 		return;
+ 
++	ts->fw_pen_state = 0;
+ 	if (nvt_check_fw_reset_state(RESET_STATE_REK) ||
+ 	    disable_pen_input_device(false))
+ 		NVT_ERR("pen state not restored after firmware reload\n");
+@@ -1078,6 +1079,43 @@
+ }
+ #endif	/* #if NVT_TOUCH_WDT_RECOVERY */
+ 
++/*
++ * The Lenovo firmware announces that it saw a pen and when it switches its
++ * scan between finger and pen mode. Stock turns the first into a key for
++ * user space; here the transitions are only logged and kept for sysfs, which
++ * is enough to tell "firmware never saw the pen" from "saw it, no samples".
++ * Such a packet carries no contacts and no pen sample.
++ */
++static bool nvt_stylus_mode_event(const uint8_t *point_data)
++{
++	u8 state;
++
++	if ((point_data[1] >> 3) != NVT_DATA_PROTOCOL ||
++	    point_data[2] != FUNCPAGE_STYLUS)
++		return false;
++
++	switch (point_data[3]) {
++	case STYLUS_DETECT_PEN:
++		dev_info_ratelimited(&ts->client->dev,
++				     "firmware detected a stylus\n");
++		break;
++	case STYLUS_LEAVE_PEN_MODE:
++	case STYLUS_ENTER_PEN_MODE:
++		state = point_data[3] == STYLUS_ENTER_PEN_MODE;
++		if (state != ts->fw_pen_state)
++			dev_info(&ts->client->dev, "firmware %s pen mode\n",
++				 state ? "entered" : "left");
++		ts->fw_pen_state = state;
++		break;
++	default:
++		dev_warn_ratelimited(&ts->client->dev,
++				     "unknown stylus mode %u\n", point_data[3]);
++		break;
++	}
++
++	return true;
++}
++
+ #define PEN_DATA_LEN 14
+ #define FW_HISTORY_SIZE 128
+ static int nvt_dump_fw_history(void)
+@@ -1221,6 +1259,9 @@
+ 		goto XFER_ERROR;
+ 	}
+ 
++	if (ts->pen_state_cmd && nvt_stylus_mode_event(point_data))
++		goto XFER_ERROR;
++
+ 	finger_cnt = 0;
+ 
+ 	for (i = 0; i < ts->max_touch_num; i++) {
+@@ -2133,6 +2174,7 @@
+ 
+ 	/* The pen helper requires an awake controller; roll back on failure. */
+ 	bTouchIsAwake = 1;
++	ts->fw_pen_state = 0;
+ 	if (ts->pen_support) {
+ 		ret = disable_pen_input_device(false);
+ 		if (ret)
+@@ -2226,8 +2268,16 @@
+ }
+ static DEVICE_ATTR_RW(pen_version);
+ 
++static ssize_t fw_pen_state_show(struct device *dev,
++				 struct device_attribute *attr, char *buf)
++{
++	return sysfs_emit(buf, "%u\n", ts->fw_pen_state);
++}
++static DEVICE_ATTR_RO(fw_pen_state);
++
+ static struct attribute *nvt_attrs[] = {
+ 	&dev_attr_pen_version.attr,
++	&dev_attr_fw_pen_state.attr,
+ 	NULL
+ };
+ ATTRIBUTE_GROUPS(nvt);
+diff --git a/drivers/input/touchscreen/nt36523/nt36xxx.h b/drivers/input/touchscreen/nt36523/nt36xxx.h
+--- a/drivers/input/touchscreen/nt36523/nt36xxx.h
++++ b/drivers/input/touchscreen/nt36523/nt36xxx.h
+@@ -82,6 +82,12 @@
+ #define FUNCPAGE_PALM 4
+ #define PACKET_PALM_ON 3
+ #define PACKET_PALM_OFF 4
++/* Function packets use touch ID 30; page 5 carries the firmware pen mode. */
++#define NVT_DATA_PROTOCOL 30
++#define FUNCPAGE_STYLUS 5
++#define STYLUS_LEAVE_PEN_MODE 0
++#define STYLUS_DETECT_PEN 1
++#define STYLUS_ENTER_PEN_MODE 2
+ 
+ #define BOOT_UPDATE_FIRMWARE 1
+ #define DEFAULT_BOOT_UPDATE_FIRMWARE_NAME "novatek/nt36523.bin"
+@@ -158,6 +164,8 @@
+ 	/* Lenovo firmware: host command 0x7B takes <state> <version>. */
+ 	bool pen_state_cmd;
+ 	u8 pen_version;
++	/* Last pen mode the firmware announced: 0 finger, 1 pen. */
++	u8 fw_pen_state;
+ 	u32 super_resolution;
+ 	u32 width_mm;
+ 	u32 height_mm;

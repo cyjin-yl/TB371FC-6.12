@@ -1,0 +1,144 @@
+Subject: [PATCH] power: supply: pm8150b-charger, mm8013: report plug-in at once and a steady charge state
+
+On the TB371FC GNOME showed "charging" on and off while the battery level
+rose, and noticed a charger only after a while:
+
+- mm8013 derived STATUS from the gauge DSG flag, which follows the
+  momentary current and flips while the load swings around the charge
+  current. When a charger supplies the battery, the battery now reports
+  that charger's state (fast/taper/full/inhibit from CHGR_STATUS_1) while
+  it is online and DISCHARGING while it is not. Without a supplier the old
+  flag logic stays. external_power_changed now forwards to user space.
+- pm8150b-charger only polled every 10 s. It now takes the USBIN
+  "usbin-plugin" (both edges) and "usbin-src-change" interrupts
+  (stock DT: <2 0x13 4 EDGE_BOTH>, <2 0x13 6 EDGE_RISING>), polls every
+  500 ms for 3 s after either, and names mm8013 as its supplicant.
+  Both interrupts are optional.
+
+Applies on top of 0030.
+
+---
+--- a/drivers/power/supply/qcom_pm8150b_charger.c
++++ b/drivers/power/supply/qcom_pm8150b_charger.c
+@@ -25,6 +25,7 @@
+ #include <linux/device.h>
+ #include <linux/jiffies.h>
+ #include <linux/mod_devicetable.h>
++#include <linux/interrupt.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
+ #include <linux/platform_device.h>
+@@ -123,6 +124,8 @@
+ 	bool enabled;
+ 	unsigned int last_status;
+ 	bool last_online;
++	/* Fast polls left after a USBIN interrupt, while APSD settles. */
++	unsigned int settle_polls;
+ };
+ 
+ static int pm8150b_read(struct pm8150b_charger *chip, unsigned int reg,
+@@ -292,9 +295,33 @@
+ 	if (changed)
+ 		power_supply_changed(chip->psy);
+ 
++	if (READ_ONCE(chip->settle_polls)) {
++		WRITE_ONCE(chip->settle_polls, chip->settle_polls - 1);
++		schedule_delayed_work(&chip->monitor, msecs_to_jiffies(500));
++		return;
++	}
+ 	schedule_delayed_work(&chip->monitor, MONITOR_INTERVAL);
+ }
+ 
++/*
++ * Plug-in (both edges) and APSD source change. The power path and the
++ * charger state settle within about a second of the edge, so poll every
++ * 500 ms for a few rounds instead of waiting for the 10 s monitor.
++ */
++static irqreturn_t pm8150b_usbin_irq(int irq, void *data)
++{
++	struct pm8150b_charger *chip = data;
++
++	WRITE_ONCE(chip->settle_polls, 6);
++	mod_delayed_work(system_wq, &chip->monitor, msecs_to_jiffies(50));
++	return IRQ_HANDLED;
++}
++
++static char *pm8150b_supplicants[] = { "mm8013" };
++static const char * const pm8150b_irq_names[] = {
++	"usbin-plugin", "usbin-src-change",
++};
++
+ static int pm8150b_get_status(struct pm8150b_charger *chip, int *status,
+ 			      int *charge_type)
+ {
+@@ -598,7 +625,7 @@
+ 	struct power_supply_config cfg = {};
+ 	struct device *dev = &pdev->dev;
+ 	struct pm8150b_charger *chip;
+-	int ret;
++	int i, irq, ret;
+ 
+ 	chip = devm_kzalloc(dev, sizeof(*chip), GFP_KERNEL);
+ 	if (!chip)
+@@ -636,6 +663,9 @@
+ 
+ 	cfg.drv_data = chip;
+ 	cfg.of_node = dev->of_node;
++	/* The gauge reports this charger's state while it is online. */
++	cfg.supplied_to = pm8150b_supplicants;
++	cfg.num_supplicants = ARRAY_SIZE(pm8150b_supplicants);
+ 	chip->psy = devm_power_supply_register(dev, &pm8150b_psy_desc, &cfg);
+ 	if (IS_ERR(chip->psy))
+ 		return dev_err_probe(dev, PTR_ERR(chip->psy),
+@@ -657,6 +687,18 @@
+ 	mutex_unlock(&chip->lock);
+ 
+ 	schedule_delayed_work(&chip->monitor, 0);
++
++	/* Without these the 10 s poll still notices plug and unplug. */
++	for (i = 0; i < ARRAY_SIZE(pm8150b_irq_names); i++) {
++		irq = platform_get_irq_byname_optional(pdev, pm8150b_irq_names[i]);
++		if (irq < 0)
++			continue;
++		ret = devm_request_threaded_irq(dev, irq, NULL, pm8150b_usbin_irq,
++						IRQF_ONESHOT, pm8150b_irq_names[i],
++						chip);
++		if (ret)
++			dev_warn(dev, "%s interrupt: %d\n", pm8150b_irq_names[i], ret);
++	}
+ 	return 0;
+ }
+ 
+--- a/drivers/power/supply/mm8013.c
++++ b/drivers/power/supply/mm8013.c
+@@ -170,6 +170,22 @@
+ 		val->intval = ((s16)regval > 0);
+ 		break;
+ 	case POWER_SUPPLY_PROP_STATUS:
++		/*
++		 * DSG follows the momentary current and flips while the load
++		 * swings around the charge current, so desktops showed charging
++		 * on and off. When a charger is described as our supplier, it
++		 * knows whether the loop is charging: use its state while it is
++		 * online, and report discharging while it is not.
++		 */
++		ret = power_supply_am_i_supplied(psy);
++		if (ret == 0) {
++			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
++			break;
++		}
++		if (ret > 0 && !power_supply_get_property_from_supplier(psy,
++					POWER_SUPPLY_PROP_STATUS, val))
++			break;
++
+ 		ret = regmap_read(chip->regmap, REG_FLAGS, &regval);
+ 		if (ret < 0)
+ 			return ret;
+@@ -234,6 +250,7 @@
+ 	.properties		= mm8013_battery_props,
+ 	.num_properties		= ARRAY_SIZE(mm8013_battery_props),
+ 	.get_property		= mm8013_get_property,
++	.external_power_changed	= power_supply_changed,
+ };
+ 
+ static const struct regmap_config mm8013_regmap_config = {

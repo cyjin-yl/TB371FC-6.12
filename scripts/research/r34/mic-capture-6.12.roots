@@ -1,0 +1,10 @@
+# Additional roots for the explicit mic DT only; do not add to the default or
+# ADSP-only profiles. Use modules.dep from this exact signed Image build.
+soundwire_qcom
+snd_soc_lpass_va_macro
+snd_soc_lpass_rx_macro
+snd_soc_lpass_tx_macro
+snd_soc_wcd938x_sdw
+snd_soc_wcd938x
+# CONFIG_REGULATOR_QCOM_RPMH must supply real rails; include qcom-rpmh-regulator
+# if it is a module and not in the base closure. No dummy/fixed substitution.

@@ -1,0 +1,101 @@
+diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
+--- a/drivers/interconnect/core.c
++++ b/drivers/interconnect/core.c
+@@ -302,27 +302,97 @@
++/*
++ * Finite TB371FC diagnostic-image observation, under the existing icc_bw_lock.
++ * Other providers and the initial/sync self-set calls do not spend this budget.
++ * A partial request scan or an exhausted event budget is not causal evidence.
++ */
++static unsigned int icc_l3_diagnostic_before(struct icc_node *src,
++					     struct icc_req *request)
++{
++	static unsigned int events;
++	static bool exhausted;
++	struct icc_node *dst = request->node;
++	struct icc_provider *p = dst->provider;
++	struct icc_req *r;
++	const char *maximum_dev = "-";
++	u32 raw_peak = 0, maximum_tag = 0;
++	unsigned int scanned = 0, enabled = 0;
++	bool complete = true;
++
++	if (src->id != 10000 || dst->id != 10001 ||
++	    src->provider != p || !p->dev ||
++	    !of_device_is_compatible(p->dev->of_node, "qcom,sm8250-epss-l3") ||
++	    p->aggregate != icc_std_aggregate)
++		return 0;
++
++	if (events == 128) {
++		if (!exhausted) {
++			pr_info("TB371FC_L3_ICC_DIAGNOSTIC_V1 "
++				"phase=budget_exhausted limit=128 complete=0\n");
++			exhausted = true;
++		}
++		return 0;
++	}
++	events++;
++
++	hlist_for_each_entry(r, &dst->req_list, req_node) {
++		if (scanned == 64) {
++			complete = false;
++			break;
++		}
++		scanned++;
++		if (!r->enabled)
++			continue;
++		enabled++;
++		if (r->peak_bw > raw_peak) {
++			raw_peak = r->peak_bw;
++			maximum_tag = r->tag;
++			maximum_dev = r->dev ? dev_name(r->dev) : "-";
++		}
++	}
++
++	pr_info("TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=before units=kBps "
++		"call=%u src=%d dst=%d request_dev=%.24s request_tag=%u "
++		"request_enabled=%u request_peak=%u raw_peak=%u "
++		"maximum_dev=%.24s maximum_tag=%u scanned=%u enabled=%u "
++		"scan_complete=%u init_peak=%u synced=%u aggregate_peak=%u\n",
++		events, src->id, dst->id,
++		request->dev ? dev_name(request->dev) : "-", request->tag,
++		(unsigned int)request->enabled, request->peak_bw, raw_peak,
++		maximum_dev, maximum_tag, scanned, enabled, (unsigned int)complete,
++		dst->init_peak, (unsigned int)synced_state, dst->peak_bw);
++
++	return events;
++}
++
+ static int apply_constraints(struct icc_path *path)
+ {
+ 	struct icc_node *next, *prev = NULL;
+ 	struct icc_provider *p;
++	unsigned int diagnostic;
+ 	int ret = -EINVAL;
+ 	int i;
+ 
+ 	for (i = 0; i < path->num_nodes; i++) {
+ 		next = path->reqs[i].node;
+ 		p = next->provider;
+ 
+ 		/* both endpoints should be valid master-slave pairs */
+ 		if (!prev || (p != prev->provider && !p->inter_set)) {
+ 			prev = next;
+ 			continue;
+ 		}
+ 
+ 		/* set the constraints */
++		diagnostic = icc_l3_diagnostic_before(prev, &path->reqs[i]);
+ 		ret = p->set(prev, next);
++		if (diagnostic)
++			pr_info("TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=after "
++				"call=%u src=%d dst=%d set_rc=%d aggregate_peak=%u\n",
++				diagnostic, prev->id, next->id, ret, next->peak_bw);
+ 		if (ret)
+ 			goto out;
+ 
+ 		prev = next;
+ 	}
+ out:
+ 	return ret;
+ }
