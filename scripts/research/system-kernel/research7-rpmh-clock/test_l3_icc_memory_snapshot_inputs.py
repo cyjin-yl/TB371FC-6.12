@@ -680,8 +680,8 @@ class MemorySnapshotInputTests(unittest.TestCase):
         self.assertNotIn("l3_icc_diagnostic_inputs", command_gate.call_args.kwargs)
         self.assertFalse(any("l3-icc-memory-snapshot" in value for value in result["argv"]))
         fds = args.boundary_observations["pass_fds"]
-        self.assertEqual(len(fds), 7)
-        self.assertEqual(len(set(fds)), 7)
+        self.assertEqual(len(fds), 8)
+        self.assertEqual(len(set(fds)), 8)
         for fd in fds:
             with self.assertRaises(OSError):
                 os.fstat(fd)

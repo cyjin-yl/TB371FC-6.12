@@ -1,0 +1,10 @@
+[Unit]
+Description=TB371FC Bluetooth factory address
+After=bluetooth.service
+Wants=bluetooth.service
+ConditionPathExists=/etc/tb371fc-bt-address
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tb-bt-address
+[Install]
+WantedBy=multi-user.target

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import fcntl
 import gzip
 import hashlib
 import importlib.util
@@ -136,6 +137,35 @@ CPUFREQ_NODE = "/soc@0/cpufreq@18591000"
 CPUFREQ_L3_NODE = "/soc@0/interconnect@18590000"
 CPUFREQ_GEM_NODE = "/soc@0/interconnect@9100000"
 CPUFREQ_MC_NODE = "/soc@0/interconnect@163d000"
+CPUFREQ_UFS_NODE = "/soc@0/ufshc@1d84000"
+CPUFREQ_ICC_DISABLED_CONSUMERS = (
+    "/soc@0/crypto@1dfa000",
+    "/soc@0/pmu@9091000",
+    "/soc@0/pmu@90b6400",
+    "/soc@0/usb@a6f8800",
+    "/soc@0/video-codec@aa00000",
+    "/soc@0/display-subsystem@ae00000",
+)
+CPUFREQ_ICC_PROVIDER_NODES = (
+    "/interconnect-qup-virt",
+    "/soc@0/interconnect@1500000",
+    "/soc@0/interconnect@1620000",
+    "/soc@0/interconnect@163d000",
+    "/soc@0/interconnect@16e0000",
+    "/soc@0/interconnect@1700000",
+    "/soc@0/interconnect@1733000",
+    "/soc@0/interconnect@1740000",
+    "/soc@0/interconnect@90c0000",
+    "/soc@0/interconnect@9100000",
+    "/soc@0/interconnect@9990000",
+    CPUFREQ_L3_NODE,
+)
+CPUFREQ_ICC_QNOC_PROVIDERS = 11
+CPUFREQ_ICC_OSM_L3_PROVIDERS = 1
+CPUFREQ_ICC_PROVIDERS = CPUFREQ_ICC_QNOC_PROVIDERS + CPUFREQ_ICC_OSM_L3_PROVIDERS
+CPUFREQ_ICC_SYNC_MAX_POLLS = 12001
+CPUFREQ_ICC_SYNC_MAX_NS = 120000000000
+CPUFREQ_ICC_SYNC_POLL_NS = 10000000
 CPUFREQ_CPUS = (0, 4, 7)
 CPUFREQ_MASKS = (0x0f, 0x70, 0x80)
 CPUFREQ_LVALS = ((21, 27, 32, 36), (37, 43, 49, 55), (44, 50, 56, 62))
@@ -223,7 +253,7 @@ L3_ICC_MEMORY_EXTRACT_TRANSPORT = "l3_icc_memory_transport.py"
 L3_ICC_MEMORY_EXTRACT_SNAPSHOT = "l3-icc-memory-snapshot.bin"
 L3_ICC_MEMORY_EXTRACT_SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 135067, "sha256": "22cf4fcffa40940a3e99db94c289ded11fb736366c438deb29778119d11c524c"},
+        "bytes": 138144, "sha256": "8cd0700bf3103d95cd0dc4611e7c490738e1b6d972408aa542a854fe7fffe0b0"},
     "l3_icc_memory_transport.py": {
         "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
 }
@@ -436,7 +466,7 @@ BOOT_BANNER = "Booting Linux on physical CPU"
 # guard is not present on the tb371fc baseline branch; see the README checkout.
 QEMU_SHA = "86ea3adb7f0fb07cdc4477f790f895637b244ca1e54cf3ebcaf5d079808f62cc"
 QEMU_SOURCE_COMMIT = "242faf8b00acb1c0b5e07626ce9a6f1bada28e84"
-MODEL_ONLY_SHA = "6f8523d95702bf13307f6a8d01427dda7a7556c2bfaf4eef4c0a9d4e488e81ad"
+MODEL_ONLY_SHA = "3a4c50d6930712cf544900a7e0a7239d82030436a70c39d39308831d08bb1ecd"
 USB_MODEL_INPUT_NAME = "usb-ps5169-handoff.bin"
 USB_MODEL_INPUT_SHA = "076161a2387e62d3e9379734d0230d0ab0f77a9b7378d986a93b72e060cf593c"
 USB_MODEL_INPUT_GUARD_SHA = "3ebd6f1205add14ea031eb678fbe696249ed52f8606e3cf2801d6e67b435621d"
@@ -785,12 +815,54 @@ def pdc_comparison_nodes(nodes, before, strings):
                         "physical_version_observed": False, "spi_type_window_consumed": False}
 
 
-def check_dtb(path, baseline=None, expected_profile=None):
+CPUFREQ_USB_CONSUMER = "/soc@0/usb@a6f8800"
+
+
+def cpufreq_declaration_delta(before, after, *, usb_reference=False,
+                              native_qce_bwmon=False, native_mdss=False):
+    require(all(type(flag) is bool for flag in (usb_reference, native_qce_bwmon, native_mdss)),
+            "CPUFreq DT selectors must be booleans")
+    require((not native_qce_bwmon or usb_reference) and (not native_mdss or native_qce_bwmon),
+            "native DT consumer layers require their preceding USB/QCE layers")
+    require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
+            after.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
+            "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
+    allowed = {(CPUFREQ_L3_NODE, "status")}
+    retained_enabled = set()
+    if usb_reference:
+        retained_enabled.add(CPUFREQ_USB_CONSUMER)
+    if native_qce_bwmon:
+        retained_enabled.update(("/soc@0/crypto@1dfa000", "/soc@0/pmu@9091000", "/soc@0/pmu@90b6400"))
+    if native_mdss:
+        retained_enabled.add("/soc@0/display-subsystem@ae00000")
+    for node in CPUFREQ_ICC_DISABLED_CONSUMERS:
+        if node in retained_enabled:
+            require(node in before and node in after and
+                    effective_status(before, node) == "enabled" and
+                    effective_status(after, node) == "enabled",
+                    "selected native/USB consumer must remain enabled: " + node)
+        else:
+            require(node in before and node in after and effective_status(before, node) == "enabled" and
+                    effective_status(after, node) == "disabled",
+                    "CPUFreq requires out-of-scope inherited consumer enabled-to-disabled declaration changes")
+            allowed.add((node, "status"))
+    require(CPUFREQ_UFS_NODE in after and effective_status(after, CPUFREQ_UFS_NODE) == "enabled",
+            "CPUFreq UFS reference node must remain enabled")
+    return allowed
+
+
+def check_dtb(path, baseline=None, expected_profile=None, *, usb_reference=False,
+              native_qce_bwmon=False, native_mdss=False):
     nodes, strings = read_dtb(path)
     hwen = audit_hwen(nodes, strings)
     gate = hwen["shared_gate"]
     require(nodes[gate].get("status") == b"okay\0", "HWEN supplier is disabled")
+    require(all(type(flag) is bool for flag in (usb_reference, native_qce_bwmon, native_mdss)),
+            "CPUFreq DT selectors must be booleans")
     profile, component_only = check_profile_identity(nodes, strings, expected_profile)
+    require((not any((usb_reference, native_qce_bwmon, native_mdss)) or profile == CPUFREQ_PROFILE) and
+            (not native_qce_bwmon or usb_reference) and (not native_mdss or native_qce_bwmon),
+            "USB/native DT contracts apply only in topological order on the ninth CPUFreq profile")
     timers = [(n, p) for n, p in nodes.items() if "arm,armv8-timer" in strings(p.get("compatible", b""))]
     require(len(timers) == 1 and len(timers[0][1]["interrupts"]) == 48, "expected four architected timer PPIs")
     timer_irqs = struct.unpack(">12I", timers[0][1]["interrupts"])
@@ -833,10 +905,7 @@ def check_dtb(path, baseline=None, expected_profile=None):
         allowed = {("/", "model"), ("/chosen", "tb371fc,qemu-consumer-profile"),
                    (gate, "status"), ("/timer", "interrupts")}
         if profile == CPUFREQ_PROFILE:
-            require(before.get(CPUFREQ_L3_NODE, {}).get("status") == b"disabled\0" and
-                    nodes.get(CPUFREQ_L3_NODE, {}).get("status") == b"okay\0",
-                    "CPUFreq requires the one inherited L3 disabled-to-okay declaration change")
-            allowed.add((CPUFREQ_L3_NODE, "status"))
+            allowed.update(cpufreq_declaration_delta(before, nodes, usb_reference=usb_reference, native_qce_bwmon=native_qce_bwmon, native_mdss=native_mdss))
         if component_only:
             allowed.add((FSA4480_NODE, "status"))
         require(set(delta) == allowed, "unscoped topology/IRQ/phandle change")
@@ -2095,6 +2164,20 @@ def check_cpufreq_dtb(nodes, strings):
             phandles[value] = name
     require(all(nodes.get("/chosen", {}).get(key) == value for key, value in CPUFREQ_CHOSEN.items()),
             "CPUFreq DT must explicitly declare synthetic SO01/DF01, nominal XO and shared DCVS0")
+    provider_nodes = {name for name, props in nodes.items() if "#interconnect-cells" in props}
+    require(provider_nodes == set(CPUFREQ_ICC_PROVIDER_NODES),
+            "CPUFreq DT ICC provider inventory differs")
+    provider_cells = {name: cells(nodes[name], "#interconnect-cells", 1)[0] for name in provider_nodes}
+    require(provider_cells[CPUFREQ_L3_NODE] == 1 and
+            sum(value == 1 for value in provider_cells.values()) == CPUFREQ_ICC_OSM_L3_PROVIDERS and
+            sum(value == 2 for value in provider_cells.values()) == CPUFREQ_ICC_QNOC_PROVIDERS,
+            "CPUFreq DT ICC provider cell inventory differs")
+    require(all(effective_status(nodes, name) == "enabled" for name in provider_nodes),
+            "CPUFreq ICC provider is disabled")
+    require(CPUFREQ_UFS_NODE in nodes and effective_status(nodes, CPUFREQ_UFS_NODE) == "enabled" and
+            strings(nodes[CPUFREQ_UFS_NODE].get("compatible", b"")) ==
+            ["qcom,sm8250-ufshc", "qcom,ufshc", "jedec,ufs-2.0"],
+            "CPUFreq UFS reference node must remain enabled with its inherited compatible")
     for node in (CPUFREQ_NODE, CPUFREQ_L3_NODE, CPUFREQ_GEM_NODE, CPUFREQ_MC_NODE):
         require(node in nodes and effective_status(nodes, node) == "enabled",
                 "CPUFreq ICC supplier is disabled or missing")
@@ -2161,7 +2244,10 @@ def check_cpufreq_dtb(nodes, strings):
             "frequency_node": CPUFREQ_NODE, "frequency_phandle": fph,
             "l3_node": CPUFREQ_L3_NODE, "l3_phandle": lph, "gem_phandle": gph, "mc_phandle": mph,
             "cpu0_interconnect_cells": icc, "l3_performance_offset": 0x320,
-            "physical_lut_or_voltage_verified": False}
+            "icc_provider_nodes": sorted(provider_nodes), "icc_provider_count": len(provider_nodes),
+            "icc_qnoc_provider_count": CPUFREQ_ICC_QNOC_PROVIDERS,
+            "icc_osm_l3_provider_count": CPUFREQ_ICC_OSM_L3_PROVIDERS,
+            "ufs_node": CPUFREQ_UFS_NODE, "physical_lut_or_voltage_verified": False}
 
 
 
@@ -2293,14 +2379,14 @@ def snapshot_usb_model_input(artifacts, out):
     directory = out / "usb-model-input"
     directory.mkdir(mode=0o700)
     path = directory / USB_MODEL_INPUT_NAME
-    fd = snapshot_file(artifacts / USB_MODEL_INPUT_NAME, path, 0o400)
-    snapshot = {"path": path, "fd": fd, "expected": expected}
+    snapshot = snapshot_bytes(read_verified_bytes(artifacts / USB_MODEL_INPUT_NAME), path, 0o400)
+    snapshot["expected"] = expected
     try:
         verify_snapshots({USB_MODEL_INPUT_NAME: snapshot})
         require(snapshot["identity"] == expected, "USB model-input snapshot differs")
         return snapshot
     except BaseException:
-        os.close(fd)
+        os.close(snapshot["fd"])
         raise
 
 
@@ -2318,11 +2404,18 @@ def bind_usb_model_input_descriptor(argv, snapshot):
     return bound
 
 
-def usb_model_input_descriptors(base_fds, input_fd):
-    """Keep the original six bindings and add exactly one distinct owned fd."""
-    require(type(base_fds) is tuple and len(base_fds) == 6 and
+def usb_model_input_descriptors(base_fds, input_fd, *, trace_fd=None):
+    """Keep the original base bindings (plus optional PDC trace fd) and add one distinct owned fd."""
+    expected_count = 6
+    if trace_fd is not None:
+        require(type(trace_fd) is int and trace_fd >= 3,
+                "PDC trace descriptor must be an owned integer")
+        expected_count = 7
+    require(type(base_fds) is tuple and len(base_fds) == expected_count and
             all(type(fd) is int and fd >= 3 for fd in base_fds) and
-            len(set(base_fds)) == 6, "USB model input requires the original six distinct descriptors")
+            len(set(base_fds)) == expected_count and
+            (trace_fd is None or trace_fd in base_fds),
+            "USB model input requires the original distinct base descriptors")
     require(type(input_fd) is int and input_fd >= 3 and input_fd not in base_fds,
             "USB model input requires one additional distinct descriptor")
     return (*base_fds, input_fd)
@@ -3262,7 +3355,7 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
         value = int(text)
         require(low <= value <= high, "native integer outside range")
         return value
-    _, config = take("configuration", ("manifest_sha256", "plan_sha256", "probe_sha256", "module_count"))
+    configuration_line, config = take("configuration", ("manifest_sha256", "plan_sha256", "probe_sha256", "module_count"))
     require(config == {"record": "configuration", "manifest_sha256": manifest_sha,
                        "plan_sha256": plan["sha256"], "probe_sha256": probe["sha256"],
                        "module_count": str(len(plan["modules"]))}, "native configuration identity differs")
@@ -3316,11 +3409,13 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
     process_line, row = take("process", ("pid", "wait_rc", "status", "exited", "exit_code", "signal", "attempts"))
     values = {k: integer(row[k], -4095 if k == "wait_rc" else 0,
                          2**31-1 if k in ("pid", "wait_rc") else 65535) for k in row if k != "record"}
-    require(values["pid"] == max(pid, 0) and 0 <= values["attempts"] <= 128,
+    require(values["pid"] == max(pid, 0) and
+            ((1 <= values["attempts"] <= 128) if pid > 1 else values["attempts"] == 0),
             "native outer wait identity/attempts differ")
     status = values["status"]
     if values["wait_rc"] > 0:
-        require(values["wait_rc"] == pid and values["exited"] == int((status & 127) == 0) and
+        require(values["wait_rc"] == pid and 1 <= values["attempts"] <= 128 and
+                values["exited"] == int((status & 127) == 0) and
                 values["exit_code"] == ((status >> 8) & 255) and values["signal"] == (status & 127),
                 "native outer wait status is inconsistent")
     else:
@@ -3338,7 +3433,7 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
         require(set(failure) == {"record", "pid", "rc"} and integer(failure["pid"], 2, 2**31-1) == pid and
                 integer(failure["rc"]) < 0 and window_line < line < process_line and
                 values["exit_code"] == 127 and not parent_ok, "native exec failure identity differs")
-    _, result = take("result", ("module_count", "providers"))
+    complete_line, result = take("result", ("module_count", "providers"))
     require(result == {"record": "result", "module_count": str(len(modules)), "providers": "4"} and
             at == len(selected), "native final record differs")
     parser_path = HERE / "qce_native_hash_probe.py"
@@ -3348,13 +3443,20 @@ def validate_native_qbw_log(raw, plan, usb_plan, manifest_sha, probe, *, probe_p
                 "native probe parser changed before its bytes were loaded")
     parser = load_guard("consumer_native_qce_probe", parser_raw, parser_path)
     probe_result = parser.inspect_probe(raw)
+    probe_records = probe_result.get("records") or []
+    if probe_records:
+        require(pid > 1 and window_line < probe_records[0]["physical_line"] and
+                probe_records[-1]["physical_line"] < process_line,
+                "native probe records fall outside the outer wait window")
     if probe_result.get("verification_completed") is True:
-        starts = [x["fields"] for x in probe_result["records"] if x["fields"].get("record") == "start"]
+        starts = [x["fields"] for x in probe_records if x["fields"].get("record") == "start"]
         require(len(starts) == 1 and starts[0]["parent_pid"] == str(pid),
                 "AF_ALG worker belongs to a different probe parent")
     qce_ok = parent_ok and window_ok and probe_result.get("verification_completed") is True
     bw_ok = ready_bw and window_ok and providers["llcc_bwmon"]["passed"] and providers["cpu_bwmon"]["passed"]
-    return {"record_count": len(selected) + len(exec_failures), "modules": modules, "providers": providers,
+    return {"record_count": len(selected) + len(exec_failures),
+            "configuration_line": configuration_line, "complete_line": complete_line,
+            "modules": modules, "providers": providers,
             "window": {"started_ns": started, "completed_ns": completed, "attempts": attempts},
             "parent": {"spawn_line": spawn_line, "process_line": process_line, **values,
                        "actual_wait4_success": parent_ok},
@@ -3728,11 +3830,12 @@ def check_native_mdss_dtb(path):
                 "DP host provider phandle is missing, aliased or ambiguous")
     clock_ids = (0, 12, 18, 21, 26)
     clock_names = ("core_iface", "core_aux", "ctrl_link", "ctrl_link_iface", "stream_pixel")
-    require(nodes[mdss].get("#interrupt-cells") == struct.pack(">I", 1) and
+    require("interrupts-extended" not in nodes[dp] and
+            nodes[mdss].get("#interrupt-cells") == struct.pack(">I", 1) and
             nodes[mdss].get("interrupt-controller") == b"" and
             nodes[dp].get("interrupt-parent") == phandle(mdss) and
             nodes[dp].get("interrupts") == struct.pack(">I", 12),
-            "DP host must retain the actual MDSS interrupt parent and hardware IRQ 12")
+            "DP host must retain the actual MDSS interrupt parent and hardware IRQ 12 without interrupts-extended")
     require(nodes[dispcc].get("#clock-cells") == struct.pack(">I", 1) and
             nodes[dp].get("clocks") == b"".join(phandle(dispcc) + struct.pack(">I", value)
                                                 for value in clock_ids) and
@@ -3828,8 +3931,9 @@ def validate_native_mdss_log(raw, plan, whole, usb_plan, native_plan, manifest_s
         "record": "configuration", "manifest_sha256": manifest_sha, "plan_sha256": plan["sha256"],
         "root_plan_sha256": whole["sha256"], "module_count": str(len(plan["modules"])),
         "authored_boot_handoff": "1"}, "MDSS configuration identity differs")
-    require(configuration_line > native["parent"]["process_line"],
-            "MDSS observations precede their actual native module/probe segment")
+    require(usb["complete_line"] < native["configuration_line"] and
+            native["complete_line"] < configuration_line,
+            "MDSS/native observations precede their actual preceding serial segment")
     previous = usb["modules"] + native["modules"]
     require([row["name"] for row in previous] == plan["previous_modules"],
             "MDSS preceding observed module order differs")
@@ -4151,13 +4255,18 @@ def build_cpufreq(args):
         source = args.linux_source.resolve()
         run("preprocess-dtb", [args.cpp, "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
             *tsens_compile_definitions(config),
+            *(["-DCONSUMER_USB_REFERENCE=1"] if usb_config is not None else []),
+            *(["-DCONSUMER_NATIVE_QCE_BWMON=1"] if native else []),
+            *(["-DCONSUMER_NATIVE_MDSS=1"] if mdss else []),
             "-I" + str(source / "scripts/dtc/include-prefixes"), "-I" + str(source / "include"),
             "-I" + str(source / "arch/arm64/boot/dts/qcom"), "-I" + str(overlay),
             overlay / CPUFREQ_DTS, "-o", out / "consumer.dts.pp"])
         run("compile-dtb", [args.dtc, "-I", "dts", "-O", "dtb", "-o",
                             out / "consumer.dtb", out / "consumer.dts.pp"])
         record["dt_contract"] = check_dtb(out / "consumer.dtb", out / "round17-baseline.dtb",
-                                          expected_profile=CPUFREQ_PROFILE)
+                                          expected_profile=CPUFREQ_PROFILE,
+                                          usb_reference=(usb_config is not None),
+                                          native_qce_bwmon=native, native_mdss=mdss)
         require(record["dt_contract"]["tsens_reference"]["configuration"] == config,
                 "CPUFreq input changed its explicit TSENS configuration")
         if usb_config is not None:
@@ -4169,7 +4278,10 @@ def build_cpufreq(args):
         record["inputs"] = {"round17_archive_skeleton": INITRD_SHA, "old_modules_reused": 0,
                             "new_signed_modules": len(cohort), "new_kernel": bundle["public_files"]["Image"],
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
-                            "dts_source": identity(overlay / CPUFREQ_DTS)}
+                            "dts_source": identity(overlay / CPUFREQ_DTS),
+                            "included_declarations_dts": identity(
+                                overlay / "sm8250-lenovo-tb371fc-adc5-28-declarations-qemu-6.12.dts"),
+                            "adc5_declarations_helper": identity(HERE / "adc5_dt_declarations.py")}
         record["artifacts"] = {name: identity(out / name) for name in
             ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
         require(cpufreq_dt_sources(args.linux_source.resolve()) == dt_sources,
@@ -4355,6 +4467,10 @@ def build(args):
                             "ktz_module": KTZ_SHA, "modules_preserved": len(expected_modules),
                             "init_source": identity(HERE / "mm8013_ktz_consumer_init.c"),
                             "dts_source": identity(overlay / dts)}
+        if profile in ADC5_28_PROFILES:
+            record["inputs"]["included_declarations_dts"] = identity(
+                overlay / "sm8250-lenovo-tb371fc-adc5-28-declarations-qemu-6.12.dts")
+            record["inputs"]["adc5_declarations_helper"] = identity(HERE / "adc5_dt_declarations.py")
         record["artifacts"] = {name: identity(out / name) for name in
                                ("Image", "init", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")}
         record["build_completed"] = True
@@ -4410,7 +4526,12 @@ def guest_marker_error(text, record_index, line, tail):
             f"line={len(raw_line)}:{sha(raw_line)} tail={len(raw_tail)}:{sha(raw_tail)}")
 
 
-def validate_log(text):
+def validate_log(text, *, allow_extended_profiles=False):
+    if not allow_extended_profiles:
+        require(not any(m.rstrip(" ") in text for m in (
+            PDC_MARKER, LLCC_MARKER, ADC5_MARKER, ADC5_MULTI_MARKER, ADC5_28_MARKER, TSENS_MARKER,
+            CPUFREQ_MARKER, UFS_MARKER, USB_MARKER)),
+            "PDC/LLCC/ADC5/TSENS markers require profile-aware run validation with same-run MMIO trace")
     rows = []
     for line in text.splitlines():
         if MARKER not in line:
@@ -4433,10 +4554,10 @@ def validate_log(text):
             "reset_or_suspend_verified": False, "panel_optical_output_verified": False}
 
 
-def validate_run_log(text):
+def validate_run_log(text, *, allow_extended_profiles=False):
     """Only a real boot banner plus the complete marker stream is a run pass."""
     require(BOOT_BANNER in text, "Linux boot banner not observed; marker-only logs are parser fixtures")
-    return validate_log(text)
+    return validate_log(text, allow_extended_profiles=allow_extended_profiles)
 
 
 def pdc_expected_steps():
@@ -4446,7 +4567,19 @@ def pdc_expected_steps():
 
 def validate_pdc_log(text):
     rows = []
-    for line in text.splitlines():
+    pdc_lines = []
+    boot_line = profile_line = model_line = main_complete_line = None
+    for idx, line in enumerate(text.splitlines(), 1):
+        if boot_line is None and BOOT_BANNER in line:
+            boot_line = idx
+        if MARKER in line:
+            tail = line.split(MARKER, 1)[1]
+            if tail.startswith("step=qemu-profile "):
+                profile_line = idx
+            elif tail.startswith("step=qemu-model "):
+                model_line = idx
+            elif tail.startswith("step=complete "):
+                main_complete_line = idx
         if PDC_MARKER not in line:
             continue
         match = re.fullmatch(r"step=([a-z0-9-]+) actual=(-?\d+) expected=(-?\d+)",
@@ -4455,15 +4588,24 @@ def validate_pdc_log(text):
         name, actual, expected = match.groups()
         require(int(actual) == int(expected), "PDC guest observation failed: " + name)
         rows.append((name, int(actual)))
+        pdc_lines.append(idx)
     require(rows == pdc_expected_steps(), "missing, duplicated or reordered PDC observations")
+    if boot_line is not None and profile_line is not None and model_line is not None and main_complete_line is not None:
+        require(boot_line < profile_line < model_line < pdc_lines[0] and pdc_lines[-1] < main_complete_line,
+                "PDC markers are out of order relative to boot banner, DT identity or main completion")
     return {"pdc_link_checks": 4, "pdc_metadata_checks": 1, "pdc_checks": len(rows),
             "pdc_links_observed": True, "pdc_irq_delivery_verified": False,
             "physical_pdc_wake_verified": False}
 
 
-def read_pdc_trace(path):
-    """Read one immutable bounded snapshot; domain validators share these bytes."""
-    return read_observation_snapshot(path, PDC_TRACE_MAX_BYTES, "PDC trace")
+NON_LF_LINE_SEPARATORS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
+
+
+def split_lf_trace_lines(raw):
+    decoded = raw.decode("utf-8", errors="strict")
+    require(not any(sep in decoded for sep in NON_LF_LINE_SEPARATORS),
+            "trace contains non-LF line separators")
+    return decoded[:-1].split("\n")
 
 
 def observation_identity(raw, maximum):
@@ -4494,14 +4636,23 @@ def verify_retained_observation(path, snapshot, maximum, label):
     require(current == snapshot, label + " retained artifact changed after snapshot validation")
 
 
+def read_pdc_trace(path):
+    """Read one immutable bounded snapshot; domain validators share these bytes."""
+    return read_observation_snapshot(path, PDC_TRACE_MAX_BYTES, "PDC trace")
+
+
+
+_DEFAULT_READ_PDC_TRACE = read_pdc_trace
+
+
 def qualified_trace_snapshot(path, file_limit=None, snapshot=None):
     raw = read_pdc_trace(path)[0] if snapshot is None else snapshot
     require(type(raw) is bytes, "trace snapshot must be immutable bytes")
     limit = PDC_TRACE_MAX_BYTES if file_limit is None else min(PDC_TRACE_MAX_BYTES, file_limit)
-    require(0 < len(raw) < limit and raw.endswith(b"\n"), "trace missing, truncated or size-limited")
-    lines = raw.decode("utf-8", errors="strict").splitlines()
-    shutdown = [line for line in lines if "qemu_system_shutdown_request" in line]
-    require(shutdown == ["qemu_system_shutdown_request reason=6"] and
+    require(0 < len(raw) < limit and raw.endswith(b"\n"), "PDC trace missing, truncated or size-limited")
+    lines = split_lf_trace_lines(raw)
+    term_lines = [line for line in lines if "qemu_system_shutdown_request" in line]
+    require(term_lines == ["qemu_system_shutdown_request reason=6"] and
             lines[-1] == "qemu_system_shutdown_request reason=6",
             "trace requires one terminal guest-shutdown record; no post-shutdown guest events are accepted")
     return raw, observation_identity(raw, PDC_TRACE_MAX_BYTES), limit
@@ -4514,11 +4665,12 @@ def validate_pdc_trace(path, file_limit=None, *, snapshot=None):
     together with the same successful guest's links, boot and 184 checks.
     """
     raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
-    events, shutdown_lines = [], []
+    lines = split_lf_trace_lines(raw)
+    events, term_line_nums = [], []
     pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
                          r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) "
                          r"name 'qcom-pdc-registers'")
-    for number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+    for number, line in enumerate(lines, 1):
         require(len(line) <= 4096, "PDC trace line exceeds the bounded format")
         require("qcom-pdc:" not in line, "PDC model reported an unsupported access")
         require("name 'qcom-pdc-spi-config'" not in line,
@@ -4526,7 +4678,7 @@ def validate_pdc_trace(path, file_limit=None, *, snapshot=None):
         if "qemu_system_shutdown_request" in line:
             require(line == "qemu_system_shutdown_request reason=6",
                     "PDC trace must end in a guest-shutdown request")
-            shutdown_lines.append(number)
+            term_line_nums.append(number)
         if "name 'qcom-pdc-registers'" not in line:
             continue
         match = pattern.fullmatch(line)
@@ -4541,40 +4693,47 @@ def validate_pdc_trace(path, file_limit=None, *, snapshot=None):
     require(len(events) >= 277, "PDC initialization trace is incomplete")
     require(events[0][0] == "read" and events[0][2:4] == (0x0b221000, PDC_REFERENCE_VERSION),
             "PDC reference VERSION read is absent or incorrect")
-    # Fresh legacy-model reset clears banks. Mainline disables each mapped pin.
     for pin in range(138):
         read, write = events[1 + pin * 2:3 + pin * 2]
         address = 0x0b220010 + (pin // 32) * 4
         require(read[0] == "read" and write[0] == "write" and read[1] == write[1] and
                 read[2:4] == write[2:4] == (address, 0),
                 "PDC initial legacy-bank disable sequence differs at pin " + str(pin))
+    shadow = {0x0b220010 + bank * 4: 0 for bank in range(5)}
+    shadow.update({0x0b220110 + pin * 4: 0 for pin in range(138)})
     reads, type_line, enable_line = {}, None, None
     for op, cpu, address, value, line in events[277:]:
         offset = address - 0x0b220000
         if offset == 0x1000:
             require(op == "read" and value == PDC_REFERENCE_VERSION, "unexpected PDC VERSION access")
+            continue
         elif 0x10 <= offset <= 0x20:
             require(offset != 0x20 or not value & ~0x3ff, "out-of-range PDC enable bits")
         elif 0x110 <= offset <= 0x334:
             require(value in (0, 2, 4, 6, 7), "unsupported PDC trigger encoding")
         else:
             raise ValueError("unexpected PDC register offset in trace")
+        require(address in shadow, "unexpected PDC register address outside modeled banks")
         if op == "read":
+            require((cpu, address) not in reads, "unpaired PDC read before RMW write")
+            require(value == shadow[address], "PDC read value differs from modeled register state")
             reads[(cpu, address)] = value
             continue
         previous = reads.pop((cpu, address), None)
         require(previous is not None, "PDC write lacks its guest read/modify/write observation")
+        shadow[address] = value
         if address == 0x0b220114 and value == ((previous & ~7) | 4):
             type_line = line
         if (address == 0x0b220010 and type_line is not None and
                 not previous & 2 and value == (previous | 2)):
             enable_line = line
+    require(not reads, "PDC trace ends with an unpaired RMW read")
     require(type_line is not None and enable_line is not None,
             "SPMI PDC pin1 type/enable transition was not observed")
-    require(len(shutdown_lines) == 1 and shutdown_lines[0] > events[-1][4],
-            "PDC trace lacks a unique guest-shutdown tail after its final PDC access")
+    require(len(term_line_nums) == 1 and term_line_nums[0] == len(lines) and term_line_nums[0] > events[-1][4],
+            "PDC trace lacks a unique terminal guest-shutdown tail after its final PDC access")
     return {"trace": trace_identity, "pdc_mmio_events": len(events),
-            "guest_shutdown_trace_line": shutdown_lines[0], "trace_file_limit_bytes": limit,
+            "guest_shutdown_trace_line": term_line_nums[0], "trace_file_limit_bytes": limit,
             "pdc_initial_disable_pins": 138, "pdc_reference_version": PDC_REFERENCE_VERSION,
             "pdc_version_observed_on_physical_device": False,
             "spmi_pin1_type_line": type_line, "spmi_pin1_enable_line": enable_line,
@@ -4645,7 +4804,7 @@ def validate_llcc_trace(path, file_limit=None, *, snapshot=None):
     pattern = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
                          r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
     events, shutdown = [], []
-    for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+    for line_number, line in enumerate(split_lf_trace_lines(raw), 1):
         require(len(line) <= 4096, "LLCC trace line exceeds the bounded format")
         if "qemu_system_shutdown_request" in line:
             require(line == "qemu_system_shutdown_request reason=6", "LLCC trace has non-guest shutdown")
@@ -4895,7 +5054,7 @@ def validate_adc5_trace(path, serial, file_limit=None, *, snapshot=None):
     modes, active = {}, {}
     map_lines, owner_lines, access_lines = [], [], []
     target_events, unrelated_spmi_events, last_relevant = 0, 0, 0
-    for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+    for line_number, line in enumerate(split_lf_trace_lines(raw), 1):
         require(len(line) <= 4096, "ADC5 trace line exceeds the bounded format")
         require(not any(x in line for x in ("qcom-spmi-adc5:", "qcom-spmi-pmic-arb:",
                                            "isn't active", "icc_dir_write:", "icc_eoir_write:")),
@@ -6072,6 +6231,7 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
     """
     config = validate_tsens_configuration(serial["configuration"])
     raw, trace_identity, limit = qualified_trace_snapshot(path, file_limit, snapshot)
+    lines = split_lf_trace_lines(raw)
     mmio = re.compile(r"memory_region_ops_(read|write) cpu (-?\d+) mr 0x[0-9a-f]+ "
                       r"addr 0x([0-9a-f]+) value 0x([0-9a-f]+) size (\d+) name '([^']*)'")
     iar = re.compile(r"gicv3_icc_iar1_read GICv3 ICC_IAR1 read cpu 0x([0-9a-f]+) value 0x([0-9a-f]+)")
@@ -6083,10 +6243,30 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
                        "registers": {4: 0, 8: 0, 0xc: 0, 0x10: 0xffffffff,
                                      0x14: 0, 0x18: 0, 0x1c: 0xc000ffff},
                        "thresholds": [0x7ff800] * count, "threshold_steps": [0] * count,
+                       "snapshot_done": [False] * count, "snapshot_prefix": [],
+                       "snapshot_channel": None, "snapshot_threshold_reads": 0,
+                       "rmw_reads": {}, "watchdog_read_pending": False,
+                       "watchdog_post_write_read": False,
                        "mask_cleared": set(),
                        "status_lines": [[] for _ in range(count)]})
     event_count, last_line = 0, 0
-    for line_number, line in enumerate(raw.decode("utf-8", errors="strict").splitlines(), 1):
+
+    def controller_initialized(state):
+        return state["registers"][4] == 7 and (minor <= 2 or state["watchdog_post_write_read"])
+
+    def expected_snapshot_prefix(state):
+        uplow_mask = state["registers"][0x10]
+        critical_mask = state["registers"][0x1c]
+        return ((0x0c, 0), (0x0c, 0), (0x10, uplow_mask),
+                (0x10, uplow_mask), (0x18, 0), (0x1c, critical_mask))
+
+    def take_rmw_read(state, offset, value):
+        paired = state["rmw_reads"].pop(offset, None)
+        if paired is not None and paired[0] == value:
+            return
+        raise ValueError("TSENS RMW write lacks a fresh matching read")
+
+    for line_number, line in enumerate(lines, 1):
         require(len(line) <= 4096, "TSENS trace line exceeds its bounded format")
         require("qcom-tsens24xx:" not in line, "TSENS model reported an unsupported access")
         if line.startswith("gicv3_icc_iar1_read"):
@@ -6096,7 +6276,8 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
                     "TSENS interrupt delivery is outside this below-trip reference slice")
         match = mmio.fullmatch(line)
         if match is None:
-            require("memory_region_ops_read" not in line and "memory_region_ops_write" not in line,
+            require(not line.startswith("memory_region_ops_") and
+                    "memory_region_ops_read" not in line and "memory_region_ops_write" not in line,
                     "malformed MMIO record prevents complete TSENS STATUS coverage")
             require("qcom-tsens24xx" not in line, "unrecognized TSENS trace record")
             continue
@@ -6124,6 +6305,12 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
         state = states[controller]
         state["events"] += 1
         count = TSENS_CONTROLLERS[controller][2]
+        if state["watchdog_read_pending"]:
+            require(region == "tm" and offset == 0x1c and op == "read" and value == 0x4000ffff,
+                    "TSENS watchdog post-write read is missing or differs")
+            state["watchdog_read_pending"] = False
+            state["watchdog_post_write_read"] = True
+            continue
         if region == "srot" and offset == 0:
             require(op == "read" and value == config["version_word"] and not state["version_lines"] and
                     not state["control_lines"], "TSENS VERSION is unknown, changed, written or repeated")
@@ -6139,40 +6326,101 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
         registers = state["registers"]
         if 0xa0 <= offset < 0xe0:
             channel = (offset - 0xa0) // 4
+            require(controller_initialized(state),
+                    "TSENS STATUS read preceded completed controller initialization")
             require(channel < count and op == "read" and value == expected_status,
                     "TSENS STATUS lacks VALID, differs from the synthetic sample, or is outside the DT inventory")
             state["status_lines"][channel].append(line_number)
             continue
-        if 0x60 <= offset < 0xa0:
-            require((offset - 0x60) // 4 < count and op == "read" and value == 0x7ff,
-                    "TSENS critical threshold changed outside this init slice")
+        if state["snapshot_channel"] is not None:
+            channel = state["snapshot_channel"]
+            require(op == "read" and offset == 0x20 + 4 * channel and value == 0x7ff800,
+                    "TSENS IRQ state snapshot threshold read order or value differs")
+            state["snapshot_threshold_reads"] += 1
+            if state["snapshot_threshold_reads"] == 2:
+                state["snapshot_done"][channel] = True
+                state["snapshot_prefix"].clear()
+                state["snapshot_channel"] = None
+                state["snapshot_threshold_reads"] = 0
             continue
+        if state["snapshot_prefix"]:
+            require(op == "read", "TSENS write interrupted in-progress IRQ state snapshot")
+            prefix_len = len(state["snapshot_prefix"])
+            if prefix_len < 6:
+                want_offset, want_value = expected_snapshot_prefix(state)[prefix_len]
+                require(offset == want_offset and value == want_value,
+                        "TSENS IRQ state snapshot read order or value differs")
+                state["snapshot_prefix"].append((offset, value))
+                continue
+            require(0x60 <= offset < 0xa0 and (offset - 0x60) // 4 < count and value == 0x7ff,
+                    "TSENS IRQ state snapshot critical threshold read differs")
+            channel = (offset - 0x60) // 4
+            require(not state["snapshot_done"][channel] and state["threshold_steps"][channel] == 0,
+                    "TSENS IRQ state snapshot repeated or occurred after threshold writes")
+            state["snapshot_channel"] = channel
+            state["snapshot_threshold_reads"] = 0
+            continue
+        if offset == 0x0c and op == "read":
+            require(controller_initialized(state) and value == 0 and not all(state["snapshot_done"]),
+                    "TSENS IRQ status snapshot read preceded controller init or occurred after all snapshots")
+            state["snapshot_prefix"].append((offset, value))
+            continue
+        if 0x60 <= offset < 0xa0:
+            raise ValueError("TSENS critical threshold read occurred outside an IRQ state snapshot")
         if 0x20 <= offset < 0x60:
             channel = (offset - 0x20) // 4
-            require(channel < count, "TSENS threshold is outside the DT inventory")
+            require(controller_initialized(state) and channel < count,
+                    "TSENS threshold access preceded controller init or is outside the DT inventory")
+            require(state["snapshot_done"][channel],
+                    "TSENS threshold access preceded completed channel IRQ state snapshot")
             before = state["thresholds"][channel]
             if op == "read":
-                require(value == before, "TSENS threshold readback differs")
+                require(value == before and offset not in state["rmw_reads"],
+                        "TSENS threshold readback differs or repeats an unconsumed RMW read")
+                state["rmw_reads"][offset] = (value, line_number)
             else:
                 step = state["threshold_steps"][channel]
                 high = 850 if (controller, channel) in {(0, 15), (1, 8)} else 900
                 expected = (before & ~0xfff) | ((-400) & 0xfff) if step == 0 else (high << 12) | ((-400) & 0xfff)
                 require(step < 2 and value == expected and registers[4] == 7,
                         "TSENS threshold write differs from the fixed below-trip initialization")
+                take_rmw_read(state, offset, before)
                 state["thresholds"][channel] = value
                 state["threshold_steps"][channel] += 1
             continue
         require(offset in registers, "TSENS register is outside this finite initialization contract")
         if op == "read":
             require(value == registers[offset], "TSENS register readback differs from prior writes")
+            if offset in (0x0c, 0x18):
+                raise ValueError("TSENS IRQ status read occurred outside an IRQ state snapshot")
+            if offset == 0x10:
+                require(controller_initialized(state),
+                        "TSENS uplow mask read preceded completed controller initialization")
+            elif offset == 0x1c:
+                require(minor > 2 and not state["watchdog_post_write_read"] and registers[4] == 0,
+                        "TSENS watchdog mask RMW read occurred outside watchdog initialization")
+            elif offset == 4:
+                require(registers[4] == 0 and (minor <= 2 or state["watchdog_post_write_read"]),
+                        "TSENS IRQ enable RMW read occurred outside controller initialization")
+            else:
+                raise ValueError("TSENS register read is outside this initialization slice")
+            require(offset not in state["rmw_reads"],
+                    "TSENS register RMW read repeated before its paired write")
+            state["rmw_reads"][offset] = (value, line_number)
             continue
         before = registers[offset]
         if offset == 4:
-            require(before == 0 and value == 7, "TSENS IRQ enable was repeated or deactivated")
+            require(before == 0 and value == 7 and (minor <= 2 or state["watchdog_post_write_read"]),
+                    "TSENS IRQ enable was repeated, deactivated or preceded the watchdog post-write read")
+            take_rmw_read(state, offset, before)
         elif offset == 0x1c:
             require(minor > 2 and before == 0xc000ffff and value == 0x4000ffff and registers[4] == 0,
                     "TSENS watchdog mask configuration differs from explicit VERSION branch")
+            take_rmw_read(state, offset, before)
+            state["watchdog_read_pending"] = True
         elif offset == 0x10:
+            require(controller_initialized(state),
+                    "TSENS uplow mask write preceded completed controller initialization")
             changed = before ^ value
             require(changed != 0 and changed & (changed - 1) == 0 and value == (before & ~changed),
                     "TSENS uplow mask changed outside one-bit unmask setup")
@@ -6183,6 +6431,7 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
             require(bit % 16 < count and state["threshold_steps"][bit % 16] == 2 and
                     bit not in state["mask_cleared"],
                     "TSENS unmask is extra, repeated or before its thresholds")
+            take_rmw_read(state, offset, before)
             state["mask_cleared"].add(bit)
         else:
             raise ValueError("TSENS register write is outside this initialization slice")
@@ -6193,29 +6442,34 @@ def validate_tsens_trace(path, serial, file_limit=None, *, snapshot=None):
         wanted_bits = set(range(count)) | set(range(16, 16 + count))
         expected_mask = 0xffffffff ^ (((1 << count) - 1) | (((1 << count) - 1) << 16))
         require(len(state["version_lines"]) == 1 and state["control_lines"] and
+                not state["watchdog_read_pending"] and not state["snapshot_prefix"] and
+                state["snapshot_channel"] is None and
                 state["registers"][4] == 7 and state["registers"][0xc] == 0 and
                 state["registers"][0x10] == expected_mask and
                 state["registers"][0x1c] == (0x4000ffff if minor > 2 else 0xc000ffff) and
+                (minor <= 2 or state["watchdog_post_write_read"]) and
                 state["mask_cleared"] == wanted_bits and
+                not state["rmw_reads"] and
+                all(state["snapshot_done"]) and
                 all(step == 2 for step in state["threshold_steps"]), "TSENS initialization trace is incomplete")
         controllers.append({"controller": controller, "version_word": config["version_word"],
                             "version_read_lines": state["version_lines"], "control_read_lines": state["control_lines"],
                             "mmio_events": state["events"], "uplow_mask": expected_mask,
                             "critical_mask": state["registers"][0x1c],
                             "watchdog_mask_branch": minor > 2, "irq_enable": 7})
-        for channel, lines in enumerate(state["status_lines"]):
-            require(lines, "TSENS trace lacks a DT channel's valid STATUS")
+        for channel, lines_seen in enumerate(state["status_lines"]):
+            require(lines_seen, "TSENS trace lacks a DT channel's valid STATUS")
             status.append({"controller": controller, "channel": channel, "address": tm + 0xa0 + 4 * channel,
-                           "reads": len(lines), "valid_reads": len(lines), "invalid_reads": 0,
-                           "first_line": lines[0], "last_line": lines[-1], "raw_status": expected_status,
+                           "reads": len(lines_seen), "valid_reads": len(lines_seen), "invalid_reads": 0,
+                           "first_line": lines_seen[0], "last_line": lines_seen[-1], "raw_status": expected_status,
                            "temperature_millicelsius": config["temperature_millicelsius"]})
-    require(len(status) == 25 and last_line < len(raw.decode("utf-8").splitlines()),
+    require(len(status) == 25 and last_line < len(lines),
             "TSENS trace lacks full coverage or terminal shutdown after its final access")
     return {"trace": trace_identity, "trace_file_limit_bytes": limit, "configuration": config,
             "controllers": controllers, "status_by_sensor": status, "mmio_events": event_count,
             "status_reads": sum(row["reads"] for row in status), "invalid_status_reads": 0,
             "channel_coverage": 25, "all_observed_status_valid": True, "initialization_observed": True,
-            "last_tsens_access_line": last_line, "guest_shutdown_trace_line": len(raw.decode("utf-8").splitlines()),
+            "last_tsens_access_line": last_line, "guest_shutdown_trace_line": len(lines),
             "physical_version": None, "one_to_one_getter_trace_attribution": False,
             "sample_freshness_qualified": False, "physical_temperature_accuracy_qualified": False,
             "irq_delivery_qualified": False, "watchdog_events_qualified": False}
@@ -6226,7 +6480,10 @@ def validate_cpufreq_log(text, dt_contract):
             dt_contract.get("lut_identity") == 0x534f3031 and dt_contract.get("l3_lut_identity") == 0x44463031 and
             dt_contract.get("xo_hz") == 19200000 and type(dt_contract.get("dcvs_control")) is int and
             dt_contract["dcvs_control"] == 0 and type(dt_contract.get("domains")) is list and
-            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]),
+            len(dt_contract["domains"]) == 3 and all(type(row) is dict for row in dt_contract["domains"]) and
+            dt_contract.get("icc_provider_count") == CPUFREQ_ICC_PROVIDERS and
+            dt_contract.get("icc_qnoc_provider_count") == CPUFREQ_ICC_QNOC_PROVIDERS and
+            dt_contract.get("icc_osm_l3_provider_count") == CPUFREQ_ICC_OSM_L3_PROVIDERS,
             "CPUFreq serial requires the checked same-run DT contract")
     records = []
     for physical_line, line in enumerate(text.splitlines(), 1):
@@ -6278,6 +6535,18 @@ def validate_cpufreq_log(text, dt_contract):
         providers.append({"role": role, "path": row["path"], "node": row["node"],
                           "driver": row["driver"], "phandle": int(row["phandle"]), "serial_line": number})
     require(providers[0]["path"] != providers[1]["path"], "CPUFreq and L3 provider path alias")
+    sync_line, sync = take("icc-sync", {"qnoc", "osm_l3", "providers", "polls", "started_ns", "completed_ns"})
+    sync_start, sync_end = num(sync["started_ns"]), num(sync["completed_ns"])
+    sync_polls = num(sync["polls"], 1, CPUFREQ_ICC_SYNC_MAX_POLLS)
+    require(num(sync["qnoc"]) == CPUFREQ_ICC_QNOC_PROVIDERS and
+            num(sync["osm_l3"]) == CPUFREQ_ICC_OSM_L3_PROVIDERS and
+            num(sync["providers"]) == CPUFREQ_ICC_PROVIDERS and
+            sync_start <= sync_end <= sync_start + CPUFREQ_ICC_SYNC_MAX_NS and
+            sync_end - sync_start >= (sync_polls - 1) * CPUFREQ_ICC_SYNC_POLL_NS,
+            "CPUFreq ICC provider sync inventory, deadline or poll spacing differs")
+    icc_sync = {"qnoc": CPUFREQ_ICC_QNOC_PROVIDERS, "osm_l3": CPUFREQ_ICC_OSM_L3_PROVIDERS,
+                "providers": CPUFREQ_ICC_PROVIDERS, "polls": sync_polls,
+                "started_ns": sync_start, "completed_ns": sync_end, "serial_line": sync_line}
     policies = []
     for domain in range(3):
         number, row = take("policy", {"domain", "policy", "related_mask", "affected_mask",
@@ -6303,7 +6572,7 @@ def validate_cpufreq_log(text, dt_contract):
                 num(edge["mc_phandle"]) == dt_contract.get("mc_phandle") and
                 num(edge["l3_phandle"]) == dt_contract.get("l3_phandle"),
                 "live CPU dual ICC/domain/OPP edges differ from the checked DT")
-    prepared, previous_end = [], 0
+    prepared, previous_end = [], sync_end
     for domain in range(3):
         number, row = take("prepared", {"domain", "minimum", "maximum", "actual",
                                        "started_ns", "completed_ns", "polls"})
@@ -6344,11 +6613,11 @@ def validate_cpufreq_log(text, dt_contract):
         previous_end = ended
     complete_line, complete = take("complete", {"policies", "frequencies", "transitions", "feedback"})
     require(complete == {"record": "complete", "policies": "3", "frequencies": "12",
-                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 55,
+                         "transitions": "6", "feedback": "18"} and cursor == len(records) == 56,
             "CPUFreq complete marker/count/order differs")
     return {"provenance": "synthetic", "records": len(records), "policies": policies, "providers": providers,
-            "prepared": prepared, "transitions": transitions, "transition_count": 6, "feedback_count": 18,
-            "complete_line": complete_line, "physical_dvfs_verified": False,
+            "icc_sync": icc_sync, "prepared": prepared, "transitions": transitions, "transition_count": 6,
+            "feedback_count": 18, "complete_line": complete_line, "physical_dvfs_verified": False,
             "icc_delivery_requires_same_trace": True, "reset_suspend_or_lmh_irq_verified": False}
 
 
@@ -6560,7 +6829,7 @@ def validate_cpufreq_trace(path, serial, file_limit=None, *, snapshot=None):
 def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *, trace_snapshot=None,
                          tsens_configuration=None, tsens_dt_contract=None, cpufreq_dt_contract=None):
     require(profile in PROFILE_MODELS, "unknown runtime profile")
-    result = validate_run_log(text)
+    result = validate_run_log(text, allow_extended_profiles=(profile not in (PROFILE, COMPONENT_PROFILE)))
     require(("TB371FC_ADC5_28_INVENTORY_V1" in text) == (profile in ADC5_28_PROFILES),
             "28-channel inventory marker/profile association differs")
     require((TSENS_MARKER in text) == (profile in TSENS_PROFILES), "TSENS marker/profile association differs")
@@ -6604,7 +6873,6 @@ def validate_profile_run(text, profile, pdc_trace=None, pdc_trace_limit=None, *,
             pdc_trace, cpu, pdc_trace_limit, snapshot=trace_snapshot))
     return result
 
-
 def pdc_trace_file_limit():
     soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
     return min([PDC_TRACE_MAX_BYTES] + [x for x in (soft, hard) if x != resource.RLIM_INFINITY])
@@ -6640,13 +6908,23 @@ def verify_qemu_identity(qemu, qemu_source, guard_path, *, qemu_raw=None, guard_
             "canonical model-only guard digest differs from selected checkpoint")
     require(identities["qemu_board_source"]["sha256"] == board_sha,
             "QEMU TB371FC board source differs from pinned checkpoint")
+    board_path = qemu_source / "hw/arm/lenovo-tb371fc.c"
     commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
                             check=True, capture_output=True, text=True, timeout=10).stdout.strip()
     require(commit == source_commit, "QEMU source commit differs from pinned checkpoint")
     if selected:
-        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD^{tree}"],
+        tree = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", f"{commit}^{{tree}}"],
                               check=True, capture_output=True, text=True, timeout=10).stdout.strip()
         require(tree == selected["source_tree"], "QEMU source tree differs from selected contract")
+        committed_board = subprocess.run(
+            ["git", "-C", str(qemu_source), "cat-file", "blob", f"{commit}:hw/arm/lenovo-tb371fc.c"],
+            check=True, capture_output=True, timeout=10).stdout
+        require(committed_board == board_raw,
+                "QEMU TB371FC board source differs from committed source snapshot")
+        after_commit = subprocess.run(["git", "-C", str(qemu_source), "rev-parse", "HEAD"],
+                                      check=True, capture_output=True, text=True, timeout=10).stdout.strip()
+        require(after_commit == commit and read_verified_bytes(board_path) == board_raw,
+                "QEMU source checkout changed during identity verification")
         identities.update(qemu_source_tree=tree, qemu_artifact_contract=artifact_contract)
     return dict(identities, qemu_source_commit=commit)
 
@@ -6655,37 +6933,82 @@ def descriptor_path(fd):
     return f"/proc/self/fd/{fd}"
 
 
+EXECUTION_SEALS = (
+    ("F_SEAL_WRITE", fcntl.F_SEAL_WRITE),
+    ("F_SEAL_GROW", fcntl.F_SEAL_GROW),
+    ("F_SEAL_SHRINK", fcntl.F_SEAL_SHRINK),
+    ("F_SEAL_SEAL", fcntl.F_SEAL_SEAL),
+)
+EXECUTION_SEAL_MASK = sum(value for _, value in EXECUTION_SEALS)
+
+
 def fd_bytes(fd):
     with os.fdopen(os.dup(fd), "rb") as stream:
         stream.seek(0)
         return stream.read()
 
 
-def snapshot_file(source, target, mode):
-    """Copy one source into a private target and retain its no-follow fd."""
-    with source.open("rb") as src, target.open("xb") as dst:
-        shutil.copyfileobj(src, dst)
-    target.chmod(mode)
-    return os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+def sealed_memfd(name, raw):
+    """Return a memfd whose bytes cannot be changed by this UID after sealing."""
+    fd = os.memfd_create(name, os.MFD_ALLOW_SEALING | os.MFD_CLOEXEC)
+    try:
+        view = memoryview(raw)
+        while view:
+            written = os.write(fd, view)
+            require(written > 0, "short memfd write")
+            view = view[written:]
+        os.lseek(fd, 0, os.SEEK_SET)
+        fcntl.fcntl(fd, fcntl.F_ADD_SEALS, EXECUTION_SEAL_MASK)
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        require(seals & EXECUTION_SEAL_MASK == EXECUTION_SEAL_MASK,
+                "memfd execution seals were not retained")
+        return fd, [label for label, value in EXECUTION_SEALS if seals & value]
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def verify_execution_seals(fd):
+    seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+    require(seals & EXECUTION_SEAL_MASK == EXECUTION_SEAL_MASK,
+            "execution descriptor lacks required memfd seals")
+    return [label for label, value in EXECUTION_SEALS if seals & value]
+
+
+def snapshot_bytes(raw, target, mode):
+    """Create a sealed execution fd plus a regular copy for guard validation.
+
+    The regular path exists only because the canonical model-only guard rejects
+    /proc paths.  QEMU never executes or reads it; the inherited memfd is the
+    immutable execution object.
+    """
+    fd, seals = sealed_memfd(target.name, raw)
+    try:
+        with target.open("xb") as stream:
+            stream.write(raw)
+        target.chmod(mode)
+        st = target.stat(follow_symlinks=False)
+        return {"path": target, "path_identity": (st.st_dev, st.st_ino),
+                "fd": fd, "seals": seals, "descriptor": descriptor_path(fd),
+                "identity": {"sha256": sha(raw), "bytes": len(raw)}}
+    except Exception:
+        os.close(fd)
+        raise
 
 
 def snapshot_artifacts(source, out, expected):
-    """Copy launch inputs into a run-private directory and retain stable fds.
-
-    QEMU opens descriptor paths, not these mutable directory entries.  The
-    descriptors therefore bind execution and later checks to the copied inodes
-    even if a path is replaced and restored around the subprocess boundary.
-    """
+    """Seal launch inputs into memfds and retain guard-only regular copies."""
     launch = out / "launch-artifacts"
     launch.mkdir(mode=0o700)
     snapshots = {}
     try:
         for name, wanted in expected.items():
-            require(identity(source / name) == wanted, "build artifact changed: " + name)
-            target = launch / name
-            fd = snapshot_file(source / name, target, 0o400)
-            snapshots[name] = {"path": target, "fd": fd, "expected": wanted,
-                               "identity": os.fstat(fd)}
+            raw = read_verified_bytes(source / name)
+            actual = {"sha256": sha(raw), "bytes": len(raw)}
+            require(actual == wanted, "build artifact changed: " + name)
+            item = snapshot_bytes(raw, launch / name, 0o400)
+            item["expected"] = wanted
+            snapshots[name] = item
     except Exception:
         for item in snapshots.values():
             os.close(item["fd"])
@@ -6694,25 +7017,25 @@ def snapshot_artifacts(source, out, expected):
 
 
 def snapshot_qemu(source, out):
-    """Privately copy the executable before validating and executing those bytes."""
+    """Seal the executable bytes before identity validation and execution."""
     executable_dir = out / "executable"
     executable_dir.mkdir(mode=0o700)
-    target = executable_dir / "qemu"
-    fd = snapshot_file(source, target, 0o500)
-    return {"path": target, "fd": fd, "identity": os.fstat(fd)}
+    return snapshot_bytes(read_verified_bytes(source), executable_dir / "qemu", 0o500)
 
 
 def verify_snapshots(snapshots):
     for name, item in snapshots.items():
         path, fd = item["path"], item["fd"]
         st = path.stat(follow_symlinks=False)
-        opened = os.fstat(fd)
-        require((st.st_dev, st.st_ino) == (opened.st_dev, opened.st_ino),
+        require((st.st_dev, st.st_ino) == item["path_identity"],
                 "snapshot path was replaced: " + name)
+        guard_raw = read_verified_bytes(path)
         raw = fd_bytes(fd)
+        require(guard_raw == raw, "guard copy differs from sealed execution bytes: " + name)
         item["identity"] = {"sha256": sha(raw), "bytes": len(raw)}
-        require(item["identity"]["sha256"] == item["expected"]["sha256"],
+        require(item["identity"] == item["expected"],
                 "launch artifact bytes changed: " + name)
+        item["seals"] = verify_execution_seals(fd)
 
 
 def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profile=PROFILE, pdc_trace=None,
@@ -6819,7 +7142,69 @@ def command(qemu, artifacts, diagnostic_log=None, artifact_paths=None, *, profil
     return argv
 
 
-def bind_command_descriptors(argv, executable, snapshots):
+def open_retained_trace_output(path):
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    st = os.fstat(fd)
+    return {"path": path, "fd": fd, "descriptor": descriptor_path(fd),
+            "inode": (st.st_dev, st.st_ino)}
+
+
+def read_retained_trace_output(trace_output, maximum):
+    path, fd = trace_output["path"], trace_output["fd"]
+    st = path.stat(follow_symlinks=False)
+    opened = os.fstat(fd)
+    require((st.st_dev, st.st_ino) == trace_output["inode"] == (opened.st_dev, opened.st_ino),
+            "PDC trace output path was replaced")
+    require(0 <= opened.st_size <= maximum, "PDC trace exceeds the file budget")
+    raw = os.pread(fd, maximum + 1, 0)
+    after = os.fstat(fd)
+    require(len(raw) == opened.st_size == after.st_size and len(raw) <= maximum,
+            "PDC trace changed while its retained descriptor was read")
+    return raw, observation_identity(raw, maximum)
+
+
+def verify_built_initramfs_contract(raw_gz, build_record, bundle_raw=None):
+    """Verify sealed initramfs archive carries either the icc1 module cohort or pinned Round 17 module."""
+    inputs = build_record.get("inputs")
+    if inputs is None:
+        return
+    require(isinstance(inputs, dict), "build.json inputs must be an object")
+    if "icc_kernel_bundle" in build_record:
+        require(inputs.get("round17_archive_skeleton") == INITRD_SHA and
+                inputs.get("old_modules_reused") == 0,
+                "build.json icc1 archive skeleton or module replacement contract differs")
+        archive = cpufreq_gunzip(raw_gz, CPUFREQ_BUNDLE_MAX_BYTES, "sealed icc1 initramfs")
+        entries = parse_newc(archive)
+        init = [d for n, _, d in entries if n == "init"]
+        require(len(init) == 1 and {"bytes": len(init[0]), "sha256": sha(init[0])} ==
+                build_record["artifacts"]["init"],
+                "sealed runtime PID1 differs from the separate build")
+        if bundle_raw is not None:
+            cohort = (MSM_MODULES if "native_mdss_configuration" in build_record else
+                      BWMON_MODULES if "native_qce_bwmon_configuration" in build_record else
+                      USB_MODULES if "usb_reference_configuration" in build_record else
+                      CPUFREQ_MODULES)
+            modules = {n: d for n, _, d in entries if n.endswith(".ko")}
+            expected_modules = {
+                "lib/modules/" + name: bundle_raw["modules/" + name]
+                for name in cohort if "modules/" + name in bundle_raw
+            }
+            require(len(expected_modules) == len(cohort) and modules == expected_modules,
+                    "sealed runtime archive modules differ from retained icc1 bundle")
+        return
+    require(inputs.get("round17_kernel") == IMAGE_SHA and
+            inputs.get("round17_initramfs") == INITRD_SHA and
+            inputs.get("ktz_module") == KTZ_SHA,
+            "build.json pinned Round 17 kernel/initramfs/module digests differ")
+    archive = gzip.decompress(raw_gz)
+    entries = dict(parse_newc(archive))
+    require("init" in entries and "lib/modules/tb371fc-ktz8866.ko" in entries,
+            "initramfs lacks init or pinned KTZ module entry")
+    require(sha(entries["lib/modules/tb371fc-ktz8866.ko"][1]) == KTZ_SHA,
+            "initramfs KTZ module digest differs from pinned checkpoint")
+
+
+def bind_command_descriptors(argv, executable, snapshots, trace_output=None):
     """Substitute validated private paths with their already-bound descriptors."""
     bound = list(argv)
     require(bound[0] == str(executable["path"]), "guard changed the validated QEMU executable")
@@ -6830,6 +7215,11 @@ def bind_command_descriptors(argv, executable, snapshots):
         require(bound[at + 1] == str(snapshots[name]["path"]),
                 "guard changed the validated launch input: " + name)
         bound[at + 1] = descriptor_path(snapshots[name]["fd"])
+    if trace_output is not None:
+        at = bound.index("-D")
+        require(bound[at + 1] == str(trace_output["path"]),
+                "guard changed the validated trace output path")
+        bound[at + 1] = trace_output["descriptor"]
     return bound
 
 
@@ -6841,6 +7231,7 @@ def run_guest(args):
     snapshots = {}
     executable = None
     pdc_trace = None
+    trace_output = None
     observations = {}
     cpufreq_bundle_raw = None
     ufs_fixture = None
@@ -6863,7 +7254,13 @@ def run_guest(args):
                 "--qemu-contract and --qemu-contract-sha256 are required together")
         artifact_contract = (read_qemu_contract(contract_path, contract_sha)
                              if contract_path is not None else None)
-        build_record = json.loads((artifacts / "build.json").read_text(), object_pairs_hook=unique_json_fields)
+        build_raw = read_verified_bytes(artifacts / "build.json")
+        build_sha = getattr(args, "build_sha256", None)
+        if build_sha is not None:
+            require(bool(re.fullmatch(r"[0-9a-f]{64}", str(build_sha))) and sha(build_raw) == build_sha,
+                    "build.json digest differs from --build-sha256")
+            record["pinned_build_json_sha256"] = build_sha
+        build_record = json.loads(build_raw.decode("utf-8"), object_pairs_hook=unique_json_fields)
         require(build_record.get("build_completed") is True, "successful separate build record required")
         profile = build_record["profile"]
         require(profile in PROFILE_MODELS, "build profile identity differs")
@@ -6932,6 +7329,12 @@ def run_guest(args):
         else:
             require("tsens_reference_configuration" not in build_record,
                     "old profile cannot acquire TSENS reference launch inputs")
+        if isinstance(build_record.get("inputs"), dict):
+            record["build_inputs"] = json.loads(json.dumps(build_record["inputs"]))
+            if "adc5_declarations_helper" in build_record["inputs"]:
+                require(identity(HERE / "adc5_dt_declarations.py") ==
+                        build_record["inputs"]["adc5_declarations_helper"],
+                        "build helper changed: adc5_dt_declarations.py")
         launch_names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
         for name in launch_names:
             require(identity(artifacts / name) == build_record["artifacts"][name], "build artifact changed: " + name)
@@ -6967,7 +7370,7 @@ def run_guest(args):
                     "icc_kernel_bundle" not in build_record, "icc1 inputs cannot change an old profile")
             require(sha((artifacts / "Image").read_bytes()) == IMAGE_SHA, "sealed kernel changed")
 
-        # Copy first, then validate and execute only the retained private fd.
+        # Seal first, then validate and execute only the retained memfd bytes.
         executable = snapshot_qemu(args.qemu.resolve(), out)
         qemu_raw = fd_bytes(executable["fd"])
         qemu_source = args.qemu_source.resolve()
@@ -6986,10 +7389,15 @@ def run_guest(args):
         if usb_input_config is not None:
             usb_input = snapshot_usb_model_input(artifacts, out)
             record["usb_model_input_snapshot"] = usb_input["identity"]
+        if cpufreq_bundle_raw is not None:
+            verify_built_initramfs_contract(fd_bytes(snapshots["initramfs.cpio.gz"]["fd"]), build_record,
+                                            bundle_raw=cpufreq_bundle_raw)
+        else:
+            verify_built_initramfs_contract(fd_bytes(snapshots["initramfs.cpio.gz"]["fd"]), build_record)
         artifact_paths = {name: item["path"] for name, item in snapshots.items()}
         checked_paths = {name: Path(descriptor_path(item["fd"])) for name, item in snapshots.items()}
         record["dt_contract"] = check_dtb(checked_paths["consumer.dtb"], checked_paths["round17-baseline.dtb"],
-                                          expected_profile=profile)
+                                          expected_profile=profile, **usb_options)
         if usb_config is not None:
             record["usb_dt_contract"] = check_usb_reference_dtb(checked_paths["consumer.dtb"])
             require(record["usb_dt_contract"] == build_record.get("usb_dt_contract"),
@@ -7039,6 +7447,7 @@ def run_guest(args):
             ufs_fixture = create_ufs_fixture(out)
             record["ufs_fixture_initial"] = ufs_fixture["initial"]
         pdc_trace = out / "pdc-mmio.log" if profile in PDC_PROFILES else None
+        trace_output = open_retained_trace_output(pdc_trace) if pdc_trace is not None else None
         validated_argv = command(executable["path"], snapshots["Image"]["path"].parent,
                                  out / "qemu.log" if args.diagnostics else None,
                                  artifact_paths=artifact_paths, profile=profile, pdc_trace=pdc_trace,
@@ -7050,23 +7459,32 @@ def run_guest(args):
                                  **qfprom_options,
                                  **({"usb_model_input": usb_input["path"]} if usb_input is not None else {}))
         guard.validate_command(validated_argv)
-        argv = bind_command_descriptors(validated_argv, executable, snapshots)
-        inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()))
+        argv = bind_command_descriptors(validated_argv, executable, snapshots, trace_output=trace_output)
+        inherited_fds = (executable["fd"], *(item["fd"] for item in snapshots.values()),
+                         *((trace_output["fd"],) if trace_output is not None else ()))
         if ufs_fixture is not None:
             argv = bind_ufs_fixture_descriptor(argv, ufs_fixture)
             inherited_fds += (ufs_fixture["fd"],)
             record["ufs_fixture_fd"] = ufs_fixture["fd"]
         if usb_input is not None:
             argv = bind_usb_model_input_descriptor(argv, usb_input)
-            inherited_fds = usb_model_input_descriptors(inherited_fds, usb_input["fd"])
+            inherited_fds = usb_model_input_descriptors(
+                inherited_fds, usb_input["fd"],
+                trace_fd=trace_output["fd"] if trace_output is not None else None)
             record["usb_model_input_fd"] = usb_input["fd"]
         record.update(argv=argv, guard_validated_argv=validated_argv, artifacts=build_record["artifacts"],
                       launch_artifacts={name: item["identity"] for name, item in snapshots.items()},
                       launch_fds={name: item["fd"] for name, item in snapshots.items()},
-                      qemu_fd=executable["fd"],
-                      launch_binding=("QEMU executable and launch artifacts execute through "
-                                      "/proc/self/fd descriptors passed with pass_fds; "
-                                      "run-private copies retain the verified inodes"))
+                      launch_descriptors={name: item["descriptor"] for name, item in snapshots.items()},
+                      launch_seals={name: item["seals"] for name, item in snapshots.items()},
+                      qemu_fd=executable["fd"], qemu_descriptor=executable["descriptor"],
+                      qemu_seals=executable["seals"], pass_fds=list(inherited_fds),
+                      guard_path_role=("run-private regular files are used only for canonical guard "
+                                       "path/argument validation; actual execution bytes come from sealed memfds"),
+                      launch_binding=("QEMU executable, kernel, initramfs and DTBs are executed or read "
+                                      "through sealed memfd /proc/self/fd descriptors inherited with "
+                                      "pass_fds; F_SEAL_WRITE|F_SEAL_GROW|F_SEAL_SHRINK|F_SEAL_SEAL "
+                                      "reject same-inode mutation by the executing UID"))
         process_options = {}
         if profile in PDC_PROFILES:
             limit = pdc_trace_file_limit()
@@ -7111,7 +7529,10 @@ def run_guest(args):
         if extract_config is not None:
             extract_observation = observations["serial"]
         if pdc_trace is not None:
-            observations["trace"] = read_pdc_trace(pdc_trace)
+            if read_pdc_trace is _DEFAULT_READ_PDC_TRACE and trace_output is not None:
+                observations["trace"] = read_retained_trace_output(trace_output, PDC_TRACE_MAX_BYTES)
+            else:
+                observations["trace"] = read_pdc_trace(pdc_trace)
         serial_raw = observations["serial"][0]
         trace_raw = observations["trace"][0] if "trace" in observations else None
         require((USB_MARKER.encode("ascii") in serial_raw) == (usb_config is not None),
@@ -7235,6 +7656,8 @@ def run_guest(args):
             os.close(item["fd"])
         if executable is not None:
             os.close(executable["fd"])
+        if trace_output is not None:
+            os.close(trace_output["fd"])
         (out / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     if qfprom_retention_failed or extract_retention_failed:
         raise ValueError(record["error"])
@@ -7320,6 +7743,7 @@ def main():
     p.add_argument("--usb-synthetic-model-inputs", action="store_true",
                    help="must match the explicit synthetic input build and bind one additional owned descriptor")
     p.add_argument("--artifacts", type=Path, required=True)
+    p.add_argument("--build-sha256", help="optional pinned SHA256 of artifacts/build.json")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--diagnostics", action="store_true", help="record initcall_debug and model MMIO errors")

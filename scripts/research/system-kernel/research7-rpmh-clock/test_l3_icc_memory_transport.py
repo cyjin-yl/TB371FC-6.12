@@ -23,9 +23,9 @@ import test_native_mdss_consumer as mdss_fixture
 
 HERE = Path(__file__).resolve().parent
 INIT = HERE / "mm8013_ktz_consumer_init.c"
-BASELINE_COMMIT = "98f336e61974178b51409e2a2293366c8302c6ad"
-BASELINE_BYTES = 131926
-BASELINE_SHA256 = "7650100bfcc8a61e0dd5c00c696d6642966e8244dd45196c33e8e371470ca67f"
+BASELINE_COMMIT = "b7059160ebaa82da99f8c43bca10d5923abbcf07"
+BASELINE_BYTES = 135003
+BASELINE_SHA256 = "ca64c31873cc446d4a37bf7da74ef4bb900eb4f3cf8a045fa549584992f1431a"
 HOST_CC = "cc"
 AARCH64_CC = "aarch64-linux-gnu-gcc"
 EXTRACT_CALL = "#if CONSUMER_L3_ICC_MEMORY_EXTRACT\n\textract_l3_memory_snapshot();\n#endif\n"

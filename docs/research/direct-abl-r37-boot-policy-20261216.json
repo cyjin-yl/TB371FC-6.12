@@ -1,0 +1,167 @@
+{
+  "schema": "tb371fc-boot-policy-proposal-v1",
+  "artifact_kind": "documentation_only",
+  "boot_or_install_authorized": false,
+  "timezone": "UTC",
+  "anchor": {
+    "device_profile": "direct-ABL r37 (not the V56.5 kexec r37)",
+    "observed_boot_at_minutes_utc": "2026-12-16T23:02Z",
+    "recovery_slot": "a",
+    "recovery_image_bytes": 19587072,
+    "recovery_image_sha256": "4c5be3b192c274566f52872ad08814a828c6ee081e06803b9f672fd78b37f406",
+    "source_notes_head": "1b1b619d1f4bab5b6c3adfbc855f5f923b28654a",
+    "source_producer_tree": "072a726910bdee5d985b7a709750cd2f630f8a52",
+    "workflow_run": 49919492634,
+    "workflow_head": "b507815c00956dfcd5e65561d6da9eaa6ab26e08",
+    "artifact_id": 17057173992,
+    "archive_sha256": "60f79adcd31674eb2c4be4a898096cf0683bb09a336c924fc17d7d1f234b801f",
+    "artifact_index_sha256": "66ccc8b609bd773bccfa6564dbbfe14800a0e5525349cb198168f1812c9f0783",
+    "icc_receipt_sha256": "6ffe08e08048eaae7932814f7583e028395bdd88958597a921b08edd08d43ebb",
+    "kernel_release": "6.12.114-tb371fc-icc1",
+    "image_sha256": "8f74cbe6c2d617bf086ea6ecfb066af2323bd706701f3b1e33bb5e3ddb754509",
+    "signing_certificate_sha256": "cb1b79791380ecb5e5e562ee0f5c14b7c276a404f33f068312f24002c53ab544",
+    "signed_module_count": 62
+  },
+  "observed": {
+    "cpio_module_basenames_without_suffix": {
+      "early_display": [
+        "qcom-refgen-regulator",
+        "drm_panel_orientation_quirks",
+        "drm",
+        "drm_kms_helper",
+        "drm_display_helper",
+        "drm_dp_aux_bus",
+        "drm_exec",
+        "gpu-sched",
+        "mdt_loader",
+        "aux-bridge",
+        "aux-hpd-bridge",
+        "tb371fc-ktz8866",
+        "panel-novatek-nt36523",
+        "msm"
+      ],
+      "wifi_load_paths": [
+        "michael_mic",
+        "libarc4",
+        "rfkill",
+        "cfg80211",
+        "mac80211",
+        "qmi_helpers",
+        "ath11k",
+        "ath11k_pci",
+        "ecc",
+        "ecdh_generic",
+        "bluetooth",
+        "btqca",
+        "btbcm",
+        "pwrseq-core",
+        "hci_uart",
+        "lmh",
+        "nvmem_qcom-spmi-sdam",
+        "nvmem-reboot-mode",
+        "pci-pwrctl-core",
+        "pci-pwrctl-pwrseq",
+        "phy-qcom-qmp-pcie",
+        "pwrseq-qcom-wcn",
+        "qcom-pon",
+        "qcom-spmi-adc-tm5",
+        "qcom_stats",
+        "qrtr",
+        "qrtr-mhi",
+        "rtc-pm8xxx"
+      ]
+    },
+    "digitizer_module": "nt36523_ts",
+    "display_refresh_hz": 120,
+    "bluetooth": {
+      "default_boot": "hci_binding_only_not_usable",
+      "attended_rootfs_test": {
+        "observed_between_utc": [
+          "2026-12-16T23:11Z",
+          "2026-12-16T23:15Z"
+        ],
+        "local_firmware_sources": [
+          "qca/htbtfw20.tlv",
+          "qca/htnv20.bin"
+        ],
+        "debian_firmware_package_version": "20250410-2",
+        "uart_setup_completed": true,
+        "bluez_configured_adapters": 0,
+        "mgmt_unconfigured_adapters": 1,
+        "mgmt_missing_options": 2,
+        "tested_pairing": false
+      }
+    },
+    "stale_or_unproven": [
+      "60 Hz/144 Hz, blanking or display teardown, suspend/resume",
+      "usable Bluetooth public address or pairing",
+      "RTC persistent wall-time offset",
+      "direct Debian to same recovery_a and relay reconnect",
+      "whole-platform/peripheral certification"
+    ]
+  },
+  "proposed": {
+    "status": "not staged, booted or consumed by any script",
+    "preserve_early_display_relative_order": [
+      "qcom-refgen-regulator",
+      "drm_panel_orientation_quirks",
+      "drm",
+      "drm_kms_helper",
+      "drm_display_helper",
+      "drm_dp_aux_bus",
+      "drm_exec",
+      "gpu-sched",
+      "mdt_loader",
+      "aux-bridge",
+      "aux-hpd-bridge",
+      "tb371fc-ktz8866",
+      "panel-novatek-nt36523",
+      "msm"
+    ],
+    "preserve_digitizer_binding": "nt36523_ts",
+    "preserve_wifi_and_platform_relative_order_if_bt_held": [
+      "michael_mic",
+      "libarc4",
+      "rfkill",
+      "cfg80211",
+      "mac80211",
+      "qmi_helpers",
+      "ath11k",
+      "ath11k_pci",
+      "pwrseq-core",
+      "lmh",
+      "nvmem_qcom-spmi-sdam",
+      "nvmem-reboot-mode",
+      "pci-pwrctl-core",
+      "pci-pwrctl-pwrseq",
+      "phy-qcom-qmp-pcie",
+      "pwrseq-qcom-wcn",
+      "qcom-pon",
+      "qcom-spmi-adc-tm5",
+      "qcom_stats",
+      "qrtr",
+      "qrtr-mhi",
+      "rtc-pm8xxx"
+    ],
+    "no_auto_module_activation": [
+      "qcom_pm8150b_charger",
+      "snd-soc-tfa98xx",
+      "ecc",
+      "ecdh_generic",
+      "bluetooth",
+      "btqca",
+      "btbcm",
+      "hci_uart"
+    ],
+    "prefer_keep_modules_signed": true,
+    "display": {
+      "hz": 120,
+      "mode_switch": false,
+      "dpms_blank": false,
+      "suspend": false
+    },
+    "stage_private_firmware_automatically": false,
+    "module_order_is_not_live_driver_bind_order": true,
+    "exact_running_release_is_not_a_signing_identity": true
+  }
+}

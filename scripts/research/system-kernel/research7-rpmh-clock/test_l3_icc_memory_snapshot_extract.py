@@ -34,7 +34,7 @@ SNAPSHOT = "l3-icc-memory-snapshot.bin"
 TRANSPORT = "l3_icc_memory_transport.py"
 SOURCES = {
     "mm8013_ktz_consumer_init.c": {
-        "bytes": 135067, "sha256": "22cf4fcffa40940a3e99db94c289ded11fb736366c438deb29778119d11c524c"},
+        "bytes": 138144, "sha256": "8cd0700bf3103d95cd0dc4611e7c490738e1b6d972408aa542a854fe7fffe0b0"},
     TRANSPORT: {
         "bytes": 10107, "sha256": "edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158"},
 }
@@ -85,7 +85,7 @@ class MemorySnapshotExtractTests(unittest.TestCase):
             self.assertEqual(consumer.identity(self.original_here / name), expected)
         self.sources = self.root / "sources"
         self.sources.mkdir()
-        for name in (*consumer.NATIVE_QBW_SOURCES, TRANSPORT):
+        for name in (*consumer.NATIVE_QBW_SOURCES, "adc5_dt_declarations.py", TRANSPORT):
             (self.sources / name).write_bytes((self.original_here / name).read_bytes())
         patch = mock.patch.object(consumer, "HERE", self.sources)
         patch.start()
@@ -111,7 +111,11 @@ class MemorySnapshotExtractTests(unittest.TestCase):
         if selected:
             build[CONFIG_KEY] = self.configuration()
             build[INIT_KEY] = consumer.native_qbw_elf((out / "init").read_bytes())
-            build["inputs"] = {"init_source": copy.deepcopy(SOURCES["mm8013_ktz_consumer_init.c"])}
+            build["inputs"] = {
+                "round17_archive_skeleton": consumer.INITRD_SHA,
+                "old_modules_reused": 0,
+                "init_source": copy.deepcopy(SOURCES["mm8013_ktz_consumer_init.c"]),
+            }
             # This is an authored declaration for inert fixture ELF bytes, not
             # evidence that this fixture compiler ran or generated the program.
             build["commands"] = [{"name": "compile-init", "exit_code": 0, "argv": [
@@ -515,8 +519,8 @@ class MemorySnapshotExtractTests(unittest.TestCase):
 
     def assert_closed_seven_fds(self, args):
         fds = args.boundary_observations["pass_fds"]
-        self.assertEqual(len(fds), 7)
-        self.assertEqual(len(set(fds)), 7)
+        self.assertEqual(len(fds), 8)
+        self.assertEqual(len(set(fds)), 8)
         for fd in fds:
             with self.assertRaises(OSError):
                 os.fstat(fd)

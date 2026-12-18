@@ -177,7 +177,7 @@ def serial_records(raw):
         if is_cpu:
             require(body.count(consumer.CPUFREQ_MARKER.encode("ascii")) == 1,
                     "CPU marker shares a physical line")
-            require(len(cpu_lines) < 55, "CPU physical-record budget exceeded")
+            require(len(cpu_lines) < 56, "CPU physical-record budget exceeded")
             cpu_lines[locator["validator_line"]] = locator
         else:
             require(len(kernel) < KERNEL_RECORD_LIMIT, "kernel record budget exceeded")
@@ -315,7 +315,7 @@ def analyze_l3_icc_seq0(serial_raw, trace_raw, *, serial_identity, trace_identit
         cpu = consumer.validate_cpufreq_log(text, cpufreq_dt_contract)
         require(serial_raw.endswith(b"\n"), "serial snapshot is missing its final physical LF")
         cpu_lines, records = serial_records(serial_raw)
-        require(len(cpu_lines) == cpu["records"] == 55, "validated CPU records lack a complete physical-line mapping")
+        require(len(cpu_lines) == cpu["records"] == 56, "validated CPU records lack a complete physical-line mapping")
         pairs, exhausted, problem = paired_records(records)
         report["kernel_record_summary"] = {
             "records": len(records), "complete_pairs": len(pairs), "record_limit": KERNEL_RECORD_LIMIT,
@@ -396,6 +396,12 @@ def analyze_l3_icc_seq0(serial_raw, trace_raw, *, serial_identity, trace_identit
             return bounded(report)
         if before["request_peak"] > raw_peak:
             report["reason"] = "enabled_request_exceeds_reported_raw_maximum"
+            return bounded(report)
+        if (before["enabled"] == 1 and
+                (raw_peak != before["request_peak"] or
+                 before["maximum_dev"] != before["request_dev"] or
+                 before["maximum_tag"] != before["request_tag"])):
+            report["reason"] = "single_enabled_request_differs_from_reported_raw_maximum_source"
             return bounded(report)
         floor = before["synced"] == 0 and before["init_peak"] > raw_peak
         explains = (floor and before["init_peak"] == INT_MAX and
