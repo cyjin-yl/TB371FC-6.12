@@ -1,0 +1,7 @@
+#!/bin/sh
+# TB371FC: Venus firmware stays on the device's own modem partition (read-only).
+# The driver loads it at probe, so it is loaded only after the mount.
+set -e
+mkdir -p /run/tb-modem
+mountpoint -q /run/tb-modem || mount -t vfat -o ro,nosuid,nodev,noexec,fmask=0133,dmask=0022 /dev/disk/by-partlabel/modem_a /run/tb-modem
+modprobe -a venus-core venus-dec venus-enc

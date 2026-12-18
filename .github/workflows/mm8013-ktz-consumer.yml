@@ -186,6 +186,17 @@ jobs:
             --tsens-reference-temperature-millicelsius 25000 \
             --tsens-reference-boot-enable-mask 0xffff \
             --output "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-28-tsens-build"
+      - name: Build and check the ADC5 declaration-only DT without QEMU
+        run: |
+          set -euo pipefail
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py build \
+            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
+            --rebuilt-baseline --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --output "$RUNNER_TEMP/adc5-28-declarations-build"
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py check \
+            --rebuilt-baseline --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
+            --dtb "$RUNNER_TEMP/adc5-28-declarations-build/declarations.dtb" \
+            --output "$RUNNER_TEMP/adc5-28-declarations-contract.json"
 
       - name: Compile ninth PID1 and DT only; no qualified icc1 bundle or guest
         run: |
@@ -231,17 +242,6 @@ jobs:
                             "runnable_inputs_built": False, "guest_started": False,
                             "dt_contract": result, "dt_sources": source_identity}, sort_keys=True))
           PY
-      - name: Compile and compare the independent ADC5 declaration DT
-        run: |
-          set -euo pipefail
-          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py build \
-            --linux-source "$RUNNER_TEMP/linux-6.12.114" --dtc /usr/bin/dtc \
-            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
-            --output "$RUNNER_TEMP/adc5-declarations-build"
-          python3 -B scripts/research/system-kernel/research7-rpmh-clock/adc5_dt_declarations.py check \
-            --baseline-dtb "$RUNNER_TEMP/mm8013-ktz-pdc-llcc-adc5-multi-build/consumer.dtb" \
-            --dtb "$RUNNER_TEMP/adc5-declarations-build/declarations.dtb" \
-            --output "$RUNNER_TEMP/adc5-declarations-check.json"
 
       - name: Compile opt-in UFS PID1 only; no probe or runnable kernel inputs
         run: |
@@ -355,6 +355,41 @@ jobs:
                   raise SystemExit("PID1 source changed during compilation")
               reports.append({"ufs_reference": ufs, "command": command,
                               "elf": {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}})
+          temp_root = Path(os.environ["RUNNER_TEMP"])
+          linux_src = temp_root / "linux-6.12.114"
+          tsens_build = temp_root / "mm8013-ktz-pdc-llcc-adc5-28-tsens-build"
+          baseline_dtb = tsens_build / "round17-baseline.dtb"
+          ufs_only_dtb = temp_root / "cpufreq-source-only/consumer-source-only.dtb"
+          usb_dts_pp = output / "consumer-usb.dts.pp"
+          usb_dtb = output / "consumer-usb-source-only.dtb"
+          subprocess.run([
+              "cpp", "-nostdinc", "-undef", "-D__DTS__", "-x", "assembler-with-cpp",
+              "-DCONSUMER_TSENS_REFERENCE_VERSION=0x20030000",
+              "-DCONSUMER_TSENS_REFERENCE_TEMPERATURE=25000",
+              "-DCONSUMER_TSENS_REFERENCE_BOOT_MASK=0xffff",
+              "-DCONSUMER_USB_REFERENCE=1",
+              f"-I{linux_src}/scripts/dtc/include-prefixes",
+              f"-I{linux_src}/include",
+              f"-I{linux_src}/arch/arm64/boot/dts/qcom",
+              f"-I{tsens_build}/overlay",
+              str(tsens_build / "overlay" / consumer.CPUFREQ_DTS),
+              "-o", str(usb_dts_pp),
+          ], check=True)
+          subprocess.run(["/usr/bin/dtc", "-I", "dts", "-O", "dtb", "-o", str(usb_dtb), str(usb_dts_pp)], check=True)
+          ufs_dt_contract = consumer.check_dtb(ufs_only_dtb, baseline_dtb, consumer.CPUFREQ_PROFILE, usb_reference=False)
+          usb_dt_base = consumer.check_dtb(usb_dtb, baseline_dtb, consumer.CPUFREQ_PROFILE, usb_reference=True)
+          usb_dt_providers = consumer.check_usb_reference_dtb(usb_dtb)
+          for bad_fn in (
+              lambda: consumer.check_dtb(ufs_only_dtb, baseline_dtb, consumer.CPUFREQ_PROFILE, usb_reference=True),
+              lambda: consumer.check_usb_reference_dtb(ufs_only_dtb),
+              lambda: consumer.check_dtb(usb_dtb, baseline_dtb, consumer.CPUFREQ_PROFILE, usb_reference=False),
+          ):
+              try:
+                  bad_fn()
+              except ValueError:
+                  pass
+              else:
+                  raise SystemExit("misconfigured UFS/USB DTB cross-admission was not rejected")
           result = {
               "schema": "tb371fc-usb-compile-only-v1", "source_only_compiled": True,
               "qualified_usb21_bundle": False, "runnable_inputs_built": False,
@@ -365,6 +400,8 @@ jobs:
               "authored_header": {"bytes": header.stat().st_size,
                                   "sha256": hashlib.sha256(header.read_bytes()).hexdigest()},
               "compilations": reports,
+              "ufs_dt_contract_checked": bool(ufs_dt_contract),
+              "usb_dt_contract_checked": bool(usb_dt_base and usb_dt_providers),
           }
           (output / "compile-only.json").write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")
           print(json.dumps(result, sort_keys=True))

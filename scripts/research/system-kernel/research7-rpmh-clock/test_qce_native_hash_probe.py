@@ -180,6 +180,21 @@ class NativeQceProbeRecordTests(unittest.TestCase):
         rows = fixture()
         rows[1]["pid"] = "41"
         self.rejected(rows)
+        # Child worker created via clone() in the same PID namespace cannot be PID 1.
+        rows = fixture()
+        rows[row_index(rows, "worker")]["pid"] = "1"
+        rows[row_index(rows, "process")].update({"pid": "1", "wait_result": "1"})
+        self.rejected(rows)
+        # Parent itself may be PID 1 when child worker has PID >= 2.
+        rows = fixture()
+        rows[row_index(rows, "start")]["parent_pid"] = "1"
+        rows[row_index(rows, "worker")].update({"pid": "2", "parent_pid": "1"})
+        rows[row_index(rows, "process")].update({"pid": "2", "wait_result": "2"})
+        pid1_report = probe.inspect_probe(encode(rows))
+        self.assertIs(pid1_report["verification_completed"], True)
+        self.assertIs(pid1_report["worker_reaped_success"], True)
+        self.assertEqual(pid1_report["worker"]["parent_pid"], 1)
+        self.assertEqual(pid1_report["worker"]["pid"], 2)
 
     def test_syscall_order_duplicates_and_second_invocation_are_rejected(self):
         rows = fixture()
