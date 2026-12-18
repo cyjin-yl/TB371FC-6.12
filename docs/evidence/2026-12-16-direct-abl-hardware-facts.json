@@ -1,0 +1,149 @@
+{
+  "schema": "tb371fc-shared-hardware-facts-v1",
+  "date": "2026-12-16",
+  "purpose": "Board facts measured on one retail TB371FC that do not depend on which kernel consumes them. Linux 6.12, the QEMU board model and the XNU port are expected to agree with the 'observed' entries or record why they differ. 'inferred' entries are hypotheses and must not be promoted without a new measurement.",
+  "source_log": "docs/research/direct-abl-boot-20261216.md",
+  "how_measured": "Linux 6.12.114 (CI kernel 6.12.114-tb371fc-icc1) started by the stock ABL from recovery_a, driven over a USB ACM shell; stock Android 4.19 read-only for the comparison values. Bootloader unlocked, critical partitions locked.",
+  "facts": [
+    {
+      "id": "boot.abl-entry",
+      "status": "observed",
+      "fact": "ABL has no 'fastboot boot'. It starts an Android boot image (header v2, page 4096, one DTB, no AVB footer when unlocked) from recovery_a. Linux reports all CPUs started at EL1.",
+      "consumers": {
+        "linux": "direct-ABL diagnostic images",
+        "qemu": "board entry must not offer EL2 to the guest for this path",
+        "xnu": "no EL2 setup path is reachable; entry stub must be EL1-only"
+      }
+    },
+    {
+      "id": "boot.kexec-entry",
+      "status": "observed",
+      "fact": "Linux kexec enters an arm64 Image-format payload at EL1, MMU and caches off, DAIF masked, x0 = FDT, at a 2 MiB-aligned address of its choosing (0x93200000 in the run). kexec -e needs all cpufreq policies off schedutil first, otherwise CPU7 fails to go offline (-16).",
+      "consumers": {
+        "linux": "RAM-only test loop",
+        "qemu": "an entry mode with these conditions reproduces the hardware hand-off",
+        "xnu": "UniXNU scripts/route_a_tb371fc_hw_entry_probe and the hardware loader"
+      }
+    },
+    {
+      "id": "cpu.boot-core-id",
+      "status": "observed",
+      "fact": "Boot CPU MIDR 0x51df805e, MPIDR 0x81000000. ID_AA64MMFR0 0x101122 (PARange 40 bit, ASID16, 4K/16K/64K granules), ID_AA64ISAR0 0x100010211120, ID_AA64ISAR1 0x100001 (no pointer authentication), ID_AA64PFR0 0x11112222, ID_AA64PFR1 0x10, CNTFRQ 19200000. Only CPU0 was read.",
+      "consumers": {
+        "linux": "none needed",
+        "qemu": "CPU model feature set for the silver cores",
+        "xnu": "no PAuth: arm64e code needs the non-PAC path; 16K pages are available"
+      }
+    },
+    {
+      "id": "cpu.firmware-interfaces",
+      "status": "observed",
+      "fact": "PSCI 1.1 over SMC, OSI supported, 'failed to set PC mode: -3'. GICv3 with 928 SPIs, GICD_CTRL.DS=0 and SCR_EL3.FIQ=1, CPU0 redistributor at 0x17a60000. An APSS watchdog reset follows about 35 s after entry unless /dev/watchdog is fed (watchdog left armed by the bootloader: inferred).",
+      "consumers": {
+        "linux": "watchdog feeder in every diagnostic init",
+        "qemu": "GIC security configuration; optional armed-watchdog behaviour",
+        "xnu": "Group 1 only interrupts; a watchdog pet is needed within ~35 s of entry"
+      }
+    },
+    {
+      "id": "mem.ram-map",
+      "status": "observed",
+      "fact": "System RAM as seen by Linux: 0x80600000-0x806fffff, 0x80880000-0x808fffff, 0x85e00000-0x861fffff, 0x8681c000-0x868fffff, 0x90500000-0x9bffffff, 0x9e300000-0xbbafffff, 0xc0000000-0x27fffffff. RAM contents do not survive a reset (no log carry-over).",
+      "consumers": {
+        "linux": "DT memory/reserved-memory",
+        "qemu": "real RAM layout profile",
+        "xnu": "ADT memory map; physical base cannot be 0x80000000"
+      }
+    },
+    {
+      "id": "display.bootloader-framebuffer",
+      "status": "observed",
+      "fact": "The bootloader leaves the panel lit and scanning out 0x9c000000: 2944x1840, stride 11776, XRGB8888, 0x2300000 bytes. Plain writes with the MMU off are visible. When the DPU IOMMU domain is attached the SMMU logs context faults at iova 0x9c000000.. from SIDs 0x820/0xc20.",
+      "consumers": {
+        "linux": "simple-framebuffer node",
+        "qemu": "framebuffer RAM and continuous-splash state at hand-off",
+        "xnu": "boot_args Video base/stride/size for the early video console"
+      }
+    },
+    {
+      "id": "display.panel-pipeline",
+      "status": "observed",
+      "fact": "Native DPU -> DSI (DSC) -> Tianma NT36532 shows a picture at 2944x1840@120 (pixel clock 858540 kHz), backlight two KTZ8866 at I2C 5-0011 and 11-0011 sharing one enable. The first enable after probe leaves the panel dark; one blank/unblank cycle brings the picture. DP must be disabled when the USB combo PHY is disabled or MDSS never binds.",
+      "consumers": {
+        "linux": "display DTS chain; first-enable bug open",
+        "qemu": "panel/backlight model should accept two enables",
+        "xnu": "display bridge timing and backlight addressing"
+      }
+    },
+    {
+      "id": "display.first-enable-cause",
+      "status": "inferred",
+      "fact": "The dark first enable is caused by the hand-over from the bootloader-lit panel (first enable runs against an already-on panel) or by a backlight value not reaching the chip (KTZ8866 regs 04/05 read 00/96 dark, 07/ff lit).",
+      "consumers": {
+        "linux": "to test",
+        "qemu": "none",
+        "xnu": "same hand-over applies"
+      }
+    },
+    {
+      "id": "gpu.a650",
+      "status": "observed",
+      "fact": "Adreno 650 revision 6.5.0.2. The tablet's own a650_sqe.fw is rejected by the 6.12 driver; linux-firmware SQE and GMU plus the tablet's zap (split .mdt/.bNN) initialise. kmscube on Mesa 24.2.8 (FD650, GLES 3.2) runs at 120 fps to the panel with no fault.",
+      "consumers": {
+        "linux": "firmware packaging",
+        "qemu": "A650 model identity and firmware expectations",
+        "xnu": "NativeAdreno firmware choice and chip id"
+      }
+    },
+    {
+      "id": "tlmm.reserved",
+      "status": "observed",
+      "fact": "Probing TLMM hangs the machine unless GPIO 28-31 are reserved; reserving 28-31 alone is sufficient. Poking TLMM configuration through /dev/mem caused a panic.",
+      "consumers": {
+        "linux": "gpio-reserved-ranges = <28 4>",
+        "qemu": "access to GPIO 28-31 registers from the non-secure world should not behave like normal pins",
+        "xnu": "GPIO provider must skip pins 28-31"
+      }
+    },
+    {
+      "id": "storage.microsd",
+      "status": "observed",
+      "fact": "sdhci@8804000: vmmc PM8150A(L) L9, vqmmc L6, 4-bit, card detect TLMM 14 active-high with pull-up, GPIO 75 driven high (redriver power; need not isolated). SDR104, 954 GiB card works.",
+      "consumers": {
+        "linux": "sdhc_2 node",
+        "qemu": "SD card-detect polarity",
+        "xnu": "SDHCI provider configuration"
+      }
+    },
+    {
+      "id": "storage.ufs",
+      "status": "observed",
+      "fact": "SAMSUNG KLUDG4UHGC-B0E1, LUNs sda-sdf; stock runs HS-G4 Rate A, device ref clock 19.2 MHz, boot LUN 1, 0 errors. Under 6.12 an error burst (pa_err 0x80000010, dl_err) occurs within ~3 s of boot at a hibern8 exit with clock gating active; with gating and runtime PM held off from 0.7 s the link is clean, and stays clean after both are restored. Auto-hibern8 (150 ms) alone is clean.",
+      "consumers": {
+        "linux": "early-boot workaround; root cause open",
+        "qemu": "UFS device identity, gear/rate",
+        "xnu": "UFS provider: do not gate/power-cycle the PHY in early boot until this is understood"
+      }
+    },
+    {
+      "id": "input.touch",
+      "status": "observed",
+      "fact": "Novatek NT36532 on QUP SE14 SPI (spi14.0, 9.6 MHz), reset TLMM 56 active-low, IRQ TLMM 68 rising, panel-id TLMM 82. No-flash controller: firmware novatek_ts_tm_fw_6.bin (Tianma) is downloaded at probe (212 ms); fw_ver 0x1A, 60x40 channels, PID 6068 (as printed by the driver); four simultaneous contacts seen.",
+      "consumers": {
+        "linux": "touch DTS + nt36523_ts",
+        "qemu": "SPI touch model and firmware download protocol",
+        "xnu": "SPI touch provider and firmware loading"
+      }
+    },
+    {
+      "id": "input.keys",
+      "status": "observed",
+      "fact": "Volume Up is on a PMIC GPIO (gpio-keys, KEY_VOLUMEUP). Power+VolDown forces a reboot and Power+VolUp enters fastboot in the bootloader.",
+      "consumers": {
+        "linux": "gpio-keys",
+        "qemu": "PMIC GPIO key",
+        "xnu": "SPMI buttons provider"
+      }
+    }
+  ]
+}

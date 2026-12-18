@@ -132,7 +132,14 @@ def read_fdt(path):
             end = data.index(b"\0", off, limit)
             name = data[off:end].decode("ascii")
             off = (end + 4) & ~3
-            node = (stack[-1].rstrip("/") + "/" + name) if stack else "/"
+            if not stack:
+                if name != "":
+                    raise ValueError("FDT root node name must be empty")
+                node = "/"
+            else:
+                if name == "":
+                    raise ValueError("FDT child node name must be non-empty")
+                node = stack[-1].rstrip("/") + "/" + name
             if node in nodes:
                 raise ValueError("duplicate FDT node")
             nodes[node] = {}
@@ -159,6 +166,8 @@ def read_fdt(path):
         elif token == 9:
             if stack:
                 raise ValueError("unclosed FDT node")
+            if off != limit:
+                raise ValueError("trailing bytes after FDT_END in structure block")
             return nodes
         else:
             raise ValueError("unexpected FDT token")

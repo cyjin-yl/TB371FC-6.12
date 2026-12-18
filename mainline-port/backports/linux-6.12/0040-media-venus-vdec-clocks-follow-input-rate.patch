@@ -1,0 +1,130 @@
+Subject: [PATCH] media: venus: vdec: size clocks for the measured input rate
+
+Players rarely call S_PARM, so the decoder sized its clocks for the
+default 30 fps, and load_scale_v4() returned early at stream start when
+no bitstream payload was cached yet. On SM8250 the core stayed at the
+lowest step (240 MHz) during 4K playback, which is enough for about 4K30
+and stutters at 2x speed. Measure the bitstream queue rate over 500 ms
+windows and rescale clocks and bandwidth when it moves by more than 1/8;
+the clock falls again when the rate falls. Windows longer than 2 s
+(a pause) are ignored.
+
+---
+diff --git a/drivers/media/platform/qcom/venus/core.h b/drivers/media/platform/qcom/venus/core.h
+index 4a6ff5704..2962c5744 100644
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -407,6 +407,9 @@ enum venus_inst_modes {
+  * @tss:		timestamp metadata
+  * @payloads:		cache plane payload to use it for clock/BW scaling
+  * @fps:		holds current FPS
++ * @fps_measured:	decoder input rate measured from queued bitstream buffers
++ * @rate_t0:	start of the current input-rate window
++ * @rate_cnt:	bitstream buffers queued in the current window
+  * @timeperframe:	holds current time per frame structure
+  * @fmt_out:	a reference to output format structure
+  * @fmt_cap:	a reference to capture format structure
+@@ -478,6 +481,9 @@ struct venus_inst {
+ 	struct venus_ts_metadata tss[VIDEO_MAX_FRAME];
+ 	unsigned long payloads[VIDEO_MAX_FRAME];
+ 	u64 fps;
++	u64 fps_measured;
++	ktime_t rate_t0;
++	unsigned int rate_cnt;
+ 	struct v4l2_fract timeperframe;
+ 	const struct venus_format *fmt_out;
+ 	const struct venus_format *fmt_cap;
+@@ -566,4 +572,10 @@ is_fw_rev_or_older(struct venus_core *core, u32 vmajor, u32 vminor, u32 vrev)
+ 		(core)->venus_ver.minor == vminor &&
+ 		(core)->venus_ver.rev <= vrev);
+ }
++/* Rate the clocks are sized for: the S_PARM rate or the measured input rate. */
++static inline u64 venus_inst_fps(const struct venus_inst *inst)
++{
++	return max(inst->fps, inst->fps_measured);
++}
++
+ #endif
+diff --git a/drivers/media/platform/qcom/venus/pm_helpers.c b/drivers/media/platform/qcom/venus/pm_helpers.c
+index ea8a2bd94..6efc1119d 100644
+--- a/drivers/media/platform/qcom/venus/pm_helpers.c
++++ b/drivers/media/platform/qcom/venus/pm_helpers.c
+@@ -155,7 +155,7 @@ static u32 load_per_instance(struct venus_inst *inst)
+ 
+ 	mbs = (ALIGN(inst->width, 16) / 16) * (ALIGN(inst->height, 16) / 16);
+ 
+-	return mbs * inst->fps;
++	return mbs * venus_inst_fps(inst);
+ }
+ 
+ static u32 load_per_type(struct venus_core *core, u32 session_type)
+@@ -1064,7 +1064,7 @@ static unsigned long calculate_inst_freq(struct venus_inst *inst,
+ 					 unsigned long filled_len)
+ {
+ 	unsigned long vpp_freq_per_mb = 0, vpp_freq = 0, vsp_freq = 0;
+-	u32 fps = (u32)inst->fps;
++	u32 fps = (u32)venus_inst_fps(inst);
+ 	u32 mbs_per_sec;
+ 
+ 	mbs_per_sec = load_per_instance(inst);
+diff --git a/drivers/media/platform/qcom/venus/vdec.c b/drivers/media/platform/qcom/venus/vdec.c
+index bc7325a2f..227acdfa7 100644
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -1361,6 +1361,47 @@ static void vdec_buf_cleanup(struct vb2_buffer *vb)
+ 		vdec_session_release(inst);
+ }
+ 
++/*
++ * Players rarely call S_PARM, and the input rate follows the playback speed
++ * (2x playback queues twice the frames). Clocks were sized once at stream
++ * start for 30 fps, so 4K at 2x starved at the lowest clock. Measure the
++ * bitstream queue rate over 500 ms windows and rescale clocks and bandwidth
++ * when it moves by more than 1/8. The clock drops again when the rate falls.
++ */
++static void vdec_track_input_rate(struct venus_inst *inst)
++{
++	ktime_t now = ktime_get();
++	u64 fps, old = inst->fps_measured;
++	s64 us;
++
++	if (!inst->rate_t0) {
++		inst->rate_t0 = now;
++		inst->rate_cnt = 0;
++		return;
++	}
++
++	inst->rate_cnt++;
++	us = ktime_us_delta(now, inst->rate_t0);
++	if (us < 500 * USEC_PER_MSEC)
++		return;
++
++	fps = div64_u64((u64)inst->rate_cnt * USEC_PER_SEC + us / 2, us);
++	inst->rate_t0 = now;
++	inst->rate_cnt = 0;
++
++	/* A window that spans a pause says nothing about the playback rate. */
++	if (us > 2 * USEC_PER_SEC)
++		return;
++
++	fps = clamp_t(u64, fps, 1, VENUS_MAX_FPS);
++	if (old && fps * 8 <= old * 9 && fps * 8 >= old * 7)
++		return;
++
++	inst->fps_measured = fps;
++	if (inst->state == INST_START)
++		venus_pm_load_scale(inst);
++}
++
+ static void vdec_vb2_buf_queue(struct vb2_buffer *vb)
+ {
+ 	struct venus_inst *inst = vb2_get_drv_priv(vb->vb2_queue);
+@@ -1385,6 +1426,8 @@ static void vdec_vb2_buf_queue(struct vb2_buffer *vb)
+ 	}
+ 
+ 	venus_helper_vb2_buf_queue(vb);
++	if (V4L2_TYPE_IS_OUTPUT(vb->vb2_queue->type))
++		vdec_track_input_rate(inst);
+ 	mutex_unlock(&inst->lock);
+ }
+ 
