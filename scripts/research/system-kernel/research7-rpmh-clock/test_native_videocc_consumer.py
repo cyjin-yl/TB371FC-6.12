@@ -645,7 +645,7 @@ class NativeVideoccTests(unittest.TestCase):
                 self.assertEqual(append.count("video_cc_sm8250_driver_init,"), int(not enabled))
                 self.assertIn("gpu_cc_sm8250_driver_init,", append)
                 fds = args.boundary_observations["pass_fds"]
-                self.assertEqual(len(fds), 7); self.assertEqual(len(set(fds)), 7)
+                self.assertEqual(len(fds), 8); self.assertEqual(len(set(fds)), 8)
                 for fd in fds:
                     with self.assertRaises(OSError):
                         os.fstat(fd)

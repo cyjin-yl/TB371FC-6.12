@@ -3,6 +3,8 @@
 """Negative acceptance tests; generated marker strings are not guest evidence."""
 import contextlib
 import copy
+import errno
+import fcntl
 import hashlib
 import io
 import json
@@ -17,6 +19,33 @@ import unittest
 from unittest import mock
 
 import mm8013_ktz_consumer as consumer
+
+
+# Independent execution-seal contract.  These are the four seals the README
+# promises on every execution object (QEMU, Image, initramfs.cpio.gz,
+# consumer.dtb and the baseline DTB): F_SEAL_WRITE|F_SEAL_GROW|F_SEAL_SHRINK|
+# F_SEAL_SEAL forbids in-place rewrite, growth and shrinking by the execution
+# UID even after an O_RDWR reopen of the descriptor.
+#
+# The expectation is defined here, in the test, with the Linux UAPI bit numbers
+# spelled out literally.  It is deliberately NOT derived from
+# consumer.EXECUTION_SEALS: deriving it would make the expectation track the
+# implementation, so a regression dropping F_SEAL_GROW would quietly narrow what
+# the suite demands and the no-growth promise would be lost while every test
+# still passed.
+EXPECTED_SEALS = (
+    ("F_SEAL_WRITE", 0x8),
+    ("F_SEAL_GROW", 0x4),
+    ("F_SEAL_SHRINK", 0x2),
+    ("F_SEAL_SEAL", 0x1),
+)
+EXPECTED_SEAL_LABELS = tuple(label for label, _ in EXPECTED_SEALS)
+EXPECTED_SEAL_MASK = sum(value for _, value in EXPECTED_SEALS)
+
+
+def expected_seal_labels(seals):
+    """Labels of an observed seal set, read strictly against the test contract."""
+    return tuple(label for label, value in EXPECTED_SEALS if seals & value)
 
 
 class ConsumerAcceptanceTests(unittest.TestCase):
@@ -240,17 +269,75 @@ int main(void)
         self.assertTrue(accepted["guest_checks_completed"])
 
     def _read_across_path_replacement(self, target):
-        """Read through target while its directory entry is replaced and restored."""
+        """Read a guard-only regular path while its entry is replaced and restored."""
         target = Path(target)
-        actual = Path(os.readlink(target)) if str(target).startswith("/proc/self/fd/") else target
-        saved = actual.with_name(actual.name + ".boundary-backup")
-        os.replace(actual, saved)
+        self.assertFalse(str(target).startswith("/proc/self/fd/"))
+        saved = target.with_name(target.name + ".boundary-backup")
+        os.replace(target, saved)
         try:
-            actual.write_bytes(b"replacement at subprocess boundary")
+            target.write_bytes(b"replacement at subprocess boundary")
             return target.read_bytes()
         finally:
-            actual.unlink(missing_ok=True)
-            os.replace(saved, actual)
+            target.unlink(missing_ok=True)
+            os.replace(saved, target)
+
+    def _assert_same_inode_write_rejected(self, descriptor, content=None):
+        descriptor = str(descriptor)
+        self.assertTrue(descriptor.startswith("/proc/self/fd/"))
+        fd = int(descriptor.rsplit("/", 1)[1])
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        self.assertEqual(seals & EXPECTED_SEAL_MASK, EXPECTED_SEAL_MASK,
+                         "execution descriptor lacks the README seal contract")
+        self.assertEqual(expected_seal_labels(seals), EXPECTED_SEAL_LABELS)
+        if content is not None:
+            self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), content)
+        reopened = os.open(descriptor, os.O_RDWR)
+        try:
+            with self.assertRaises(OSError) as caught:
+                os.pwrite(reopened, b"x", 0)
+            self.assertEqual(caught.exception.errno, errno.EPERM)
+        finally:
+            os.close(reopened)
+
+    def _assert_immutable_execution_bytes(self, fd, content):
+        """Assert the seal contract plus WRITE, GROW and SHRINK all being refused.
+
+        A no-growth regression that keeps write-seal testing intact passes
+        today's assertions, so the growth and shrink cases are exercised on the
+        same descriptor as the exact, already-sealed execution bytes.
+        """
+        fd = int(fd)
+        before = os.pread(fd, os.fstat(fd).st_size, 0)
+        self.assertEqual(before, content, "execution bytes differ from the verified source bytes")
+        self.assertGreater(len(before), 0)
+        seals = fcntl.fcntl(fd, fcntl.F_GET_SEALS)
+        self.assertEqual(seals & EXPECTED_SEAL_MASK, EXPECTED_SEAL_MASK)
+        self.assertEqual(expected_seal_labels(seals), EXPECTED_SEAL_LABELS)
+        # In-place rewrite through an O_RDWR reopen of the same inode.
+        self._assert_same_inode_write_rejected(f"/proc/self/fd/{fd}", before)
+        # Shrink to zero (F_SEAL_SHRINK), kept next to the growth case so a
+        # regression is attributable to a single byte about to be refused.
+        with self.assertRaises(OSError) as shrunk:
+            os.ftruncate(fd, 0)
+        self.assertEqual(shrunk.exception.errno, errno.EPERM)
+        # Growth beyond the current length: the F_SEAL_GROW promise.  It fails on
+        # its own, so losing the seal cannot be hidden by the write path still
+        # being closed.  Both targets must be strictly larger than the object:
+        # ftruncate to the current length is not a growth, so a fixed 4096 target
+        # would silently succeed (and leave the bytes unchanged) for a legal 4 KiB
+        # DTB and turn a valid object into a spurious failure.
+        for grown in (len(before) + 1, max(len(before) + 1, 4097)):
+            self.assertGreater(grown, len(before))
+            with self.subTest(grown=grown):
+                with self.assertRaises(OSError) as caught:
+                    os.ftruncate(fd, grown)
+                self.assertEqual(caught.exception.errno, errno.EPERM)
+        if len(before) > 1:
+            with self.assertRaises(OSError) as shrunk:
+                os.ftruncate(fd, 1)
+            self.assertEqual(shrunk.exception.errno, errno.EPERM)
+        self.assertEqual(os.pread(fd, os.fstat(fd).st_size, 0), before)
+        self.assertEqual(consumer.fd_bytes(fd), before)
 
     def _run_fixture(self, root, serial, replace_source=False, replace_launch_paths=False,
                      replace_qemu_path=False, replace_guard=False):
@@ -285,12 +372,26 @@ int main(void)
                     "qemu_board_source": {"sha256": "fixture", "bytes": 1},
                     "qemu_source_commit": consumer.QEMU_SOURCE_COMMIT}
         def fake_run(argv, stdout, **kwargs):
+            launch_record = json.loads((run_out / "launch.json").read_text())
             if replace_launch_paths:
                 for flag in ("-kernel", "-dtb", "-initrd"):
-                    observations[flag] = self._read_across_path_replacement(argv[argv.index(flag) + 1])
+                    guard_at = launch_record["guard_validated_argv"].index(flag) + 1
+                    self._read_across_path_replacement(launch_record["guard_validated_argv"][guard_at])
+                    observations[flag] = Path(argv[argv.index(flag) + 1]).read_bytes()
             if replace_qemu_path:
-                observations["qemu"] = self._read_across_path_replacement(argv[0])
-            observations["pass_fds"] = kwargs.get("pass_fds")
+                self._read_across_path_replacement(launch_record["guard_validated_argv"][0])
+                observations["qemu"] = Path(argv[0]).read_bytes()
+            inherited = kwargs.get("pass_fds")
+            observations["pass_fds"] = inherited
+            bound_descriptors = [argv[0], *(argv[argv.index(flag) + 1]
+                                           for flag in ("-kernel", "-dtb", "-initrd"))]
+            self.assertEqual({int(Path(value).name) for value in bound_descriptors},
+                             {launch_record["qemu_fd"],
+                              *(launch_record["launch_fds"][name]
+                                for name in ("Image", "consumer.dtb", "initramfs.cpio.gz"))})
+            self.assertTrue({int(Path(value).name) for value in bound_descriptors}.issubset(inherited))
+            for descriptor in bound_descriptors:
+                self._assert_same_inode_write_rejected(descriptor)
             if replace_source:
                 # Simulate a boundary replacement after the launch copies were made.
                 (artifacts / "consumer.dtb").write_bytes(b"replaced after snapshot")
@@ -331,7 +432,7 @@ int main(void)
             self.assertEqual((args.output / "launch-artifacts/consumer.dtb").read_bytes(), b"consumer.dtb")
             self.assertNotEqual(args.artifacts.joinpath("consumer.dtb").read_bytes(), b"consumer.dtb")
 
-    def test_launch_descriptors_survive_path_replacement_at_subprocess_boundary(self):
+    def test_launch_descriptors_survive_guard_path_replacement_at_subprocess_boundary(self):
         with tempfile.TemporaryDirectory() as directory:
             serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
             args = self._run_fixture(Path(directory), serial, replace_launch_paths=True)
@@ -345,6 +446,70 @@ int main(void)
                 self.assertTrue(record["argv"][record["argv"].index(flag) + 1].startswith("/proc/self/fd/"))
             self.assertEqual(set(args.boundary_observations["pass_fds"]),
                              {record["qemu_fd"], *record["launch_fds"].values()})
+
+    def test_launch_memfds_reject_same_inode_modification_and_restore(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts, out = root / "artifacts", root / "run"
+            artifacts.mkdir()
+            out.mkdir()
+            expected = {}
+            for name in ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb"):
+                payload = (b"dtb-" * 1024) if name == "consumer.dtb" else name.encode()
+                (artifacts / name).write_bytes(payload)
+                expected[name] = consumer.identity(artifacts / name)
+            snapshots = consumer.snapshot_artifacts(artifacts, out, expected)
+            try:
+                for name, item in snapshots.items():
+                    with self.subTest(name=name):
+                        before = consumer.fd_bytes(item["fd"])
+                        self.assertEqual(tuple(item["seals"]), EXPECTED_SEAL_LABELS)
+                        self._assert_immutable_execution_bytes(item["fd"],
+                                                              (artifacts / name).read_bytes())
+                        self.assertEqual(before, (artifacts / name).read_bytes())
+                        self._assert_same_inode_write_rejected(item["descriptor"], before)
+            finally:
+                for item in snapshots.values():
+                    os.close(item["fd"])
+
+    def test_sealed_growth_targets_stay_strictly_above_a_4k_object(self):
+        # A legal 4 KiB artifact must not be misjudged: a growth target equal to
+        # the current length is not a growth, so ftruncate to it succeeds and
+        # leaves the bytes unchanged.  Both growth targets must be strictly
+        # larger than the object.
+        for size in (1, 4095, 4096, 4097, 8192):
+            with self.subTest(size=size):
+                content = bytes((index * 7 + 3) & 0xff for index in range(size))
+                fd, seals = consumer.sealed_memfd(f"boundary-{size}", content)
+                try:
+                    self.assertEqual(tuple(seals), EXPECTED_SEAL_LABELS)
+                    self.assertEqual(fcntl.fcntl(fd, fcntl.F_GET_SEALS), EXPECTED_SEAL_MASK)
+                    self._assert_immutable_execution_bytes(fd, content)
+                finally:
+                    os.close(fd)
+
+    def test_qemu_and_launch_arguments_bind_to_sealed_memfds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            args = self._run_fixture(Path(directory), serial)
+            with contextlib.redirect_stdout(io.StringIO()):
+                consumer.run_guest(args)
+            record = json.loads((args.output / "launch.json").read_text())
+            inherited = set(args.boundary_observations["pass_fds"])
+            self.assertEqual(inherited, {record["qemu_fd"], *record["launch_fds"].values()})
+            self.assertEqual(set(record["pass_fds"]), inherited)
+            self.assertEqual(tuple(record["qemu_seals"]), EXPECTED_SEAL_LABELS)
+            for seals in record["launch_seals"].values():
+                self.assertEqual(tuple(seals), EXPECTED_SEAL_LABELS)
+            bound = [(record["argv"][0], record["qemu_fd"])]
+            bound += [(record["argv"][record["argv"].index(flag) + 1], record["launch_fds"][name])
+                      for flag, name in (("-kernel", "Image"), ("-dtb", "consumer.dtb"),
+                                         ("-initrd", "initramfs.cpio.gz"))]
+            for descriptor, fd in bound:
+                self.assertEqual(descriptor, f"/proc/self/fd/{fd}")
+                self.assertIn(fd, inherited)
+            self.assertFalse(str(record["guard_validated_argv"][0]).startswith("/proc/self/fd/"))
+            self.assertIn("guard path/argument validation", record["guard_path_role"])
 
     def test_guard_insertions_survive_descriptor_binding(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -399,8 +564,9 @@ int main(void)
             out.mkdir()
             snapshots = consumer.snapshot_artifacts(artifacts, out, expected)
             try:
-                snapshots["Image"]["path"].unlink()
-                snapshots["Image"]["path"].write_bytes(b"Image")
+                replacement = snapshots["Image"]["path"].with_name("Image.replacement")
+                replacement.write_bytes(b"Image")
+                os.replace(replacement, snapshots["Image"]["path"])
                 with self.assertRaisesRegex(ValueError, "replaced"):
                     consumer.verify_snapshots(snapshots)
             finally:
@@ -540,9 +706,16 @@ int main(void)
                 path.write_bytes(raw)
                 selected = consumer.read_qemu_contract(path, consumer.sha(raw))
                 def git_revision(argv, **kwargs):
-                    self.assertEqual(argv[:4], ["git", "-C", str(source), "rev-parse"])
-                    return SimpleNamespace(stdout=contract["source_tree" if argv[-1] == "HEAD^{tree}" else
-                                                           "source_commit"] + "\n")
+                    self.assertEqual(argv[:3], ["git", "-C", str(source)])
+                    if argv[3:5] == ["cat-file", "blob"]:
+                        self.assertEqual(argv[5], f"{contract['source_commit']}:hw/arm/lenovo-tb371fc.c")
+                        return SimpleNamespace(stdout=b"new-board")
+                    self.assertEqual(argv[3], "rev-parse")
+                    if argv[4].endswith("^{tree}"):
+                        self.assertEqual(argv[4], f"{contract['source_commit']}^{{tree}}")
+                        return SimpleNamespace(stdout=contract["source_tree"] + "\n")
+                    self.assertEqual(argv[4], "HEAD")
+                    return SimpleNamespace(stdout=contract["source_commit"] + "\n")
                 with mock.patch.object(consumer.subprocess, "run", side_effect=git_revision):
                     result = consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
                     self.assertEqual(result["qemu_source_tree"], contract["source_tree"])
@@ -590,7 +763,7 @@ int main(void)
     def _pdc_serial(self):
         extra = [f"{consumer.PDC_MARKER}step={name} actual={value} expected={value}"
                  for name, value in consumer.pdc_expected_steps()]
-        return consumer.BOOT_BANNER + "\n" + "\n".join(self.lines + extra)
+        return (consumer.BOOT_BANNER + "\n" + "\n".join(self.lines[:6] + extra[:-1] + self.lines[6:-1] + extra[-1:] + self.lines[-1:]))
 
     def _pdc_trace(self):
         def event(op, address, value):
@@ -601,7 +774,7 @@ int main(void)
             addr = 0x0b220010 + pin // 32 * 4
             rows += [event("read", addr, 0), event("write", addr, 0)]
         rows += [event("read", 0x0b220114, 0), event("write", 0x0b220114, 4),
-                 event("read", 0x0b220010, 0x10), event("write", 0x0b220010, 0x12),
+                 event("read", 0x0b220010, 0), event("write", 0x0b220010, 2),
                  "qemu_system_shutdown_request reason=6"]
         return "\n".join(rows) + "\n"
 
@@ -681,11 +854,11 @@ int main(void)
             source = args.qemu_source / "hw/intc/qcom-pdc.c"
             source.parent.mkdir(parents=True)
             source.write_text("/* identity-only test fixture; never executed */\n")
-            with self.assertRaises(OSError):
+            with self.assertRaises((OSError, ValueError)):
                 consumer.run_guest(args)
             result = json.loads((args.output / "run.json").read_text())
             self.assertFalse(result["guest_checks_completed"])
-            self.assertIn("error", result["pdc_trace_artifact"])
+            self.assertFalse(result["pdc_trace_artifact"].get("qualified", True))
 
     def _llcc_serial(self):
         extra = [f"{consumer.LLCC_MARKER}step={name} actual={value} expected={value}"
@@ -845,7 +1018,7 @@ int main(void)
                 source = args.qemu_source / "hw" / name
                 source.parent.mkdir(parents=True, exist_ok=True)
                 source.write_text("/* source identity fixture; never executed */\n")
-            with mock.patch.object(consumer, "validate_pdc_trace", return_value={}), self.assertRaises(OSError):
+            with mock.patch.object(consumer, "validate_pdc_trace", return_value={}), self.assertRaises((OSError, ValueError)):
                 consumer.run_guest(args)
             record = json.loads((args.output / "run.json").read_text())
             self.assertFalse(record["guest_checks_completed"])
@@ -1387,6 +1560,230 @@ int main(void)
         for value in variants:
             with self.subTest(nodes=value), self.assertRaises(ValueError):
                 consumer.pdc_comparison_nodes(value, before, strings)
+    def _init_qemu_git_repo(self, source, guard_bytes=b"from pathlib import Path\ndef validate_command(argv):\n    pass\n"):
+        import subprocess
+        guard = source / "tb371fc/scripts/model_only.py"
+        board = source / "hw/arm/lenovo-tb371fc.c"
+        guard.parent.mkdir(parents=True, exist_ok=True)
+        board.parent.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e")
+        subprocess.run(["git", "init", "-q"], cwd=source, check=True, env=env)
+        guard.write_bytes(guard_bytes)
+        board.write_bytes(b"board-commit-a")
+        subprocess.run(["git", "add", "."], cwd=source, check=True, env=env)
+        subprocess.run(["git", "commit", "-q", "-m", "commit-a"], cwd=source, check=True, env=env)
+        commit_a = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+        tree_a = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=source, text=True).strip()
+        board.write_bytes(b"board-commit-b")
+        subprocess.run(["git", "commit", "-q", "-am", "commit-b"], cwd=source, check=True, env=env)
+        commit_b = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+        tree_b = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=source, text=True).strip()
+        subprocess.run(["git", "checkout", "-q", commit_a], cwd=source, check=True, env=env)
+        return (guard, board), (commit_a, tree_a), (commit_b, tree_b)
+
+    def test_verify_qemu_identity_rejects_head_switch_between_git_queries(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            qemu, source = root / "qemu", root / "source"
+            qemu.write_bytes(b"new-qemu")
+            (guard, _), (commit_a, _), (commit_b, tree_b) = self._init_qemu_git_repo(source)
+            with mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.sha(guard.read_bytes())):
+                # Chimera contract: commit A paired with tree B
+                chimera = {"schema": consumer.QEMU_CONTRACT_SCHEMA, "repository": "cyjin-yl/qemu-tb371fc",
+                           "source_commit": commit_a, "source_tree": tree_b,
+                           "qemu_sha256": consumer.sha(b"new-qemu"), "qemu_bytes": 8,
+                           "board_sha256": consumer.sha(b"board-commit-a"),
+                           "model_only_sha256": consumer.MODEL_ONLY_SHA}
+                raw = json.dumps(chimera).encode()
+                cpath = root / "chimera.json"
+                cpath.write_bytes(raw)
+                selected = consumer.read_qemu_contract(cpath, consumer.sha(raw))
+                real_run = subprocess.run
+                calls = 0
+                def switching_run(argv, **kwargs):
+                    nonlocal calls
+                    res = real_run(argv, **kwargs)
+                    if argv[:4] == ["git", "-C", str(source), "rev-parse"] and argv[4] == "HEAD":
+                        calls += 1
+                        if calls == 1:
+                            real_run(["git", "-C", str(source), "checkout", "-q", commit_b], check=True)
+                    return res
+                with mock.patch.object(consumer.subprocess, "run", side_effect=switching_run), \
+                     self.assertRaisesRegex(ValueError, "source tree differs|checkout changed"):
+                    consumer.verify_qemu_identity(qemu, source, guard, artifact_contract=selected)
+
+    def test_run_guest_forwards_explicit_artifact_contract_end_to_end(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts, source, run_out = root / "artifacts", root / "source", root / "run"
+            artifacts.mkdir()
+            qemu = root / "qemu-system-aarch64"
+            qemu.write_bytes(b"selected-qemu-elf")
+            (guard, board), (commit_a, tree_a), _ = self._init_qemu_git_repo(source)
+            names = ("Image", "initramfs.cpio.gz", "consumer.dtb", "round17-baseline.dtb")
+            for name in names:
+                (artifacts / name).write_bytes(name.encode())
+            (artifacts / "build.json").write_text(json.dumps({
+                "build_completed": True, "profile": consumer.PROFILE,
+                "artifacts": {name: consumer.identity(artifacts / name) for name in names},
+            }))
+            serial = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines)
+            real_run = subprocess.run
+            def selective_run(argv, **kwargs):
+                if argv and argv[0] == "git":
+                    return real_run(argv, **kwargs)
+                kwargs["stdout"].write(serial)
+                return SimpleNamespace(returncode=0)
+            with mock.patch.object(consumer, "MODEL_ONLY_SHA", consumer.sha(guard.read_bytes())), \
+                 mock.patch.object(consumer, "IMAGE_SHA", consumer.sha(b"Image")), \
+                 mock.patch.object(consumer, "check_dtb", return_value={}), \
+                 mock.patch.object(consumer.subprocess, "run", side_effect=selective_run):
+                contract = {"schema": consumer.QEMU_CONTRACT_SCHEMA, "repository": "cyjin-yl/qemu-tb371fc",
+                            "source_commit": commit_a, "source_tree": tree_a,
+                            "qemu_sha256": consumer.sha(b"selected-qemu-elf"),
+                            "qemu_bytes": len(b"selected-qemu-elf"),
+                            "board_sha256": consumer.sha(board.read_bytes()),
+                            "model_only_sha256": consumer.MODEL_ONLY_SHA}
+                cpath = root / "contract.json"
+                craw = json.dumps(contract).encode()
+                cpath.write_bytes(craw)
+                args = SimpleNamespace(output=run_out, artifacts=artifacts, qemu=qemu,
+                                       qemu_source=source, qemu_contract=cpath,
+                                       qemu_contract_sha256=consumer.sha(craw),
+                                       timeout=5, diagnostics=False)
+                consumer.run_guest(args)
+                receipt = json.loads((run_out / "run.json").read_text())
+                self.assertTrue(receipt["guest_checks_completed"])
+                self.assertEqual(receipt["qemu_source_commit"], commit_a)
+                self.assertEqual(receipt["qemu_source_tree"], tree_a)
+                self.assertEqual(receipt["qemu_artifact_contract"]["sha256"], consumer.sha(craw))
+
+    def test_pdc_shadow_state_line_separators_terminal_tail_and_serial_order(self):
+        valid_trace = self._pdc_trace()
+        rows = valid_trace.splitlines()
+        ev = lambda op, addr, val: (f"memory_region_ops_{op} cpu 0 mr 0x1234 addr 0x{addr:x} "
+                                    f"value 0x{val:x} size 4 name 'qcom-pdc-registers'")
+        impossible_enable_read = "\n".join(rows[:-3] + [ev("read", 0x0b220010, 0x10), ev("write", 0x0b220010, 0x12), rows[-1]]) + "\n"
+        impossible_cfg_read = "\n".join(rows[:277] + [ev("read", 0x0b220114, 4), ev("write", 0x0b220114, 4)] + rows[279:]) + "\n"
+        unpaired_leading_read = "\n".join(rows[:277] + [ev("read", 0x0b220114, 0)] + rows[277:]) + "\n"
+        unpaired_trailing_read = "\n".join(rows[:-1] + [ev("read", 0x0b220010, 2), rows[-1]]) + "\n"
+        unicode_sep = "\n".join(rows[:-1]) + "\njunk\u2028qemu_system_shutdown_request reason=6\n"
+        trailing_junk = valid_trace + "unrelated later event\n"
+        with tempfile.TemporaryDirectory() as directory:
+            tpath = Path(directory) / "pdc.log"
+            for label, bad in (("impossible-enable", impossible_enable_read),
+                               ("impossible-cfg", impossible_cfg_read),
+                               ("unpaired-leading", unpaired_leading_read),
+                               ("unpaired-trailing", unpaired_trailing_read),
+                               ("unicode-sep", unicode_sep),
+                               ("trailing-junk", trailing_junk)):
+                tpath.write_bytes(bad.encode("utf-8"))
+                with self.subTest(case=label), self.assertRaises(ValueError):
+                    consumer.validate_pdc_trace(tpath)
+
+            tpath.write_text(valid_trace)
+            with self.assertRaisesRegex(ValueError, "markers require profile-aware"):
+                consumer.validate_log(self._pdc_serial())
+            with self.assertRaisesRegex(ValueError, "markers require profile-aware"):
+                consumer.validate_profile_run(self._pdc_serial(), consumer.PROFILE)
+
+            extra = [f"{consumer.PDC_MARKER}step={name} actual={value} expected={value}"
+                     for name, value in consumer.pdc_expected_steps()]
+            before_identity = consumer.BOOT_BANNER + "\n" + "\n".join(extra + self.lines)
+            after_complete = consumer.BOOT_BANNER + "\n" + "\n".join(self.lines + extra)
+            for bad_serial in (before_identity, after_complete):
+                with self.assertRaisesRegex(ValueError, "out of order"):
+                    consumer.validate_profile_run(bad_serial, consumer.PDC_PROFILE, tpath)
+
+    def test_pdc_trace_replacement_or_missing_after_validation_is_rejected(self):
+        for mutate in ("missing-at-verify", "replace"):
+            with self.subTest(mutate=mutate), tempfile.TemporaryDirectory() as directory:
+                args = self._run_fixture(Path(directory), self._pdc_serial())
+                build = json.loads((args.artifacts / "build.json").read_text())
+                build["profile"] = consumer.PDC_PROFILE
+                (args.artifacts / "build.json").write_text(json.dumps(build))
+                source = args.qemu_source / "hw/intc/qcom-pdc.c"
+                source.parent.mkdir(parents=True)
+                source.write_text("/* identity-only test fixture */\n")
+                valid_bytes = self._pdc_trace().encode("utf-8")
+                orig_validate = consumer.validate_profile_run
+                def mutating_validate(*v_args, **v_kwargs):
+                    res = orig_validate(*v_args, **v_kwargs)
+                    target = args.output / "pdc-mmio.log"
+                    if mutate == "missing-at-verify":
+                        os.rename(target, args.output / "moved-away.log")
+                    else:
+                        target.write_bytes(valid_bytes + b"extra\n")
+                    return res
+                real_read = consumer.read_pdc_trace
+                def seed_then_read(path):
+                    if not Path(path).exists():
+                        Path(path).write_bytes(valid_bytes)
+                    return real_read(path)
+                with mock.patch.object(consumer, "read_pdc_trace", side_effect=seed_then_read), \
+                     mock.patch.object(consumer, "validate_profile_run", side_effect=mutating_validate), \
+                     self.assertRaises((OSError, ValueError)):
+                    consumer.run_guest(args)
+                receipt = json.loads((args.output / "run.json").read_text())
+                self.assertFalse(receipt["guest_checks_completed"])
+
+    def test_retained_trace_output_descriptor_rejects_post_exit_path_replacement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = self._run_fixture(root, self._llcc_serial())
+            build = json.loads((args.artifacts / "build.json").read_text())
+            build["profile"] = consumer.LLCC_PROFILE
+            (args.artifacts / "build.json").write_text(json.dumps(build))
+            for rel in ("hw/intc/qcom-pdc.c", "hw/misc/qcom-sm8250-llcc.c", "hw/misc/qcom-sm8250-llcc-data.inc"):
+                f = args.qemu_source / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("/* fixture */\n")
+            valid_combined = self._combined_llcc_trace().encode("utf-8")
+            def attacking_qemu(argv, stdout, **kwargs):
+                trace_arg = argv[argv.index("-D") + 1]
+                self.assertTrue(trace_arg.startswith("/proc/self/fd/"))
+                trace_fd = int(Path(trace_arg).name)
+                self.assertIn(trace_fd, kwargs["pass_fds"])
+                os.write(trace_fd, b"incomplete trace\n")
+                # Attacker replaces out/pdc-mmio.log with a new inode containing valid combined trace
+                replaced = args.output / "forged.log"
+                replaced.write_bytes(valid_combined)
+                os.replace(replaced, args.output / "pdc-mmio.log")
+                stdout.write(self._llcc_serial())
+                return SimpleNamespace(returncode=0)
+            with mock.patch.object(consumer.subprocess, "run", side_effect=attacking_qemu), \
+                 self.assertRaisesRegex(ValueError, "trace output path was replaced"):
+                consumer.run_guest(args)
+            receipt = json.loads((args.output / "run.json").read_text())
+            self.assertFalse(receipt["guest_checks_completed"])
+
+    def test_forged_initramfs_with_updated_build_json_is_rejected_by_build_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = self._run_fixture(root, consumer.BOOT_BANNER + "\n" + "\n".join(self.lines))
+            orig_build_bytes = (args.artifacts / "build.json").read_bytes()
+            orig_build_sha = consumer.sha(orig_build_bytes)
+            # 1. Tampering build.json + initramfs fails --build-sha256
+            (args.artifacts / "initramfs.cpio.gz").write_bytes(b"forged-arbitrary-bytes")
+            tampered = json.loads(orig_build_bytes.decode("utf-8"))
+            tampered["artifacts"]["initramfs.cpio.gz"] = consumer.identity(args.artifacts / "initramfs.cpio.gz")
+            (args.artifacts / "build.json").write_text(json.dumps(tampered))
+            args.build_sha256 = orig_build_sha
+            with self.assertRaisesRegex(ValueError, "build.json digest differs"):
+                consumer.run_guest(args)
+            # 2. Even without --build-sha256, when build.json carries inputs, arbitrary forged initramfs fails archive/module verification
+            args.build_sha256 = None
+            args.output = root / "run2"
+            tampered["inputs"] = {"round17_kernel": consumer.sha(b"Image"),
+                                  "round17_initramfs": consumer.INITRD_SHA,
+                                  "ktz_module": consumer.KTZ_SHA}
+            (args.artifacts / "build.json").write_text(json.dumps(tampered))
+            with mock.patch.object(consumer, "IMAGE_SHA", consumer.sha(b"Image")), \
+                 self.assertRaises((OSError, ValueError)):
+                consumer.run_guest(args)
 
     def _adc5_multi_rejection_fields(self, text, *, stage="top-level"):
         with self.assertRaises(ValueError) as caught:
@@ -2228,6 +2625,48 @@ int main(void)
                                    adc5_multi_events=True, adc5_28_multi_events=True)
             with self.assertRaisesRegex(ValueError, "exclusive"):
                 consumer.build(args)
+
+
+
+    def test_adc5_28_c_init_inventory_matches_python_and_declarations(self):
+        c_src = (consumer.HERE / "mm8013_ktz_consumer_init.c").read_text(encoding="utf-8")
+        block = re.search(
+            r"adc5_inventory_channels\[\]\s*=\s*\{(.*?)\};",
+            c_src,
+            re.S,
+        )
+        self.assertIsNotNone(block)
+        parsed = [
+            (int(sid, 0), int(sel, 0), kind, label)
+            for sid, sel, kind, label in re.findall(
+                r'\{\s*(\d+)\s*,\s*(0x[0-9a-fA-F]+|\d+)\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}',
+                block.group(1),
+            )
+        ]
+        self.assertEqual(tuple(parsed), consumer.ADC5_28_CHANNELS)
+        declarations = consumer.load("adc5_28_cross_check", consumer.HERE / "adc5_dt_declarations.py")
+        decl_pairs = {(sid, ch) for sid, chans in declarations.OLD_CHANNELS.items() for ch in chans}
+        decl_pairs |= {(row[0], row[1]) for row in declarations.ADDITIONS}
+        self.assertEqual({(sid, sel) for sid, sel, _, _ in parsed}, decl_pairs)
+
+    def test_adc5_28_run_guest_verifies_adc5_declarations_helper_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            (artifacts / "build.json").write_text(json.dumps({
+                "build_completed": True,
+                "profile": consumer.ADC5_28_PROFILE,
+                "inputs": {
+                    "adc5_declarations_helper": {"path": "fake", "bytes": 1, "sha256": "0" * 64},
+                },
+                "artifacts": {},
+            }))
+            args = SimpleNamespace(output=root / "run", artifacts=artifacts,
+                                   qemu=root / "qemu", qemu_source=root / "qemu-src",
+                                   diagnostics=False, timeout=5)
+            with self.assertRaisesRegex(ValueError, "adc5_dt_declarations.py"):
+                consumer.run_guest(args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+From: TB371FC Research <research@tb371fc.invalid>
+Subject: [PATCH] drm/panel: add the remaining NT36523 display helper selects
+
+The fixed R14 patch also contains five select pairs already present in
+Linux 6.12.114. The recipe binds that complete upstream Kconfig preimage
+and the complete postimage retaining those five pairs. Apply only the
+remaining NT36523 hunk, with normal git apply --check before application.
+The original six-hunk R14 source is retained and independently identified.
+
+---
+diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
+--- a/drivers/gpu/drm/panel/Kconfig
++++ b/drivers/gpu/drm/panel/Kconfig
+@@ -472,6 +472,8 @@
+ 
+ config DRM_PANEL_NOVATEK_NT36523
+ 	tristate "Novatek NT36523 panel driver"
++	select DRM_DISPLAY_HELPER
++	select DRM_DISPLAY_DP_HELPER
+ 	depends on OF
+ 	depends on DRM_MIPI_DSI
+ 	depends on BACKLIGHT_CLASS_DEVICE

@@ -41,6 +41,53 @@ used as a disposable test slot.
 rejects `-ExecuteTemporaryBoot` before rebooting the tablet. Do not retry
 `fastboot boot` and do not replace it with `fastboot flash`.
 
+### Recheck with the bootloader unlocked (2026-12-16)
+
+On 2026-12-16 (CST) the device owner allowed fastboot use while present at
+the tablet. The bootloader is now unlocked, so the probe was repeated to see
+whether the 08-10 refusal came from the lock state. Nothing was flashed or
+erased; every command below only reads state or is refused.
+
+Android before entering fastboot: ZUI `16.0.474` (`TB371FC_CN_OPEN_USER_Q00028.1_U_ZUI_16.0.474_ST_241129`),
+`ro.boot.slot_suffix=_a`, `ro.boot.verifiedbootstate=orange`,
+`ro.boot.vbmeta.device_state=unlocked`, `ro.boot.flash.locked=0`.
+
+`fastboot getvar all` (214 lines; the host-side copy is kept outside the
+repository because it holds the device serial):
+
+```text
+unlocked:yes
+secure:yes
+product:spinel
+variant:SM8 UFS
+current-slot:a
+slot-successful:a:yes   slot-unbootable:a:no   slot-retry-count:a:6
+slot-successful:b:yes   slot-unbootable:b:yes  slot-retry-count:b:5
+max-download-size:805306368
+```
+
+`fastboot oem device-info`: `Device unlocked: true`,
+`Device critical unlocked: false`, `Verity mode: false`.
+
+The `boot` command was probed with a 4,096-byte image that carries only an
+`ANDROID!` v0 header with kernel and ramdisk size 0 (SHA-256
+`91ee011afcad3a345be76cd16ca84ad38e170a6b15fb5e3aaefb43b0d0ae39a8`), so no
+code could have run even if the command existed:
+
+```text
+Sending 'boot.img' (4 KB)  OKAY
+Booting                    FAILED (remote: 'unknown command')
+```
+
+The result matches 08-10: this ABL has no `boot` command, with the
+bootloader locked or unlocked, so RAM-only kernel tests remain unavailable
+here. `fastboot reboot` returned the tablet to Android on slot `_a`.
+
+The slot state has also reversed since 08-10: Android now runs on `_a`
+and the bootloader marks slot B `unbootable:yes`. Treat neither slot as
+disposable. The B slot's state was only read; it was not
+changed.
+
 ## Observed launch constraints
 
 The earlier TB371FC desktop-Linux wiki uses `/dev/sda6` (`super`) as the Linux

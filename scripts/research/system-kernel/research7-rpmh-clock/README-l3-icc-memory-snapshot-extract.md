@@ -58,7 +58,7 @@ Both files are in
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `mm8013_ktz_consumer_init.c` | 135067 | `22cf4fcffa40940a3e99db94c289ded11fb736366c438deb29778119d11c524c` |
+| `mm8013_ktz_consumer_init.c` | 138144 | `8cd0700bf3103d95cd0dc4611e7c490738e1b6d972408aa542a854fe7fffe0b0` |
 | `l3_icc_memory_transport.py` | 10107 | `edde08bf67f7d979ae93e2c576a80444cb77e535d6bec133848287142de3e158` |
 
 These are the exact C and decoder bytes in the cited extractor source
