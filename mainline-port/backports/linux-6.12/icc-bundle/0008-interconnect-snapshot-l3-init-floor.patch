@@ -1,0 +1,266 @@
+diff --git a/drivers/interconnect/core.c b/drivers/interconnect/core.c
+--- a/drivers/interconnect/core.c
++++ b/drivers/interconnect/core.c
+@@ -3,25 +3,29 @@
+  * Interconnect framework core driver
+  *
+  * Copyright (c) 2017-2019, Linaro Ltd.
+  * Author: Georgi Djakov <georgi.djakov@linaro.org>
+  */
+ 
+ #include <linux/debugfs.h>
+ #include <linux/device.h>
++#include <linux/fs.h>
+ #include <linux/idr.h>
+ #include <linux/init.h>
+ #include <linux/interconnect.h>
+ #include <linux/interconnect-provider.h>
+ #include <linux/list.h>
+ #include <linux/mutex.h>
+ #include <linux/slab.h>
+ #include <linux/of.h>
+ #include <linux/overflow.h>
++#include <linux/sprintf.h>
++#include <linux/stdarg.h>
++#include <linux/string.h>
+ 
+ #include "internal.h"
+ 
+ #define CREATE_TRACE_POINTS
+ #include "trace.h"
+ 
+ static DEFINE_IDR(icc_idr);
+ static LIST_HEAD(icc_providers);
+@@ -294,35 +298,213 @@
+ 			node->avg_bw = max(node->avg_bw, node->init_avg);
+ 			node->peak_bw = max(node->peak_bw, node->init_peak);
+ 		}
+ 	}
+ 
+ 	return 0;
+ }
+ 
++/*
++ * This profile changes only the diagnostic transport. Capture is bounded and
++ * runs under the existing icc_bw_lock without allocation or console output.
++ * The three payload formats and the original provider callback stay unchanged.
++ */
++#define ICC_L3_MEMORY_BYTES (72 * 1024)
++#define ICC_L3_MEMORY_RECORDS 257
++#define ICC_L3_MEMORY_LINE_BYTES 512
++#define ICC_L3_MEMORY_HEADER_BYTES 256
++
++static struct {
++	unsigned int bytes;
++	unsigned int records;
++	bool failed;
++	char data[ICC_L3_MEMORY_BYTES];
++} icc_l3_memory;
++
++struct icc_l3_memory_snapshot {
++	size_t bytes;
++	char data[ICC_L3_MEMORY_HEADER_BYTES + ICC_L3_MEMORY_BYTES];
++};
++
++static void __printf(1, 2) icc_l3_memory_append(const char *format, ...)
++{
++	char line[ICC_L3_MEMORY_LINE_BYTES];
++	va_list args;
++	int bytes;
++
++	if (icc_l3_memory.failed)
++		return;
++	va_start(args, format);
++	bytes = vsnprintf(line, sizeof(line), format, args);
++	va_end(args);
++	if (bytes <= 0 || (unsigned int)bytes >= sizeof(line) || line[bytes - 1] != '\n' ||
++	    memchr(line, '\n', bytes - 1) ||
++	    icc_l3_memory.records >= ICC_L3_MEMORY_RECORDS ||
++	    (unsigned int)bytes > ICC_L3_MEMORY_BYTES - icc_l3_memory.bytes) {
++		icc_l3_memory.failed = true;
++		return;
++	}
++	memcpy(icc_l3_memory.data + icc_l3_memory.bytes, line, bytes);
++	icc_l3_memory.bytes += bytes;
++	icc_l3_memory.records++;
++}
++
++static int icc_l3_memory_open(struct inode *inode, struct file *file)
++{
++	struct icc_l3_memory_snapshot *snapshot;
++	unsigned int bytes, records, failed;
++	int header_bytes;
++
++	/* Allocation/reclaim must never run under icc_bw_lock. */
++	snapshot = kvzalloc(sizeof(*snapshot), GFP_KERNEL);
++	if (!snapshot)
++		return -ENOMEM;
++	if (!mutex_trylock(&icc_bw_lock)) {
++		kvfree(snapshot);
++		return -EAGAIN;
++	}
++	bytes = icc_l3_memory.bytes;
++	records = icc_l3_memory.records;
++	failed = icc_l3_memory.failed;
++	if (bytes > ICC_L3_MEMORY_BYTES || records > ICC_L3_MEMORY_RECORDS) {
++		mutex_unlock(&icc_bw_lock);
++		kvfree(snapshot);
++		return -EIO;
++	}
++	memcpy(snapshot->data + ICC_L3_MEMORY_HEADER_BYTES,
++	       icc_l3_memory.data, bytes);
++	mutex_unlock(&icc_bw_lock);
++
++	/* Only this open's committed prefix is exposed; it is never cleared. */
++	header_bytes = scnprintf(snapshot->data, ICC_L3_MEMORY_HEADER_BYTES,
++		"TB371FC_L3_ICC_MEMORY_SNAPSHOT_V1 "
++		"committed_records=%u committed_bytes=%u capture_failed=%u\n",
++		records, bytes, failed);
++	memmove(snapshot->data + header_bytes,
++		snapshot->data + ICC_L3_MEMORY_HEADER_BYTES, bytes);
++	snapshot->bytes = header_bytes + bytes;
++	file->private_data = snapshot;
++	return nonseekable_open(inode, file);
++}
++
++static ssize_t icc_l3_memory_read(struct file *file, char __user *buffer,
++				size_t count, loff_t *position)
++{
++	struct icc_l3_memory_snapshot *snapshot = file->private_data;
++
++	return simple_read_from_buffer(buffer, count, position,
++				       snapshot->data, snapshot->bytes);
++}
++
++static int icc_l3_memory_release(struct inode *inode, struct file *file)
++{
++	(void)inode;
++	kvfree(file->private_data);
++	file->private_data = NULL;
++	return 0;
++}
++
++static const struct file_operations icc_l3_memory_fops = {
++	.owner = THIS_MODULE,
++	.open = icc_l3_memory_open,
++	.read = icc_l3_memory_read,
++	.llseek = noop_llseek,
++	.release = icc_l3_memory_release,
++};
++
++/*
++ * Finite TB371FC diagnostic-image observation, under the existing icc_bw_lock.
++ * Other providers and the initial/sync self-set calls do not spend this budget.
++ * A partial request scan or an exhausted event budget is not causal evidence.
++ */
++static unsigned int icc_l3_diagnostic_before(struct icc_node *src,
++					     struct icc_req *request)
++{
++	static unsigned int events;
++	static bool exhausted;
++	struct icc_node *dst = request->node;
++	struct icc_provider *p = dst->provider;
++	struct icc_req *r;
++	const char *maximum_dev = "-";
++	u32 raw_peak = 0, maximum_tag = 0;
++	unsigned int scanned = 0, enabled = 0;
++	bool complete = true;
++
++	if (src->id != 10000 || dst->id != 10001 ||
++	    src->provider != p || !p->dev ||
++	    !of_device_is_compatible(p->dev->of_node, "qcom,sm8250-epss-l3") ||
++	    p->aggregate != icc_std_aggregate)
++		return 0;
++
++	if (events == 128) {
++		if (!exhausted) {
++			icc_l3_memory_append("TB371FC_L3_ICC_DIAGNOSTIC_V1 "
++				"phase=budget_exhausted limit=128 complete=0\n");
++			exhausted = true;
++		}
++		return 0;
++	}
++	events++;
++
++	hlist_for_each_entry(r, &dst->req_list, req_node) {
++		if (scanned == 64) {
++			complete = false;
++			break;
++		}
++		scanned++;
++		if (!r->enabled)
++			continue;
++		enabled++;
++		if (r->peak_bw > raw_peak) {
++			raw_peak = r->peak_bw;
++			maximum_tag = r->tag;
++			maximum_dev = r->dev ? dev_name(r->dev) : "-";
++		}
++	}
++
++	icc_l3_memory_append("TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=before units=kBps "
++		"call=%u src=%d dst=%d request_dev=%.24s request_tag=%u "
++		"request_enabled=%u request_peak=%u raw_peak=%u "
++		"maximum_dev=%.24s maximum_tag=%u scanned=%u enabled=%u "
++		"scan_complete=%u init_peak=%u synced=%u aggregate_peak=%u\n",
++		events, src->id, dst->id,
++		request->dev ? dev_name(request->dev) : "-", request->tag,
++		(unsigned int)request->enabled, request->peak_bw, raw_peak,
++		maximum_dev, maximum_tag, scanned, enabled, (unsigned int)complete,
++		dst->init_peak, (unsigned int)synced_state, dst->peak_bw);
++
++	return events;
++}
++
+ static int apply_constraints(struct icc_path *path)
+ {
+ 	struct icc_node *next, *prev = NULL;
+ 	struct icc_provider *p;
++	unsigned int diagnostic;
+ 	int ret = -EINVAL;
+ 	int i;
+ 
+ 	for (i = 0; i < path->num_nodes; i++) {
+ 		next = path->reqs[i].node;
+ 		p = next->provider;
+ 
+ 		/* both endpoints should be valid master-slave pairs */
+ 		if (!prev || (p != prev->provider && !p->inter_set)) {
+ 			prev = next;
+ 			continue;
+ 		}
+ 
+ 		/* set the constraints */
++		diagnostic = icc_l3_diagnostic_before(prev, &path->reqs[i]);
+ 		ret = p->set(prev, next);
++		if (diagnostic)
++			icc_l3_memory_append("TB371FC_L3_ICC_DIAGNOSTIC_V1 phase=after "
++				"call=%u src=%d dst=%d set_rc=%d aggregate_peak=%u\n",
++				diagnostic, prev->id, next->id, ret, next->peak_bw);
+ 		if (ret)
+ 			goto out;
+ 
+ 		prev = next;
+ 	}
+ out:
+ 	return ret;
+ }
+@@ -1136,14 +1318,18 @@
+ 	of_node_put(root);
+ 
+ 	icc_debugfs_dir = debugfs_create_dir("interconnect", NULL);
+ 	debugfs_create_file("interconnect_summary", 0444,
+ 			    icc_debugfs_dir, NULL, &icc_summary_fops);
+ 	debugfs_create_file("interconnect_graph", 0444,
+ 			    icc_debugfs_dir, NULL, &icc_graph_fops);
+ 
++	if (!IS_ERR_OR_NULL(icc_debugfs_dir))
++		debugfs_create_file("tb371fc_l3_memory_snapshot", 0400,
++				    icc_debugfs_dir, NULL, &icc_l3_memory_fops);
++
+ 	icc_debugfs_client_init(icc_debugfs_dir);
+ 
+ 	return 0;
+ }
+ 
+ device_initcall(icc_init);
