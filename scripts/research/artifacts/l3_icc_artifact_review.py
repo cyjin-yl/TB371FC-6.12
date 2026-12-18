@@ -40,7 +40,7 @@ PRODUCER_TREE = "8fda694fd246eca3d4bc139f513f2b2b67dce16c"
 PRODUCER_HELPER_PATH = "scripts/research/build/icc_kernel_bundle.py"
 PRODUCER_HELPER_PIN = {"bytes": 118640,
     "sha256": "65daa9da6b14b3d360a5e99a7b1df3d3eeb280dcf92d20f7c7c8d176ceb48179"}
-CONSUMER_COMMIT = "b7059160ebaa82da99f8c43bca10d5923abbcf07"
+CONSUMER_COMMIT = "045e7592eed78dbc57cae8f06968de28400b4fe6"
 READER_BRANCH = "refs/heads/codex/l3-icc-memory-artifact-review-20261212-847964cc"
 ARTIFACT_ID = 16618297557
 ARTIFACT_NAME = "tb371fc-icc-kernel-48975126517-1"
@@ -65,8 +65,8 @@ REPO = HERE.parents[2]
 CONSUMER_PATH = "scripts/research/system-kernel/research7-rpmh-clock/mm8013_ktz_consumer.py"
 TSV_PATH = "docs/research/2026-12-09/evidence/round17-modules.tsv"
 SOURCE_FILES = {
-    CONSUMER_PATH: {"bytes": 483631,
-        "sha256": "3e7e5da65f26f6b9524e79e5bdb3420fb551d3d4a3ad4c61a57343a5527b1063"},
+    CONSUMER_PATH: {"bytes": 521062,
+        "sha256": "791b17b4a683006b72f77ea92c1e7cd1a6122452e6a7761a684e6eaf5dc36261"},
     TSV_PATH: {"bytes": 1417,
         "sha256": "1f0fc946ea73b01561607a1efdf9adf324f1c28594585797e1ec3c2c092f6c96"},
 }

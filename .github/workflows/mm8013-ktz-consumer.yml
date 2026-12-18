@@ -11,11 +11,13 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*videocc*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*transport*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*provider*census*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -32,11 +34,13 @@ on:
       - 'scripts/research/system-kernel/research7-rpmh-clock/*qce*native*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qce*bwmon*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*mdss*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*native*videocc*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*native*qfprom*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*diagnostic*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*floor*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*snapshot*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*memory*transport*'
+      - 'scripts/research/system-kernel/research7-rpmh-clock/*l3*icc*provider*census*'
       - 'scripts/research/system-kernel/research7-rpmh-clock/round17-build-dtb.sh'
       - 'scripts/research/build/qualify_dt_profiles.py'
       - 'mainline-port/arch/arm64/boot/dts/qcom/*mm8013-ktz*'
@@ -69,12 +73,16 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_bwmon_bundle.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_msm_bundle.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_msm_bundle.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_cpufreq_venus_core_bundle.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_qce_native_hash_probe.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qce_bwmon_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_mdss_consumer.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_videocc_consumer.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_native_qfprom_word_reference.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_diagnostic_inputs.py -v
@@ -83,6 +91,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_floor_analysis.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_inputs.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census_decode.py -v
       - name: Prepare compiler and pinned Linux DT includes
         run: |
           set -euo pipefail
@@ -104,6 +114,8 @@ jobs:
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_transport.py -v
           python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py -v
           python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_memory_snapshot_extract.py -v
+          python3 -B scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py -v
+          python3 -B -O scripts/research/system-kernel/research7-rpmh-clock/test_l3_icc_provider_census.py -v
       - name: Compile the standalone native QCE probe without executing it
         run: |
           set -euo pipefail
