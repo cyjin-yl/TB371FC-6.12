@@ -1,0 +1,45 @@
+#!/bin/sh
+# Wall clock from the PMIC RTC plus a saved offset, as Android's time daemon does.
+#
+# The PM8150 RTC (rtc-pm8xxx, rtc0) keeps counting through power-off, but
+# Linux cannot set it (the secure world owns it) and its count is not wall
+# time: it reads 1970. Android stores "wall - rtc" in its own data. We keep
+# ours in /var/lib/tb371fc/rtc-offset, so the clock is right from early boot,
+# before any network: offline updates (rpm signature dates), TLS and the
+# first update check all need that.
+#
+#   restore  at boot, once rtc0 exists: set the clock to rtc + offset
+#            (never backwards)
+#   save     once NTP has synchronised: store wall - rtc
+set -eu
+RTC=/sys/class/rtc/rtc0
+F=/var/lib/tb371fc/rtc-offset
+
+case "${1:-}" in
+restore)
+	udevadm wait --timeout=60 "$RTC"
+	# With CONFIG_RTC_HCTOSYS the kernel sets the clock from rtc0 while
+	# registering it; let that finish first or it undoes the restore.
+	i=0
+	while [ "$(cat "$RTC/hctosys" 2>/dev/null || echo 1)" = 0 ] && [ $i -lt 20 ]; do
+		sleep 0.1; i=$((i + 1))
+	done
+	[ -r "$F" ] || { echo "no saved offset yet"; exit 0; }
+	t=$(( $(cat "$RTC/since_epoch") + $(cat "$F") ))
+	if [ "$t" -gt "$(date +%s)" ]; then
+		date -s "@$t" >/dev/null
+		echo "clock set from rtc0 + saved offset: $(date -Is)"
+	fi
+	;;
+save)
+	# chronyd: wait up to 10 minutes for a synchronised clock
+	chronyc waitsync 60 0 0 10 >/dev/null 2>&1 || exit 0
+	[ "$(timedatectl show -p NTPSynchronized --value)" = yes ] || exit 0
+	mkdir -p "${F%/*}"
+	echo $(( $(date +%s) - $(cat "$RTC/since_epoch") )) > "$F.new"
+	mv "$F.new" "$F"
+	echo "saved rtc offset $(cat "$F")"
+	;;
+*)
+	echo "usage: $0 restore|save" >&2; exit 2;;
+esac
