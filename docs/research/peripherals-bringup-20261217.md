@@ -671,7 +671,16 @@ Observed while the owner played 4K at 2x:
   measured on the tablet.
 - Many tabs: the kernel has no zram, no zswap and no PSI, and there is no
   swap, so memory exhaustion freezes the desktop instead of compressing.
-  The next image adds `CONFIG_ZRAM`, `CONFIG_ZSMALLOC` and `CONFIG_PSI`.
+  r50 adds `CONFIG_ZRAM=m` and `CONFIG_ZSMALLOC=m` (zstd and lz4
+  backends). The overlay's `tb-zram.service` gives a zram swap of half of RAM
+  at priority 100, with `vm.swappiness=150` and `vm.page-cluster=0`, and
+  `tmp.mount.d` caps the tmpfs `/tmp` at 25% of RAM. The 2026-12-17
+  freeze proves the need: about 3.7 GB of raw camera frames in `/tmp`
+  livelocked userspace (USB still enumerated, but the relay and the serial
+  getty went silent) until a forced reboot. r50 also turns on
+  `CONFIG_PSI` (pressure stall info, which systemd-oomd and GNOME's
+  low-memory monitor read). It changes `task_struct`, so the incremental
+  build recompiles nearly all of the roughly 9,600 objects.
   WebRender itself runs on the GPU (`libgallium` is mapped); its threads
   used about 70% of a core at 2944x1840 during video.
 

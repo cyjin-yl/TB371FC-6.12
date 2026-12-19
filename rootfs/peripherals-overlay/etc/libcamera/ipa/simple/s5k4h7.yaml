@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: CC0-1.0
+# libcamera software ISP tuning for the TB371FC s5k4h7. libcamera has no sensor
+# helper for it, so without a fixed black level the pedestal (64 of 1023 in
+# 10-bit RAW, measured on the front HI-1339: 0.01 % of pixels below 63) stays
+# in the image and the picture is gray and washed out. The value is on a
+# 16-bit scale (64 << 6). Remove this file once libcamera has a helper.
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4096
+  - Awb:
+  - Adjust:
+  - Agc:
+...

@@ -1,0 +1,13 @@
+[Unit]
+Description=TB371FC save the RTC offset once NTP has synchronised
+Documentation=file:/usr/local/sbin/tb-rtc-offset
+After=chronyd.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tb-rtc-offset save
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target
