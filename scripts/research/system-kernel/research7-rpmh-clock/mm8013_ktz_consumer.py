@@ -7745,7 +7745,7 @@ def verify_built_initramfs_contract(raw_gz, build_record, bundle_raw=None):
             inputs.get("ktz_module") == KTZ_SHA,
             "build.json pinned Round 17 kernel/initramfs/module digests differ")
     archive = gzip.decompress(raw_gz)
-    entries = dict(parse_newc(archive))
+    entries = {name: (fields, data) for name, fields, data in parse_newc(archive)}
     require("init" in entries and "lib/modules/tb371fc-ktz8866.ko" in entries,
             "initramfs lacks init or pinned KTZ module entry")
     require(sha(entries["lib/modules/tb371fc-ktz8866.ko"][1]) == KTZ_SHA,
