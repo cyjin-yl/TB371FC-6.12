@@ -1,0 +1,16 @@
+[Unit]
+Description=TB371FC wall clock from the PMIC RTC and the saved offset
+Documentation=file:/usr/local/sbin/tb-rtc-offset
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service
+Before=time-set.target sysinit.target shutdown.target
+Wants=time-set.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/tb-rtc-offset restore
+
+[Install]
+WantedBy=sysinit.target

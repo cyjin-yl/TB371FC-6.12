@@ -1,0 +1,32 @@
+--- a/r40.dts
++++ b/r42.dts
+@@ -5108,8 +5108,28 @@
+ 				led-controller@d300 {
+ 					compatible = "qcom,pm8150l-flash-led", "qcom,spmi-flash-led";
+ 					reg = <0xd300>;
+-					status = "disabled";
++					status = "okay";
+ 					phandle = <0x1e1>;
++
++					led-0 {
++						function = "flash";
++						color = <0x00>;
++						function-enumerator = <0>;
++						led-sources = <1>;
++						led-max-microamp = <300000>;
++						flash-max-microamp = <1000000>;
++						flash-max-timeout-us = <1280000>;
++					};
++
++					led-1 {
++						function = "flash";
++						color = <0x00>;
++						function-enumerator = <1>;
++						led-sources = <2>;
++						led-max-microamp = <300000>;
++						flash-max-microamp = <1000000>;
++						flash-max-timeout-us = <1280000>;
++					};
+ 				};
+ 
+ 				pwm {

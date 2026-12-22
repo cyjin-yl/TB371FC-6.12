@@ -1,0 +1,14 @@
+[Unit]
+Description=TB371FC compressed RAM swap (zram, half of RAM)
+DefaultDependencies=no
+Before=swap.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/tb-zram
+ExecStop=/sbin/swapoff /dev/zram0
+
+[Install]
+WantedBy=swap.target

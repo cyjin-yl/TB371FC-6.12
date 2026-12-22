@@ -1,0 +1,190 @@
+--- a/r42.dts
++++ b/r47.dts
+@@ -4162,7 +4162,8 @@
+ 			memory-region = <0xd3>;
+ 			resets = <0x03 0x2b 0xd0 0x02>;
+ 			reset-names = "bus", "core";
+-			status = "disabled";
++			firmware-name = "qcom/sm8250/lenovo/tb371fc/venus.mdt";
++			status = "okay";
+ 			phandle = <0x1c9>;
+ 
+ 			video-decoder {
+@@ -4224,7 +4225,7 @@
+ 			pinctrl-0 = <0xd5>;
+ 			pinctrl-1 = <0xd6>;
+ 			pinctrl-names = "default", "sleep";
+-			status = "disabled";
++			status = "okay";
+ 			phandle = <0x1ca>;
+ 
+ 			i2c-bus@0 {
+@@ -4233,6 +4234,29 @@
+ 				#address-cells = <0x01>;
+ 				#size-cells = <0x00>;
+ 				phandle = <0x1cb>;
++				camera@10 {
++					compatible = "samsung,s5k4h7";
++					reg = <0x10>;
++					clocks = <0xd4 73>;
++					assigned-clocks = <0xd4 73>;
++					assigned-clock-rates = <24000000>;
++					pinctrl-0 = <&tb_mclk0>;
++					pinctrl-names = "default";
++					reset-gpios = <0x3c 93 1>;
++					vdda-supply = <&{/soc@0/rsc@18200000/regulators-0/ldo13}>;
++					vddio-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo5}>;
++					vddd-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo3}>;
++					rotation = <180>;
++					orientation = <1>;
++					port {
++						tb_rear_ep: endpoint {
++							data-lanes = <1 2 3 4>;
++							link-frequencies = /bits/ 64 <366000000>;
++							remote-endpoint = <&tb_csiphy0_ep>;
++						};
++					};
++				};
++
+ 			};
+ 
+ 			i2c-bus@1 {
+@@ -4256,7 +4280,7 @@
+ 			pinctrl-0 = <0xd7>;
+ 			pinctrl-1 = <0xd8>;
+ 			pinctrl-names = "default", "sleep";
+-			status = "disabled";
++			status = "okay";
+ 			phandle = <0x1cd>;
+ 
+ 			i2c-bus@0 {
+@@ -4265,6 +4289,28 @@
+ 				#address-cells = <0x01>;
+ 				#size-cells = <0x00>;
+ 				phandle = <0x1ce>;
++				camera@20 {
++					compatible = "hynix,hi1339";
++					reg = <0x20>;
++					clocks = <0xd4 75>;
++					assigned-clocks = <0xd4 75>;
++					assigned-clock-rates = <24000000>;
++					pinctrl-0 = <&tb_mclk1>;
++					pinctrl-names = "default";
++					reset-gpios = <0x3c 92 1>;
++					dovdd-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo5}>;
++					avdd-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo4}>;
++					dvdd-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo2}>;
++					rotation = <270>;
++					orientation = <0>;
++					port {
++						tb_front_ep: endpoint {
++							data-lanes = <1 2 3 4>;
++							remote-endpoint = <&tb_csiphy1_ep>;
++						};
++					};
++				};
++
+ 			};
+ 
+ 			i2c-bus@1 {
+@@ -4278,7 +4324,7 @@
+ 
+ 		camss@ac6a000 {
+ 			compatible = "qcom,sm8250-camss";
+-			status = "disabled";
++			status = "okay";
+ 			reg = <0x00 0xac6a000 0x00 0x2000 0x00 0xac6c000 0x00 0x2000 0x00 0xac6e000 0x00 0x1000 0x00 0xac70000 0x00 0x1000 0x00 0xac72000 0x00 0x1000 0x00 0xac74000 0x00 0x1000 0x00 0xacb4000 0x00 0xd000 0x00 0xacc3000 0x00 0xd000 0x00 0xacd9000 0x00 0x2200 0x00 0xacdb200 0x00 0x2200>;
+ 			reg-names = "csiphy0", "csiphy1", "csiphy2", "csiphy3", "csiphy4", "csiphy5", "vfe0", "vfe1", "vfe_lite0", "vfe_lite1";
+ 			interrupts = <0x00 0x1dd 0x01 0x00 0x1de 0x01 0x00 0x1df 0x01 0x00 0x1c0 0x01 0x00 0x56 0x01 0x00 0x59 0x01 0x00 0x1d0 0x01 0x00 0x1d2 0x01 0x00 0x1d4 0x01 0x00 0x167 0x01 0x00 0x1d1 0x01 0x00 0x1d3 0x01 0x00 0x1d5 0x01 0x00 0x168 0x01>;
+@@ -4297,10 +4343,18 @@
+ 
+ 				port@0 {
+ 					reg = <0x00>;
++					tb_csiphy0_ep: endpoint {
++						data-lanes = <0 1 2 3>;
++						remote-endpoint = <&tb_rear_ep>;
++					};
+ 				};
+ 
+ 				port@1 {
+ 					reg = <0x01>;
++					tb_csiphy1_ep: endpoint {
++						data-lanes = <0 1 2 3>;
++						remote-endpoint = <&tb_front_ep>;
++					};
+ 				};
+ 
+ 				port@2 {
+@@ -5267,6 +5321,20 @@
+ 				};
+ 			};
+ 
++			tb_mclk0: tb-cam-mclk0-state {
++				pins = "gpio94";
++				function = "cam_mclk";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			tb_mclk1: tb-cam-mclk1-state {
++				pins = "gpio95";
++				function = "cam_mclk";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
+ 			cci0-default-state {
+ 				phandle = <0xd5>;
+ 
+@@ -6542,8 +6610,8 @@
+ 
+ 				ldo13 {
+ 					regulator-name = "vreg_l13a_3p0";
+-					regulator-min-microvolt = <0x2de600>;
+-					regulator-max-microvolt = <0x2de600>;
++					regulator-min-microvolt = <2800000>;
++					regulator-max-microvolt = <2800000>;
+ 					regulator-initial-mode = <0x03>;
+ 					phandle = <0x23b>;
+ 				};
+@@ -6643,32 +6711,32 @@
+ 
+ 				ldo2 {
+ 					regulator-name = "vreg_l2c_1p2";
+-					regulator-min-microvolt = <0x124f80>;
+-					regulator-max-microvolt = <0x13e5c0>;
++					regulator-min-microvolt = <1104000>;
++					regulator-max-microvolt = <1104000>;
+ 					regulator-initial-mode = <0x03>;
+ 					phandle = <0x240>;
+ 				};
+ 
+ 				ldo3 {
+ 					regulator-name = "vreg_l3c_0p8";
+-					regulator-min-microvolt = "", "\f5";
+-					regulator-max-microvolt = <0x124f80>;
++					regulator-min-microvolt = <1200000>;
++					regulator-max-microvolt = <1200000>;
+ 					regulator-initial-mode = <0x03>;
+ 					phandle = <0x241>;
+ 				};
+ 
+ 				ldo4 {
+ 					regulator-name = "vreg_l4c_1p8";
+-					regulator-min-microvolt = <0x1b7740>;
+-					regulator-max-microvolt = <0x2ab980>;
++					regulator-min-microvolt = <2800000>;
++					regulator-max-microvolt = <2800000>;
+ 					regulator-initial-mode = <0x03>;
+ 					phandle = <0x242>;
+ 				};
+ 
+ 				ldo5 {
+ 					regulator-name = "vreg_l5c_1p8";
+-					regulator-min-microvolt = <0x1b7740>;
+-					regulator-max-microvolt = <0x2ab980>;
++					regulator-min-microvolt = <1800000>;
++					regulator-max-microvolt = <1800000>;
+ 					regulator-initial-mode = <0x03>;
+ 					phandle = <0x243>;
+ 				};

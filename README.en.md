@@ -2,6 +2,8 @@
 
 [Русский](README.md) · **English**
 
+Related repositories (2026-12-18): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) holds shared knowledge, tooling and pitfalls; [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) is the Linux 7.3 port.
+
 Owner-fork direction, 2026-11-24: [mainline kernel and native-distribution strategy](docs/MAINLINE_STRATEGY.md),
 [driver reuse and remaining board work](docs/DRIVER_ROADMAP.md), and
 [shipping-source provenance / formal source request](docs/SOURCE_PROVENANCE.md).

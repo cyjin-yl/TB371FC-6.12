@@ -1,0 +1,15 @@
+#!/bin/sh
+# TB371FC: compressed swap in RAM. The tablet has 8 GB of RAM (MemTotal about 7.4 GiB), no disk swap and a
+# tmpfs /tmp. Without this, many browser tabs or a full /tmp end in a userspace
+# livelock (the kernel still answers, nothing else does). zram gives the
+# kernel somewhere to put cold anonymous pages at about 3:1 with zstd.
+# Uses only util-linux and sysfs, so it works on any distro.
+set -e
+modprobe zram num_devices=1
+d=/sys/block/zram0
+[ "$(cat $d/disksize)" = 0 ] || exit 0
+echo zstd > $d/comp_algorithm 2>/dev/null || echo lz4 > $d/comp_algorithm
+mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+echo $((mem_kib / 2))K > $d/disksize
+mkswap -q /dev/zram0
+swapon -p 100 /dev/zram0

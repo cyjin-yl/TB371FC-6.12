@@ -1,2 +1,5 @@
-# libcamera software ISP allocates from the system dma-buf heap
-SUBSYSTEM=="dma_heap", KERNEL=="system", GROUP="video", MODE="0660"
+# libcamera's software ISP allocates its buffers from a dma-buf heap. The
+# desktop's PipeWire runs as the logged-in user, so give the seat's user access
+# (uaccess ACL, as for /dev/media* and the V4L2 nodes), not a group nobody is in:
+# without it libcamera disables debayering and apps see no usable camera.
+SUBSYSTEM=="dma_heap", TAG+="uaccess"

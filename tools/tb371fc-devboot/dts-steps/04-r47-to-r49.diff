@@ -1,0 +1,28 @@
+--- a/r47.dts
++++ b/r49.dts
+@@ -4246,7 +4246,7 @@
+ 					vdda-supply = <&{/soc@0/rsc@18200000/regulators-0/ldo13}>;
+ 					vddio-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo5}>;
+ 					vddd-supply = <&{/soc@0/rsc@18200000/regulators-1/ldo3}>;
+-					rotation = <180>;
++					rotation = <90>;
+ 					orientation = <1>;
+ 					port {
+ 						tb_rear_ep: endpoint {
+@@ -4306,6 +4306,7 @@
+ 					port {
+ 						tb_front_ep: endpoint {
+ 							data-lanes = <1 2 3 4>;
++							link-frequencies = /bits/ 64 <624000000>;
+ 							remote-endpoint = <&tb_csiphy1_ep>;
+ 						};
+ 					};
+@@ -4382,7 +4383,7 @@
+ 			clock-names = "iface", "bi_tcxo", "bi_tcxo_ao", "sleep_clk";
+ 			power-domains = <0x35 0x06>;
+ 			required-opps = <0x2b>;
+-			status = "disabled";
++			status = "okay";
+ 			#clock-cells = <0x01>;
+ 			#reset-cells = <0x01>;
+ 			#power-domain-cells = <0x01>;
