@@ -5,7 +5,7 @@
   "target_kernel": "Linux 6.12.114 (arm64)",
   "provenance": "Strictly read-only stock kernel/DT/sensormodule/partition extraction + real Linux 6.12.114 ARM64 cross-compile on ephemeral tmpfs; zero device writes, zero flashing, zero proprietary blobs or PII committed.",
   "deliverable_sha256": {
-    "mainline-port/drivers/media/i2c/gt9772.c": "2d907e95a467bd8e8498057d6d3383e5059f6ae870af0ad7be32ad0cf6d81b49",
+    "mainline-port/drivers/media/i2c/gt9772.c": "8e1e3d9bce31efd7d53f078fd395286557407bc3aca7aa7768c6d5fec24decdc",
     "mainline-port/drivers/media/i2c/hi1339.c": "b241311a9fc1f07d62bb08fba554aee7463e3266b38f6a43661f4b5d982c6443",
     "mainline-port/ucm2/Lenovo/TB371FC/TB371FC.conf": "149282b8cf9fd5a0a740f8366696f209fbc8eb6d7b812484dd976413c94d6042",
     "mainline-port/ucm2/Lenovo/TB371FC/HiFi.conf": "36c3fdadba5b8dcb5d58888e9cdf73b3d2ebd1b2ecf40a70a7ea641efffb4e09",
@@ -75,15 +75,10 @@
       "dac_bits": 10,
       "dac_max": 1023,
       "dac_reg_hex": "0x03",
-      "init_dac_pos": 350,
       "init_sequence": [
-        {"reg_hex": "0xed", "val_hex": "0xab", "delay_us": 1000, "note": "unlock"},
-        {"reg_hex": "0x06", "val_hex": "0x88", "delay_us": 0, "note": "AAC mode"},
-        {"reg_hex": "0x07", "val_hex": "0x01", "delay_us": 0, "note": "prescaler"},
-        {"reg_hex": "0x08", "val_hex": "0x28", "delay_us": 300, "note": "timing"},
-        {"reg_hex": "0x03", "val_hex": "0x01", "delay_us": 0, "note": "initial DAC high byte (0x015e = 350)"},
-        {"reg_hex": "0x04", "val_hex": "0x5e", "delay_us": 0, "note": "initial DAC low byte"}
+        {"reg_hex": "0xed", "val_hex": "0xab", "delay_us": 1000, "note": "unlock, as in MediaTek's GPL-2.0 driver"}
       ],
+      "stock_settings": "gt9772/tb371fc-regs.bin, cut on the tablet from its own stock camera module",
       "paired_sensor": "samsung,s5k4h7 (rear main 0x10)",
       "rear_aux_vcm_note": "dw9718p_qtech_gc08a3 uses 7-bit I2C 0x0c, 400 kHz, 10-bit DAC (mainline dw9714/dw9719 family)"
     },

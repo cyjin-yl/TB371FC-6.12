@@ -1,0 +1,184 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Make the camera files of this TB371FC from its own stock Android partition.
+
+    tb-camera-files                        read the vendor partition of this tablet
+    tb-camera-files --camera-dir DIR       read a copy of /vendor/lib64/camera
+                    --root DIR             write under DIR instead of /
+
+Writes
+    /etc/libcamera/ipa/simple/{hi1339,s5k4h7}.yaml    colour matrices for libcamera
+    /usr/lib/firmware/{hi1339,s5k4h7,gt9772}/tb371fc-*.bin
+                                       register tables for the drivers (camx-init.py)
+
+The numbers in these files belong to the makers of the tablet. They stay on it:
+never commit or publish them. Without this tool libcamera uses the plain files in
+/usr/share/libcamera/ipa/simple, which have only the black level.
+
+The vendor partition is a logical volume inside "super" that Android sets up
+itself. Here it is mapped and mounted read-only, and unmapped at the end.
+
+A tuning file has 72-byte symbol entries: u64 id, char name[32], u64, u64,
+u64 offset, u64 size. Offsets count from the start of the data section; the
+section table (its offset and length are at 0x98 and 0x9c) has u64 type, offset,
+size. "mod_cc13_cct_data" is seven 72-byte records: the start (float at 0) and end
+(float at 8) of a colour temperature range, and at 16 a 3x3 matrix of floats.
+"""
+import argparse, contextlib, hashlib, os, struct, subprocess, sys, tempfile
+
+SENSORS = {  # sensor: tuning file, SHA-256 of the matrices checked on the tablet
+    'hi1339': ('com.qti.tuned.AX6637_txd_hi1339_front.bin',
+        '4463408d727189017666eb66c7405df3d13e34efa90b4331932c846d537de937'),
+    's5k4h7': ('com.qti.tuned.AX6637_ofilm_s5k4h7_main.bin',
+        'dab6cb1bfc781709866359bbee45041c2155e6422dd1cc5fc53c232d4f34968d'),
+}
+CAMERA = 'lib64/camera'
+CAMX_INIT = os.path.join(os.path.dirname(os.path.realpath(__file__)), '../lib/tb371fc/camx-init.py')
+SUPER = '/dev/disk/by-partlabel/super'
+SYMBOL = b'mod_cc13_cct_data\0'
+
+def matrices(raw):
+    """[(ct, nine floats)] from one set, or None if it is not one."""
+    recs = [struct.unpack_from('<f4xf4x9f', raw, 72 * i) for i in range(7)]
+    for start, end, *m in recs:
+        # colour temperatures, and rows that keep white white
+        if not 500 < start <= end < 30000:
+            return None
+        if any(not abs(sum(m[r:r + 3]) - 1) < 0.02 for r in (0, 3, 6)):
+            return None
+    out = []
+    for i, (start, end, *m) in enumerate(recs):
+        ct = end if i == 0 else start if i == 6 else (start + end) / 2
+        out.append((round(ct), m))
+    return out
+
+def yaml_ccms(ccms):
+    out = ''
+    for ct, m in ccms:
+        rows = [', '.join('%.3f' % x for x in m[r:r + 3]) for r in (0, 3, 6)]
+        out += '        - ct: %d\n          ccm: [ %s ]\n' % (ct, (',\n' + ' ' * 17).join(rows))
+    return out
+
+def find_ccms(d):
+    """All sets of matrices in a tuning file, as yaml, in file order."""
+    table, count = struct.unpack_from('<II', d, 0x98)
+    if count > 64 or table + 24 * count > len(d):
+        raise ValueError('not a tuning file')
+    bases = [struct.unpack_from('<QQQ', d, table + 24 * i)[1] for i in range(count)]
+    sets, pos = [], d.find(SYMBOL)
+    while pos >= 0:
+        if pos >= 8 and pos + 64 <= len(d):
+            offset, size = struct.unpack_from('<QQ', d, pos + 48)
+            for base in bases:
+                if size == 504 and base + offset + size <= len(d):
+                    m = matrices(d[base + offset:base + offset + size])
+                    if m:
+                        sets.append(yaml_ccms(m))
+                        break
+        pos = d.find(SYMBOL, pos + 1)
+    if not sets:
+        raise ValueError('no colour matrices found')
+    return sets
+
+def tuning(sensor, d):
+    sets = find_ccms(d)
+    known = SENSORS[sensor][1]
+    use = next((s for s in sets if hashlib.sha256(s.encode()).hexdigest() == known), None)
+    note = 'as checked' if use else 'NOT the matrices that were checked, look at a picture'
+    use = use or sets[0]
+    return '''# Made on this tablet by tb-camera-files from its stock camera tuning. Do not publish.
+# Stock holds each matrix over a colour temperature range; ct is the middle of that
+# range (the edge for the first and last), and libcamera interpolates between them.
+# blackLevel: 64 of 1023, on a 16-bit scale.
+%%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4096
+  - Awb:
+  - Ccm:
+      ccms:
+%s  - Adjust:
+  - Agc:
+...
+''' % use, note
+
+def vendor_table(dev):
+    """The device-mapper table of the vendor volume in super."""
+    with open(dev, 'rb') as f:
+        f.seek(4096)
+        geo = f.read(52)
+        if struct.unpack_from('<I', geo)[0] != 0x616c4467:
+            raise ValueError('%s: no logical partition metadata' % dev)
+        maxsize = struct.unpack_from('<I', geo, 40)[0]
+        f.seek(3 * 4096)
+        md = f.read(maxsize)
+    magic, _, _, header, _, size, digest = struct.unpack_from('<IHHI32sI32s', md)
+    tables = md[header:header + size]
+    if magic != 0x414c5030 or hashlib.sha256(tables).digest() != digest:
+        raise ValueError('%s: damaged logical partition metadata' % dev)
+    (poff, pnum, psize), (eoff, enum, esize) = struct.iter_unpack('<III', md[80:104])
+    ext = [struct.unpack_from('<QIQI', tables, eoff + i * esize) for i in range(enum)]
+    for i in range(pnum):
+        name, _, first, num = struct.unpack_from('<36sIII', tables, poff + i * psize)
+        if name.rstrip(b'\0') in (b'vendor_a', b'vendor_b', b'vendor') and num:
+            lines, at = '', 0
+            for sectors, kind, start, source in ext[first:first + num]:
+                if kind or source:
+                    raise ValueError('vendor volume with an unknown layout')
+                lines += '%d %d linear %s %d\n' % (at, sectors, dev, start)
+                at += sectors
+            return lines
+    raise ValueError('%s: no vendor volume' % dev)
+
+@contextlib.contextmanager
+def vendor():
+    name = 'tb-camera-vendor'
+    subprocess.run(['dmsetup', 'create', '--readonly', name],
+                   input=vendor_table(os.path.realpath(SUPER)), text=True, check=True)
+    try:
+        with tempfile.TemporaryDirectory(prefix='tb-camera-') as mnt:
+            subprocess.run(['mount', '-t', 'ext4', '-o', 'ro,noload', '/dev/mapper/' + name, mnt], check=True)
+            try:
+                yield os.path.join(mnt, CAMERA)
+            finally:
+                subprocess.run(['umount', mnt], check=True)
+    finally:
+        subprocess.run(['dmsetup', 'remove', '--retry', name], check=True)
+
+def make(camera, root):
+    bad = 0
+    for sensor, (name, _) in SENSORS.items():
+        out = os.path.join(root, 'etc/libcamera/ipa/simple', sensor + '.yaml')
+        try:
+            with open(os.path.join(camera, name), 'rb') as f:
+                text, note = tuning(sensor, f.read())
+        except (OSError, ValueError, struct.error) as e:
+            print('%s: not made: %s' % (out, e), file=sys.stderr)
+            bad = 1
+            continue
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out + '.new', 'w') as f:
+            f.write(text)
+        os.replace(out + '.new', out)
+        print('%s: %s' % (out, note))
+    sys.stdout.flush()
+    fw = os.path.join(root, 'usr/lib/firmware')
+    return subprocess.run([sys.executable, '-I', CAMX_INIT, '--all', camera, fw]).returncode or bad
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--camera-dir')
+    p.add_argument('--root', default='/')
+    a = p.parse_args()
+    if a.camera_dir:
+        return make(a.camera_dir, a.root)
+    try:
+        with vendor() as camera:
+            return make(camera, a.root)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        sys.exit('cannot read the stock vendor partition: %s' % e)
+
+if __name__ == '__main__':
+    sys.exit(main())

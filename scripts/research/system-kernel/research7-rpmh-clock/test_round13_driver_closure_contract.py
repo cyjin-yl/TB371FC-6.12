@@ -89,7 +89,6 @@ class TestRound13DriverClosureContract(unittest.TestCase):
             "131,021",
             "af35bebe6a53a2a60a68726cdf7881ad4418b47edee2a457272e1c77668923a0",
             "78ba0f4f75bec85a80155a9e9ea8fa19546bbd88598a7923a16b069404899a9a",
-            "0x015e",
             "0x1339",
             "PRI_TDM_RX_0",
         ):

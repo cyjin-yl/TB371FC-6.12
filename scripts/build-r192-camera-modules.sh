@@ -15,7 +15,7 @@ make O="$out" ARCH=arm64 LLVM=-18 -j"$(nproc)" modules > "$pkg/build.log" 2>&1 |
 join <(awk '{print $2, $1}' "$pkg/Module.symvers.before" | sort) <(awk '{print $2, $1}' "$out/Module.symvers" | sort) | awk '$2!=$3' > "$pkg/crc-changed.txt"
 echo "changed CRCs: $(wc -l < "$pkg/crc-changed.txt")"
 # S5K4H7: external module (the 7.1 Kconfig patch does not apply to 6.12)
-m=/root/tb371fc/r192-s5k4h7; rm -rf "$m"; mkdir -p "$m"; cp "$p/mainline-port/drivers/media/i2c/s5k4h7.c" "$m/"
+m=/root/tb371fc/r192-s5k4h7; rm -rf "$m"; mkdir -p "$m"; cp "$p"/mainline-port/drivers/media/i2c/{s5k4h7.c,tb371fc-regfile.h} "$m/"
 # 6.12 compat: devm_v4l2_sensor_clk_get() arrived later; plain devm_clk_get() is equivalent here
 sed -i 's/devm_v4l2_sensor_clk_get(sensor->dev, NULL)/devm_clk_get(sensor->dev, NULL)/' "$m/s5k4h7.c"; grep -n "devm_clk_get" "$m/s5k4h7.c"
 echo 'obj-m := s5k4h7.o' > "$m/Kbuild"

@@ -183,11 +183,11 @@ Linux table structure instead of silently producing a loose comparison.
   `0x0138`. This makes a clean Lenovo mode extension feasible without copying
   hundreds of redundant register writes.
 - Linux 7.1 does not contain dedicated S5K4H7 or HI1339 drivers. The project
-  now carries an exact S5K4H7 V4L2 CCI driver with the stock 3264x2448 and
-  3264x1836 tables, controls and ordered VANA/VIO/VDIG/reset/MCLK sequence.
-  `scripts/verify-s5k4h7-driver.py` compares every table write against the
-  locally owned CamX module. The fitted TXD HI1339 driver is the next camera
-  task.
+  carries both. The S5K4H7 driver has the 3264x2448 and 3264x1836 tables of
+  MediaTek's GPL-2.0 driver. The stock tables of both cameras and of the lens
+  driver are not in this repository: `sudo tb-camera-files` (in
+  `rootfs/peripherals-overlay`) cuts them on the tablet from its own stock
+  camera files, together with the colour matrices for libcamera.
 - libcamera/PipeWire userspace can only be configured after both V4L2 sensor
   subdevices bind and the CAMSS media graph produces raw frames.
 

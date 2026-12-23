@@ -24,12 +24,7 @@
   - Strictly read-safe: **zero** flash-write opcodes and **zero** `cn_test` exposure.
 
 ### 1.3 Camera Subsystem Closure (`gt9772.c`, `hi1339.c`, `s5k4h7.c` 6.12 Compat)
-- **Giantec GT9772 10-bit VCM driver:** [`mainline-port/drivers/media/i2c/gt9772.c`](../../../mainline-port/drivers/media/i2c/gt9772.c) (`giantec,gt9772`, 7-bit I2C `0x0c` / 400 kHz, 10-bit DAC `0..1023` at reg `0x03`, paired with rear main `samsung,s5k4h7 @ 0x10`). Grounded in read-only stock `gt9772_ofilm_s5k4h7` metadata with exact 6-step `initSettings`:
-  1. `0xed = 0xab` (unlock, `1000 us`)
-  2. `0x06 = 0x88` (AAC mode)
-  3. `0x07 = 0x01` (prescaler)
-  4. `0x08 = 0x28` (timing, `300 us`)
-  5. `0x03 = 0x01`, `0x04 = 0x5e` (initial DAC position `0x015e = 350`)
+- **Giantec GT9772 10-bit VCM driver:** [`mainline-port/drivers/media/i2c/gt9772.c`](../../../mainline-port/drivers/media/i2c/gt9772.c) (`giantec,gt9772`, 7-bit I2C `0x0c` / 400 kHz, 10-bit DAC `0..1023` at reg `0x03`, paired with rear main `samsung,s5k4h7 @ 0x10`). The stock settings of the lens module (ringing control, first position) are not in the driver: `tb-camera-files` cuts them on the tablet from its own stock camera module (`gt9772/tb371fc-regs.bin`).
   *(Note: rear aux `dw9718p_qtech_gc08a3` also uses 7-bit I2C `0x0c`, 400 kHz, 10-bit DAC and aligns with the mainline `dw9714`/`dw9719` actuator family.)*
 - **SK Hynix HI-1339 13 MP Front Sensor Probe/Identity Skeleton:** [`mainline-port/drivers/media/i2c/hi1339.c`](../../../mainline-port/drivers/media/i2c/hi1339.c) (`hynix,hi1339`, 7-bit I2C `0x20`, EEPROM `0x51`, chip ID `0x1339` at `0x0716`, `4208 x 3120` 10-bit RAW, 4 MIPI lanes, `24 MHz` XCLK). Clean-room probe/identity skeleton only: `set_stream(1)` intentionally returns `-EOPNOTSUPP` pending clean-room mode register tables (no vendor init blobs copied).
 - **Linux 6.12.114 Kbuild Wiring Patch:** [`mainline-port/patches/round13/0003-media-i2c-wire-gt9772-vcm-and-hi1339-skeleton.patch`](../../../mainline-port/patches/round13/0003-media-i2c-wire-gt9772-vcm-and-hi1339-skeleton.patch) generated directly against upstream Linux `6.12.114` `drivers/media/i2c/{Kconfig,Makefile}`.
