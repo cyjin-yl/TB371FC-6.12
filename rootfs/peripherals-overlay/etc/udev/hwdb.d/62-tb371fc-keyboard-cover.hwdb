@@ -1,3 +1,5 @@
 evdev:input:b0018v17EFp6175*
  KEYBOARD_KEY_c0390=leftmeta
  KEYBOARD_KEY_c0224=esc
+ KEYBOARD_KEY_c0398=pageup
+ KEYBOARD_KEY_c0399=pagedown
