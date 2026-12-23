@@ -103,7 +103,12 @@ The two keys send HID consumer usages, not keyboard usages:
 evdev:input:b0018v17EFp6175*
  KEYBOARD_KEY_c0390=leftmeta
  KEYBOARD_KEY_c0224=esc
+ KEYBOARD_KEY_c0398=pageup
+ KEYBOARD_KEY_c0399=pagedown
 ```
+
+Added 2026-12-23, by choice of the owner: two more consumer keys of the cover, `0xc0398` and
+`0xc0399`, which had no function in Linux, are Page Up and Page Down.
 
 Apply with `systemd-hwdb update && udevadm trigger`. libinput reads a
 device's key set once, when the device appears, so on a running system
