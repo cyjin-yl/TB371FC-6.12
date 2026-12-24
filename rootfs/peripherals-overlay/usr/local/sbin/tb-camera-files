@@ -41,8 +41,8 @@ def matrices(raw):
     """[(ct, nine floats)] from one set, or None if it is not one."""
     recs = [struct.unpack_from('<f4xf4x9f', raw, 72 * i) for i in range(7)]
     for start, end, *m in recs:
-        # colour temperatures, and rows that keep white white
-        if not 500 < start <= end < 30000:
+        # colour temperatures (the first range starts at 1), and rows that keep white white
+        if not (0 <= start <= end and 500 < end < 30000):
             return None
         if any(not abs(sum(m[r:r + 3]) - 1) < 0.02 for r in (0, 3, 6)):
             return None
