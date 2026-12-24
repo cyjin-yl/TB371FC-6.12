@@ -25,9 +25,9 @@ for m in qcom_q6v5_pas soundwire-qcom snd-soc-lpass-rx-macro snd-soc-lpass-tx-ma
   f=$(find $I -name "$m.ko" | head -1); test -n "$f"; r=${f#$I/}; install -D -m 644 $f $M/$r; n=$((n+1))
 done
 # boot menu: this folder's /init and the static tb-bootmenu binary
-# (cargo build --release --target aarch64-unknown-linux-musl in tools/tb-bootmenu)
+# (built in tb371fc-mainline, tools/tb-bootmenu)
 install -m 755 "$(dirname "$0")/init" $X/init
-install -D -m 755 ${BOOTMENU:-$(dirname "$0")/../tb-bootmenu/target/aarch64-unknown-linux-musl/release/tb-bootmenu} $X/bin/tb-bootmenu
+install -D -m 755 "${BOOTMENU:?the tb-bootmenu binary, see tools/tb-bootmenu/README.md}" $X/bin/tb-bootmenu
 # the image's own cmdline, so a kexec'd boot image gets only what the bootloader added
 install -D -m 644 $CMD $X/etc/tb-image-cmdline
 # device-local: the stock recovery (prepare-stock-recovery.py). Never commit or publish an image built with it.
