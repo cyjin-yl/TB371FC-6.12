@@ -2,6 +2,8 @@
 
 [Русский](README.md) · **English**
 
+> **This line is finished (2026-12-24).** Current work is on [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline#status): Linux 7.3.10 with Fedora and GNOME, both cameras, NPU, sensors, 3 A charging and suspend. This repository stays as reference; the statements below about what is open describe 6.12 only.
+
 Related repositories (2026-12-18): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) holds shared knowledge, tooling and pitfalls; [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) is the Linux 7.3 port.
 
 Owner-fork direction, 2026-11-24: [mainline kernel and native-distribution strategy](docs/MAINLINE_STRATEGY.md),

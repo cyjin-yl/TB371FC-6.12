@@ -2,6 +2,8 @@
 
 **Русский** · [English](README.en.md)
 
+> **Эта ветка разработки завершена (2026-12-24).** Текущая работа идёт в [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline#status): Linux 7.3.10 с Fedora и GNOME, обе камеры, NPU, датчики, зарядка 3 А и сон. Этот репозиторий остаётся справочным; всё, что ниже названо незавершённым, относится только к 6.12.
+
 Связанные репозитории (2026-12-18): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) — общие знания, инструменты и подводные камни; [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) — перенос на Linux 7.3.
 
 План форка владельца, 2026-11-24: [основная линия Linux и обычный дистрибутив](docs/MAINLINE_STRATEGY.md),
