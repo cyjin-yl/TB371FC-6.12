@@ -261,7 +261,6 @@ If this project helped you, you can buy the author a coffee:
   this README) stay as their author published them: see the header of each file; unless stated otherwise, GPL-2.0.
 - **Our own later work** (tools, settings, research scripts, documentation) is AGPL-3.0-only, see [LICENSE](LICENSE).
   An SPDX line in a file always wins; [REUSE.toml](REUSE.toml) covers the files without one.
-- **Fonts** in `tools/tb-bootmenu/fonts/` (parts of Inter and Source Han Sans) are under the OFL-1.1.
 - **Logs and copies** under `docs/research/` are evidence; what they quote keeps its own licence.
 
 The licence texts are in [LICENSES](LICENSES). Lenovo/Qualcomm firmware is **not** included and is not covered by
