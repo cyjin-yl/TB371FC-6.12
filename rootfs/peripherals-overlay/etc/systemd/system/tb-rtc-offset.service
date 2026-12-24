@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 [Unit]
 Description=TB371FC wall clock from the PMIC RTC and the saved offset
 Documentation=file:/usr/local/sbin/tb-rtc-offset

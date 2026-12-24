@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Package the dev build: Image + matching signed modules in the ramdisk + DTB -> boot image.
 # pack.sh NAME DTB CMDLINEFILE   (env: B=dev root, BASE_RAMDISK=, PACK=, BOOTMENU=, STOCK_RECOVERY=, EXTRA_MODS=, ALL_MODULES=1)
 set -euo pipefail

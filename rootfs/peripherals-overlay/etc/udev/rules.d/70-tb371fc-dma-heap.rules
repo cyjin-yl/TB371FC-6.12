@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 # libcamera's software ISP allocates its buffers from a dma-buf heap. The
 # desktop's PipeWire runs as the logged-in user, so give the seat's user access
 # (uaccess ACL, as for /dev/media* and the V4L2 nodes), not a group nobody is in:

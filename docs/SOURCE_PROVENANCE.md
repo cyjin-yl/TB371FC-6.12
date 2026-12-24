@@ -2,6 +2,8 @@
 
 核验日期：2026-11-24（Asia/Shanghai）。
 
+> 每个导入驱动的来源、提交和许可证见 tb371fc-mainline 的 [import-log](https://github.com/cyjin-yl/tb371fc-mainline/blob/main/docs/import-log.md#where-the-code-comes-from)。
+
 ## 结论与工程决策
 
 本次没有验证到与本机 **TB371FC / ZUI 16.0.474 / Linux 4.19.157-perf+** 精确对应的 Lenovo 官方完整源码包。官方门户的直接文本提取不完整，限定型号的检索也未找到可核对的下载包；这一结果不是“任何渠道都没有源码”的证明。

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Incremental TB371FC kernel build in the pinned container, with the shared ccache.
 # devbuild.sh [make targets...]   (default: Image modules)
 set -euo pipefail

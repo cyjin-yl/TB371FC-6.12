@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # One-time: clone GPT's last signed build tree into a private incremental dev tree.
 set -euo pipefail
 B=/tank/hot/tb371fc-work

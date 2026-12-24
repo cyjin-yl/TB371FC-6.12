@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 # Extract register sequences from a CamX sensormodule .bin (device-local use).
 # Usage: tb371fc-camx-regs.py MODULE.bin [--init-bin OUT]
 import struct,sys

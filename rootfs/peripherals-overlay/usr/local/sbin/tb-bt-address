@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # Give the QCA6390 controller this tablet's factory address (kept only in /etc, root-readable).
 # btmgmt needs a terminal, so run it under script(1) with strict address validation.
 set -eu
