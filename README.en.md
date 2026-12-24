@@ -252,6 +252,15 @@ If this project helped you, you can buy the author a coffee:
 
 ## License
 
-Kernel patches and device-tree files are GPL-2.0 (like the Linux kernel). Scripts and
-documentation: see the header of each file; unless stated otherwise, GPL-2.0.
-Lenovo/Qualcomm firmware is **not** included and is not covered by this repository.
+- **Kernel patches, drivers and device trees** (`mainline-port/`) are GPL-2.0, like the Linux kernel. A file
+  that names another licence keeps it.
+- **Files of the original project** by oproskyrin (everything up to commit `d157b92`, among them `initramfs/`,
+  `experimental/`, `scripts/` without `scripts/research/`, `rootfs/overlay/`, `rootfs/development-overlay/` and
+  this README) stay as their author published them: see the header of each file; unless stated otherwise, GPL-2.0.
+- **Our own later work** (tools, settings, research scripts, documentation) is AGPL-3.0-only, see [LICENSE](LICENSE).
+  An SPDX line in a file always wins; [REUSE.toml](REUSE.toml) covers the files without one.
+- **Fonts** in `tools/tb-bootmenu/fonts/` (parts of Inter and Source Han Sans) are under the OFL-1.1.
+- **Logs and copies** under `docs/research/` are evidence; what they quote keeps its own licence.
+
+The licence texts are in [LICENSES](LICENSES). Lenovo/Qualcomm firmware is **not** included and is not covered by
+this repository.

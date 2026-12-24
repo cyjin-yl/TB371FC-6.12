@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // TB371FC: hardware video decode through the Venus V4L2 decoder.
 // Firefox probes /dev/video* with v4l2test; Venus passes (H264, HEVC, VP9).
 // Without force-enabled, Firefox keeps V4L2 decode off on unknown GPUs and

@@ -60,7 +60,7 @@ Status words:
 | MEDIA | `scripts/research/r47/dtb_media.py` |
 | SPK | `scripts/research/r39/dtb_enable_speakers.py` |
 | PACK | `scripts/research/r40/pack-image.sh`, `scripts/research/r40/devbuild.sh` |
-| CAMX | `tools/tb371fc-camx-regs.py` |
+| CAMX | `rootfs/peripherals-overlay/usr/local/lib/tb371fc/camx-init.py` (`tools/tb371fc-camx-regs.py` lists every table of a module) |
 
 The task brief named `scripts/research/r47/dtb_enable_speakers.py`. The file
 is actually `scripts/research/r39/dtb_enable_speakers.py`.
@@ -567,9 +567,15 @@ the five camera rails must be pinned to the stock voltages (PB §11).
 ### Linux 6.12 here
 
 - Drivers: `s5k4h7` and `hi1339` (`mainline-port/drivers/media/i2c/`), HI-1339
-  streaming support in patch 0039 with modes in `hi1339_regs.h`; the
-  1984-write init sequence is loaded with
-  `request_firmware("hi1339/tb371fc-init.bin")` (PB §11 "Front camera").
+  streaming support in patch 0039. The front camera's tables (1984 init writes
+  and the modes) are loaded with `request_firmware()` from
+  `hi1339/tb371fc-init.bin` and `hi1339/tb371fc-modes.bin`; without them it
+  does not stream. The back camera and its lens driver use
+  `s5k4h7/tb371fc-regs.bin` and `gt9772/tb371fc-regs.bin` if they exist, else
+  the tables of MediaTek's GPL-2.0 drivers.
+- `sudo tb-camera-files` makes all four files and the colour matrices
+  (`/etc/libcamera/ipa/simple/*.yaml`) on the tablet from its own stock vendor
+  partition. The files stay on the tablet.
 - DT (DTB edit by MEDIA): camcc `clock-controller@ad00000`, `cci@ac4f000`,
   `cci@ac50000`, `camss@ac6a000` all `okay`; sensor nodes with endpoints to
   camss ports 0 and 1; `cam_mclk` pin states. Without camcc, camss waits
@@ -718,7 +724,7 @@ their contents anywhere (PB header; HM "What stays off the repo").
 | --- | --- | --- | --- |
 | `qcom/sm8250/lenovo/tb371fc/{adsp,cdsp,slpi,venus}.mbn` | `modem_a` partition, `image/<name>.mdt` + `.bNN` | joined by `pil-squash.py`; in the boot image (tb371fc-mainline `boot/firmware.txt`, `tools/extract-firmware.sh`) | PB §4.1, §11 |
 | `lenovo/tb371fc/tfa98xx.cnt` (DT `firmware-name`) | Android `/vendor/firmware/tfa98xx_QS.cnt` or `tfa98xx_YC.cnt` | the extraction tool picks the unit's build by TLMM 71 (high: QS, fitted on this unit) | PB §4.2; R7 |
-| `/lib/firmware/hi1339/tb371fc-init.bin` | Android `/vendor/lib64/camera/com.qti.sensormodule.AX6637_txd_hi1339_front.bin` | `python3 tools/tb371fc-camx-regs.py <module.bin> --init-bin tb371fc-init.bin` (expect 1984 entries, 7936 bytes) | PB §11; CAMX |
+| `/usr/lib/firmware/{hi1339,s5k4h7,gt9772}/tb371fc-*.bin`, `/etc/libcamera/ipa/simple/{hi1339,s5k4h7}.yaml` | Android `/vendor/lib64/camera/com.qti.{sensormodule,tuned}.AX6637_*.bin` | `sudo tb-camera-files` on the tablet (`tb371fc-init.bin`: 1984 entries, 7936 bytes) | PB §11; CAMX |
 | QCA6390 Bluetooth `htbtfw20.tlv`, `htnv20.bin` (and the 1.0 pair) | stock `bluetooth.img` `image/` | already installed before 2026-12-17 | PB §3; PKG |
 | QCA6390 Wi-Fi `ath11k/QCA6390/hw2.0/amss.bin`, `m3.bin`, `regdb.bin`; `board-2.bin` from linux-firmware | stock `NON-HLOS.bin` `image/qca6390/` | `scripts/package-stock-firmware.sh`; do not rename a random `bdwlan.eXX` to `board-2.bin` | PKG; FW |
 | `qcom/sm8250/lenovo/tb371fc/a650_zap.mbn` (+ segments); SQE and GMU from linux-firmware | stock vendor firmware | PKG | PKG; FACTS `gpu.a650` |

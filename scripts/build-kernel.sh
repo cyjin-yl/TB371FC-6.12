@@ -53,6 +53,9 @@ install -m 0644 \
 	"$PROJECT_DIR/mainline-port/drivers/media/i2c/s5k4h7.c" \
 	"$KERNEL_DIR/drivers/media/i2c/s5k4h7.c"
 install -m 0644 \
+	"$PROJECT_DIR/mainline-port/drivers/media/i2c/tb371fc-regfile.h" \
+	"$KERNEL_DIR/drivers/media/i2c/tb371fc-regfile.h"
+install -m 0644 \
 	"$PROJECT_DIR/mainline-port/drivers/video/backlight/tb371fc-ktz8866.c" \
 	"$KERNEL_DIR/drivers/video/backlight/tb371fc-ktz8866.c"
 install -m 0644 \

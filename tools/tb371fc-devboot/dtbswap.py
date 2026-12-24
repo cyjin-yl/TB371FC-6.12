@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 """Split an Android boot v2 image; optionally rebuild it with an edited DTS.
 
 usage: dtbswap.py split IMG OUTDIR

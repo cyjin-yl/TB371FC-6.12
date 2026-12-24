@@ -1,1 +1,2 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="NVTCapacitive*", ENV{LIBINPUT_CALIBRATION_MATRIX}="0.003294 1.000757 -0.001575 -0.978119 0.002231 0.993242"

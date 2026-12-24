@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: CC0-1.0
+# libcamera software ISP settings for the TB371FC hi1339, without vendor numbers.
+# blackLevel: the pedestal this sensor adds, seen in its frames: 64 of 1023 in
+# 10-bit RAW, on a 16-bit scale (64 << 6). libcamera has no sensor helper for
+# this sensor, so without it the pedestal stays in the image.
+# There are no colour matrices here, so colours are pale. tb-camera-files makes
+# /etc/libcamera/ipa/simple/hi1339.yaml with those of the tablet's own stock
+# tuning; libcamera looks there first.
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+      blackLevel: 4096
+  - Awb:
+  - Adjust:
+  - Agc:
+...

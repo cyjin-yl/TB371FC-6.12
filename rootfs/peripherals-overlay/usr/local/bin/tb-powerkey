@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 # Short press of the power key toggles the screen (Mutter PowerSaveMode).
 # Stopgap until suspend works; GNOME itself is set to do nothing on the key.
 import glob

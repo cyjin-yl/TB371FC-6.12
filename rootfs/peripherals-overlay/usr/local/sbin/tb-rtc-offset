@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # Wall clock from the PMIC RTC plus a saved offset, as Android's time daemon does.
 #
 # The PM8150 RTC (rtc-pm8xxx, rtc0) keeps counting through power-off, but

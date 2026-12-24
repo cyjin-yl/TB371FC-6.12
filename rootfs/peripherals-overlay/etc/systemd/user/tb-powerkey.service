@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 [Unit]
 Description=TB371FC power key toggles the screen
 PartOf=graphical-session.target

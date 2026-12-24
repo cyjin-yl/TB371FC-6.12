@@ -1,0 +1,49 @@
+# Licences of files that have no SPDX line of their own (https://reuse.software).
+# A line in the file itself always wins. The last entry that matches a path counts.
+#
+# Many scripts are pinned by their SHA-256 in contracts and evidence records, so
+# their licence is here and their bytes stay as they are.
+#
+# Not listed on purpose:
+# - files of the original project (oproskyrin/TB371FC, up to commit d157b92).
+#   Its README puts them under the GPL-2.0, and that does not change;
+# - evidence under docs/research (logs, copies of tools and of kernel files);
+# - fixtures and archives under scripts/research.
+version = 1
+
+# Our own work after the fork
+[[annotations]]
+path = [
+	"REUSE.toml", "docs/DRIVER_ROADMAP.md", "docs/MAINLINE_7_3_EVALUATION.md", "docs/MAINLINE_STRATEGY.md",
+	"docs/NPU_PORT.md", "docs/SOURCE_PROVENANCE.md", "docs/hardware/TB371FC-HARDWARE.md",
+	"docs/r34-qca6390-package-readiness.md", "docs/r34-qca6390-recovery-reproduction.md",
+	"docs/research/**/*.md",
+	".github/workflows/**", ".github/*.run", "distros/**", "configs/research7-*.cmdline",
+	"scripts/seal-r34-wifi-cohort.py", "scripts/research/**/*.py", "scripts/research/**/*.sh",
+	"scripts/research/**/*.md", "scripts/research/**/*.json", "scripts/research/**/*.service",
+	"scripts/research/**/*.cil", "scripts/research/**/*.roots", "scripts/research/**/ramdisk-init",
+	"scripts/research/build/Containerfile",
+	"tools/r34-desktop/**", "tools/tb-bootmenu/**", "tools/tb371fc-devboot/**",
+]
+SPDX-FileCopyrightText = "2026 cyjin-yl"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+# Kernel code, device trees, kernel configurations, and test programs around them
+[[annotations]]
+path = [
+	"scripts/research/**/*.patch", "scripts/research/**/*.mbox", "scripts/research/**/*.config",
+	"scripts/research/**/*.inc", "scripts/research/**/*.c",
+	"tools/tb371fc-devboot/r50.dts", "tools/tb371fc-devboot/dts-steps/**",
+]
+SPDX-FileCopyrightText = "The authors named in the files, and the Linux kernel contributors"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = "tools/tb-bootmenu/fonts/Inter-*.otf"
+SPDX-FileCopyrightText = "2016 The Inter Project Authors (https://github.com/rsms/inter)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "tools/tb-bootmenu/fonts/SourceHanSansCN-Regular-ui.otf"
+SPDX-FileCopyrightText = "2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
+SPDX-License-Identifier = "OFL-1.1"

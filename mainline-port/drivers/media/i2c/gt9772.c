@@ -2,9 +2,19 @@
 /*
  * Giantec GT9772 10-bit Voice Coil Motor (VCM) lens actuator driver.
  *
- * Register sequencing grounded in read-only inspection of Lenovo TB371FC
- * CamX actuator module `gt9772_ofilm_s5k4h7` (7-bit I2C 0x0c, 400 kHz,
- * 10-bit DAC 0..1023, `vaf` supply L7C 2.8 V).
+ * 7-bit I2C address 0x0c, 10-bit DAC. The address, the write of 0xab to
+ * register 0xed and the DAC registers are those of MediaTek's GPL-2.0 driver:
+ *   Copyright (C) 2016 MediaTek Inc.
+ *   https://github.com/Hadenix/kernel_umidigi_f2_mt6771_4.14
+ *   commit e494bc66f92dfacf9494a7ac8a40c225cca87181
+ *   drivers/misc/mediatek/lens/main/common/gt9772af/GT9772AF.c
+ *
+ * The stock settings of the Lenovo TB371FC lens module (how it damps the
+ * ringing after a step, and its first position) have no free licence, so they
+ * are not here: they are read from gt9772/tb371fc-regs.bin if it exists.
+ * tools/camx-init.py of tb371fc-mainline cuts that file from the tablet's own
+ * stock camera module; tb371fc-regfile.h has the format. Without it the chip
+ * keeps its own defaults, as with MediaTek's driver.
  */
 
 #include <linux/delay.h>
@@ -18,8 +28,11 @@
 #include <media/v4l2-device.h>
 #include <media/v4l2-event.h>
 
+#include "tb371fc-regfile.h"
+
 #define GT9772_MAX_FOCUS_POS		1023
-#define GT9772_DEFAULT_FOCUS_POS	350	/* 0x015e from gt9772_ofilm_s5k4h7 */
+/* our choice for the first position: a third of the range */
+#define GT9772_DEFAULT_FOCUS_POS	(GT9772_MAX_FOCUS_POS / 3)
 #define GT9772_FOCUS_STEPS		1
 #define GT9772_MOVE_STEPS		16
 #define GT9772_MOVE_DELAY_US		1000
@@ -30,15 +43,10 @@
 #define GT9772_CONTROL_PD		0x01
 
 #define GT9772_REG_VCM_DAC		CCI_REG16(0x03)
-#define GT9772_REG_AAC_MODE		CCI_REG8(0x06)
-#define GT9772_REG_AAC_PRESC		CCI_REG8(0x07)
-#define GT9772_REG_AAC_TIME		CCI_REG8(0x08)
 #define GT9772_REG_ADV_UNLOCK		CCI_REG8(0xed)
-
 #define GT9772_ADV_UNLOCK_MAGIC		0xab
-#define GT9772_AAC_MODE_DEFAULT		0x88
-#define GT9772_AAC_PRESC_DEFAULT	0x01
-#define GT9772_AAC_TIME_DEFAULT		0x28
+
+#define GT9772_REGS_FW			"gt9772/tb371fc-regs.bin"
 
 struct gt9772_device {
 	struct regmap *regmap;
@@ -46,6 +54,8 @@ struct gt9772_device {
 	struct v4l2_ctrl_handler ctrls;
 	struct v4l2_ctrl *focus;
 	struct v4l2_subdev sd;
+	struct tb_regfile stock_regs;
+	u16 default_pos;
 };
 
 static inline struct gt9772_device *ctrl_to_gt9772(struct v4l2_ctrl *ctrl)
@@ -64,8 +74,48 @@ static int gt9772_set_dac(struct gt9772_device *dev, u16 pos)
 			 pos & GT9772_MAX_FOCUS_POS, NULL);
 }
 
+/* The DAC writes in the file are the first position, not settings. */
+static bool gt9772_is_dac(u32 reg)
+{
+	u16 addr = CCI_REG_ADDR(reg);
+
+	return addr == 0x03 || addr == 0x04;
+}
+
+static int gt9772_load_regs(struct device *dev, struct gt9772_device *gt)
+{
+	const struct tb_regtable *table;
+	unsigned int i;
+	int ret;
+
+	gt->default_pos = GT9772_DEFAULT_FOCUS_POS;
+	ret = tb_regfile_load(dev, GT9772_REGS_FW, 1, &gt->stock_regs);
+	if (ret == -ENOMEM)
+		return ret;
+	if (ret) {
+		dev_info(dev, "no %s (%d), using the chip's defaults\n",
+			 GT9772_REGS_FW, ret);
+		return 0;
+	}
+
+	table = &gt->stock_regs.tables[0];
+	for (i = 0; i < table->num_regs; i++) {
+		u16 addr = CCI_REG_ADDR(table->regs[i].reg);
+		u16 val = table->regs[i].val;
+
+		if (addr == 0x03)
+			gt->default_pos = (gt->default_pos & 0xff) |
+					  (val & 0x03) << 8;
+		else if (addr == 0x04)
+			gt->default_pos = (gt->default_pos & 0x300) | val;
+	}
+	return 0;
+}
+
 static int gt9772_init_chip(struct gt9772_device *dev)
 {
+	const struct tb_regtable *table = &dev->stock_regs.tables[0];
+	unsigned int i;
 	int ret = 0;
 
 	cci_write(dev->regmap, GT9772_REG_ADV_UNLOCK,
@@ -74,17 +124,16 @@ static int gt9772_init_chip(struct gt9772_device *dev)
 		return ret;
 	usleep_range(1000, 1500);
 
-	cci_write(dev->regmap, GT9772_REG_AAC_MODE,
-		  GT9772_AAC_MODE_DEFAULT, &ret);
-	cci_write(dev->regmap, GT9772_REG_AAC_PRESC,
-		  GT9772_AAC_PRESC_DEFAULT, &ret);
-	cci_write(dev->regmap, GT9772_REG_AAC_TIME,
-		  GT9772_AAC_TIME_DEFAULT, &ret);
+	for (i = 0; i < table->num_regs; i++)
+		if (!gt9772_is_dac(table->regs[i].reg) &&
+		    table->regs[i].reg != GT9772_REG_ADV_UNLOCK)
+			cci_write(dev->regmap, table->regs[i].reg,
+				  table->regs[i].val, &ret);
 	if (ret)
 		return ret;
 	usleep_range(300, 500);
 
-	return gt9772_set_dac(dev, GT9772_DEFAULT_FOCUS_POS);
+	return gt9772_set_dac(dev, dev->default_pos);
 }
 
 static int gt9772_power_up(struct gt9772_device *dev)
@@ -194,6 +243,10 @@ static int gt9772_probe(struct i2c_client *client)
 		return dev_err_probe(&client->dev, PTR_ERR(gt->regmap),
 				     "failed to init CCI regmap\n");
 
+	ret = gt9772_load_regs(&client->dev, gt);
+	if (ret)
+		return ret;
+
 	gt->vdd = devm_regulator_get(&client->dev, "vdd");
 	if (IS_ERR(gt->vdd))
 		return dev_err_probe(&client->dev, PTR_ERR(gt->vdd),
@@ -208,7 +261,7 @@ static int gt9772_probe(struct i2c_client *client)
 				      V4L2_CID_FOCUS_ABSOLUTE,
 				      0, GT9772_MAX_FOCUS_POS,
 				      GT9772_FOCUS_STEPS,
-				      GT9772_DEFAULT_FOCUS_POS);
+				      gt->default_pos);
 	if (gt->ctrls.error) {
 		ret = gt->ctrls.error;
 		goto err_ctrl;
@@ -268,5 +321,6 @@ static struct i2c_driver gt9772_i2c_driver = {
 };
 module_i2c_driver(gt9772_i2c_driver);
 
+MODULE_FIRMWARE(GT9772_REGS_FW);
 MODULE_DESCRIPTION("Giantec GT9772 10-bit VCM lens actuator driver");
 MODULE_LICENSE("GPL");

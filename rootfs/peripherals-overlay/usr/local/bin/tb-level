@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
 # tb-level FILE.wav : per-channel RMS and 1 kHz component in 0.5 s windows
 import sys,wave,struct,math
 w=wave.open(sys.argv[1]); n=w.getnframes(); c=w.getnchannels(); d=struct.unpack("<%dh"%(n*c),w.readframes(n))

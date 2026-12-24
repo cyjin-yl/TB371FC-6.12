@@ -2,9 +2,18 @@
 /*
  * Samsung S5K4H7 image sensor driver
  *
- * Register programming is based on the TB371FC ZUI 16.0.474 CamX module
- * (AX6637_ofilm_s5k4h7_main) and cross-checked against the published
- * MediaTek S5K4H7 driver from Hadenix kernel_umidigi_f2_mt6771_4.14.
+ * The register tables below are those of MediaTek's GPL-2.0 driver:
+ *   Copyright (C) 2019 MediaTek Inc.
+ *   https://github.com/Hadenix/kernel_umidigi_f2_mt6771_4.14
+ *   commit e494bc66f92dfacf9494a7ac8a40c225cca87181
+ *   drivers/misc/mediatek/imgsensor/src/common/v1_1/s5k4h7_mipi_raw/
+ *   s5k4h7mipiraw_Sensor.c
+ *
+ * The stock tables of the Lenovo TB371FC rear camera (AX6637_ofilm_s5k4h7_main)
+ * differ in eight registers. They have no free licence, so they are not here:
+ * if s5k4h7/tb371fc-regs.bin exists, its tables are used instead of the ones
+ * below. tools/camx-init.py of tb371fc-mainline cuts that file from the
+ * tablet's own stock camera module; tb371fc-regfile.h has the format.
  */
 
 #include <linux/clk.h>
@@ -20,6 +29,8 @@
 #include <media/v4l2-ctrls.h>
 #include <media/v4l2-device.h>
 #include <media/v4l2-fwnode.h>
+
+#include "tb371fc-regfile.h"
 
 #define S5K4H7_XCLK_FREQ		(24 * HZ_PER_MHZ)
 #define S5K4H7_LINK_FREQ		(366 * HZ_PER_MHZ)
@@ -45,6 +56,8 @@
 #define S5K4H7_ANALOG_GAIN_DEFAULT	0x20
 #define S5K4H7_REG_FRAME_LENGTH		CCI_REG16(0x0340)
 #define S5K4H7_FRAME_LENGTH_MAX		0xffff
+
+#define S5K4H7_REGS_FW			"s5k4h7/tb371fc-regs.bin"
 
 struct s5k4h7_reg_list {
 	const struct cci_reg_sequence *regs;
@@ -80,6 +93,8 @@ struct s5k4h7 {
 	struct v4l2_ctrl *vflip;
 
 	const struct s5k4h7_mode *mode;
+	struct tb_regfile stock_regs;
+	bool regs_logged;
 };
 
 #define to_s5k4h7(_sd) container_of(_sd, struct s5k4h7, sd)
@@ -95,72 +110,40 @@ static const u32 s5k4h7_mbus_formats[] = {
 	MEDIA_BUS_FMT_SGBRG10_1X10,
 };
 
-/*
- * ZUI common initialization. Two writes to the read-only chip-ID register
- * found in the serialized CamX table are intentionally omitted. The rest
- * is byte-for-byte equivalent, including Lenovo's 0x0a02 = 0x15 setting.
- */
+/* s5k4h7_init_setting */
 static const struct cci_reg_sequence s5k4h7_common_regs[] = {
 	{ S5K4H7_REG_MODE_SELECT, 0x00 },
-	{ CCI_REG8(0x0a02), 0x15 },
-	{ S5K4H7_REG_MODE_SELECT, 0x00 },
-	{ CCI_REG8(0x0b05), 0x01 },
-	{ CCI_REG8(0x3074), 0x06 },
-	{ CCI_REG8(0x3075), 0x2f },
-	{ CCI_REG8(0x308a), 0x20 },
-	{ CCI_REG8(0x308b), 0x08 },
-	{ CCI_REG8(0x308c), 0x0b },
-	{ CCI_REG8(0x3081), 0x07 },
-	{ CCI_REG8(0x307b), 0x85 },
-	{ CCI_REG8(0x307a), 0x0a },
-	{ CCI_REG8(0x3079), 0x0a },
-	{ CCI_REG8(0x306e), 0x71 },
-	{ CCI_REG8(0x306f), 0x28 },
-	{ CCI_REG8(0x301f), 0x20 },
-	{ CCI_REG8(0x306b), 0x9a },
-	{ CCI_REG8(0x3091), 0x1f },
-	{ CCI_REG8(0x30c4), 0x06 },
-	{ CCI_REG8(0x3200), 0x09 },
-	{ CCI_REG8(0x306a), 0x79 },
-	{ CCI_REG8(0x30b0), 0xff },
-	{ CCI_REG8(0x306d), 0x08 },
-	{ CCI_REG8(0x3080), 0x00 },
-	{ CCI_REG8(0x3929), 0x3f },
-	{ CCI_REG8(0x3084), 0x16 },
-	{ CCI_REG8(0x3070), 0x0f },
-	{ CCI_REG8(0x3b45), 0x01 },
-	{ CCI_REG8(0x30c2), 0x05 },
-	{ CCI_REG8(0x3069), 0x87 },
-	{ CCI_REG8(0x3924), 0x7f },
-	{ CCI_REG8(0x3925), 0xfd },
-	{ CCI_REG8(0x3c08), 0xff },
-	{ CCI_REG8(0x3c09), 0xff },
-	{ CCI_REG8(0x3c31), 0xff },
-	{ CCI_REG8(0x3c32), 0xff },
-	{ CCI_REG8(0x300a), 0x52 },
-	{ CCI_REG8(0x3012), 0x52 },
-	{ CCI_REG8(0x3013), 0x36 },
-	{ CCI_REG8(0x3019), 0x5f },
-	{ CCI_REG8(0x301a), 0x57 },
-	{ CCI_REG8(0x3024), 0x10 },
-	{ CCI_REG8(0x3025), 0x4e },
-	{ CCI_REG8(0x3026), 0x9a },
-	{ CCI_REG8(0x302d), 0x0b },
-	{ CCI_REG8(0x302e), 0x09 },
-	{ CCI_REG8(0x3c0a), 0x05 },
-	{ CCI_REG8(0x3930), 0x80 },
-	{ CCI_REG8(0x3931), 0x02 },
-	{ CCI_REG8(0x3932), 0x80 },
-	{ CCI_REG8(0x3400), 0x00 },
-	{ CCI_REG8(0x0b00), 0x01 },
+	{ CCI_REG8(0x0b05), 0x01 }, { CCI_REG8(0x3074), 0x06 },
+	{ CCI_REG8(0x3075), 0x2f }, { CCI_REG8(0x308a), 0x20 },
+	{ CCI_REG8(0x308b), 0x08 }, { CCI_REG8(0x308c), 0x0b },
+	{ CCI_REG8(0x3081), 0x07 }, { CCI_REG8(0x307b), 0x85 },
+	{ CCI_REG8(0x307a), 0x0a }, { CCI_REG8(0x3079), 0x0a },
+	{ CCI_REG8(0x306e), 0x71 }, { CCI_REG8(0x306f), 0x28 },
+	{ CCI_REG8(0x301f), 0x20 }, { CCI_REG8(0x306b), 0x9a },
+	{ CCI_REG8(0x3091), 0x1f }, { CCI_REG8(0x30c4), 0x06 },
+	{ CCI_REG8(0x3200), 0x09 }, { CCI_REG8(0x306a), 0x79 },
+	{ CCI_REG8(0x30b0), 0xff }, { CCI_REG8(0x306d), 0x08 },
+	{ CCI_REG8(0x3080), 0x00 }, { CCI_REG8(0x3929), 0x3f },
+	{ CCI_REG8(0x3084), 0x16 }, { CCI_REG8(0x3070), 0x0f },
+	{ CCI_REG8(0x3b45), 0x01 }, { CCI_REG8(0x30c2), 0x05 },
+	{ CCI_REG8(0x3069), 0x87 }, { CCI_REG8(0x3924), 0x7f },
+	{ CCI_REG8(0x3925), 0xfd }, { CCI_REG8(0x3c08), 0xff },
+	{ CCI_REG8(0x3c09), 0xff }, { CCI_REG8(0x3c31), 0xff },
+	{ CCI_REG8(0x3c32), 0xff }, { CCI_REG8(0x0a02), 0x14 },
+	{ CCI_REG8(0x300a), 0x52 }, { CCI_REG8(0x3012), 0x52 },
+	{ CCI_REG8(0x3013), 0x36 }, { CCI_REG8(0x3019), 0x5f },
+	{ CCI_REG8(0x301a), 0x57 }, { CCI_REG8(0x3024), 0x10 },
+	{ CCI_REG8(0x3025), 0x4e }, { CCI_REG8(0x3026), 0x9a },
+	{ CCI_REG8(0x302d), 0x0b }, { CCI_REG8(0x302e), 0x09 },
 };
 
+/* s5k4h7_cap_setting, except the first write */
 static const struct cci_reg_sequence s5k4h7_3264x2448_regs[] = {
 	{ S5K4H7_REG_MODE_SELECT, 0x00 },
 	{ CCI_REG8(0x0136), 0x18 }, { CCI_REG8(0x0137), 0x00 },
 	{ CCI_REG8(0x0305), 0x06 }, { CCI_REG8(0x0306), 0x00 },
 	{ CCI_REG8(0x0307), 0x88 }, { CCI_REG8(0x030d), 0x06 },
-	{ CCI_REG8(0x030e), 0x00 }, { CCI_REG8(0x030f), 0xab },
+	{ CCI_REG8(0x030e), 0x00 }, { CCI_REG8(0x030f), 0xb7 },
 	{ CCI_REG8(0x3c1f), 0x00 }, { CCI_REG8(0x3c17), 0x00 },
 	{ CCI_REG8(0x3c1c), 0x05 }, { CCI_REG8(0x3c1d), 0x15 },
 	{ CCI_REG8(0x0301), 0x04 },
@@ -185,6 +168,7 @@ static const struct cci_reg_sequence s5k4h7_3264x2448_regs[] = {
 	{ CCI_REG8(0x3400), 0x01 },
 };
 
+/* s5k4h7_normal_video_setting, except the first write */
 static const struct cci_reg_sequence s5k4h7_3264x1836_regs[] = {
 	{ S5K4H7_REG_MODE_SELECT, 0x00 },
 	{ CCI_REG8(0x0136), 0x18 }, { CCI_REG8(0x0137), 0x00 },
@@ -456,23 +440,70 @@ static int s5k4h7_init_state(struct v4l2_subdev *sd,
 	return s5k4h7_set_format(sd, state, &fmt);
 }
 
+/* Choose the tables: the stock ones from the file, else the built-in ones. */
+static int s5k4h7_get_tables(struct s5k4h7 *sensor,
+			     struct s5k4h7_reg_list *common,
+			     struct s5k4h7_reg_list *mode)
+{
+	const struct tb_regtable *c, *m;
+	int ret;
+
+	common->regs = s5k4h7_common_regs;
+	common->num_regs = ARRAY_SIZE(s5k4h7_common_regs);
+	*mode = sensor->mode->reg_list;
+
+	if (!sensor->stock_regs.num_tables) {
+		ret = tb_regfile_load(sensor->dev, S5K4H7_REGS_FW, 1,
+				      &sensor->stock_regs);
+		if (ret == -ENOMEM)
+			return ret;
+		if (ret) {
+			if (!sensor->regs_logged)
+				dev_info(sensor->dev,
+					 "no %s (%d), using the built-in tables\n",
+					 S5K4H7_REGS_FW, ret);
+			sensor->regs_logged = true;
+			return 0;
+		}
+	}
+
+	c = tb_regfile_find(&sensor->stock_regs, 0, 0);
+	m = tb_regfile_find(&sensor->stock_regs, sensor->mode->width,
+			    sensor->mode->height);
+	if (!c || !m) {
+		dev_err(sensor->dev, "%s has no table for %ux%u\n",
+			S5K4H7_REGS_FW, sensor->mode->width,
+			sensor->mode->height);
+		return -EINVAL;
+	}
+	common->regs = c->regs;
+	common->num_regs = c->num_regs;
+	mode->regs = m->regs;
+	mode->num_regs = m->num_regs;
+	return 0;
+}
+
 static int s5k4h7_enable_streams(struct v4l2_subdev *sd,
 				 struct v4l2_subdev_state *state,
 				  u32 pad, u64 streams_mask)
 {
 	struct s5k4h7 *sensor = to_s5k4h7(sd);
-	const struct s5k4h7_reg_list *regs = &sensor->mode->reg_list;
+	struct s5k4h7_reg_list common, mode;
 	int ret;
+
+	ret = s5k4h7_get_tables(sensor, &common, &mode);
+	if (ret)
+		return ret;
 
 	ret = pm_runtime_resume_and_get(sensor->dev);
 	if (ret < 0)
 		return ret;
 
-	ret = cci_multi_reg_write(sensor->regmap, s5k4h7_common_regs,
-				  ARRAY_SIZE(s5k4h7_common_regs), NULL);
+	ret = cci_multi_reg_write(sensor->regmap, common.regs,
+				  common.num_regs, NULL);
 	if (!ret)
-		ret = cci_multi_reg_write(sensor->regmap, regs->regs,
-					  regs->num_regs, NULL);
+		ret = cci_multi_reg_write(sensor->regmap, mode.regs,
+					  mode.num_regs, NULL);
 	if (!ret)
 		ret = __v4l2_ctrl_handler_setup(sensor->sd.ctrl_handler);
 	if (!ret)
@@ -752,5 +783,6 @@ static struct i2c_driver s5k4h7_i2c_driver = {
 };
 module_i2c_driver(s5k4h7_i2c_driver);
 
+MODULE_FIRMWARE(S5K4H7_REGS_FW);
 MODULE_DESCRIPTION("Samsung S5K4H7 image sensor driver");
 MODULE_LICENSE("GPL");

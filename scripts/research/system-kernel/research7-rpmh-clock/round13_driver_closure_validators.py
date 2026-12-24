@@ -234,8 +234,8 @@ int main(void)
 
     /* GT9772 10-bit DAC encoding checks */
     uint8_t buf[3];
-    gt9772_encode_dac(350, buf);
-    assert(buf[0] == 0x03 && buf[1] == 0x01 && buf[2] == 0x5e);
+    gt9772_encode_dac(341, buf);
+    assert(buf[0] == 0x03 && buf[1] == 0x01 && buf[2] == 0x55);
     gt9772_encode_dac(1023, buf);
     assert(buf[0] == 0x03 && buf[1] == 0x03 && buf[2] == 0xff);
     gt9772_encode_dac(2000, buf);
@@ -378,12 +378,12 @@ def run_round13_host_c11_tests(repo_root: pathlib.Path) -> dict[str, bool]:
 def verify_camera_sources(contract: dict[str, Any], repo_root: pathlib.Path) -> dict[str, bool]:
     cam = contract["camera_driver_closure"]
     gt = cam["gt9772_vcm"]
-    if gt["i2c_addr_7bit_hex"] != "0x0c" or gt["dac_max"] != 1023 or gt["init_dac_pos"] != 350:
+    if gt["i2c_addr_7bit_hex"] != "0x0c" or gt["dac_max"] != 1023:
         raise ValueError("GT9772 VCM hardware constants mismatch")
-    if len(gt["init_sequence"]) != 6:
-        raise ValueError("GT9772 must document exact 6-step init_sequence")
+    if len(gt["init_sequence"]) != 1:
+        raise ValueError("GT9772 must document only the public unlock write")
     gt_src = (repo_root / gt["source"]).read_text(encoding="utf-8")
-    for tok in ("giantec,gt9772", "0xed", "0xab", "0x06", "0x88", "0x07", "0x01", "0x08", "0x28", "CCI_REG16(0x03)", "0x015e", "350", "1023"):
+    for tok in ("giantec,gt9772", "0xed", "0xab", "CCI_REG16(0x03)", "gt9772/tb371fc-regs.bin", "1023"):
         if tok.lower() not in gt_src.lower():
             raise ValueError(f"gt9772.c missing verified token {tok}")
 

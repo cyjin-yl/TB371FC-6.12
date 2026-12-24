@@ -1,16 +1,22 @@
 Subject: [PATCH] media: i2c: hi1339: streaming driver for the TB371FC front camera
 
 Two 4-lane RAW10 modes (4208x3120, 4208x2368) at 30 fps, link 624 MHz.
-The sensor init sequence (mostly sensor MCU code) is loaded with
-request_firmware("hi1339/tb371fc-init.bin"); extract it on the device with
-tools/tb371fc-camx-regs.py. Applies on top of round13 patch 0003.
+All register tables are loaded with request_firmware(): the init sequence
+(mostly sensor MCU code) from "hi1339/tb371fc-init.bin", the modes from
+"hi1339/tb371fc-modes.bin". tb-camera-files (rootfs/peripherals-overlay)
+makes both on the tablet from its own stock camera module. Needs
+tb371fc-regfile.h from mainline-port/drivers/media/i2c. Applies on top of
+round13 patch 0003.
+
+The Bayer order is SBGGR10, measured on the tablet (tb371fc-mainline,
+patch 0024).
 
 ---
 diff --git a/drivers/media/i2c/hi1339.c b/drivers/media/i2c/hi1339.c
-index 9abda9a..7988b17 100644
+index 9abda9a..6f50ba8 100644
 --- a/drivers/media/i2c/hi1339.c
 +++ b/drivers/media/i2c/hi1339.c
-@@ -1,154 +1,309 @@
+@@ -1,59 +1,96 @@
  // SPDX-License-Identifier: GPL-2.0-only
  /*
 - * SK Hynix HI-1339 13 MP (4208x3120) MIPI CSI-2 image sensor probe/subdev skeleton.
@@ -29,14 +35,20 @@ index 9abda9a..7988b17 100644
 - * NOTE: Streaming (`set_stream(1)`) intentionally returns `-EOPNOTSUPP` until a
 - * verified clean-room PLL and mode register sequence is added; zero proprietary
 - * CamX register blobs are embedded here.
-+ * The power-on initialisation of this module is about two thousand register
-+ * writes, most of them a program for the sensor's own controller. It is not
-+ * part of this driver: it is loaded with request_firmware() from
-+ * "hi1339/tb371fc-init.bin", a list of little-endian (u16 address, u16 value)
-+ * pairs that tools/tb371fc-camx-regs.py extracts on the device from the
-+ * stock camera module file. The per-mode settings below are the stock ones
-+ * for this module; timings come from the same file (line length 720,
-+ * frame length 3332, 499.2 MHz output pixel clock, 30.01 fps).
++ * The register tables of this module are not part of this driver. They come
++ * from the stock camera files, which have no free licence, and the published
++ * GPL drivers for this sensor (MediaTek, Samsung) use other values: at most
++ * 62 of the 90 registers of a mode are the same. They are loaded with
++ * request_firmware() from two files that tools/camx-init.py of
++ * tb371fc-mainline cuts from the tablet's own stock camera module:
++ *
++ *   hi1339/tb371fc-init.bin    about two thousand writes after power-on, most
++ *                              of them a program for the sensor's controller:
++ *                              little-endian (u16 address, u16 value) pairs
++ *   hi1339/tb371fc-modes.bin   one table per mode, see tb371fc-regfile.h
++ *
++ * Both modes: line length 720, frame length 3332, 499.2 MHz output pixel
++ * clock, 30.01 fps.
   */
  
  #include <linux/clk.h>
@@ -56,24 +68,20 @@ index 9abda9a..7988b17 100644
  #include <media/v4l2-fwnode.h>
  #include <media/v4l2-subdev.h>
  
++#include "tb371fc-regfile.h"
++
  #define HI1339_XCLK_FREQ		(24 * HZ_PER_MHZ)
--#define HI1339_REG_CHIP_ID		CCI_REG16(0x0716)
--#define HI1339_CHIP_ID			0x1339
--#define HI1339_NATIVE_WIDTH		4208
--#define HI1339_NATIVE_HEIGHT		3120
 +#define HI1339_LINK_FREQ		(624ULL * HZ_PER_MHZ)
 +/* 10-bit pixels over four lanes, double data rate */
 +#define HI1339_PIXEL_RATE		(HI1339_LINK_FREQ * 2 * 4 / 10)
- #define HI1339_DATA_LANES		4
++#define HI1339_DATA_LANES		4
 +#define HI1339_HTS			4992
- 
--static const char * const hi1339_supply_names[] = {
--	"dovdd",	/* 1.8 V (L5C) */
--	"avdd",		/* 2.8 V (L4C) */
--	"dvdd",		/* 1.1 V (L2C) */
--};
-+#define HI1339_REG_CHIP_ID		CCI_REG16(0x0716)
-+#define HI1339_CHIP_ID			0x1339
++
+ #define HI1339_REG_CHIP_ID		CCI_REG16(0x0716)
+ #define HI1339_CHIP_ID			0x1339
+-#define HI1339_NATIVE_WIDTH		4208
+-#define HI1339_NATIVE_HEIGHT		3120
+-#define HI1339_DATA_LANES		4
 +#define HI1339_REG_MODE_SELECT		CCI_REG16(0x0b00)
 +#define HI1339_MODE_STANDBY		0x0000
 +#define HI1339_MODE_STREAMING		0x0100
@@ -94,49 +102,44 @@ index 9abda9a..7988b17 100644
 +#define HI1339_ANALOG_GAIN_MIN		16
 +#define HI1339_ANALOG_GAIN_MAX		256
 +#define HI1339_ANALOG_GAIN_DEFAULT	16
-+
+ 
+-static const char * const hi1339_supply_names[] = {
+-	"dovdd",	/* 1.8 V (L5C) */
+-	"avdd",		/* 2.8 V (L4C) */
+-	"dvdd",		/* 1.1 V (L2C) */
+-};
 +#define HI1339_INIT_FW			"hi1339/tb371fc-init.bin"
 +#define HI1339_INIT_MAX			4096
-+
-+#include "hi1339_regs.h"
++#define HI1339_MODES_FW			"hi1339/tb371fc-modes.bin"
  
  struct hi1339_mode {
  	u32 width;
  	u32 height;
 -	u32 code;
 +	u32 vts;
-+	const struct cci_reg_sequence *regs;
-+	unsigned int num_regs;
  };
  
 -static const struct hi1339_mode hi1339_supported_modes[] = {
-+static const struct hi1339_mode hi1339_modes[] = {
- 	{
+-	{
 -		.width = HI1339_NATIVE_WIDTH,
 -		.height = HI1339_NATIVE_HEIGHT,
 -		.code = MEDIA_BUS_FMT_SGBRG10_1X10,
-+		.width = 4208, .height = 3120, .vts = 3332,
-+		.regs = hi1339_4208x3120_regs,
-+		.num_regs = ARRAY_SIZE(hi1339_4208x3120_regs),
-+	},
-+	{
-+		.width = 4208, .height = 2368, .vts = 3332,
-+		.regs = hi1339_4208x2368_regs,
-+		.num_regs = ARRAY_SIZE(hi1339_4208x2368_regs),
- 	},
- };
- 
+-	},
++static const struct hi1339_mode hi1339_modes[] = {
++	{ .width = 4208, .height = 3120, .vts = 3332 },
++	{ .width = 4208, .height = 2368, .vts = 3332 },
++};
++
 +static const s64 hi1339_link_freq_menu[] = { HI1339_LINK_FREQ };
 +
 +static const char * const hi1339_supply_names[] = {
 +	"dovdd",	/* 1.8 V */
 +	"avdd",		/* 2.8 V */
 +	"dvdd",		/* 1.1 V */
-+};
-+
+ };
+ 
  struct hi1339 {
- 	struct device *dev;
- 	struct regmap *regmap;
+@@ -62,93 +99,226 @@ struct hi1339 {
  	struct clk *xclk;
  	struct gpio_desc *reset_gpio;
  	struct regulator_bulk_data supplies[ARRAY_SIZE(hi1339_supply_names)];
@@ -151,6 +154,7 @@ index 9abda9a..7988b17 100644
 +	const struct hi1339_mode *mode;
 +	struct cci_reg_sequence *init;
 +	unsigned int num_init;
++	struct tb_regfile mode_regs;
  };
  
 -static inline struct hi1339 *to_hi1339(struct v4l2_subdev *sd)
@@ -177,13 +181,8 @@ index 9abda9a..7988b17 100644
 +	ret = request_firmware(&fw, HI1339_INIT_FW, sensor->dev);
  	if (ret)
 -		return ret;
--
--	ret = clk_prepare_enable(sensor->xclk);
--	if (ret) {
--		regulator_bulk_disable(ARRAY_SIZE(hi1339_supply_names),
--				       sensor->supplies);
--		return ret;
-+		return dev_err_probe(sensor->dev, ret, "missing %s\n",
++		return dev_err_probe(sensor->dev, ret,
++				     "cannot load %s, make it from the stock camera files with camx-init.py\n",
 +				     HI1339_INIT_FW);
 +
 +	n = fw->size / 4;
@@ -192,18 +191,19 @@ index 9abda9a..7988b17 100644
 +			fw->size);
 +		ret = -EINVAL;
 +		goto out;
- 	}
++	}
  
--	usleep_range(1000, 1500);
--	gpiod_set_value_cansleep(sensor->reset_gpio, 0);
--	usleep_range(2000, 3000);
--	return 0;
+-	ret = clk_prepare_enable(sensor->xclk);
+-	if (ret) {
+-		regulator_bulk_disable(ARRAY_SIZE(hi1339_supply_names),
+-				       sensor->supplies);
+-		return ret;
 +	sensor->init = devm_kcalloc(sensor->dev, n, sizeof(*sensor->init),
 +				    GFP_KERNEL);
 +	if (!sensor->init) {
 +		ret = -ENOMEM;
 +		goto out;
-+	}
+ 	}
 +	for (i = 0; i < n; i++) {
 +		sensor->init[i].reg = CCI_REG16(get_unaligned_le16(fw->data + 4 * i));
 +		sensor->init[i].val = get_unaligned_le16(fw->data + 4 * i + 2);
@@ -212,6 +212,25 @@ index 9abda9a..7988b17 100644
 +out:
 +	release_firmware(fw);
 +	return ret;
++}
+ 
+-	usleep_range(1000, 1500);
+-	gpiod_set_value_cansleep(sensor->reset_gpio, 0);
+-	usleep_range(2000, 3000);
++static int hi1339_load_modes(struct hi1339 *sensor)
++{
++	int ret;
++
++	if (sensor->mode_regs.num_tables)
++		return 0;
++
++	ret = tb_regfile_load(sensor->dev, HI1339_MODES_FW, 2,
++			      &sensor->mode_regs);
++	if (ret)
++		return dev_err_probe(sensor->dev, ret,
++				     "cannot load %s, make it from the stock camera files with camx-init.py\n",
++				     HI1339_MODES_FW);
+ 	return 0;
  }
  
 -static int hi1339_power_off(struct device *dev)
@@ -344,7 +363,7 @@ index 9abda9a..7988b17 100644
 -	fmt->width = hi1339_supported_modes[0].width;
 -	fmt->height = hi1339_supported_modes[0].height;
 -	fmt->code = hi1339_supported_modes[0].code;
-+	fmt->code = MEDIA_BUS_FMT_SGRBG10_1X10;
++	fmt->code = MEDIA_BUS_FMT_SBGGR10_1X10;
 +	fmt->width = mode->width;
 +	fmt->height = mode->height;
  	fmt->field = V4L2_FIELD_NONE;
@@ -392,17 +411,17 @@ index 9abda9a..7988b17 100644
 +	if (code->index)
  		return -EINVAL;
 -	code->code = hi1339_supported_modes[code->index].code;
-+	code->code = MEDIA_BUS_FMT_SGRBG10_1X10;
++	code->code = MEDIA_BUS_FMT_SBGGR10_1X10;
  	return 0;
  }
  
-@@ -156,134 +305,290 @@ static int hi1339_enum_frame_size(struct v4l2_subdev *sd,
+@@ -156,134 +326,302 @@ static int hi1339_enum_frame_size(struct v4l2_subdev *sd,
  				  struct v4l2_subdev_state *state,
  				  struct v4l2_subdev_frame_size_enum *fse)
  {
 -	if (fse->index >= ARRAY_SIZE(hi1339_supported_modes))
 +	if (fse->index >= ARRAY_SIZE(hi1339_modes) ||
-+	    fse->code != MEDIA_BUS_FMT_SGRBG10_1X10)
++	    fse->code != MEDIA_BUS_FMT_SBGGR10_1X10)
  		return -EINVAL;
 -	fse->min_width = hi1339_supported_modes[fse->index].width;
 +	fse->min_width = hi1339_modes[fse->index].width;
@@ -443,7 +462,8 @@ index 9abda9a..7988b17 100644
 +
 +static int hi1339_init_state(struct v4l2_subdev *sd,
 +			     struct v4l2_subdev_state *state)
-+{
+ {
+-	if (!enable)
 +	struct hi1339 *sensor = to_hi1339(sd);
 +	struct v4l2_subdev_format fmt = {
 +		.which = V4L2_SUBDEV_FORMAT_TRY,
@@ -459,14 +479,25 @@ index 9abda9a..7988b17 100644
 +static int hi1339_enable_streams(struct v4l2_subdev *sd,
 +				 struct v4l2_subdev_state *state,
 +				 u32 pad, u64 streams_mask)
- {
--	if (!enable)
++{
 +	struct hi1339 *sensor = to_hi1339(sd);
++	const struct tb_regtable *table;
 +	int ret;
 +
 +	ret = hi1339_load_init(sensor);
 +	if (ret)
 +		return ret;
++	ret = hi1339_load_modes(sensor);
++	if (ret)
++		return ret;
++	table = tb_regfile_find(&sensor->mode_regs, sensor->mode->width,
++				sensor->mode->height);
++	if (!table) {
++		dev_err(sensor->dev, "%s has no table for %ux%u\n",
++			HI1339_MODES_FW, sensor->mode->width,
++			sensor->mode->height);
++		return -EINVAL;
++	}
 +
 +	ret = pm_runtime_resume_and_get(sensor->dev);
 +	if (ret < 0)
@@ -477,8 +508,8 @@ index 9abda9a..7988b17 100644
 +	/* the last init write starts the sensor's controller */
 +	fsleep(1000);
 +	if (!ret)
-+		ret = cci_multi_reg_write(sensor->regmap, sensor->mode->regs,
-+					  sensor->mode->num_regs, NULL);
++		ret = cci_multi_reg_write(sensor->regmap, table->regs,
++					  table->num_regs, NULL);
 +	fsleep(100);
 +	if (!ret)
 +		ret = __v4l2_ctrl_handler_setup(sensor->sd.ctrl_handler);
@@ -750,7 +781,7 @@ index 9abda9a..7988b17 100644
  	return ret;
  }
  
-@@ -292,17 +597,20 @@ static void hi1339_remove(struct i2c_client *client)
+@@ -292,17 +630,20 @@ static void hi1339_remove(struct i2c_client *client)
  	struct v4l2_subdev *sd = i2c_get_clientdata(client);
  	struct hi1339 *sensor = to_hi1339(sd);
  
@@ -780,7 +811,7 @@ index 9abda9a..7988b17 100644
  
  static const struct of_device_id hi1339_of_match[] = {
  	{ .compatible = "hynix,hi1339" },
-@@ -313,13 +621,14 @@ MODULE_DEVICE_TABLE(of, hi1339_of_match);
+@@ -313,13 +654,15 @@ MODULE_DEVICE_TABLE(of, hi1339_of_match);
  static struct i2c_driver hi1339_i2c_driver = {
  	.driver = {
  		.name = "hi1339",
@@ -795,118 +826,6 @@ index 9abda9a..7988b17 100644
  
 -MODULE_DESCRIPTION("SK Hynix HI-1339 13 MP CSI-2 sensor probe skeleton");
 +MODULE_FIRMWARE(HI1339_INIT_FW);
++MODULE_FIRMWARE(HI1339_MODES_FW);
 +MODULE_DESCRIPTION("SK Hynix HI-1339 image sensor driver");
  MODULE_LICENSE("GPL");
-diff --git a/drivers/media/i2c/hi1339_regs.h b/drivers/media/i2c/hi1339_regs.h
-new file mode 100644
-index 0000000..d438462
---- /dev/null
-+++ b/drivers/media/i2c/hi1339_regs.h
-@@ -0,0 +1,107 @@
-+/* SPDX-License-Identifier: GPL-2.0-only */
-+/*
-+ * HI-1339 mode settings of the Lenovo TB371FC front camera module
-+ * (AX6637_txd_hi1339_front), as the stock camera stack writes them.
-+ */
-+#ifndef HI1339_REGS_H
-+#define HI1339_REGS_H
-+
-+/* 4208x3120, 30.01 fps */
-+static const struct cci_reg_sequence hi1339_4208x3120_regs[] = {
-+	{ CCI_REG16(0x2e38), 0x0040 }, { CCI_REG16(0x2e3a), 0x003d },
-+	{ CCI_REG16(0x2e3c), 0x003c }, { CCI_REG16(0x2e3e), 0x003a },
-+	{ CCI_REG16(0x2e40), 0x0039 }, { CCI_REG16(0x2e42), 0x003c },
-+	{ CCI_REG16(0x2e44), 0x0044 }, { CCI_REG16(0x2e46), 0x0044 },
-+	{ CCI_REG16(0x2e48), 0x003a }, { CCI_REG16(0x2e4a), 0x003a },
-+	{ CCI_REG16(0x2e4c), 0x003d }, { CCI_REG16(0x2e4e), 0x003a },
-+	{ CCI_REG16(0x2e50), 0x0036 }, { CCI_REG16(0x2e52), 0x0038 },
-+	{ CCI_REG16(0x2e54), 0x003b }, { CCI_REG16(0x2e56), 0x0039 },
-+	{ CCI_REG16(0x2e58), 0x0037 }, { CCI_REG16(0x2e5a), 0x0034 },
-+	{ CCI_REG16(0x2e5c), 0x0034 }, { CCI_REG16(0x2e5e), 0x0030 },
-+	{ CCI_REG16(0x2e60), 0x0034 }, { CCI_REG16(0x2e62), 0x0031 },
-+	{ CCI_REG16(0x2e64), 0x002f }, { CCI_REG16(0x2e66), 0x002c },
-+	{ CCI_REG16(0x2e68), 0x0030 }, { CCI_REG16(0x2e6a), 0x002b },
-+	{ CCI_REG16(0x2e6c), 0x002d }, { CCI_REG16(0x2e6e), 0x0030 },
-+	{ CCI_REG16(0x2e70), 0x0032 }, { CCI_REG16(0x2e72), 0x002a },
-+	{ CCI_REG16(0x2e74), 0x002b }, { CCI_REG16(0x2e76), 0x002b },
-+	{ CCI_REG16(0x0204), 0x00c0 }, { CCI_REG16(0x0206), 0x02d0 },
-+	{ CCI_REG16(0x020a), 0x0d00 }, { CCI_REG16(0x020e), 0x0d04 },
-+	{ CCI_REG16(0x0224), 0x002e }, { CCI_REG16(0x022a), 0x0017 },
-+	{ CCI_REG16(0x022c), 0x0e1f }, { CCI_REG16(0x022e), 0x0c61 },
-+	{ CCI_REG16(0x0234), 0x1111 }, { CCI_REG16(0x0236), 0x1111 },
-+	{ CCI_REG16(0x0238), 0x1111 }, { CCI_REG16(0x023a), 0x1111 },
-+	{ CCI_REG16(0x0250), 0x0000 }, { CCI_REG16(0x0380), 0x00c2 },
-+	{ CCI_REG16(0x0662), 0x1010 }, { CCI_REG16(0x06bc), 0x85f0 },
-+	{ CCI_REG16(0x06c0), 0x8380 }, { CCI_REG16(0x06c2), 0x8380 },
-+	{ CCI_REG16(0x0f00), 0x0008 }, { CCI_REG16(0x0f04), 0x0008 },
-+	{ CCI_REG16(0x0b02), 0x0100 }, { CCI_REG16(0x0b04), 0x00dc },
-+	{ CCI_REG16(0x0b12), 0x1070 }, { CCI_REG16(0x0b14), 0x0c30 },
-+	{ CCI_REG16(0x0a10), 0x9c60 }, { CCI_REG16(0x0c1a), 0x0c30 },
-+	{ CCI_REG16(0x0730), 0x0101 }, { CCI_REG16(0x0732), 0x0300 },
-+	{ CCI_REG16(0x0734), 0x0300 }, { CCI_REG16(0x0736), 0x0048 },
-+	{ CCI_REG16(0x0738), 0x0002 }, { CCI_REG16(0x073c), 0x0301 },
-+	{ CCI_REG16(0x0740), 0x0100 }, { CCI_REG16(0x0742), 0x0300 },
-+	{ CCI_REG16(0x0744), 0x0300 }, { CCI_REG16(0x0746), 0x009c },
-+	{ CCI_REG16(0x0748), 0x0002 }, { CCI_REG16(0x074a), 0x0700 },
-+	{ CCI_REG16(0x074c), 0x8000 }, { CCI_REG16(0x074e), 0x0000 },
-+	{ CCI_REG16(0x0750), 0x0000 }, { CCI_REG16(0x1200), 0xf9fd },
-+	{ CCI_REG16(0x1000), 0x0300 }, { CCI_REG16(0x1002), 0xc311 },
-+	{ CCI_REG16(0x1004), 0x2bb0 }, { CCI_REG16(0x1010), 0x0b6c },
-+	{ CCI_REG16(0x1012), 0x0099 }, { CCI_REG16(0x1020), 0xc10b },
-+	{ CCI_REG16(0x1022), 0x0a2e }, { CCI_REG16(0x1024), 0x050c },
-+	{ CCI_REG16(0x1026), 0x1110 }, { CCI_REG16(0x1028), 0x190d },
-+	{ CCI_REG16(0x102a), 0x140a }, { CCI_REG16(0x102c), 0x2100 },
-+	{ CCI_REG16(0x103e), 0x0001 }, { CCI_REG16(0x1066), 0x0b9f },
-+	{ CCI_REG16(0x1600), 0x0000 }, { CCI_REG16(0x1a00), 0x0140 },
-+};
-+
-+/* 4208x2368, 30.01 fps */
-+static const struct cci_reg_sequence hi1339_4208x2368_regs[] = {
-+	{ CCI_REG16(0x2e38), 0x0040 }, { CCI_REG16(0x2e3a), 0x003d },
-+	{ CCI_REG16(0x2e3c), 0x003c }, { CCI_REG16(0x2e3e), 0x003a },
-+	{ CCI_REG16(0x2e40), 0x0039 }, { CCI_REG16(0x2e42), 0x003c },
-+	{ CCI_REG16(0x2e44), 0x0044 }, { CCI_REG16(0x2e46), 0x0044 },
-+	{ CCI_REG16(0x2e48), 0x003a }, { CCI_REG16(0x2e4a), 0x003a },
-+	{ CCI_REG16(0x2e4c), 0x003d }, { CCI_REG16(0x2e4e), 0x003a },
-+	{ CCI_REG16(0x2e50), 0x0036 }, { CCI_REG16(0x2e52), 0x0038 },
-+	{ CCI_REG16(0x2e54), 0x003b }, { CCI_REG16(0x2e56), 0x0039 },
-+	{ CCI_REG16(0x2e58), 0x0037 }, { CCI_REG16(0x2e5a), 0x0034 },
-+	{ CCI_REG16(0x2e5c), 0x0034 }, { CCI_REG16(0x2e5e), 0x0030 },
-+	{ CCI_REG16(0x2e60), 0x0034 }, { CCI_REG16(0x2e62), 0x0031 },
-+	{ CCI_REG16(0x2e64), 0x002f }, { CCI_REG16(0x2e66), 0x002c },
-+	{ CCI_REG16(0x2e68), 0x0030 }, { CCI_REG16(0x2e6a), 0x002b },
-+	{ CCI_REG16(0x2e6c), 0x002d }, { CCI_REG16(0x2e6e), 0x0030 },
-+	{ CCI_REG16(0x2e70), 0x0032 }, { CCI_REG16(0x2e72), 0x002a },
-+	{ CCI_REG16(0x2e74), 0x002b }, { CCI_REG16(0x2e76), 0x002b },
-+	{ CCI_REG16(0x0204), 0x00c0 }, { CCI_REG16(0x0206), 0x02d0 },
-+	{ CCI_REG16(0x020a), 0x0d00 }, { CCI_REG16(0x020e), 0x0d04 },
-+	{ CCI_REG16(0x0224), 0x01a6 }, { CCI_REG16(0x022a), 0x0017 },
-+	{ CCI_REG16(0x022c), 0x0e1f }, { CCI_REG16(0x022e), 0x0ae9 },
-+	{ CCI_REG16(0x0234), 0x1111 }, { CCI_REG16(0x0236), 0x1111 },
-+	{ CCI_REG16(0x0238), 0x1111 }, { CCI_REG16(0x023a), 0x1111 },
-+	{ CCI_REG16(0x0250), 0x0000 }, { CCI_REG16(0x0380), 0x00c2 },
-+	{ CCI_REG16(0x0662), 0x1010 }, { CCI_REG16(0x06bc), 0x85f0 },
-+	{ CCI_REG16(0x06c0), 0x8380 }, { CCI_REG16(0x06c2), 0x8380 },
-+	{ CCI_REG16(0x0f00), 0x0008 }, { CCI_REG16(0x0f04), 0x0008 },
-+	{ CCI_REG16(0x0b02), 0x0100 }, { CCI_REG16(0x0b04), 0x00dc },
-+	{ CCI_REG16(0x0b12), 0x1070 }, { CCI_REG16(0x0b14), 0x0940 },
-+	{ CCI_REG16(0x0a10), 0x9c60 }, { CCI_REG16(0x0c1a), 0x0940 },
-+	{ CCI_REG16(0x0730), 0x0101 }, { CCI_REG16(0x0732), 0x0300 },
-+	{ CCI_REG16(0x0734), 0x0300 }, { CCI_REG16(0x0736), 0x0048 },
-+	{ CCI_REG16(0x0738), 0x0002 }, { CCI_REG16(0x073c), 0x0301 },
-+	{ CCI_REG16(0x0740), 0x0100 }, { CCI_REG16(0x0742), 0x0300 },
-+	{ CCI_REG16(0x0744), 0x0300 }, { CCI_REG16(0x0746), 0x009c },
-+	{ CCI_REG16(0x0748), 0x0002 }, { CCI_REG16(0x074a), 0x0700 },
-+	{ CCI_REG16(0x074c), 0x8000 }, { CCI_REG16(0x074e), 0x0000 },
-+	{ CCI_REG16(0x0750), 0x0000 }, { CCI_REG16(0x1200), 0xf9fd },
-+	{ CCI_REG16(0x1000), 0x0300 }, { CCI_REG16(0x1002), 0xc311 },
-+	{ CCI_REG16(0x1004), 0x2bb0 }, { CCI_REG16(0x1010), 0x0b6c },
-+	{ CCI_REG16(0x1012), 0x0099 }, { CCI_REG16(0x1020), 0xc10b },
-+	{ CCI_REG16(0x1022), 0x0a2e }, { CCI_REG16(0x1024), 0x050c },
-+	{ CCI_REG16(0x1026), 0x1110 }, { CCI_REG16(0x1028), 0x190d },
-+	{ CCI_REG16(0x102a), 0x140a }, { CCI_REG16(0x102c), 0x2100 },
-+	{ CCI_REG16(0x103e), 0x0001 }, { CCI_REG16(0x1066), 0x0b9f },
-+	{ CCI_REG16(0x1600), 0x0000 }, { CCI_REG16(0x1a00), 0x0140 },
-+};
-+
-+#endif
