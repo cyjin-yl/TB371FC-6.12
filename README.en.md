@@ -2,9 +2,9 @@
 
 [Русский](README.md) · **English**
 
-> **This line is finished (2026-12-24).** Current work is on [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline#status): Linux 7.3.10 with Fedora and GNOME, both cameras, NPU, sensors, 3 A charging and suspend. This repository stays as reference; the statements below about what is open describe 6.12 only.
+> **This Linux 6.12 line is finished and kept as a historical reference baseline (updated 2026-12-26).** Active work lives in [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline#status): mainline Linux 7.3.y with Fedora 45 / GNOME 51 (SELinux Enforcing, 0 denials), 144 Hz display, both cameras (+ SoftISP AF), clean-room NPU230 compiler (including a pure-NPU Transformer block verified on the tablet), pure-source UEFI SDCC2 Secure Boot, sensors, fingerprint unlock, 3 A charging, and suspend. Everything below describes the archived 6.12 baseline only.
 
-Related repositories (2026-12-18): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) holds shared knowledge, tooling and pitfalls; [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) is the Linux 7.3 port.
+Active TB371FC repositories (2026-12-26): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) (shared index, docs & Fedora rootfs) · [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) (Linux 7.3.y, NPU230 & UEFI) · [UniXNU-tb371fc](https://github.com/cyjin-yl/UniXNU-tb371fc) (macOS 27 & NativeMetal for Adreno 650) · [sosetta](https://github.com/cyjin-yl/sosetta) (pure-Rust A64 translator & SM8250 NEON accelerator) · [qemu-tb371fc](https://github.com/cyjin-yl/qemu-tb371fc) (evidence-backed QEMU board & parallel Adreno 650 model).
 
 Owner-fork direction, 2026-11-24: [mainline kernel and native-distribution strategy](docs/MAINLINE_STRATEGY.md),
 [driver reuse and remaining board work](docs/DRIVER_ROADMAP.md), and

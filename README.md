@@ -2,9 +2,9 @@
 
 **Русский** · [English](README.en.md)
 
-> **Эта ветка разработки завершена (2026-12-24).** Текущая работа идёт в [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline#status): Linux 7.3.10 с Fedora и GNOME, обе камеры, NPU, датчики, зарядка 3 А и сон. Этот репозиторий остаётся справочным; всё, что ниже названо незавершённым, относится только к 6.12.
+> **Эта ветка разработки (Linux 6.12) завершена и архивирована как справочная база (обновлено 2026-12-26).** Активная разработка ведётся в [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline#status): Linux 7.3.y с Fedora 45 / GNOME 51 (SELinux Enforcing, 0 отказов), 144 Гц дисплей, обе камеры (+ SoftISP AF), открытый компилятор NPU230 (включая чистый NPU Transformer Block на планшете), чистый UEFI SDCC2 Secure Boot, датчики, отпечаток пальца, зарядка 3 А и сон. Всё ниже относится исключительно к исторической ветке 6.12.
 
-Связанные репозитории (2026-12-18): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) — общие знания, инструменты и подводные камни; [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) — перенос на Linux 7.3.
+Активные репозитории экосистемы TB371FC (2026-12-26): [tb371fc-index](https://github.com/cyjin-yl/tb371fc-index) (общий индекс, документация и Fedora rootfs) · [tb371fc-mainline](https://github.com/cyjin-yl/tb371fc-mainline) (Linux 7.3.y, NPU230 и UEFI) · [UniXNU-tb371fc](https://github.com/cyjin-yl/UniXNU-tb371fc) (macOS 27 и NativeMetal для Adreno 650) · [sosetta](https://github.com/cyjin-yl/sosetta) (чистый Rust A64 транслятор и NEON-ускоритель SM8250) · [qemu-tb371fc](https://github.com/cyjin-yl/qemu-tb371fc) (модель платы и параллельный Adreno 650 в QEMU).
 
 План форка владельца, 2026-11-24: [основная линия Linux и обычный дистрибутив](docs/MAINLINE_STRATEGY.md),
 [существующие драйверы и оставшаяся работа](docs/DRIVER_ROADMAP.md),
